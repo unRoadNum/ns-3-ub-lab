@@ -1,7 +1,43 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ub-utils.h"
+#include "ub_trace.pb.h"
+
+#include <google/protobuf/io/coded_stream.h>
+#include <google/protobuf/io/zero_copy_stream_impl.h>
+#include <sys/stat.h>
 
 namespace utils {
+
+static bool
+WriteDelimitedTo(std::ostream& output, const google::protobuf::MessageLite& message)
+{
+    google::protobuf::io::OstreamOutputStream zeroCopyOutput(&output);
+    google::protobuf::io::CodedOutputStream codedOutput(&zeroCopyOutput);
+
+    const uint32_t size = static_cast<uint32_t>(message.ByteSizeLong());
+    codedOutput.WriteVarint32(size);
+    if (!message.SerializeToCodedStream(&codedOutput)) {
+        return false;
+    }
+    return !codedOutput.HadError();
+}
+
+static void
+WriteTracePbFile(const std::string& fileName, const google::protobuf::MessageLite& message)
+{
+    if (UbUtils::pb_files.find(fileName) == UbUtils::pb_files.end()) {
+        std::ofstream *file = new std::ofstream(fileName.c_str(), std::ios::out | std::ios::app | std::ios::binary);
+        if (!file->is_open()) {
+            delete file;
+            NS_ASSERT_MSG(0, "Can not open PB File: " << fileName);
+        }
+        UbUtils::pb_files[fileName] = file;
+    }
+
+    if (!WriteDelimitedTo(*UbUtils::pb_files[fileName], message)) {
+        NS_ASSERT_MSG(0, "Failed to write PB trace message to: " << fileName);
+    }
+}
 
 void UbUtils::PrintTimestamp(const std::string &message)
 {
@@ -30,7 +66,15 @@ void UbUtils::ParseTrace(bool isTest)
         g_python_script_path.GetValue(scriptPathValue);
         string python_script_path = scriptPathValue.Get();
 
-        string cmd = "python3 " + python_script_path + " " + trace_path;
+        std::string pythonExe = "python3";
+        struct stat st;
+        if (stat(".venv/bin/python3", &st) == 0) {
+            pythonExe = ".venv/bin/python3";
+        } else if (stat(".venv/bin/python", &st) == 0) {
+            pythonExe = ".venv/bin/python";
+        }
+
+        string cmd = pythonExe + " " + python_script_path + " " + trace_path;
         if (isTest) {
             cmd += " true";
         } else {
@@ -52,6 +96,14 @@ void UbUtils::Destroy()
         delete pair.second;  // 释放资源
     }
     files.clear();
+
+    for (auto &pair : pb_files) {
+        if (pair.second->is_open()) {
+            pair.second->close();
+        }
+        delete pair.second;
+    }
+    pb_files.clear();
 }
 
 void UbUtils::CreateTraceDir()
@@ -106,64 +158,83 @@ inline void UbUtils::PrintTraceInfoNoTs(string fileName, string info)
 inline void UbUtils::TpFirstPacketSendsNotify(
     uint32_t nodeId, uint32_t taskId, uint32_t tpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psnSndNxt, uint32_t sPort)
 {
-    // 使用 std::ostringstream 来减少字符串构造的次数
-    std::ostringstream oss;
-    oss << "First Packet Sends, taskId: " << taskId << " srcTpn: " << tpn << " destTpn: " << dstTpn
-        << " tpMsn: " << tpMsn << " psn: " << psnSndNxt << " portId: " << sPort << " lastPacket: 0";
-    string info = oss.str();
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PacketEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_kind(ubtrace::PACKET_EVENT_FIRST_SENDS);
+    ev.set_src_tpn(tpn);
+    ev.set_dst_tpn(dstTpn);
+    ev.set_tp_msn(tpMsn);
+    ev.set_psn(psnSndNxt);
+    ev.set_port_id(sPort);
+    string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::TpLastPacketSendsNotify(
     uint32_t nodeId, uint32_t taskId, uint32_t tpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psnSndNxt, uint32_t sPort)
 {
-    std::ostringstream oss;
-    oss << "Last Packet Sends,taskId: " << taskId << " srcTpn: " << tpn << " destTpn: " << dstTpn << " tpMsn: " << tpMsn
-        << " psn: " << psnSndNxt << " portId: " << sPort << " lastPacket: 1";
-    string info = oss.str();
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PacketEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_kind(ubtrace::PACKET_EVENT_LAST_SENDS);
+    ev.set_src_tpn(tpn);
+    ev.set_dst_tpn(dstTpn);
+    ev.set_tp_msn(tpMsn);
+    ev.set_psn(psnSndNxt);
+    ev.set_port_id(sPort);
+    string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::TpLastPacketACKsNotify(
     uint32_t nodeId, uint32_t taskId, uint32_t tpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psn, uint32_t sPort)
 {
-    std::ostringstream oss;
-    oss << "Last Packet ACKs,taskId: " << taskId << " srcTpn: " << tpn << " destTpn: " << dstTpn << " tpMsn: " << tpMsn
-        << " psn: " << psn << " portId: " << sPort << " lastPacket: 1";
-    string info = oss.str();
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PacketEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_kind(ubtrace::PACKET_EVENT_LAST_ACKS);
+    ev.set_src_tpn(tpn);
+    ev.set_dst_tpn(dstTpn);
+    ev.set_tp_msn(tpMsn);
+    ev.set_psn(psn);
+    ev.set_port_id(sPort);
+    string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::TpLastPacketReceivesNotify(
     uint32_t nodeId, uint32_t srcTpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psn, uint32_t dPort)
 {
-    std::ostringstream oss;
-    oss << "Last Packet Receives,srcTpn: " << srcTpn << " destTpn: " << dstTpn << " tpMsn: " << tpMsn
-        << " tpMsn: " << tpMsn << " psn: " << psn << " inportId: " << dPort << " lastPacket: 1";
-    string info = oss.str();
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PacketEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(0);
+    ev.set_kind(ubtrace::PACKET_EVENT_LAST_RECEIVES);
+    ev.set_src_tpn(srcTpn);
+    ev.set_dst_tpn(dstTpn);
+    ev.set_tp_msn(tpMsn);
+    ev.set_psn(psn);
+    ev.set_port_id(dPort);
+    string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::TpWqeSegmentSendsNotify(uint32_t nodeId, uint32_t taskId, uint32_t taSsn)
 {
-    std::ostringstream oss;
-    oss << "WQE Segment Sends,taskId: " << taskId << " TASSN: " << taSsn;
-    string info = oss.str();
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    (void)nodeId;
+    (void)taskId;
+    (void)taSsn;
 }
 
 inline void UbUtils::TpWqeSegmentCompletesNotify(uint32_t nodeId, uint32_t taskId, uint32_t taSsn)
 {
-    std::ostringstream oss;
-    oss << "WQE Segment Completes,taskId: " << taskId << " TASSN: " << taSsn;
-    string info = oss.str();
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    (void)nodeId;
+    (void)taskId;
+    (void)taSsn;
 }
 
 inline string UbUtils::Among(string s, string ts)
@@ -187,8 +258,8 @@ void UbUtils::TpRecvNotify(uint32_t packetUid, uint32_t psn, uint32_t src, uint3
     {PacketType::PACKET, "PKT"}, {PacketType::ACK, "ACK"}, {PacketType::CONTROL_FRAME, "CONTROL"}};
 
     std::ostringstream oss;
-    oss << "Uid:" << packetUid << " Psn:" << psn << " Src:" << src << " Dst:" << dst << " SrcTpn:" << srcTpn
-        << " DstTpn:" << dstTpn << " Type:" << typeMap[type] << " Size:" << size << " TaskId:" << taskId;
+    oss << "Uid:" << packetUid << " Psn:" << psn << " Src:" << src << " Dst:" << dst
+        << " SrcTpn:" << srcTpn << " DstTpn:" << dstTpn << " Type:" << typeMap[type] << " Size:" << size << " TaskId:" << taskId;
     oss << std::endl;
     for (uint32_t i = 0; i < traceTag.GetTraceLenth(); i++) {
         uint32_t node = traceTag.GetNodeTrace(i);
@@ -274,115 +345,172 @@ void UbUtils::LdstRecvNotify(uint32_t packetUid, uint32_t src, uint32_t dst, Pac
 
 inline void UbUtils::LdstFirstPacketSendsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "First Packet Sends,taskId: " + std::to_string(taskId);
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PacketEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_kind(ubtrace::PACKET_EVENT_FIRST_SENDS);
+    string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::DagMemTaskStartsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "MEM Task Starts, taskId: " + std::to_string(taskId);
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::TaskEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_source(ubtrace::TASK_SOURCE_MEM);
+    ev.set_kind(ubtrace::TASK_EVENT_STARTS);
+    string pbFileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::DagMemTaskCompletesNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "MEM Task Completes, taskId: " + std::to_string(taskId);
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::TaskEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_source(ubtrace::TASK_SOURCE_MEM);
+    ev.set_kind(ubtrace::TASK_EVENT_COMPLETES);
+    string pbFileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::DagWqeTaskStartsNotify(uint32_t nodeId, uint32_t jettyNum, uint32_t taskId)
 {
-    std::ostringstream oss;
-    oss << "WQE Starts, jettyNum: " << jettyNum << " taskId: " << taskId;
-    string info = oss.str();
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    (void)jettyNum;
+    ubtrace::TaskEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_source(ubtrace::TASK_SOURCE_WQE);
+    ev.set_kind(ubtrace::TASK_EVENT_STARTS);
+    string pbFileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::DagWqeTaskCompletesNotify(uint32_t nodeId, uint32_t jettyNum, uint32_t taskId)
 {
-    std::ostringstream oss;
-    oss << "WQE Completes, jettyNum: " << jettyNum << " taskId: " << taskId;
-    string info = oss.str();
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    (void)jettyNum;
+    ubtrace::TaskEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_source(ubtrace::TASK_SOURCE_WQE);
+    ev.set_kind(ubtrace::TASK_EVENT_COMPLETES);
+    string pbFileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::PortTxNotify(uint32_t nodeId, uint32_t portId, uint32_t size)
 {
-    std::ostringstream oss;
-    oss << "Port Tx, port ID: " << portId << " PacketSize: " << size;
-    string info = oss.str();
-    string fileName = trace_path + "runlog/PortTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PortEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_port_id(portId);
+    ev.set_direction(ubtrace::PORT_DIRECTION_TX);
+    ev.set_packet_size(size);
+    string pbFileName = trace_path + "runlog/PortTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::PortRxNotify(uint32_t nodeId, uint32_t portId, uint32_t size)
 {
-    std::ostringstream oss;
-    oss << "Port Rx, port ID: " << portId << " PacketSize: " << size;
-    string info = oss.str();
-    string fileName = trace_path + "runlog/PortTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PortEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_port_id(portId);
+    ev.set_direction(ubtrace::PORT_DIRECTION_RX);
+    ev.set_packet_size(size);
+    string pbFileName = trace_path + "runlog/PortTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::LdstThreadMemTaskStartsNotify(uint32_t nodeId, uint32_t memTaskId)
 {
-    string info = "Mem Task Starts,taskId: " + std::to_string(memTaskId);
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::TaskEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(memTaskId);
+    ev.set_source(ubtrace::TASK_SOURCE_LDST_MEM);
+    ev.set_kind(ubtrace::TASK_EVENT_STARTS);
+    string pbFileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::LdstMemTaskCompletesNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "Mem Task Completes,taskId: " + std::to_string(taskId);
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::TaskEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_source(ubtrace::TASK_SOURCE_LDST_MEM);
+    ev.set_kind(ubtrace::TASK_EVENT_COMPLETES);
+    string pbFileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::LdstThreadFirstPacketSendsNotify(uint32_t nodeId, uint32_t memTaskId)
 {
-    string info = "First Packet Sends, taskId: " + std::to_string(memTaskId);
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PacketEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(memTaskId);
+    ev.set_kind(ubtrace::PACKET_EVENT_FIRST_SENDS);
+    string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::LdstThreadLastPacketSendsNotify(uint32_t nodeId, uint32_t memTaskId)
 {
-    string info = "Last Packet Sends, taskId: " + std::to_string(memTaskId);
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PacketEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(memTaskId);
+    ev.set_kind(ubtrace::PACKET_EVENT_LAST_SENDS);
+    string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::LdstLastPacketACKsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "Last Packet ACKs,taskId: " + std::to_string(taskId);
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PacketEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_kind(ubtrace::PACKET_EVENT_LAST_ACKS);
+    string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::LdstPeerSendFirstPacketACKsNotify(uint32_t nodeId, uint32_t taskId, uint32_t type)
 {
-    std::ostringstream oss;
-    oss << "Peer Send First Packet ACKs, taskId: " << taskId << " type: " << type;
-    string info = oss.str();
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-    PrintTraceInfo(fileName, info);
+    ubtrace::PacketEvent ev;
+    ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+    ev.set_node_id(nodeId);
+    ev.set_task_id(taskId);
+    ev.set_kind(ubtrace::PACKET_EVENT_PEER_FIRST_ACKS);
+    ev.set_extra(type);
+    string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+    WriteTracePbFile(pbFileName, ev);
 }
 
 inline void UbUtils::SwitchLastPacketTraversesNotify(uint32_t nodeId, UbTransportHeader ubTpHeader)
 {
     if (ubTpHeader.GetLastPacket()) {
-        std::ostringstream oss;
-        oss << "Last Packet Traverses ,NodeId: " << nodeId << " srcTpn: " << ubTpHeader.GetSrcTpn()
-            << " destTpn: " << ubTpHeader.GetDestTpn() << " tpMsn: " << ubTpHeader.GetTpMsn()
-            << " psn:" << ubTpHeader.GetPsn();
-        string info = oss.str();
-        string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
-        PrintTraceInfo(fileName, info);
+        ubtrace::PacketEvent ev;
+        ev.set_timestamp_us(Simulator::Now().GetSeconds() * 1e6);
+        ev.set_node_id(nodeId);
+        ev.set_task_id(0);
+        ev.set_kind(ubtrace::PACKET_EVENT_LAST_TRAVERSES);
+        ev.set_src_tpn(ubTpHeader.GetSrcTpn());
+        ev.set_dst_tpn(ubTpHeader.GetDestTpn());
+        ev.set_tp_msn(ubTpHeader.GetTpMsn());
+        ev.set_psn(ubTpHeader.GetPsn());
+        string pbFileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".pb";
+        WriteTracePbFile(pbFileName, ev);
     }
 }
 

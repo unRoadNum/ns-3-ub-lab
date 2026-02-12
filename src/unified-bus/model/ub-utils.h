@@ -45,6 +45,7 @@ public:
     inline static string trace_path;
 
     inline static map<std::string, std::ofstream *> files;  // 存储文件名和对应的文件句柄
+    inline static map<std::string, std::ofstream *> pb_files;  // 存储PB文件名和对应的文件句柄
 
     GlobalValue g_fault_enable =
     GlobalValue("UB_FAULT_ENABLE", "fault moudle enabled", BooleanValue(false), MakeBooleanChecker());

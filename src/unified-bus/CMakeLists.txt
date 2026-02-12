@@ -2,6 +2,10 @@ set(mpi_sources)
 set(mpi_headers)
 set(mpi_libraries)
 
+find_package(Protobuf REQUIRED)
+set(UB_TRACE_PROTO ${CMAKE_CURRENT_SOURCE_DIR}/model/trace/ub_trace.proto)
+protobuf_generate_cpp(UB_TRACE_PROTO_SRCS UB_TRACE_PROTO_HDRS ${UB_TRACE_PROTO})
+
 if(${ENABLE_MPI})
   set(mpi_sources
       # model/point-to-point-remote-channel.cc
@@ -19,6 +23,7 @@ build_lib(
   LIBNAME unified-bus
   SOURCE_FILES
     ${mpi_sources}
+	${UB_TRACE_PROTO_SRCS}
 	model/ub-traffic-gen.cc
 	model/ub-app.cc
     model/ub-controller.cc
@@ -74,6 +79,8 @@ build_lib(
   LIBRARIES_TO_LINK ${libnetwork}
                     ${libinternet}
                     ${mpi_libraries}
+                    protobuf::libprotobuf
   TEST_SOURCES test/ub-test.cc
 )
 
+target_include_directories(unified-bus PRIVATE ${CMAKE_CURRENT_BINARY_DIR})

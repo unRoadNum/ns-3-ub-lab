@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package ubtrace;
+
+enum TaskSource {
+  TASK_SOURCE_UNSPEC = 0;
+  TASK_SOURCE_WQE = 1;
+  TASK_SOURCE_MEM = 2;
+  TASK_SOURCE_LDST_MEM = 3;
+}
+
+enum TaskEventKind {
+  TASK_EVENT_KIND_UNSPEC = 0;
+  TASK_EVENT_STARTS = 1;
+  TASK_EVENT_COMPLETES = 2;
+}
+
+message TaskEvent {
+  double timestamp_us = 1;
+  uint32 node_id = 2;
+  uint32 task_id = 3;
+  TaskSource source = 4;
+  TaskEventKind kind = 5;
+}
+
+enum PacketEventKind {
+  PACKET_EVENT_KIND_UNSPEC = 0;
+  PACKET_EVENT_FIRST_SENDS = 1;
+  PACKET_EVENT_LAST_SENDS = 2;
+  PACKET_EVENT_LAST_ACKS = 3;
+  PACKET_EVENT_LAST_RECEIVES = 4;
+  PACKET_EVENT_PEER_FIRST_ACKS = 5;
+  PACKET_EVENT_LAST_TRAVERSES = 6;
+}
+
+message PacketEvent {
+  double timestamp_us = 1;
+  uint32 node_id = 2;
+  uint32 task_id = 3;
+  PacketEventKind kind = 4;
+
+  uint32 src_tpn = 5;
+  uint32 dst_tpn = 6;
+  uint32 tp_msn = 7;
+  uint32 psn = 8;
+  uint32 port_id = 9;
+  uint32 extra = 10;
+}
+
+enum PortDirection {
+  PORT_DIRECTION_UNSPEC = 0;
+  PORT_DIRECTION_TX = 1;
+  PORT_DIRECTION_RX = 2;
+}
+
+message PortEvent {
+  double timestamp_us = 1;
+  uint32 node_id = 2;
+  uint32 port_id = 3;
+  PortDirection direction = 4;
+  uint32 packet_size = 5;
+}
+

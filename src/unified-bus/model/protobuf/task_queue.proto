@@ -1,0 +1,145 @@
+syntax = "proto2";
+package Task.info;
+
+enum BufferType {
+    INPUT = 0;
+    OUTPUT = 1;
+    INPUT_CCL = 2;
+    OUTPUT_CCL = 3;
+    UNKNOWN_TYPE = 4;
+}
+
+message DataSlice {
+    required BufferType buffer_type = 1;
+    required uint64 offset = 2;
+    required uint64 size = 3;
+}
+
+enum LinkProto {
+    RDMA = 0;
+    SDMA = 1;
+    LINKPROTO_DEFAULT = 2;
+}
+
+enum NotifyType {
+    READY = 0;
+    FIN = 1;
+    FIN_ACK = 2;
+    NOTIFY_DEFAULT = 3;
+}
+
+enum ReduceOp {
+    SUM = 0;
+    MAX = 1;
+    MIN = 2;
+    REDUCEOP_DEFAULT = 3;
+}
+
+enum DataType {
+    DATA_TYPE_INT8 = 0;
+    DATA_TYPE_INT16 = 1;
+    DATA_TYPE_INT32 = 2;
+    DATA_TYPE_FP16 = 3;
+    DATA_TYPE_FP32 = 4;
+    DATA_TYPE_INT64 = 5;
+    DATA_TYPE_UINT64 = 6;
+    DATA_TYPE_UINT8 = 7;
+    DATA_TYPE_UINT16 = 8;
+    DATA_TYPE_UINT32 = 9;
+    DATA_TYPE_FP64 = 10;
+    DATA_TYPE_BFP16 = 11;
+    DATA_TYPE_INT128 = 12;
+    DATA_TYPE_HIF8 = 13;
+    DATA_TYPE_FP8E4M3 = 14;
+    DATA_TYPE_FP8E5M2 = 15;
+    DATA_TYPE_RESERVED = 16;
+}
+
+message Post {
+    required uint32 remoteRank = 1;
+    required LinkProto link = 2;
+    required NotifyType notifyType = 3;
+    required string originatedTag = 4;
+}
+
+message Wait {
+    required uint32 remoteRank = 1;
+    required LinkProto link = 2;
+    required NotifyType notifyType = 3;
+    required string originatedTag = 4;
+}
+
+message Write {
+    required uint32 remoteRank = 1;
+    required LinkProto link = 2;
+    required DataSlice localSlice = 3;
+    required DataSlice remoteSlice = 4;
+}
+
+message Read {
+    required uint32 remoteRank = 1;
+    required LinkProto link = 2;
+    required DataSlice localSlice = 3;
+    required DataSlice remoteSlice = 4;
+}
+
+message WriteReduce {
+    required uint32 remoteRank = 1;
+    required LinkProto link = 2;
+    required DataType dataType = 3;
+    required ReduceOp reduceOp = 4;
+    required DataSlice localSlice = 5;
+    required DataSlice remoteSlice = 6;
+}
+
+message ReadReduce {
+    required uint32 remoteRank = 1;
+    required LinkProto link = 2;
+    required DataType dataType = 3;
+    required ReduceOp reduceOp = 4;
+    required DataSlice localSlice = 5;
+    required DataSlice remoteSlice = 6;
+}
+
+message LocalReduce {
+    required uint32 dataType = 1;
+    required ReduceOp reduceOp = 2;
+    required DataSlice srcSlice = 3;
+    required DataSlice dstSlice = 4;
+}
+
+message LocalCopy {
+    required DataSlice srcSlice = 1;
+    required DataSlice dstSlice = 2;
+}
+
+message LocalWaitFrom {
+    required uint32 topicId = 1;
+}
+
+message LocalPostTo {
+    required uint32 topicId = 1;
+}
+
+message Operation {
+    required uint32 rankId = 1;
+    required uint32 queueId = 2;
+    required uint32 index = 3;
+
+    oneof op {
+        Post post = 4;
+        Wait wait = 5;
+        Write write = 6;
+        Read read = 7;
+        WriteReduce writeReduce = 8;
+        ReadReduce readReduce = 9;
+        LocalReduce localReduce = 10;
+        LocalCopy localCopy = 11;
+        LocalWaitFrom localWaitFrom = 12;
+        LocalPostTo localPostTo = 13;
+    }
+}
+
+message OperationSequence {
+    repeated Operation operations = 1;
+}

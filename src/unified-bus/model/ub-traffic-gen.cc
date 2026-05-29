@@ -67,6 +67,7 @@ TrafficRecord UbTrafficGen::GetTaskById(uint32_t taskId)
         return it->second;
     } else {
         NS_ASSERT_MSG(0, "Can't find task from TrafficRecord.");
+        return TrafficRecord();
     }
 }
 

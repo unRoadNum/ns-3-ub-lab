@@ -34,6 +34,20 @@ the per-host access layer removed.
 Packet and port traces are disabled so the full-host case can run with lower
 trace overhead. The committed baseline result is task-level only.
 
+## Regenerate Topology
+
+The topology generator used for this case is committed as:
+
+```text
+scratch/pod1d_no_access_pairwise_2mb_full_ps/generate_topology.py
+```
+
+To regenerate `node.csv`, `topology.csv`, and `routing_table.csv`:
+
+```bash
+PYTHONPATH=scratch/ns-3-ub-tools python3 scratch/pod1d_no_access_pairwise_2mb_full_ps/generate_topology.py --output-dir scratch/pod1d_no_access_pairwise_2mb_full_ps --route-mode compressed
+```
+
 ## Run
 
 Configure/build a single-thread UB quick-example first:

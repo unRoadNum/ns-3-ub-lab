@@ -201,7 +201,6 @@ void UbSwitch::InitAllocator(Ptr<Node> node)
     m_allocator->SetNodeId(node->GetId());
     m_allocator->Init();
     VoqInit();
-    RegisterVoqsWithAllocator();
 }
 
 void UbSwitch::InitQueueManager(Ptr<Node> node)
@@ -321,27 +320,12 @@ Ptr<UbSwitchAllocator> UbSwitch::GetAllocator()
  */
 void UbSwitch::VoqInit()
 {
-    uint32_t outPortIdx = 0;
-    uint32_t priorityIdx = 0;
-    uint32_t inPortIdx = 0;
     m_voq.resize(m_portsNum);
-    for (auto &i : m_voq) {
-        priorityIdx = 0;
-        i.resize(m_vlNum);
-        for (auto &j : i) {
-            inPortIdx = 0;
-            for (uint32_t k = 0; k < m_portsNum; k++) {
-                auto q = CreateObject<UbPacketQueue>();
-                q->SetOutPortId(outPortIdx);
-                q->SetIngressPriority(priorityIdx);
-                q->SetInPortId(inPortIdx); // tp不使用inport
-                q->SetInPortId(k);
-                j.push_back(q);
-                inPortIdx++;
-            }
-            priorityIdx++;
+    for (auto &outPortQueues : m_voq) {
+        outPortQueues.resize(m_vlNum);
+        for (auto &priorityQueues : outPortQueues) {
+            priorityQueues.resize(m_portsNum);
         }
-        outPortIdx++;
     }
 }
 
@@ -350,15 +334,51 @@ void UbSwitch::VoqInit()
  */
 void UbSwitch::PushPacketToVoq(Ptr<Packet> p, uint32_t outPort, uint32_t priority, uint32_t inPort)
 {
+    GetOrCreateVoq(outPort, priority, inPort)->Push(p);
+}
+
+Ptr<UbPacketQueue> UbSwitch::GetOrCreateVoq(uint32_t outPort, uint32_t priority, uint32_t inPort)
+{
     if (!IsValidVoqIndices(outPort, priority, inPort, m_portsNum, m_vlNum)) {
         NS_ASSERT_MSG(0, "Invalid VOQ indices (outPort, priority, inPort)!");
     }
-    m_voq[outPort][priority][inPort]->Push(p);
+    auto &voq = m_voq[outPort][priority][inPort];
+    if (voq == nullptr) {
+        voq = CreateObject<UbPacketQueue>();
+        voq->SetOutPortId(outPort);
+        voq->SetIngressPriority(priority);
+        voq->SetInPortId(inPort);
+        m_allocator->RegisterUbIngressQueue(voq, outPort, priority);
+    }
+    return voq;
 }
 
 bool UbSwitch::IsValidVoqIndices(uint32_t outPort, uint32_t priority, uint32_t inPort, uint32_t portsNum, uint32_t vlNum)
 {
     return outPort < portsNum && priority < vlNum && inPort < portsNum;
+}
+
+uint64_t UbSwitch::GetAllocatedVoqCountForTest() const
+{
+    uint64_t count = 0;
+    for (const auto &outPortQueues : m_voq) {
+        for (const auto &priorityQueues : outPortQueues) {
+            for (const auto &voq : priorityQueues) {
+                if (voq != nullptr) {
+                    count++;
+                }
+            }
+        }
+    }
+    return count;
+}
+
+bool UbSwitch::HasVoqForTest(uint32_t outPort, uint32_t priority, uint32_t inPort) const
+{
+    if (!IsValidVoqIndices(outPort, priority, inPort, m_portsNum, m_vlNum)) {
+        return false;
+    }
+    return m_voq[outPort][priority][inPort] != nullptr;
 }
 
 UbPacketType_t UbSwitch::GetPacketType(Ptr<Packet> packet)
@@ -700,7 +720,8 @@ void UbSwitch::SendPacket(Ptr<Packet> packet, uint32_t inPort, uint32_t outPort,
     Ptr<UbPort> recvPort = DynamicCast<ns3::UbPort>(node->GetDevice(inPort));
     UbPacketType_t packetType = GetPacketType(packet);
 
-    m_voq[outPort][priority][inPort]->Push(packet);
+    Ptr<UbPacketQueue> voq = GetOrCreateVoq(outPort, priority, inPort);
+    voq->Push(packet);
 
     m_queueManager->PushToVoq(inPort, outPort, priority, packet->GetSize());
 
@@ -713,7 +734,7 @@ void UbSwitch::SendPacket(Ptr<Packet> packet, uint32_t inPort, uint32_t outPort,
     if (packetType != UB_CONTROL_FRAME && IsPFCEnable()) {
         recvPort->GetFlowControl()->OnIngressEnqueued(
             MakeIngressFlowControlEventContext(packet,
-                                               m_voq[outPort][priority][inPort],
+                                               voq,
                                                inPort,
                                                outPort,
                                                priority));

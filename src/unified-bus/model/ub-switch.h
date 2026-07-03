@@ -94,6 +94,8 @@ public:
     void RegisterTpWithAllocator(Ptr<UbIngressQueue> tp, uint32_t outPort, uint32_t priority);
     void PushPacketToVoq(Ptr<Packet> p, uint32_t outPort, uint32_t priority, uint32_t inPort);
     static bool IsValidVoqIndices(uint32_t outPort, uint32_t priority, uint32_t inPort, uint32_t portsNum, uint32_t vlNum);
+    uint64_t GetAllocatedVoqCountForTest() const;
+    bool HasVoqForTest(uint32_t outPort, uint32_t priority, uint32_t inPort) const;
     void RemoveTpFromAllocator(Ptr<UbIngressQueue> tp);
     Ptr<UbSwitchAllocator> GetAllocator();
     Ipv4Address GetNodeIpv4Addr(){return m_Ipv4Addr;}
@@ -148,6 +150,7 @@ private:
 
     void VoqInit();
     void RegisterVoqsWithAllocator();
+    Ptr<UbPacketQueue> GetOrCreateVoq(uint32_t outPort, uint32_t priority, uint32_t inPort);
     void ReceivePacket(Ptr<UbPort> port, Ptr<Packet> p);
 
     UbPacketType_t GetPacketType(Ptr<Packet> packet);

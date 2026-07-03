@@ -119,6 +119,14 @@ InitNode(Ptr<Node> node, UbNodeType_t nodeType, uint32_t portCount)
 }
 
 void
+AttachPorts(Ptr<UbPort> left, Ptr<UbPort> right)
+{
+    Ptr<UbLink> link = CreateObject<UbLink>();
+    left->Attach(link);
+    right->Attach(link);
+}
+
+void
 AddShortestRoute(Ptr<Node> node, uint32_t destNodeId, uint32_t destPortId, uint16_t outPort)
 {
     std::vector<uint16_t> outPorts = {outPort};
@@ -1268,12 +1276,16 @@ public:
         portRouting->AddShortestRouteRange(100, 199, 0, std::vector<uint16_t>{4});
 
         portRouting->GetShortestOutPorts(NodeIdToIp(101, 2).Get(), outPorts);
-        NS_TEST_ASSERT_MSG_EQ(outPorts.size(), 1u, "port-specific range route should resolve matching port");
-        NS_TEST_ASSERT_MSG_EQ(outPorts[0], 9u, "port-specific range route should keep matching port route");
+        NS_TEST_ASSERT_MSG_EQ(outPorts.size(),
+                              1u,
+                              "port-scoped range route should only resolve the requested destination port");
+        NS_TEST_ASSERT_MSG_EQ(outPorts[0], 9u, "port-scoped range route should keep port 2 route");
 
         portRouting->GetShortestOutPorts(NodeIdToIp(101, 0).Get(), outPorts);
-        NS_TEST_ASSERT_MSG_EQ(outPorts.size(), 1u, "port 0 range should not use port 2 route");
-        NS_TEST_ASSERT_MSG_EQ(outPorts[0], 4u, "port 0 range should use default node route");
+        NS_TEST_ASSERT_MSG_EQ(outPorts.size(),
+                              1u,
+                              "port 0 range route should only resolve destination port 0");
+        NS_TEST_ASSERT_MSG_EQ(outPorts[0], 4u, "port 0 range route should include port 0 route");
 
         portRouting->GetShortestOutPorts(NodeIdToIp(101).Get(), outPorts);
         NS_TEST_ASSERT_MSG_EQ(outPorts.size(),
@@ -7744,6 +7756,214 @@ class UbPacketSprayUsesEvenRoundRobinAcrossEqualPortsTest : public TestCase
     }
 };
 
+class UbPacketSprayWeightsPortsByBandwidthTest : public TestCase
+{
+  public:
+    UbPacketSprayWeightsPortsByBandwidthTest()
+        : TestCase("UnifiedBus - packet spray weights ports by bandwidth")
+    {
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+
+        Ptr<Node> node = CreateObject<Node>(0);
+        Ptr<Node> dest = CreateObject<Node>(0);
+        InitNode(node, UB_DEVICE, 2);
+        InitNode(dest, UB_SWITCH, 2);
+
+        Ptr<UbPort> port0 = DynamicCast<UbPort>(node->GetDevice(0));
+        Ptr<UbPort> port1 = DynamicCast<UbPort>(node->GetDevice(1));
+        Ptr<UbPort> destPort0 = DynamicCast<UbPort>(dest->GetDevice(0));
+        Ptr<UbPort> destPort1 = DynamicCast<UbPort>(dest->GetDevice(1));
+        AttachPorts(port0, destPort0);
+        AttachPorts(port1, destPort1);
+        port0->SetDataRate(DataRate("100Gbps"));
+        port1->SetDataRate(DataRate("50Gbps"));
+        destPort0->SetDataRate(DataRate("100Gbps"));
+        destPort1->SetDataRate(DataRate("50Gbps"));
+
+        Ptr<UbRoutingProcess> routing = node->GetObject<UbSwitch>()->GetRoutingProcess();
+        routing->SetAttribute("BwWeightedPacketSpray", BooleanValue(true));
+        const std::vector<uint16_t> ports = {0, 1};
+        routing->AddShortestRoute(NodeIdToIp(dest->GetId()).Get(), ports);
+
+        RoutingKey rtKey{};
+        rtKey.sip = NodeIdToIp(1).Get();
+        rtKey.dip = NodeIdToIp(dest->GetId()).Get();
+        rtKey.dport = 7;
+        rtKey.priority = 2;
+        rtKey.useShortestPath = true;
+        rtKey.usePacketSpray = true;
+
+        std::map<uint16_t, uint32_t> counts;
+        counts[0] = 0;
+        counts[1] = 0;
+
+        for (uint32_t spraySalt = 1; spraySalt <= 300; ++spraySalt)
+        {
+            rtKey.sport = static_cast<uint16_t>(spraySalt);
+            bool selectedShortestPath = false;
+            const int outPort = routing->GetOutPort(rtKey, selectedShortestPath);
+
+            NS_TEST_ASSERT_MSG_EQ(selectedShortestPath,
+                                  true,
+                                  "Packet spray should stay within the shortest-path set");
+            NS_TEST_ASSERT_MSG_EQ((counts.count(static_cast<uint16_t>(outPort)) == 1),
+                                  true,
+                                  "Packet spray must select one of the configured ports");
+            counts[static_cast<uint16_t>(outPort)]++;
+        }
+
+        NS_TEST_ASSERT_MSG_EQ(counts[0],
+                              200u,
+                              "100Gbps port should receive two thirds of packets");
+        NS_TEST_ASSERT_MSG_EQ(counts[1],
+                              100u,
+                              "50Gbps port should receive one third of packets");
+
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
+class UbBwWeightedPacketSprayWeightsSwitchToSwitchLinksTest : public TestCase
+{
+  public:
+    UbBwWeightedPacketSprayWeightsSwitchToSwitchLinksTest()
+        : TestCase("UnifiedBus - bandwidth weighted packet spray weights switch-to-switch links")
+    {
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+
+        Ptr<Node> node = CreateObject<Node>(0);
+        Ptr<Node> dest = CreateObject<Node>(0);
+        InitNode(node, UB_SWITCH, 2);
+        InitNode(dest, UB_SWITCH, 2);
+
+        Ptr<UbPort> port0 = DynamicCast<UbPort>(node->GetDevice(0));
+        Ptr<UbPort> port1 = DynamicCast<UbPort>(node->GetDevice(1));
+        Ptr<UbPort> destPort0 = DynamicCast<UbPort>(dest->GetDevice(0));
+        Ptr<UbPort> destPort1 = DynamicCast<UbPort>(dest->GetDevice(1));
+        AttachPorts(port0, destPort0);
+        AttachPorts(port1, destPort1);
+        port0->SetDataRate(DataRate("100Gbps"));
+        port1->SetDataRate(DataRate("50Gbps"));
+        destPort0->SetDataRate(DataRate("100Gbps"));
+        destPort1->SetDataRate(DataRate("50Gbps"));
+
+        Ptr<UbRoutingProcess> routing = node->GetObject<UbSwitch>()->GetRoutingProcess();
+        routing->SetAttribute("BwWeightedPacketSpray", BooleanValue(true));
+        const std::vector<uint16_t> ports = {0, 1};
+        routing->AddShortestRoute(NodeIdToIp(dest->GetId()).Get(), ports);
+
+        RoutingKey rtKey{};
+        rtKey.sip = NodeIdToIp(1).Get();
+        rtKey.dip = NodeIdToIp(dest->GetId()).Get();
+        rtKey.dport = 7;
+        rtKey.priority = 2;
+        rtKey.useShortestPath = true;
+        rtKey.usePacketSpray = true;
+
+        std::map<uint16_t, uint32_t> counts;
+        counts[0] = 0;
+        counts[1] = 0;
+
+        for (uint32_t spraySalt = 1; spraySalt <= 300; ++spraySalt)
+        {
+            rtKey.sport = static_cast<uint16_t>(spraySalt);
+            bool selectedShortestPath = false;
+            const int outPort = routing->GetOutPort(rtKey, selectedShortestPath);
+
+            NS_TEST_ASSERT_MSG_EQ(selectedShortestPath,
+                                  true,
+                                  "Packet spray should stay within the shortest-path set");
+            NS_TEST_ASSERT_MSG_EQ((counts.count(static_cast<uint16_t>(outPort)) == 1),
+                                  true,
+                                  "Packet spray must select one of the configured ports");
+            counts[static_cast<uint16_t>(outPort)]++;
+        }
+
+        NS_TEST_ASSERT_MSG_EQ(counts[0],
+                              200u,
+                              "100Gbps switch-to-switch link should receive two thirds of packets");
+        NS_TEST_ASSERT_MSG_EQ(counts[1],
+                              100u,
+                              "50Gbps switch-to-switch link should receive one third of packets");
+
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
+class UbPacketSprayCanDisableBandwidthWeightingTest : public TestCase
+{
+  public:
+    UbPacketSprayCanDisableBandwidthWeightingTest()
+        : TestCase("UnifiedBus - packet spray can disable bandwidth weighting")
+    {
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+
+        Ptr<Node> node = CreateObject<Node>(0);
+        InitNode(node, UB_SWITCH, 2);
+
+        Ptr<UbPort> port0 = DynamicCast<UbPort>(node->GetDevice(0));
+        Ptr<UbPort> port1 = DynamicCast<UbPort>(node->GetDevice(1));
+        port0->SetDataRate(DataRate("100Gbps"));
+        port1->SetDataRate(DataRate("50Gbps"));
+
+        Ptr<UbRoutingProcess> routing = node->GetObject<UbSwitch>()->GetRoutingProcess();
+        routing->SetAttribute("BwWeightedPacketSpray", BooleanValue(false));
+        const std::vector<uint16_t> ports = {0, 1};
+        routing->AddShortestRoute(NodeIdToIp(42).Get(), ports);
+
+        RoutingKey rtKey{};
+        rtKey.sip = NodeIdToIp(1).Get();
+        rtKey.dip = NodeIdToIp(42).Get();
+        rtKey.dport = 7;
+        rtKey.priority = 2;
+        rtKey.useShortestPath = true;
+        rtKey.usePacketSpray = true;
+
+        std::map<uint16_t, uint32_t> counts;
+        counts[0] = 0;
+        counts[1] = 0;
+
+        for (uint32_t spraySalt = 1; spraySalt <= 300; ++spraySalt)
+        {
+            rtKey.sport = static_cast<uint16_t>(spraySalt);
+            bool selectedShortestPath = false;
+            const int outPort = routing->GetOutPort(rtKey, selectedShortestPath);
+
+            NS_TEST_ASSERT_MSG_EQ(selectedShortestPath,
+                                  true,
+                                  "Packet spray should stay within the shortest-path set");
+            NS_TEST_ASSERT_MSG_EQ((counts.count(static_cast<uint16_t>(outPort)) == 1),
+                                  true,
+                                  "Packet spray must select one of the configured ports");
+            counts[static_cast<uint16_t>(outPort)]++;
+        }
+
+        NS_TEST_ASSERT_MSG_EQ(counts[0],
+                              150u,
+                              "Disabled bandwidth weighting should restore even port spraying");
+        NS_TEST_ASSERT_MSG_EQ(counts[1],
+                              150u,
+                              "Disabled bandwidth weighting should restore even port spraying");
+
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
 class UbRoundRobinAllocatorSeedsDifferentInitialPhasesPerOutPortTest : public TestCase
 {
   public:
@@ -7785,6 +8005,48 @@ class UbRoundRobinAllocatorSeedsDifferentInitialPhasesPerOutPortTest : public Te
         NS_TEST_ASSERT_MSG_EQ(firstInPorts[1], 1u, "Port 1 should not start from the same ingress queue as port 0");
         NS_TEST_ASSERT_MSG_EQ(firstInPorts[2], 2u, "Port 2 should get its own initial queue phase");
         NS_TEST_ASSERT_MSG_EQ(firstInPorts[3], 3u, "Port 3 should get its own initial queue phase");
+
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
+class UbSwitchCreatesVoqsOnDemandTest : public TestCase
+{
+  public:
+    UbSwitchCreatesVoqsOnDemandTest()
+        : TestCase("UnifiedBus - UbSwitch creates VOQs only when packets arrive")
+    {
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+
+        Ptr<Node> node = CreateObject<Node>(0);
+        InitNode(node, UB_SWITCH, 4);
+
+        Ptr<UbSwitch> sw = node->GetObject<UbSwitch>();
+        NS_TEST_ASSERT_MSG_EQ(sw->GetAllocatedVoqCountForTest(),
+                              0u,
+                              "Switch initialization should not allocate all VOQs eagerly");
+
+        constexpr uint32_t kOutPort = 2;
+        constexpr uint32_t kPriority = 1;
+        constexpr uint32_t kInPort = 3;
+        sw->PushPacketToVoq(Create<Packet>(64), kOutPort, kPriority, kInPort);
+
+        NS_TEST_ASSERT_MSG_EQ(sw->HasVoqForTest(kOutPort, kPriority, kInPort),
+                              true,
+                              "Pushing a packet should allocate the addressed VOQ");
+        NS_TEST_ASSERT_MSG_EQ(sw->GetAllocatedVoqCountForTest(),
+                              1u,
+                              "Only the addressed VOQ should be allocated");
+
+        sw->PushPacketToVoq(Create<Packet>(64), kOutPort, kPriority, kInPort);
+        NS_TEST_ASSERT_MSG_EQ(sw->GetAllocatedVoqCountForTest(),
+                              1u,
+                              "Reusing the same VOQ should not allocate a duplicate queue");
 
         Simulator::Destroy();
         Config::Reset();
@@ -7961,6 +8223,11 @@ UbTestSuite::UbTestSuite()
     AddTestCase(new UbPfcForwardingUsesIngressPortConfigTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbFlowControlReleaseHookRunsAfterIngressDequeueTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbAllocatorKeepsIngressPacketWhenEgressQueueIsFullTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbPacketSprayWeightsPortsByBandwidthTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbBwWeightedPacketSprayWeightsSwitchToSwitchLinksTest(),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbPacketSprayCanDisableBandwidthWeightingTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbSwitchCreatesVoqsOnDemandTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbQueueManagerReserveOnlyAdmissionTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbQueueManagerStickyHeadroomAccountingTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbQueueManagerIngressPortOccupancyViewTest(), TestCase::Duration::QUICK);
@@ -9527,6 +9794,57 @@ class UbQuickExampleLocalDependencyVisibilityDelaySystemTest : public TestCase
     }
 };
 
+class UbQuickExampleLocalDefaultDependencyVisibilityDelaySystemTest : public TestCase
+{
+  public:
+    UbQuickExampleLocalDefaultDependencyVisibilityDelaySystemTest()
+        : TestCase("UnifiedBus - ub-quick-example local dependency visibility delay defaults to zero")
+    {
+    }
+
+    void DoRun() override
+    {
+        SetDataDir(NS_TEST_SOURCEDIR);
+        const std::string trafficCsv =
+            "taskId,sourceNode,destNode,dataSize(Byte),opType,priority,delay,phaseId,dependOnPhases\n"
+            "0,0,1,4096,URMA_WRITE,7,10ns,10,\n"
+            "1,0,1,4096,URMA_WRITE,7,10ns,20,10\n";
+        const std::filesystem::path caseDir =
+            CopyCaseDirWithTrafficFile(kLocalSingleThreadQuickExampleCase, trafficCsv);
+
+        auto [status, output] =
+            RunQuickExampleAbsoluteCaseCommand(CreateTempDirFilename(GetName() + ".log"),
+                                               "--mtp-threads=1 --test",
+                                               "",
+                                               caseDir);
+
+        NS_TEST_ASSERT_MSG_EQ(status,
+                              0,
+                              "local dependency visibility delay should default to zero");
+        NS_TEST_ASSERT_MSG_NE(output.find("TEST : 00000 : PASSED"),
+                              std::string::npos,
+                              "default dependency visibility delay case should report PASSED");
+        if (status != 0)
+        {
+            std::error_code ec;
+            std::filesystem::remove_all(caseDir, ec);
+            return;
+        }
+        const auto taskTimes = ReadTaskStatisticsTimes(caseDir);
+        std::error_code ec;
+        std::filesystem::remove_all(caseDir, ec);
+        const bool hasTaskTimes = HasDependencyVisibilityTaskTimes(taskTimes);
+        NS_TEST_ASSERT_MSG_EQ(hasTaskTimes, true, "dependent tasks should have start/finish times");
+        if (!hasTaskTimes)
+        {
+            return;
+        }
+        NS_TEST_ASSERT_MSG_EQ((taskTimes.at(1).startNs >= taskTimes.at(0).finishNs + 10),
+                              true,
+                              "dependent task should start after finish and task delay");
+    }
+};
+
 class UbQuickExampleMtpDependencyVisibilityDelaySystemTest : public TestCase
 {
   public:
@@ -10010,6 +10328,8 @@ class UbQuickExampleSystemTestSuite : public TestSuite
         AddTestCase(new UbQuickExampleInvalidTrafficPrioritySystemTest(),
                     TestCase::Duration::QUICK);
         AddTestCase(new UbQuickExampleLocalDependencyVisibilityDelaySystemTest(),
+                    TestCase::Duration::QUICK);
+        AddTestCase(new UbQuickExampleLocalDefaultDependencyVisibilityDelaySystemTest(),
                     TestCase::Duration::QUICK);
         AddTestCase(new UbQuickExampleMtpDependencyVisibilityDelaySystemTest(),
                     TestCase::Duration::QUICK);

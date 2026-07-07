@@ -35,10 +35,13 @@ from net_sim_builder import check_route_table_connectivity, validate_route_table
 from route_compaction import compact_route_rows
 
 
-FORWARD_DELAY = "1ns"
+HOST_FORWARD_DELAY = "1ns"
+ACCESS_FORWARD_DELAY = "1ns"
+L1_FORWARD_DELAY = "225ns"
+L2_FORWARD_DELAY = "225ns"
 HOST_ACCESS_LINK_DELAY = "0ns"
-ACCESS_L1_LINK_DELAY = "0ns"
-L1_L2_LINK_DELAY = "0ns"
+ACCESS_L1_LINK_DELAY = "10ns"
+L1_L2_LINK_DELAY = "150ns"
 HOST_ACCESS_LINK_BW = "6000Gbps"
 ACCESS_L1_LINK_BW = "224Gbps"
 L1_L2_LINK_BW = "448Gbps"
@@ -396,16 +399,16 @@ def build_graph(params: TopologyParams = TopologyParams()) -> tuple[netsim.Netwo
     graph = netsim.NetworkSimulationGraph()
 
     for host_id in range(layout.host_num):
-        graph.add_netisim_host(host_id, forward_delay=FORWARD_DELAY)
+        graph.add_netisim_host(host_id, forward_delay=HOST_FORWARD_DELAY)
 
     for switch_id in range(layout.access_base_id, layout.l1_base_id):
-        graph.add_netisim_node(switch_id, forward_delay=FORWARD_DELAY)
+        graph.add_netisim_node(switch_id, forward_delay=ACCESS_FORWARD_DELAY)
 
     for switch_id in range(layout.l1_base_id, layout.l2_base_id):
-        graph.add_netisim_node(switch_id, forward_delay=FORWARD_DELAY)
+        graph.add_netisim_node(switch_id, forward_delay=L1_FORWARD_DELAY)
 
     for switch_id in range(layout.l2_base_id, layout.total_node_num):
-        graph.add_netisim_node(switch_id, forward_delay=FORWARD_DELAY)
+        graph.add_netisim_node(switch_id, forward_delay=L2_FORWARD_DELAY)
 
     for host_id in range(layout.host_num):
         graph.add_netisim_edge(

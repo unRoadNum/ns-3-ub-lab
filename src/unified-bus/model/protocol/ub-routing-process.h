@@ -4,6 +4,7 @@
 
 #include "ns3/node.h"
 #include <map>
+#include <mutex>
 #include <set>
 #include <string>
 #include <tuple>
@@ -177,6 +178,7 @@ private:
     mutable std::map<std::tuple<uint32_t, uint32_t, uint16_t, bool>,
                      std::map<uint16_t, uint64_t>> m_globalOracleCache;
     mutable std::map<std::pair<uint32_t, uint32_t>, bool> m_parallelLinkCache;
+    mutable std::mutex m_cacheMutex;
     
     // 辅助函数：标准化端口集合（排序去重）
     std::vector<uint16_t> normalizePorts(const std::vector<uint16_t>& ports)

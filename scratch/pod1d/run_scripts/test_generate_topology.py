@@ -36,15 +36,15 @@ class Pod1DCompressedRouteTest(unittest.TestCase):
                 "nodeId,nodeType,portNum,forwardDelay",
                 "0..3,DEVICE,1,1ns",
                 "4..7,SWITCH,5,1ns",
-                "8..11,SWITCH,6,1ns",
-                "12..15,SWITCH,2,1ns",
+                "8..11,SWITCH,6,225ns",
+                "12..15,SWITCH,2,225ns",
             ],
         )
         self.assertIn("0,0,4,0,6000Gbps,0ns", topology_rows)
-        self.assertIn("4,1,8,0,224Gbps,0ns", topology_rows)
-        self.assertIn("8,4,12,0,448Gbps,0ns", topology_rows)
-        self.assertIn("8,5,12,1,448Gbps,0ns", topology_rows)
-        self.assertNotIn("8,5,13,0,448Gbps,0ns", topology_rows)
+        self.assertIn("4,1,8,0,224Gbps,10ns", topology_rows)
+        self.assertIn("8,4,12,0,448Gbps,150ns", topology_rows)
+        self.assertIn("8,5,12,1,448Gbps,150ns", topology_rows)
+        self.assertNotIn("8,5,13,0,448Gbps,150ns", topology_rows)
 
     def test_local_host_routes_through_single_access_port(self) -> None:
         params = TopologyParams(

@@ -10468,7 +10468,7 @@ class UbQuickExampleLocalDefaultDependencyVisibilityDelaySystemTest : public Tes
 {
   public:
     UbQuickExampleLocalDefaultDependencyVisibilityDelaySystemTest()
-        : TestCase("UnifiedBus - ub-quick-example local dependency visibility delay defaults to zero")
+        : TestCase("UnifiedBus - ub-quick-example local dependency visibility delay defaults to 10ns")
     {
     }
 
@@ -10490,7 +10490,7 @@ class UbQuickExampleLocalDefaultDependencyVisibilityDelaySystemTest : public Tes
 
         NS_TEST_ASSERT_MSG_EQ(status,
                               0,
-                              "local dependency visibility delay should default to zero");
+                              "local dependency visibility delay should default to 10ns");
         NS_TEST_ASSERT_MSG_NE(output.find("TEST : 00000 : PASSED"),
                               std::string::npos,
                               "default dependency visibility delay case should report PASSED");
@@ -10509,9 +10509,10 @@ class UbQuickExampleLocalDefaultDependencyVisibilityDelaySystemTest : public Tes
         {
             return;
         }
-        NS_TEST_ASSERT_MSG_EQ((taskTimes.at(1).startNs >= taskTimes.at(0).finishNs + 10),
+        NS_TEST_ASSERT_MSG_EQ((taskTimes.at(1).startNs >= taskTimes.at(0).finishNs + 10 + 10),
                               true,
-                              "dependent task should start after finish and task delay");
+                              "dependent task should start after finish, default visibility delay, and "
+                              "task delay");
     }
 };
 

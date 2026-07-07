@@ -45,7 +45,7 @@ struct QuickExampleOptions
     uint32_t stopMs = 0;
     uint32_t rngRun = 10;
     std::string configPath;
-    std::string dependencyVisibilityDelay = "0ns";
+    std::string dependencyVisibilityDelay = "10ns";
     std::string canonicalOutputPath;
 };
 
@@ -583,7 +583,7 @@ QuickExampleOptions ParseOptions(int argc, char* argv[])
     cmd.AddValue("rng-run", "Random seed value passed to RngSeedManager::SetSeed", options.rngRun);
     cmd.AddValue("dependency-visibility-delay",
                  "Delay before a completed traffic task becomes visible to dependent tasks "
-                 "(default: 0ns)",
+                 "(default: 10ns)",
                  options.dependencyVisibilityDelay);
     cmd.AddValue("canonical-output",
                  "Write deterministic UbTrafficGen canonical events to this output basename",

@@ -544,15 +544,19 @@ UbRoutingProcess::HasParallelLinksToPeer(uint32_t peerNodeId) const
     }
 
     const auto cacheKey = std::make_pair(m_nodeId, peerNodeId);
-    auto cacheIt = m_parallelLinkCache.find(cacheKey);
-    if (cacheIt != m_parallelLinkCache.end())
     {
-        return cacheIt->second;
+        std::lock_guard<std::mutex> lock(m_cacheMutex);
+        auto cacheIt = m_parallelLinkCache.find(cacheKey);
+        if (cacheIt != m_parallelLinkCache.end())
+        {
+            return cacheIt->second;
+        }
     }
 
     Ptr<Node> node = NodeList::GetNode(m_nodeId);
     if (node == nullptr)
     {
+        std::lock_guard<std::mutex> lock(m_cacheMutex);
         m_parallelLinkCache[cacheKey] = false;
         return false;
     }
@@ -566,12 +570,14 @@ UbRoutingProcess::HasParallelLinksToPeer(uint32_t peerNodeId) const
             ++linkCount;
             if (linkCount > 1)
             {
+                std::lock_guard<std::mutex> lock(m_cacheMutex);
                 m_parallelLinkCache[cacheKey] = true;
                 return true;
             }
         }
     }
 
+    std::lock_guard<std::mutex> lock(m_cacheMutex);
     m_parallelLinkCache[cacheKey] = false;
     return false;
 }
@@ -779,15 +785,18 @@ UbRoutingProcess::GetGlobalOracleTotalCapacity(
     }
 
     const auto key = std::make_tuple(m_nodeId, destIP, inPortId, useShortestPath);
-    auto cacheIt = m_globalOracleCache.find(key);
-    if (cacheIt != m_globalOracleCache.end())
     {
-        uint64_t cachedTotal = 0;
-        for (const auto& [_, weight] : cacheIt->second)
+        std::lock_guard<std::mutex> lock(m_cacheMutex);
+        auto cacheIt = m_globalOracleCache.find(key);
+        if (cacheIt != m_globalOracleCache.end())
         {
-            cachedTotal += weight;
+            uint64_t cachedTotal = 0;
+            for (const auto& [_, weight] : cacheIt->second)
+            {
+                cachedTotal += weight;
+            }
+            return cachedTotal;
         }
-        return cachedTotal;
     }
 
     if (visiting.find(key) != visiting.end())
@@ -828,7 +837,10 @@ UbRoutingProcess::GetGlobalOracleTotalCapacity(
     }
 
     visiting.erase(key);
-    m_globalOracleCache[key] = portWeights;
+    {
+        std::lock_guard<std::mutex> lock(m_cacheMutex);
+        m_globalOracleCache[key] = portWeights;
+    }
 
     uint64_t totalCapacity = 0;
     for (const auto& [_, weight] : portWeights)

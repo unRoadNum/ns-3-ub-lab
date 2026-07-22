@@ -260,7 +260,7 @@ UB 模块是基于灵衢基础规范实现的仿真组件：
 
 本仓库在 `.codex/skills/` 目录下维护一组 OpenUSim Skills，用于配合 Agent 规划、运行和分析 `ns-3-ub` 仿真。
 
-这些 skills 既支持单次仿真，也支持 A/B 对比、参数 sweep 和控制变量实验。对比类实验会先定下 baseline、待比较配置、固定控制项、预期结果和证据来源，再生成和运行 case。
+这些 skills 既支持单次仿真，也支持 A/B 对比、参数 sweep 和控制变量实验。基准对比只使用用户指定的 baseline；不指定 baseline 的参数 sweep 会比较各 case 的绝对指标。两种模式都会先记录固定控制项、预期结果和证据来源，再生成和运行 case。
 
 阶段包括：
 
@@ -269,6 +269,7 @@ UB 模块是基于灵衢基础规范实现的仿真组件：
 - `openusim-run-experiment`：生成 case、补齐配置、执行仿真，并记录明确的运行错误；对比类实验只执行规划好的用例集合
 - `openusim-analyze-results`：解释输出、分析异常，并给出下一轮实验建议；对比类实验会按预期与实测结果对照 baseline 和待比较配置
 - `openusim-capture-insights`：在用户同意后，把已经确认的根因或通用判断写成知识卡
+- `openusim-theory-validate`：可选地在仿真前计算理论界，或在仿真后比较理论界与实测结果
 
 上述 Skills 与主仓代码及 `ns-3-ub-tools` 子模块紧密耦合，随仓库统一维护。
 

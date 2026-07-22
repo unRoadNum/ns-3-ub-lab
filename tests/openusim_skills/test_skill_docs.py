@@ -22,6 +22,7 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
                 ".codex/skills/openusim-run-experiment/SKILL.md",
                 ".codex/skills/openusim-analyze-results/SKILL.md",
                 ".codex/skills/openusim-capture-insights/SKILL.md",
+                ".codex/skills/openusim-theory-validate/SKILL.md",
             )
         ]
 
@@ -44,6 +45,7 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             ".codex/skills/openusim-run-experiment/SKILL.md",
             ".codex/skills/openusim-analyze-results/SKILL.md",
             ".codex/skills/openusim-capture-insights/SKILL.md",
+            ".codex/skills/openusim-theory-validate/SKILL.md",
         ):
             self.assertTrue((repo_root / relative_path).is_file(), msg=relative_path)
 
@@ -78,7 +80,7 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("\n## References\n", text, msg=path.name)
 
-    def test_claude_skill_symlinks_cover_repo_local_stage_skills(self):
+    def test_claude_skill_links_cover_repo_local_stage_skills(self):
         repo_root = self.repo_root()
         for skill_dir in (
             "openusim-welcome",
@@ -86,14 +88,19 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             "openusim-run-experiment",
             "openusim-analyze-results",
             "openusim-capture-insights",
+            "openusim-theory-validate",
         ):
             path = repo_root / ".claude/skills" / skill_dir
-            self.assertTrue(path.is_symlink(), msg=skill_dir)
-            self.assertEqual(
-                path.readlink(),
-                Path("../../.codex/skills") / skill_dir,
-                msg=skill_dir,
-            )
+            expected_target = Path("../../.codex/skills") / skill_dir
+            if path.is_symlink():
+                self.assertEqual(path.readlink(), expected_target, msg=skill_dir)
+            else:
+                self.assertTrue(path.is_file(), msg=skill_dir)
+                self.assertEqual(
+                    path.read_text(encoding="utf-8").strip(),
+                    expected_target.as_posix(),
+                    msg=skill_dir,
+                )
 
     def test_stage_skill_docs_define_handoff_surface(self):
         welcome_text = self.read_text(".codex/skills/openusim-welcome/SKILL.md")
@@ -101,10 +108,11 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         run_text = self.read_text(".codex/skills/openusim-run-experiment/SKILL.md")
         analyze_text = self.read_text(".codex/skills/openusim-analyze-results/SKILL.md")
         capture_text = self.read_text(".codex/skills/openusim-capture-insights/SKILL.md")
+        theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
         topology_text = self.read_text(".codex/skills/openusim-references/topology-options.md")
         spec_rules_text = self.read_text(".codex/skills/openusim-references/spec-rules.md")
 
-        for text in (welcome_text, plan_text, run_text, analyze_text, capture_text):
+        for text in (welcome_text, plan_text, run_text, analyze_text, capture_text, theory_text):
             self.assertIn("## Overview", text)
             self.assertIn("## When to Use", text)
             self.assertIn("## Handoff", text)
@@ -186,12 +194,156 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         self.assertIn("future reader who does not know this case or chat", capture_text)
         self.assertIn("main-repo PR", capture_text)
         self.assertIn("Called by: `openusim-analyze-results`", capture_text)
+        self.assertIn("theory_validate.py", theory_text)
+        self.assertIn("domain_experiment_matrix.py", plan_text)
+        self.assertNotIn("domain_theory_sweep.py", theory_text)
+        self.assertIn("compressed ranges", theory_text)
+        self.assertIn("transport_channel.csv", theory_text)
         self.assertIn("### `custom-graph`", topology_text)
         self.assertIn("## Routing Intent", spec_rules_text)
         self.assertIn("## Transport Channel Mode", spec_rules_text)
         self.assertIn("## Planning modes", spec_rules_text)
         self.assertIn("## Single-case minimal template", spec_rules_text)
         self.assertIn("## Experiment-group minimal template", spec_rules_text)
+
+    def test_classic_dragonfly_contract_is_integrated(self):
+        plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
+        theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
+        topology_text = self.read_text(
+            ".codex/skills/openusim-references/topology-options.md"
+        )
+
+        for marker in (
+            "### `dragonfly`",
+            "### Pattern: `dragonfly`",
+            "hosts_per_router",
+            "routers_per_group",
+            "global_links_per_router",
+            "group_num",
+            "canonical-pairwise",
+            "build_dragonfly_graph",
+            "dragonfly_minimal_paths",
+            "Valiant",
+            "UGAL",
+        ):
+            self.assertIn(marker, topology_text)
+
+        self.assertIn(
+            "group_num == routers_per_group * global_links_per_router + 1",
+            plan_text,
+        )
+        self.assertIn("DF+", plan_text)
+        self.assertIn("complete path", theory_text)
+        self.assertIn("incomplete multipath", theory_text)
+        self.assertIn("destination-port-aware", theory_text)
+
+    def test_communication_domain_matrix_contract_is_documented(self):
+        plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
+        theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
+        bounds_text = self.read_text(
+            ".codex/skills/openusim-references/allreduce-theory-bounds.md"
+        )
+        report_text = self.read_text(
+            ".codex/skills/openusim-references/theory-validation-report.md"
+        )
+        method_text = self.read_text(
+            ".codex/skills/openusim-references/controlled-experiment-method.md"
+        )
+        spec_text = self.read_text(".codex/skills/openusim-references/spec-rules.md")
+
+        combined = "\n".join((plan_text, theory_text, bounds_text, report_text))
+        for marker in (
+            "domain_experiment_matrix.py",
+            "--comm-domain-sizes",
+            "--baseline-size",
+            "complete case",
+            "complete `traffic.csv`",
+            "independently",
+        ):
+            self.assertIn(marker, combined, msg=marker)
+
+        for marker in ("absolute-sweep", "baseline", "role: sweep"):
+            self.assertTrue(marker in method_text or marker in spec_text, msg=marker)
+
+        for old_marker in (
+            "domain_theory_sweep.py",
+            "potentialSpeedup",
+            "domain_sweep_summary.csv",
+            "domain_resource_usage.csv",
+            "domain_sweep_report.md",
+        ):
+            self.assertNotIn(old_marker, combined, msg=old_marker)
+
+    def test_automatic_theory_diagnosis_contract_is_documented(self):
+        theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
+        analyze_text = self.read_text(".codex/skills/openusim-analyze-results/SKILL.md")
+        bounds_text = self.read_text(
+            ".codex/skills/openusim-references/allreduce-theory-bounds.md"
+        )
+        report_text = self.read_text(
+            ".codex/skills/openusim-references/theory-validation-report.md"
+        )
+        throughput_text = self.read_text(
+            ".codex/skills/openusim-references/throughput-evidence.md"
+        )
+
+        for marker in (
+            "automatic_diagnosis",
+            "Every successful",
+            "findings",
+            "missing_evidence",
+            "no-material-gap",
+            "supported",
+            "inconclusive",
+            "anomalous",
+            "incomplete",
+        ):
+            self.assertTrue(
+                marker in theory_text or marker in bounds_text or marker in report_text,
+                msg=marker,
+            )
+        self.assertIn("without rewriting `validation_report.md`", analyze_text)
+        self.assertIn("run-average proxy evidence", throughput_text)
+        for text in (theory_text, bounds_text, report_text):
+            self.assertNotIn("--mode auto", text)
+            self.assertNotIn("simulation-backed `auto`", text)
+
+    def test_theory_solver_and_sow_input_contract_is_documented(self):
+        theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
+        bounds_text = self.read_text(
+            ".codex/skills/openusim-references/allreduce-theory-bounds.md"
+        )
+        report_text = self.read_text(
+            ".codex/skills/openusim-references/theory-validation-report.md"
+        )
+
+        combined = "\n".join((theory_text, bounds_text, report_text))
+        for marker in (
+            "scipy.optimize.linprog",
+            "requirements-multipath.txt",
+            "equal splitting",
+            "UseShortestPaths",
+            "route `metrics`",
+            "input_coverage",
+            "hardware_configuration",
+            "algorithm_configuration",
+            "schedule_validation",
+            "not-performed",
+        ):
+            self.assertIn(marker, combined, msg=marker)
+
+        for module_name in (
+            "data_models.py",
+            "case_loader.py",
+            "route_solver.py",
+            "bound_calculator.py",
+            "result_comparator.py",
+            "report_writer.py",
+        ):
+            self.assertIn(module_name, theory_text)
+        self.assertIn("--route-mode auto", combined)
+        self.assertIn("--route-mode fixed", combined)
+        self.assertNotIn("multipath-lp", combined)
 
     def test_controlled_experiment_method_is_integrated(self):
         method_text = self.read_text(
@@ -246,6 +398,54 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         self.assertIn("Plan owns the matrix", method_text)
         self.assertIn("Run must not invent cases", method_text)
         self.assertIn("Plan owns the matrix", run_text)
+        for marker in ("comparison_mode", "absolute-sweep", "role: sweep"):
+            self.assertIn(marker, method_text)
+            self.assertIn(marker, spec_rules_text)
+            self.assertIn(marker, analyze_text)
+        self.assertIn("absolute-sweep", plan_text)
+
+    def test_optional_theory_selection_flow_is_integrated(self):
+        plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
+        run_text = self.read_text(".codex/skills/openusim-run-experiment/SKILL.md")
+        theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
+        method_text = self.read_text(
+            ".codex/skills/openusim-references/controlled-experiment-method.md"
+        )
+        spec_text = self.read_text(".codex/skills/openusim-references/spec-rules.md")
+        report_text = self.read_text(
+            ".codex/skills/openusim-references/theory-validation-report.md"
+        )
+
+        for marker in (
+            "prepare-only",
+            "execution-selection.yaml",
+            "run_case_ids",
+            "skip_case_ids",
+        ):
+            self.assertIn(marker, plan_text)
+            self.assertIn(marker, run_text)
+            self.assertIn(marker, method_text)
+            self.assertIn(marker, spec_text)
+
+        for marker in ("display_name", "topology_summary", "pre_run_theory"):
+            self.assertIn(marker, plan_text)
+            self.assertIn(marker, spec_text)
+
+        for marker in (
+            "matrix order",
+            "theory_summary.json",
+            "One case failure",
+            "abort the rest",
+            "Do not automatically rank",
+        ):
+            self.assertIn(marker, theory_text)
+
+        self.assertIn("Never invoke `./ns3 run`", run_text)
+        self.assertIn("Do not add `theory_validate_group.py`", report_text)
+        self.assertFalse(
+            any(self.repo_root().rglob("theory_validate_group.py")),
+            msg="experiment-group theory must reuse the case-level validator",
+        )
 
     def test_reference_cards_expose_reference_hint_block(self):
         for path in self.reference_files():
@@ -336,12 +536,39 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             self.assertIn(marker, spec_rules_text)
         self.assertIn("default: `on-demand`", spec_rules_text)
 
+    def test_allreduce_algorithm_selection_and_generation_gate_is_documented(self):
+        plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
+        run_text = self.read_text(".codex/skills/openusim-run-experiment/SKILL.md")
+        workload_text = self.read_text(
+            ".codex/skills/openusim-references/workload-options.md"
+        )
+        spec_rules_text = self.read_text(
+            ".codex/skills/openusim-references/spec-rules.md"
+        )
+        method_text = self.read_text(
+            ".codex/skills/openusim-references/controlled-experiment-method.md"
+        )
+
+        for marker in ("ar_ring", "ar_nhr", "ar_rhd", "custom"):
+            for text in (plan_text, workload_text, spec_rules_text, method_text):
+                self.assertIn(marker, text, msg=marker)
+
+        self.assertIn("AllReduce algorithm selection rule", workload_text)
+        self.assertIn("AllReduce algorithm generation gate", spec_rules_text)
+        self.assertIn("do not create the package directory or case artifacts", plan_text)
+        self.assertIn("return to Plan before generating any case CSV", run_text)
+        self.assertIn("AllReduce without a concrete algorithm", method_text)
+        self.assertIn("do not infer `ar_ring`", spec_rules_text)
+
     def test_repo_agents_route_by_stage_not_monolith(self):
         agents_text = self.read_text("AGENTS.md")
         self.assertIn("openusim-welcome", agents_text)
         self.assertIn("openusim-plan-experiment", agents_text)
         self.assertIn("openusim-run-experiment", agents_text)
         self.assertIn("openusim-analyze-results", agents_text)
+        self.assertIn("comparison mode", agents_text)
+        self.assertIn("user-selected control", agents_text)
+        self.assertIn("role: sweep", agents_text)
         self.assertNotIn("openusim-helper", agents_text)
 
     def test_repo_entry_docs_match_stage_skill_surface(self):
@@ -386,6 +613,12 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         self.assertIn("预期结果", readme_text)
         self.assertIn("baseline", readme_en_text)
         self.assertIn("prediction", readme_en_text)
+        self.assertIn("用户指定", readme_text)
+        self.assertIn("绝对指标", readme_text)
+        self.assertIn("user-selected", readme_en_text)
+        self.assertIn("absolute case metrics", readme_en_text)
+        self.assertIn("用户指定", quick_start_text)
+        self.assertIn("user-selected", quick_start_en_text)
 
         self.assertIn("阶段包括：", readme_text)
         self.assertIn("Included skills:", readme_en_text)
@@ -400,6 +633,18 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
 
         self.assertIn("openusim-capture-insights", agents_text)
         self.assertIn("optional post-analysis companion skill", agents_text)
+        self.assertIn("not a fifth stage", agents_text)
+
+    def test_skills_readme_and_repo_agents_document_theory_validate(self):
+        skills_readme_text = self.read_text(".codex/skills/README.md")
+        agents_text = self.read_text("AGENTS.md")
+
+        for text in (skills_readme_text, agents_text):
+            self.assertIn("openusim-theory-validate", text)
+            self.assertIn("theory-vs-simulation", text)
+            self.assertIn("AllReduce", text)
+
+        self.assertIn("optional theory-validation companion skill", agents_text)
         self.assertIn("not a fifth stage", agents_text)
 
     def test_entry_docs_document_experiment_group_contract(self):

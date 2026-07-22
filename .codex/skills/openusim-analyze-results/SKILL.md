@@ -9,6 +9,8 @@ description: Use when OpenUSim outputs, partial outputs, logs, stalls, or failur
 
 Interpret completed run outputs against the original experiment goal or experiment-group claim.
 Make claims only to the extent supported by output files, case inputs, run ledgers, and repo code. For experiment groups, use prediction-vs-actual as the spine and preserve failed, skipped, paused, negative, and inconclusive cases.
+When theory-validation artifacts exist, use them as bounded evidence for theory-vs-simulation attainment; do not treat them as causal proof without trace, configuration, or log evidence.
+When `validation_summary.json` contains `automatic_diagnosis`, treat it as deterministic preliminary evidence. Verify or refine it without rewriting `validation_report.md`.
 
 <HARD-GATE>
 When choosing a knowledge card from `../openusim-references/`, do not read full cards first.
@@ -58,23 +60,25 @@ Completion criterion: the answer separates supported claims, unsupported claims,
     - Partial trace files in `runlog/`
     - Compare the failing case's `network_attribute.txt` against a known-good baseline case
     - Identify the minimal parameter difference that could explain the failure
-3. For `experiment-group`, recover each planned comparison from `controlled-experiment-method.md`: control, treatment, changed variable, fixed controls, prediction, reason, metric, and falsification signal.
+3. For `experiment-group`, recover the comparison mode from `controlled-experiment-method.md`. For `baseline`, recover the user-selected control and treatments; for `absolute-sweep`, recover all `role: sweep` cases. In both modes, recover the changed variable, fixed controls, prediction, reason, metric, and falsification signal.
 4. Before answering specialized domain questions, list candidate cards under `../openusim-references/`.
 5. Extract only each candidate card's `<reference-hint>...</reference-hint>` block with regex.
 6. Choose the matching knowledge card(s) from those `<reference-hint>` blocks, then open only the relevant cards in full.
 7. If no single card is obvious yet, start from the cards whose `<use-when>` or `<keywords>` mention the current symptom most directly, such as throughput interpretation, trace/debug semantics, queue/backpressure behavior, transport-channel mode, stuck-simulation debugging, or controlled experiment method.
 8. Validate metric meaning and evidence source labels before making conclusions. Label proxy, trace-derived, log-derived, measured, and case-derived evidence.
-9. Compare the observed evidence against the original experiment goal or each planned prediction.
-10. For experiment groups, mark each treatment as `matched`, `partially_matched`, `mismatched`, or `inconclusive` and keep failed/skipped/paused rows visible.
-11. State what the evidence supports, what it does not support, and what remains uncertain.
-12. If another iteration is needed, hand the next bounded decision back to planning.
-13. If the analysis has produced a verified root cause, reusable simulation insight, or stable interpretation rule, ask the user whether they want to preserve it as a knowledge card before handing off to `openusim-capture-insights`.
+9. If `output/theory_summary.json` or `output/validation_summary.json` exists, label theory-derived attainment separately from measured simulation evidence.
+9b. If `automatic_diagnosis` exists, preserve its `findings` and `missing_evidence` as script-derived inputs; do not promote `supported` to a verified root cause without additional evidence.
+10. Compare the observed evidence against the original experiment goal or each planned prediction.
+11. For experiment groups, mark each treatment or sweep case as `matched`, `partially_matched`, `mismatched`, or `inconclusive` and keep failed/skipped/paused rows visible. Report control-relative deltas only in baseline mode; absolute sweeps compare absolute metrics without inventing a control.
+12. State what the evidence supports, what it does not support, and what remains uncertain.
+13. If another iteration is needed, hand the next bounded decision back to planning.
+14. If the analysis has produced a verified root cause, reusable simulation insight, or stable interpretation rule, ask the user whether they want to preserve it as a knowledge card before handing off to `openusim-capture-insights`.
 
 ## Stop And Ask
 
 - The necessary output artifacts do not exist.
 - The requested conclusion depends on evidence the repo does not currently produce.
-- The experiment-group matrix or run ledger is missing and the control/treatment design cannot be reconstructed.
+- The experiment-group matrix or run ledger is missing and the baseline or absolute-sweep design cannot be reconstructed.
 - The user is actually changing the experiment definition rather than asking for result interpretation.
 
 ## Handoff
@@ -164,7 +168,7 @@ When the run failed or produced unexpected results, check in this order:
 When analyzing an experiment group:
 
 1. Confirm the authoritative `experiment-plan.md`, `matrix.yaml`, and `run-ledger.md`.
-2. Reconstruct the planned control/treatment comparison before reading final results.
+2. Reconstruct `comparison_mode` before reading final results. Recover control/treatment roles for baseline mode or all `role: sweep` cases for absolute-sweep mode.
 3. Check fixed controls for hidden differences: topology, workload, routing, transport-channel mode, observability, runtime path, and metric definition.
 4. Compare actual evidence to the pre-registered prediction and falsification signal.
 5. Classify each row as `matched`, `partially_matched`, `mismatched`, or `inconclusive`.
@@ -176,7 +180,11 @@ When analyzing an experiment group:
 - Claiming line-rate conclusions without stating both the metric and the comparison target.
 - Confusing runtime overhead from trace settings with simulated network semantics.
 - Treating missing evidence as proof.
-- Explaining an experiment group without reconstructing the planned control/treatment matrix.
+- Treating a theory-vs-simulation gap as a root cause without trace, config, or log support.
+- Treating `automatic_diagnosis` as Agent-authored prose or as final causal proof.
+- Rewriting `validation_report.md` during deeper result interpretation.
+- Explaining an experiment group without reconstructing its baseline or absolute-sweep matrix.
+- Selecting the best absolute-sweep result as an implicit baseline or reporting control-relative percentages without a user-selected control.
 - Hiding negative, failed, skipped, paused, or inconclusive cases.
 - Treating resource saturation as latency attribution without artifact evidence.
 - Changing the experiment definition inside the analysis phase instead of handing back to planning.

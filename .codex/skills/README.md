@@ -11,8 +11,11 @@ This directory contains repo-local Claude Code skills for the ns-3-ub project.
 | `openusim-run-experiment` | Case artifact generation, validation, command-manifest execution, run-ledger updates, and explicit run errors | After plan |
 | `openusim-analyze-results` | Result interpretation, prediction-vs-actual comparison, and likely-cause analysis | After run |
 | `openusim-capture-insights` | User-approved knowledge-card capture for verified root causes and reusable insights | Optional after analyze |
+| `openusim-theory-validate` | Pre-run theoretical bounds, AllReduce bound estimation, and post-run theory-vs-simulation comparison | Optional before or after run |
 
 ## Usage Flow
+
+For an experiment group with pre-run theory enabled, the flow is Plan -> Run `prepare-only` -> Theory -> user selection -> Run `execute` -> Analyze. Theory reuses the case-level validator and does not automatically rank or prune cases.
 
 ```
 openusim-welcome (mandatory gate)
@@ -43,7 +46,9 @@ openusim-capture-insights (optional, preserve reusable insight)
 - `run-ledger.md`
 - `cases/<case-id>/experiment-spec.md`
 
-In experiment-group mode, Plan owns the matrix. Run executes only the planned matrix and command manifest; analysis uses prediction-vs-actual and keeps failed, skipped, paused, negative, and inconclusive rows visible.
+After the user chooses which cases to run, the package also contains `execution-selection.yaml`. It partitions all matrix IDs into `run_case_ids` and `skip_case_ids`; the matrix and command manifest remain unchanged.
+
+In experiment-group mode, Plan owns the matrix. Run executes only the selected commands from the planned manifest; analysis uses prediction-vs-actual and keeps failed, skipped, paused, negative, and inconclusive rows visible. Baseline comparisons use only a user-selected control. Parameter sweeps may instead use `absolute-sweep`, where every row has `role: sweep` and analysis compares absolute metrics without inventing a baseline.
 
 ## References
 
@@ -58,6 +63,8 @@ Shared knowledge cards in `openusim-references/`:
 - `workload-options.md` - Workload modes
 - `spec-rules.md` - Experiment spec format rules
 - `queue-backpressure-vs-topology.md` - Queue backpressure concepts
+- `allreduce-theory-bounds.md` - AllReduce theoretical bounds and model assumptions
+- `theory-validation-report.md` - Theory-vs-simulation report fields and attainment definitions
 
 Each knowledge card exposes a structured `<reference-hint>` block near the top so skills can route by `<use-when>`, `<focus>`, and `<keywords>` before reading the full card.
 

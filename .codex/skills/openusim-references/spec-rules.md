@@ -25,6 +25,7 @@
 - OpenUSim stage skills share package artifacts, not hidden chat memory.
 - `experiment-spec.md` remains the per-case source of truth.
 - `experiment-group` packages add `experiment-plan.md`, `matrix.yaml`, `command-manifest.yaml`, and `run-ledger.md` at the package root.
+- `execution-selection.yaml` appears only after the user chooses which matrix cases to run.
 - These files describe the current experiment package, not a chat log.
 - They must contain enough facts for the next stage skill to continue without hidden session memory.
 
@@ -93,6 +94,8 @@ Use a small stable per-case structure so every stage skill can find the same fac
 
 ## Workload
 - chosen workload family or reference traffic file
+- for AllReduce, explicit algorithm: `ar_ring`, `ar_nhr`, `ar_rhd`, or `custom`
+- for custom AllReduce, approved reference `traffic.csv` or `custom-traffic-skeleton` schedule source
 - concrete scale facts
 - rank_mapping (optional, default: linear)
 - phase_delay (optional, default: 0)
@@ -132,8 +135,7 @@ Use a small stable per-case structure so every stage skill can find the same fac
 - hypotheses to test next
 ```
 
-Use empty sections only when the next stage clearly needs that slot.
-Do not turn the spec into a transcript or a turn-by-turn checklist.
+Use empty sections only when the next stage clearly needs that slot. Do not turn the spec into a transcript or a turn-by-turn checklist.
 
 ## Experiment-group minimal template
 
@@ -165,10 +167,11 @@ scratch/<experiment-slug>/
 - what OpenUSim can and cannot prove for this claim
 
 ## Control And Treatments
-- control case id and why it is fair
-- treatment case ids
+- comparison_mode (`baseline` or `absolute-sweep`)
+- user-selected control case id and why it is fair, only for baseline mode
+- treatment or sweep case ids
 - changed_variable for each block
-- fixed_controls that must remain unchanged
+- fixed_controls that must remain unchanged, including the concrete workload algorithm
 
 ## Prediction And Falsification
 - prediction
@@ -181,6 +184,10 @@ scratch/<experiment-slug>/
 - `pause_for_user` or `continue_full_matrix`
 - any `manual_approval_gate: true` checkpoint
 
+## Pre-Run Theory
+- pre_run_theory: `pending-user-decision`, `enabled`, or `declined`
+- theory approval covers input preparation and theory calculation, not simulation execution
+
 ## Artifact Contract
 - required case inputs
 - required run outputs
@@ -192,23 +199,33 @@ scratch/<experiment-slug>/
 - limitations and next bounded planning decision
 ```
 
-`matrix.yaml` must include one row per case:
+`matrix.yaml` must declare its comparison mode and include one row per case:
 
 ```yaml
-- case_id:
-  block_id:
-  role: control | treatment
-  case_dir:
-  changed_variable:
-  fixed_controls:
-  prediction:
-  reason:
-  falsification_signal:
-  metric_checks:
-  expected_artifacts:
-  parallel_group:
-  checkpoint_ids:
+comparison_mode: baseline | absolute-sweep
+baseline_size: <user-selected value or null>
+changed_variable:
+cases:
+  - case_id:
+    display_name:
+    topology_summary:
+    block_id:
+    role: control | treatment | sweep
+    case_dir:
+    changed_variable:
+    fixed_controls:
+    prediction:
+    reason:
+    falsification_signal:
+    metric_checks:
+    expected_artifacts:
+    parallel_group:
+    checkpoint_ids:
 ```
+
+Do not choose a baseline implicitly. Baseline mode requires a user-selected control. Absolute sweeps use `role: sweep` for every case and compare absolute metrics only.
+
+Use `case_id` as the stable key across the matrix, manifest, ledger, selection, and case path. If topology varies, include a concise topology token in `case_id`; if topology is fixed, focus the ID on the changed variable. Put detailed readable case and topology text in `display_name` and `topology_summary`.
 
 `command-manifest.yaml` must include:
 
@@ -221,6 +238,17 @@ commands:
     output_dir:
     expected_artifacts:
 ```
+
+After the user makes the run decision, `execution-selection.yaml` must include:
+
+```yaml
+schema_version: 1
+source: user
+run_case_ids: []
+skip_case_ids: []
+```
+
+The two lists must be disjoint and cover every matrix case exactly once. Do not use ledger prose, matrix deletion, or manifest deletion as an alternative structured selection source.
 
 `run-ledger.md` must preserve:
 
@@ -235,6 +263,18 @@ commands:
 ## Checkpoint Decisions
 - checkpoint policy confirmation
 - user decisions
+
+## Preparation Status
+- case_id
+- status: pending | ready | failed
+- input artifact inventory
+- failure
+
+## Theory Status
+- case_id
+- status: pending-user-decision | pending | success | failed | blocked-preparation | declined
+- case-local artifact path
+- failure
 
 ## Case Status
 - case_id
@@ -257,12 +297,24 @@ The planning surface must leave these durable facts before run handoff:
 - topology choice
 - topology realization mode
 - routing intent
-- workload choice
+- workload family and, for AllReduce, the explicit algorithm
 - network parameter overrides
 - transport channel mode (default to `on-demand` unless the user explicitly requests precomputed TP mappings)
 - observability choice
-- for `experiment-group`: claim, control, treatments, changed variable, fixed controls, prediction, reason, falsification signal, evidence plan, artifact contract, and checkpoint policy
+- for `experiment-group`: claim, comparison mode, optional user-selected control, treatments or sweep cases, changed variable, fixed controls, prediction, reason, falsification signal, evidence plan, artifact contract, and checkpoint policy
+- for `experiment-group`: the optional pre-run theory decision after matrix generation
 - explicit approval to generate or run
+
+## AllReduce algorithm generation gate
+
+`AllReduce` alone is not a complete workload choice. Before creating a package directory, per-case spec, generated CSV, matrix, or command manifest:
+
+- require `ar_ring`, `ar_nhr`, `ar_rhd`, or `custom`
+- do not infer `ar_ring` from topology, scale, prior examples, or its `verified` theory status
+- for `custom`, require an approved reference `traffic.csv` or a concrete `custom-traffic-skeleton` schedule source
+- if the algorithm is missing, stop planning at the workload decision and ask the user one bounded question
+
+This gate applies to both `single-case` and every case in an `experiment-group`.
 
 ## Old case rule
 
@@ -287,15 +339,24 @@ The skill-layer toolchain validates parameter **keys** against the runtime catal
 
 ## Readiness rule
 
-`ready for run` means:
+`ready for preparation` means:
 
 - planning mode is explicit
 - topology is concrete enough to generate with repo-native tools
 - topology realization mode is explicit enough to produce case-directory CSVs
 - routing intent is explicit enough to choose auto or manual route generation
-- workload is concrete enough to generate with repo-native tools
+- workload is concrete enough to generate with repo-native tools; AllReduce includes an explicit `ar_ring`, `ar_nhr`, `ar_rhd`, or bounded custom algorithm
 - main parameter choices are concrete enough for `network_attribute.txt`
 - transport channel mode is chosen explicitly or defaults to `on-demand`
 - observability mode is chosen
-- for `experiment-group`, `matrix.yaml`, `command-manifest.yaml`, and `run-ledger.md` exist and the matrix rows contain predictions and expected artifacts
-- explicit run approval has been given
+- for `experiment-group`, `matrix.yaml`, `command-manifest.yaml`, and `run-ledger.md` exist and the matrix rows contain `display_name`, `topology_summary`, predictions, and expected artifacts
+- explicit preparation approval has been given
+
+Run performs this gate with `execution_mode: prepare-only` when pre-run theory is enabled.
+
+`ready for execute` additionally means:
+
+- `execution-selection.yaml` exists for an experiment group
+- `run_case_ids` and `skip_case_ids` partition the complete matrix
+- every selected case has preparation status `ready`
+- explicit simulation approval has been given

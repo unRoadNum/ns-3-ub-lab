@@ -252,7 +252,7 @@ Provides the complete network simulation workflow to support:
 
 This repository includes OpenUSim skills under `.codex/skills/` for planning, running, and reviewing `ns-3-ub` simulations.
 
-They cover smoke runs, old-case reproduction, one-off debugging, A/B comparisons, parameter sweeps, and controlled-variable studies. For comparisons, the plan records the baseline, compared configurations, fixed controls, prediction, and evidence source before cases are generated.
+They cover smoke runs, old-case reproduction, one-off debugging, A/B comparisons, parameter sweeps, and controlled-variable studies. Baseline comparisons use only a user-selected control; parameter sweeps without one compare absolute case metrics. Both modes record fixed controls, predictions, and evidence sources before cases are generated.
 
 Included skills:
 
@@ -261,6 +261,7 @@ Included skills:
 - `openusim-run-experiment`: generates cases, completes configuration, runs simulations, and records explicit runtime errors
 - `openusim-analyze-results`: interprets outputs, investigates failures, compares expected and observed results, and suggests the next run
 - `openusim-capture-insights`: with user approval, writes confirmed root causes or reusable judgments as knowledge cards
+- `openusim-theory-validate`: optionally computes pre-run theoretical bounds or compares post-run simulation results with those bounds
 
 These skills depend on this repository and the `ns-3-ub-tools` submodule, so they are maintained in-tree.
 

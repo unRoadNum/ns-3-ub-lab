@@ -15,6 +15,12 @@ The repository also contains one optional post-analysis companion skill:
 
 It is not a fifth stage in the normal experiment flow. Use it only after analysis has already produced a stable reusable conclusion and the user agrees to preserve it as a knowledge card.
 
+The repository also contains one optional theory-validation companion skill:
+
+- `openusim-theory-validate`
+
+It is not a fifth stage in the normal experiment flow. Use it only after case inputs exist for pre-run theoretical bound modeling, or after simulation outputs exist for theory-vs-simulation comparison.
+
 ## Skill Routing
 
 When the user wants help with Unified Bus / OpenUSim work in this repository, route by stage:
@@ -22,6 +28,7 @@ When the user wants help with Unified Bus / OpenUSim work in this repository, ro
 - use `openusim-welcome` for repo initialization, readiness, and bounded Quick Start smoke runs
 - use `openusim-plan-experiment` for single-case or experiment-group definition and clarification
 - use `openusim-run-experiment` for case artifact generation, command-manifest execution, run-ledger updates, and explicit run errors
+- use `openusim-theory-validate` for optional pre-run theoretical bounds, AllReduce bound estimation, and post-run theory-vs-simulation comparison
 - use `openusim-analyze-results` for result interpretation, prediction-vs-actual comparison, and likely-cause analysis
 
 Do not route the user into legacy `openusim-*` skills unless the user explicitly asks to inspect or modify that legacy multi-skill system.
@@ -90,7 +97,7 @@ Handling rules:
 - for `broad`, ask what the user wants to learn from the simulation
 - for `semi-specified`, bind the user-provided facts first, then ask only the most blocking unresolved decision
 - for `reference-based`, summarize the known reference facts first, then ask what to keep or change
-- for `experiment-group`, bind the comparison intent first, then ask for the smallest missing scientific decision: claim, control, changed variable, metric, or checkpoint policy
+- for `experiment-group`, bind the comparison intent and comparison mode first, then ask for the smallest missing scientific decision: claim, user-selected control for baseline mode, changed variable, metric, or checkpoint policy
 - if the user says `2-layer Clos`, `leaf-spine`, or `spine-leaf`, bind that directly as `clos-spine-leaf`
 - only ask `clos-spine-leaf` vs `clos-fat-tree` when the user explicitly says `fat-tree`, gives `k`, or the wording is genuinely ambiguous
 
@@ -109,8 +116,13 @@ Use `experiment-group` for A/B comparisons, baseline/treatment studies, paramete
 
 For `experiment-group`:
 
-- plan must define claim, control, treatments, changed variable, fixed controls, prediction, falsification signal, evidence plan, artifact contract, and checkpoint policy before run handoff
-- run must execute only the planned matrix and command manifest; it must not invent cases, predictions, commands, or output directories
+- plan must define claim, comparison mode, optional user-selected control, treatments or sweep cases, changed variable, fixed controls, prediction, falsification signal, evidence plan, artifact contract, and checkpoint policy before run handoff
+- after matrix generation, ask whether the user wants pre-run theory validation
+- when theory is enabled, run first uses `prepare-only`; this prepares and validates every case input but must not execute `./ns3 run`
+- theory applies the existing case-level validator independently in matrix order, keeps artifacts under each case's `output/`, and reports failures without aborting the remaining cases
+- after showing theory facts, ask the user to run all cases or name exact case IDs to skip; do not automatically rank or prune cases
+- persist the complete partition only in `execution-selection.yaml`; do not delete matrix rows or manifest commands
+- run must execute only the planned matrix and command manifest, filtered by `execution-selection.yaml`; it must not invent cases, predictions, commands, or output directories
 - analysis must use prediction-vs-actual and keep failed, skipped, paused, negative, and inconclusive cases visible
 
 ## Question Granularity
@@ -135,9 +147,15 @@ Only generate or run a case after:
 
 For `experiment-group`, only generate or run after:
 
-- the claim and control/treatment relationship are stable
+- the claim and comparison mode are stable; baseline mode also requires a stable user-selected control/treatment relationship, while absolute sweeps use only `role: sweep` cases
 - the main changed variable and fixed controls are explicit
 - prediction, falsification signal, evidence plan, artifact contract, and checkpoint policy are recorded
+
+After an experiment-group package is generated:
+
+- theory approval authorizes case-input preparation and theory calculation only, not simulation
+- simulation execution requires a later explicit user selection and approval
+- `execution-selection.yaml` must partition every matrix ID into `run_case_ids` or `skip_case_ids` before Run executes the manifest
 
 If the user asks to generate or run before this gate is satisfied:
 
@@ -200,6 +218,7 @@ Current required card:
 - for spec-to-toolchain mapping: `.codex/skills/openusim-references/spec-to-toolchain.md`
 - for queue backpressure vs topology capacity: `.codex/skills/openusim-references/queue-backpressure-vs-topology.md`
 - for controlled experiment groups, package contracts, run ledgers, and prediction-vs-actual analysis: `.codex/skills/openusim-references/controlled-experiment-method.md`
+- for AllReduce theoretical bounds and theory-vs-simulation reports: `.codex/skills/openusim-references/allreduce-theory-bounds.md`, `.codex/skills/openusim-references/theory-validation-report.md`
 
 ## Skill Reference Maintenance
 
@@ -211,6 +230,7 @@ Affected mappings:
 - `build_traffic.py` CLI → `workload-options.md`, `spec-to-toolchain.md`
 - `trace_analysis/*.py` → `throughput-evidence.md`, `spec-to-toolchain.md`
 - experiment package artifact schema or controlled-variable workflow → `spec-rules.md`, `controlled-experiment-method.md`, `test_skill_docs.py`
+- theory-validation script, output schema, or routing assumptions → `openusim-theory-validate/SKILL.md`, `allreduce-theory-bounds.md`, `theory-validation-report.md`, `test_skill_docs.py`
 - `src/unified-bus/model/ub-utils.h` trace GlobalValue definition → `network_attribute_writer.py` `_OBSERVABILITY_PRESETS`, `trace-observability.md`
 - `src/unified-bus/model/ub-utils.h` + `src/unified-bus/model/ub-datatype.cc` + `src/unified-bus/model/protocol/ub-congestion-control.cc` UB GlobalValue definitions → `network_attribute_writer.py` `_FALLBACK_UB_GLOBAL_KEYS`
 - `src/unified-bus/model/ub-app.h` + `src/unified-bus/model/ub-traffic-gen.h` `TaOpcodeMap` → `workload-options.md` valid opType table

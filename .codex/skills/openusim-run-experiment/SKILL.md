@@ -7,8 +7,7 @@ description: Use when an approved OpenUSim experiment specification needs case g
 
 ## Overview
 
-Use repo-native tools to turn an approved OpenUSim package into runnable case files and concrete runs.
-For `single-case`, this means one stable `experiment-spec.md`. For `experiment-group`, this means executing the planned matrix and command manifest without inventing new cases, predictions, or output directories. Keep generated Python bounded and explicit: topology scripts must write CSVs directly into each case directory, parameter validation must happen before run, and transport-channel expectations must follow the chosen `transport_channel_mode` (default `on-demand` unless the user explicitly wants precomputed TP mappings).
+Use repo-native tools to turn an approved OpenUSim package into runnable case files and concrete runs. For `single-case`, this means one stable `experiment-spec.md`. For `experiment-group`, this means preparing or executing the planned matrix and command manifest without inventing new cases, predictions, or output directories. Keep generated Python bounded and explicit: topology scripts must write CSVs directly into each case directory, parameter validation must happen before run, and transport-channel expectations must follow the chosen `transport_channel_mode` (default `on-demand` unless the user explicitly wants precomputed TP mappings). Pre-run theory is a separate stage after `prepare-only`; Run does not calculate or interpret pre-run bounds.
 
 ## When to Use
 
@@ -23,24 +22,28 @@ Do not use this skill to define experiment intent or to perform final result int
 
 - `{planning_mode}`: `single-case` or `experiment-group`
 - `{package_root}`: Full path to package root under `scratch/` (e.g., `scratch/20260322-flowcontrol-ablation/`)
+- `{execution_mode}`: `prepare-only` or `execute`
 - `single-case` packages contain `experiment-spec.md`
 - `experiment-group` packages contain `experiment-plan.md`, `matrix.yaml`, `command-manifest.yaml`, `run-ledger.md`, and `cases/<case-id>/experiment-spec.md`
+- `experiment-group` execution requires `execution-selection.yaml`; preparation does not
 
 All generation and execution happen within `{package_root}/` or explicitly listed case directories.
 
 ## The Process
 
-Completion criterion: every planned case has generated case-directory CSVs and `network_attribute.txt`, the case-file gate matches each chosen `transport_channel_mode`, and the run result or explicit failure is recorded in `experiment-spec.md` for `single-case` or `run-ledger.md` for `experiment-group`.
+Completion criterion: in `prepare-only`, every matrix case has generated or verified case inputs and a durable preparation result, and no `./ns3 run` command has executed. In `execute`, every selected case has a recorded run result or explicit failure and every unselected case remains visible as `skipped`.
 
 1. **Verify prerequisites:**
    a. **Accept `{planning_mode}` and `{package_root}` from plan stage**
    b. For `single-case`, read `{package_root}/experiment-spec.md`
    c. For `experiment-group`, read `{package_root}/experiment-plan.md`, `{package_root}/matrix.yaml`, `{package_root}/command-manifest.yaml`, `{package_root}/run-ledger.md`, and every listed per-case `experiment-spec.md`
-   d. **Check completeness:** verify all required sections and package artifacts exist
-   e. **If package is incomplete:** return to `openusim-plan-experiment`
+   d. For `execution_mode: execute`, also read `{package_root}/execution-selection.yaml`
+   e. **Check completeness:** verify all required sections and package artifacts exist
+   f. **If package is incomplete:** return to `openusim-plan-experiment`
+   g. For every AllReduce case, require explicit `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm with an approved reference `traffic.csv` or `custom-traffic-skeleton` schedule. If this is missing, return to Plan before generating any case CSV
 
 2. Parse the package and extract execution parameters. For `experiment-group`, Plan owns the matrix: follow `matrix.yaml` and `command-manifest.yaml`; do not add or remove matrix rows.
-3. Confirm overwrite risk, output collisions, checkpoint policy, and declared artifact contract before running any simulation.
+3. Confirm overwrite risk, output collisions, checkpoint policy, and declared artifact contract before changing case artifacts or running any simulation.
 4. **Generate topology script in each case directory:**
    a. Read topology family and parameters from spec
    b. Select code template from `../openusim-references/topology-options.md` Generation Patterns
@@ -51,16 +54,27 @@ Completion criterion: every planned case has generated case-directory CSVs and `
 6. Validate explicit overrides against the runtime parameter catalog before writing `network_attribute.txt`; stop early on unsupported keys.
 7. Write a full `network_attribute.txt` snapshot through the thin query-based writer.
 8. Run the light case-file gate before execution, passing the planned `transport_channel_mode`.
-9. Run `./ns3` commands from the approved manifest; execute canary or checkpoint cases before later groups when declared.
-10. Lightweight checks only: during run, perform only lightweight checks from `controlled-experiment-method.md`: artifact presence, metric availability, obvious prediction direction, repeated failure patterns, and output collisions.
-11. Apply checkpoint policy. Stop for safety stops, `pause_for_user` triggers, or explicit `manual_approval_gate: true`.
-12. Record only durable execution facts in `experiment-spec.md` or `run-ledger.md`.
+9. Record each case's preparation status, input artifact inventory, and failure in `run-ledger.md`. A preparation failure does not remove the matrix row.
+10. For `execution_mode: prepare-only`, stop here. Never invoke `./ns3 run`, even when case inputs already existed and passed the gate. Hand the complete matrix to Theory.
+11. For `execution_mode: execute`, validate `execution-selection.yaml` before running:
+    - `run_case_ids` and `skip_case_ids` contain only IDs from `matrix.yaml`
+    - the two lists are disjoint and together cover every matrix row exactly once
+    - every selected case is preparation-ready
+12. Mark every `skip_case_ids` row as `skipped` in `run-ledger.md`; do not delete its matrix row, manifest command, theory artifact, or status history.
+13. Run only manifest commands whose `case_id` is in `run_case_ids`; execute canary or checkpoint cases before later groups when declared. Do not synthesize or edit commands from the selection.
+14. If the approved package includes post-run theory validation and simulation outputs exist, use the case-level theory stage after execution; do not write shared theory artifacts.
+15. Lightweight checks only: during run, perform only lightweight checks from `controlled-experiment-method.md`: artifact presence, metric availability, obvious prediction direction, repeated failure patterns, and output collisions.
+16. Apply checkpoint policy. Stop for safety stops, `pause_for_user` triggers, or explicit `manual_approval_gate: true`.
+17. Record only durable execution facts in `experiment-spec.md` or `run-ledger.md`.
 
 ## Stop And Ask
 
 - **The experiment package does not exist or is incomplete** — return to plan stage.
+- An AllReduce `experiment-spec.md` does not name `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm and schedule source — return to plan stage before case generation.
 - **Repo startup facts block execution** — return to welcome stage.
 - The `experiment-group` package has no matrix, command manifest, artifact contract, checkpoint policy, or initialized run ledger.
+- `execution_mode: execute` has no `execution-selection.yaml`, contains an unknown or duplicate case ID, or does not partition the complete matrix.
+- A case in `run_case_ids` has a preparation failure; fix it or ask the user to move that exact ID to `skip_case_ids`.
 - The manifest would overwrite outputs or let parallel cases write the same summary/report artifact.
 - The topology family in the spec has no mapped code template in `../openusim-references/topology-options.md`, and the bound facts are still insufficient for a bounded `custom-graph`.
 - The explicit parameter overrides fail runtime-catalog validation — return to plan stage with the unsupported keys.
@@ -74,6 +88,12 @@ Stay in this skill when:
 - the simulation has not completed
 - the current failure is an explicit execution problem
 - an `experiment-group` matrix is partially complete and checkpoint policy says to continue
+
+Hand off to `openusim-theory-validate` when:
+
+- `execution_mode: prepare-only` completed for the experiment group
+- preparation status for every matrix row is recorded in `run-ledger.md`
+- no simulation command was executed
 
 Hand off to `openusim-analyze-results` when:
 
@@ -107,8 +127,8 @@ Return to `openusim-plan-experiment` when:
 
 ## Integration
 
-- Called by: `openusim-plan-experiment`
-- Hands off to: `openusim-analyze-results`
+- Called by: `openusim-plan-experiment`, `openusim-theory-validate`
+- Hands off to: `openusim-theory-validate` after `prepare-only`; `openusim-analyze-results` after `execute`
 - May return to: `openusim-welcome`, `openusim-plan-experiment`
 - Tool entry points:
   - `scratch/ns-3-ub-tools/net_sim_builder.py`
@@ -140,6 +160,11 @@ Return to `openusim-plan-experiment` when:
 - Changing predictions after seeing outputs.
 - Treating run-time mismatch notes as final causal analysis.
 - Running parallel cases that write the same output artifact.
+- Running theory validation into a shared output directory for multiple cases.
+- Running pre-run theory inside Run instead of stopping after `prepare-only`.
+- Executing all manifest commands while ignoring `execution-selection.yaml`.
+- Deleting skipped cases from `matrix.yaml` or `command-manifest.yaml`.
 - Hiding explicit execution errors instead of surfacing them and using them to drive the next decision.
 - Stating default parameter values (bandwidth, delay, etc.) from memory instead of querying the runtime catalog via `load_or_build_parameter_catalog()`. Always use the catalog; do not recite static values.
 - Proceeding with generation when `experiment-spec.md` does not exist or is incomplete.
+- Generating AllReduce traffic from a spec that names only the workload family and leaves the concrete algorithm implicit.

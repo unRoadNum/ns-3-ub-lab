@@ -13,6 +13,7 @@
 - Controlled-variable design
 - OpenUSim matrix shape
 - Case artifact generation contract
+- Optional pre-run theory and user selection
 - Checkpoint policy
 - Artifact contract
 - Run ledger
@@ -48,13 +49,21 @@ If the user asks for a comparison but only gives one case, ask for the intended 
 
 ## Controlled-variable design
 
+Choose the comparison mode before generating cases:
+
+- `baseline`: the user selects one control and the remaining cases are treatments
+- `absolute-sweep`: no baseline is selected; all cases use `role: sweep` and analysis reports absolute metrics without control-relative deltas
+
+Never infer a baseline from matrix order, the smallest value, or a theoretical ranking.
+
 Every experiment block must state:
 
 - `claim`: the one-sentence question or hypothesis
-- `control`: the baseline case
-- `treatments`: one or more cases compared against the control
+- `comparison_mode`: `baseline` or `absolute-sweep`
+- `control`: the user-selected baseline case when `comparison_mode: baseline`
+- `treatments` or `sweep cases`: the cases being compared
 - `changed_variable`: the main variable changed in the treatment
-- `fixed_controls`: topology, workload, routing, transport-channel mode, observability, runtime path, and metric definitions that must stay fixed
+- `fixed_controls`: topology, workload family, concrete workload algorithm, routing, transport-channel mode, observability, runtime path, and metric definitions that must stay fixed
 - `prediction`: expected direction and metric, written before running
 - `reason`: why that direction is expected
 - `falsification_signal`: what result would weaken or reject the prediction
@@ -66,12 +75,23 @@ Do not add or rewrite predictions after seeing results. Negative results remain 
 
 ## OpenUSim matrix shape
 
-Each matrix row should include:
+The matrix top level should identify its comparison semantics:
+
+```yaml
+comparison_mode: baseline | absolute-sweep
+baseline_size: <user-selected value or null>
+changed_variable:
+cases:
+```
+
+Each matrix case row should include:
 
 ```yaml
 case_id:
+display_name:
+topology_summary:
 block_id:
-role: control | treatment
+role: control | treatment | sweep
 case_dir:
 changed_variable:
 fixed_controls:
@@ -84,11 +104,17 @@ parallel_group:
 checkpoint_ids:
 ```
 
+`case_id` is the stable machine-facing identifier. Keep it concise and include the topology token when topology is the changed variable; when topology is fixed, let the ID focus on the changed variable. `display_name` and `topology_summary` carry the fuller user-readable topology and case description.
+
+Use `control` and `treatment` only in baseline mode. Use `sweep` for every row in absolute-sweep mode. Choosing a baseline later changes only matrix comparison metadata; it does not require case or traffic regeneration.
+
 For a `single-case` package, the matrix may contain one row whose `role` is `single`.
 
 ## Case artifact generation contract
 
 Plan owns the matrix. Run must not invent cases, commands, predictions, or output directories.
+
+If the workload family is AllReduce, Plan must record `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm in the package and every per-case spec before generation. AllReduce without a concrete algorithm is not preparation-ready, and the algorithm must not be inferred from matrix order, topology, examples, or theory maturity.
 
 Before handoff to run, an `experiment-group` package should contain:
 
@@ -99,6 +125,8 @@ command-manifest.yaml
 run-ledger.md
 cases/<case-id>/experiment-spec.md
 ```
+
+`execution-selection.yaml` is created only after the user chooses which cases to run. It is not a required initial planning artifact.
 
 The package root remains stable through plan, run, analysis, and any later report-like summary.
 
@@ -117,6 +145,29 @@ script_contract:
 ```
 
 Generation scripts may create case files and summaries, but must not run simulations, rewrite predictions after results exist, or write outside the package unless the package documents that path.
+
+## Optional pre-run theory and user selection
+
+After the matrix exists, ask whether the user wants pre-run theory validation. If the user agrees:
+
+1. Run prepares and validates every case input in `prepare-only` mode and executes no simulation.
+2. Theory invokes the existing case-level validator independently for each preparation-ready row, in matrix order.
+3. Each successful result stays under `<case_dir>/output/theory_summary.json`; failures are recorded per case and do not abort the remaining rows.
+4. The user sees one matrix-order result table and decides either to run all cases or to name exact case IDs to skip.
+5. The decision is written to `execution-selection.yaml`; matrix rows and manifest commands remain unchanged.
+
+Do not automatically rank, recommend, or prune cases. A failed theory calculation is not an automatic skip. A preparation-failed case cannot run until fixed or explicitly skipped.
+
+Use this selection shape:
+
+```yaml
+schema_version: 1
+source: user
+run_case_ids: []
+skip_case_ids: []
+```
+
+Both lists must be disjoint, contain only matrix case IDs, and cover the complete matrix exactly once. If theory is declined, an explicitly approved full run uses all case IDs in `run_case_ids`.
 
 ## Checkpoint policy
 
@@ -144,6 +195,7 @@ Metric and evidence labels should distinguish:
 - `trace-derived`: computed from trace files
 - `log-derived`: extracted from console or run logs
 - `case-derived`: inferred from input CSVs or `network_attribute.txt`
+- `theory-derived`: computed from case inputs and explicit theoretical assumptions
 - `proxy`: a substitute metric that cannot prove the full claim alone
 
 Do not accept a metric name until its source artifact and interpretation are clear.
@@ -153,6 +205,8 @@ Do not accept a metric name until its source artifact and interpretation are cle
 The run ledger is the durable execution record for a package. Record:
 
 - package root, repo root, branch, dirty status, runtime, and runner entrypoint
+- per-case preparation status, input artifact inventory, and preparation failure
+- per-case theory status, case-local artifact path, and theory failure
 - per-case status: `pending`, `running`, `success`, `failed`, `skipped`, `paused_for_user`
 - exact command, return code, start/end time, artifact inventory, failure category, retryability
 - checkpoint policy confirmation and every user decision that changes execution
@@ -176,12 +230,14 @@ Do not write final causal conclusions during run. If a mismatch matters, apply c
 
 Use prediction-vs-actual as the analysis spine:
 
-1. Recover the planned comparison: control, treatment, changed variable, fixed controls, prediction, reason, metric, and falsification signal.
+1. Recover the planned comparison mode, cases, changed variable, fixed controls, prediction, reason, metric, and falsification signal; recover control and treatment roles only for baseline mode.
 2. Inventory evidence from artifacts before reading code.
 3. Validate metric meaning and source labels.
-4. Compare each treatment against its planned control with absolute and percent deltas when numeric.
+4. In baseline mode, compare each treatment against its planned control with absolute and percent deltas when numeric. In absolute-sweep mode, compare the absolute metric table.
 5. Mark status as `matched`, `partially_matched`, `mismatched`, or `inconclusive`.
 6. Explain with evidence and name missing evidence explicitly.
+
+For `absolute-sweep`, compare the absolute metric table across all successful cases and do not report control-relative percentages. Sorting absolute values is allowed, but it does not turn the best observed case into an implicit baseline. For `baseline`, report absolute and percent deltas against the user-selected control.
 
 Keep failed, skipped, paused, negative, flat, and inconclusive cases visible in the result table.
 
@@ -231,6 +287,7 @@ scratch/<experiment-slug>/
   experiment-plan.md
   matrix.yaml
   command-manifest.yaml
+  execution-selection.yaml  # appears after the user selects cases
   run-ledger.md
   cases/
     control/
@@ -238,3 +295,5 @@ scratch/<experiment-slug>/
     treatment-<changed-variable>/
       experiment-spec.md
 ```
+
+An absolute sweep uses semantic case IDs such as `cases/cd-004-linear/`; it does not create a synthetic `control/` directory.

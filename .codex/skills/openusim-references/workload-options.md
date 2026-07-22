@@ -25,6 +25,17 @@
 
 Only offer the three most relevant template choices.
 
+### AllReduce algorithm selection rule
+
+`AllReduce` names a workload family, not a complete generator choice. If the user requests AllReduce without naming an algorithm, keep the workload unresolved and ask one bounded question:
+
+- `1:` `ar_ring`
+- `2:` `ar_nhr`
+- `3:` `ar_rhd`
+- `4:` user-provided/custom AllReduce
+
+Do not select `ar_ring` because it is the verified theory target, appears in an example, or matches a previous case. A custom AllReduce choice must resolve to an approved reference `traffic.csv` or a concrete `custom-traffic-skeleton` schedule before generation.
+
 ## traffic.csv Schema
 
 All workload paths — built-in generator, reference file, or custom skeleton — must produce a CSV conforming to this schema.

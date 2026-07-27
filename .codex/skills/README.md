@@ -11,11 +11,13 @@ This directory contains repo-local Claude Code skills for the ns-3-ub project.
 | `openusim-run-experiment` | Case artifact generation, validation, command-manifest execution, run-ledger updates, and explicit run errors | After plan |
 | `openusim-analyze-results` | Result interpretation, prediction-vs-actual comparison, and likely-cause analysis | After run |
 | `openusim-capture-insights` | User-approved knowledge-card capture for verified root causes and reusable insights | Optional after analyze |
-| `openusim-theory-validate` | Pre-run theoretical bounds, AllReduce bound estimation, and post-run theory-vs-simulation comparison | Optional before or after run |
+| `openusim-theory-validate` | Formula-only AllReduce bounds and post-run theory-vs-simulation comparison | Optional before or after run |
 
 ## Usage Flow
 
-For an experiment group with pre-run theory enabled, the flow is Plan -> Run `prepare-only` -> Theory -> user selection -> Run `execute` -> Analyze. Theory reuses the case-level validator and does not automatically rank or prune cases.
+For an experiment group with pre-run theory enabled, the flow is Plan -> Run `prepare-only` -> Theory -> user selection -> Run `execute` -> Analyze. Theory reuses the case-level formula validator and does not automatically rank or prune cases.
+
+A formula explanation or direct-input calculation can enter Theory without Plan or case creation. For a supported AllReduce single case, pre-run theory is optional: Plan -> Run `prepare-only` -> Theory -> explicit simulation approval -> Run `execute` -> Analyze. If the user explicitly asks to run directly, keep the normal Plan -> Run `execute` -> Analyze flow and do not insert a theory question.
 
 ```
 openusim-welcome (mandatory gate)
@@ -37,6 +39,8 @@ openusim-capture-insights (optional, preserve reusable insight)
 - `experiment-group` for A/B comparisons, parameter sweeps, controlled-variable studies, and "which configuration is better" questions
 
 `single-case` uses one case directory with `experiment-spec.md`.
+
+When supported single-case pre-run theory is discussed, `experiment-spec.md` records `pre_run_theory`, preparation status, theory status, and the case-local theory artifact. Theory approval does not authorize simulation.
 
 `experiment-group` uses a package root with:
 
@@ -63,7 +67,7 @@ Shared knowledge cards in `openusim-references/`:
 - `workload-options.md` - Workload modes
 - `spec-rules.md` - Experiment spec format rules
 - `queue-backpressure-vs-topology.md` - Queue backpressure concepts
-- `allreduce-theory-bounds.md` - AllReduce theoretical bounds and model assumptions
+- `allreduce-theory-bounds.md` - Formula-only AllReduce bounds and model assumptions
 - `theory-validation-report.md` - Theory-vs-simulation report fields and attainment definitions
 
 Each knowledge card exposes a structured `<reference-hint>` block near the top so skills can route by `<use-when>`, `<focus>`, and `<keywords>` before reading the full card.

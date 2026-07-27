@@ -7,21 +7,22 @@ description: Use when the user wants to design, refine, generate, or run one Ope
 
 ## Overview
 
-Turn a natural-language OpenUSim goal into a runnable single-case package or an experiment-group package. Only solve one blocking planning decision per turn, but choose the planning mode early: use `single-case` for a smoke, reproduction, or one concrete simulation; use `experiment-group` for comparisons, parameter sweeps, controlled-variable studies, or "which is better" questions. Unless the user explicitly asks to precompute TP mappings, default `on-demand` `transport_channel_mode` behavior is acceptable. An experiment-group parameter sweep may use `comparison_mode: absolute-sweep` without a baseline. Never select a baseline implicitly; only use `comparison_mode: baseline` when the user provides the control. `AllReduce` is only a workload family: if the user has not selected `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm, keep the workload unresolved and ask; never infer Ring from examples or theory support level. After an experiment-group matrix is generated, offer optional pre-run theory validation. Theory approval authorizes case-input preparation and theory calculation only; it does not authorize simulation execution.
+Turn a natural-language OpenUSim goal into a runnable single-case package or an experiment-group package. Only solve one blocking planning decision per turn, but choose the planning mode early: use `single-case` for a smoke, reproduction, or one concrete simulation; use `experiment-group` for comparisons, parameter sweeps, controlled-variable studies, or "which is better" questions. Unless the user explicitly asks to precompute TP mappings, default `on-demand` `transport_channel_mode` behavior is acceptable. Use `absolute-sweep` when no baseline is selected; use `baseline` only with a user-selected control. Treat `AllReduce` as unresolved until the user selects `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm; never infer Ring. Pre-run theory is optional: offer it after an experiment-group matrix, or for a supported single case only when requested or the next action is ambiguous. Theory approval covers preparation and calculation, never simulation.
 
 ## When to Use
 
 - The user wants to design a new experiment or experiment group.
 - The user wants to refine an old case into a new experiment.
 - The user asks to generate or run, but the experiment definition is still incomplete.
+- The user wants to create a new single case whose inputs will feed pre-run theory.
 
-Do not use this skill to verify repo startup or to interpret completed run results.
+Do not use this skill for a symbolic formula explanation, a direct calculation from user-provided `algorithm/N/S/B/L`, repo startup verification, or completed-run interpretation.
 
 ## The Process
 
 Output one line (using user's language) telling the user about the planning process, then bind the user-provided facts and ask for the next input. Follow the steps below:
 
-Completion criterion: the chosen package root exists, all required artifacts for its mode exist (`experiment-spec.md` for `single-case`; `experiment-plan.md`, `matrix.yaml`, `command-manifest.yaml`, `run-ledger.md`, and per-case specs for `experiment-group`), and the next handoff has explicit user approval. For an experiment group, the pre-run theory decision is also recorded before handoff.
+Completion criterion: the chosen package root exists, all required artifacts for its mode exist (`experiment-spec.md` for `single-case`; `experiment-plan.md`, `matrix.yaml`, `command-manifest.yaml`, `run-ledger.md`, and per-case specs for `experiment-group`), and the next handoff has explicit user approval. For an experiment group, the pre-run theory decision is recorded before handoff. For a supported single case, any discussed pre-run theory decision is recorded before handoff.
 
 1. Bind the user-provided facts before asking for more input.
 2. Classify the first meaningful request as `broad`, `semi-specified`, or `reference-based`.
@@ -53,7 +54,13 @@ Completion criterion: the chosen package root exists, all required artifacts for
    e. For `experiment-group`, create `{package_root}/experiment-plan.md`, `{package_root}/matrix.yaml`, `{package_root}/command-manifest.yaml`, `{package_root}/run-ledger.md`, and `cases/<case-id>/experiment-spec.md` files
    f. Verify package completeness by mode
    g. Announce handoff readiness with the package root and planning mode
-9. **After an experiment-group matrix is generated:**
+9. **After a single-case package is generated:**
+   a. If the user explicitly requested pre-run theory for `ar_ring`, `ar_nhr`, or `ar_rhd`, record `pre_run_theory: enabled`, request approval for `execution_mode: prepare-only`, and do not treat that approval as permission to simulate.
+   b. If the user explicitly requested direct simulation, do not delay it with an unsolicited theory question; request normal simulation approval and hand off with `execution_mode: execute`.
+   c. If the next action is genuinely ambiguous for a supported AllReduce case, ask one question: whether to prepare inputs and calculate theory first or proceed directly to simulation.
+   d. If the user declines an offered theory calculation, record `pre_run_theory: declined` and continue through the normal simulation-approval path.
+   e. Do not offer this branch for smoke, reproduction, debug, custom, unsupported, or non-AllReduce workloads.
+10. **After an experiment-group matrix is generated:**
    a. Present its rows in matrix order using `case_id`, `display_name`, `topology_summary`, role, and the changed variable so the user can identify every topology without opening YAML.
    b. Ask whether the user wants pre-run theory validation.
    c. Record `pre_run_theory: enabled | declined` in `experiment-plan.md` and `run-ledger.md`.
@@ -71,6 +78,7 @@ Completion criterion: the chosen package root exists, all required artifacts for
 - The user asks for a parameter that is not in the current project parameter surface and cannot be confirmed from the runtime catalog or documented UB globals.
 - The user asks to generate or run before the planning gate is satisfied.
 - The experiment-group matrix exists but the user has not decided whether to calculate pre-run theory bounds.
+- A supported single-case theory choice was offered because the next action was ambiguous, but the user has not chosen theory-first or direct simulation.
 - Startup facts are missing and block execution decisions.
 - Repo startup facts have not been verified for this session and the user is approaching generation approval.
 
@@ -118,8 +126,8 @@ Hand off to `openusim-run-experiment` in `prepare-only` mode when:
 
 Hand off to `openusim-run-experiment` in `execute` mode when:
 
-- The user declined pre-run theory and explicitly approved simulation execution
-- `execution-selection.yaml` partitions every matrix case into `run_case_ids` and `skip_case_ids`
+- For `single-case`, the user explicitly approved simulation execution; no `execution-selection.yaml` is required.
+- For `experiment-group`, the user declined pre-run theory, explicitly approved simulation, and `execution-selection.yaml` partitions every matrix case into `run_case_ids` and `skip_case_ids`.
 - **Handoff data:** `{planning_mode}`, `{package_root}`, and `execution_mode: execute`
 
 Before handoff for `single-case`, ensure `{case_dir}/experiment-spec.md` exists on disk with all required sections from `../openusim-references/spec-rules.md`. The file must contain:
@@ -133,6 +141,7 @@ Before handoff for `single-case`, ensure `{case_dir}/experiment-spec.md` exists 
 - the chosen transport channel mode (default `on-demand`, unless the user explicitly asked for precomputed TP mappings)
 - the chosen observability mode
 - any assumptions needed to make execution concrete
+- when pre-run theory was discussed, `pre_run_theory: enabled | declined` and its approval scope
 
 Before handoff for `experiment-group`, ensure the package root contains:
 
@@ -197,3 +206,5 @@ python .codex/skills/openusim-plan-experiment/scripts/domain_experiment_matrix.p
 - Treating `DF` and `DF+` as interchangeable, or accepting a classic Dragonfly without confirming `hosts_per_router`, `routers_per_group`, `global_links_per_router`, and `group_num` or validating their canonical constraint.
 - Hardcoding parameter enum values from memory instead of verifying against the runtime catalog description or C++ source. Always check the actual source before telling the user a value is valid or invalid.
 - Rejecting a non-builtin workload pattern when `custom-traffic-skeleton` in `workload-options.md` provides a concrete decomposition path.
+- Sending a symbolic formula question or direct-input calculation through case planning.
+- Forcing a theory question after the user explicitly requested direct single-case simulation.

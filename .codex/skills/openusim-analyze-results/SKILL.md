@@ -10,7 +10,7 @@ description: Use when OpenUSim outputs, partial outputs, logs, stalls, or failur
 Interpret completed run outputs against the original experiment goal or experiment-group claim.
 Make claims only to the extent supported by output files, case inputs, run ledgers, and repo code. For experiment groups, use prediction-vs-actual as the spine and preserve failed, skipped, paused, negative, and inconclusive cases.
 When theory-validation artifacts exist, use them as bounded evidence for theory-vs-simulation attainment; do not treat them as causal proof without trace, configuration, or log evidence.
-When `validation_summary.json` contains `automatic_diagnosis`, treat it as deterministic preliminary evidence. Verify or refine it without rewriting `validation_report.md`.
+When `validation_summary.json` contains `automatic_diagnosis`, treat it as a deterministic formula-gap classification, not a bottleneck or root-cause diagnosis. Preserve it without rewriting `validation_report.md`.
 
 <HARD-GATE>
 When choosing a knowledge card from `../openusim-references/`, do not read full cards first.
@@ -67,7 +67,7 @@ Completion criterion: the answer separates supported claims, unsupported claims,
 7. If no single card is obvious yet, start from the cards whose `<use-when>` or `<keywords>` mention the current symptom most directly, such as throughput interpretation, trace/debug semantics, queue/backpressure behavior, transport-channel mode, stuck-simulation debugging, or controlled experiment method.
 8. Validate metric meaning and evidence source labels before making conclusions. Label proxy, trace-derived, log-derived, measured, and case-derived evidence.
 9. If `output/theory_summary.json` or `output/validation_summary.json` exists, label theory-derived attainment separately from measured simulation evidence.
-9b. If `automatic_diagnosis` exists, preserve its `findings` and `missing_evidence` as script-derived inputs; do not promote `supported` to a verified root cause without additional evidence.
+9b. If `automatic_diagnosis` exists, preserve its `findings` and `missing_evidence` as script-derived inputs. The formula-only check cannot identify topology, route, phase, link, port, or root cause; use trace, configuration, and log evidence for attribution.
 10. Compare the observed evidence against the original experiment goal or each planned prediction.
 11. For experiment groups, mark each treatment or sweep case as `matched`, `partially_matched`, `mismatched`, or `inconclusive` and keep failed/skipped/paused rows visible. Report control-relative deltas only in baseline mode; absolute sweeps compare absolute metrics without inventing a control.
 12. State what the evidence supports, what it does not support, and what remains uncertain.
@@ -181,7 +181,7 @@ When analyzing an experiment group:
 - Confusing runtime overhead from trace settings with simulated network semantics.
 - Treating missing evidence as proof.
 - Treating a theory-vs-simulation gap as a root cause without trace, config, or log support.
-- Treating `automatic_diagnosis` as Agent-authored prose or as final causal proof.
+- Treating the automatic formula-gap check as Agent-authored prose, a bottleneck result, or causal proof.
 - Rewriting `validation_report.md` during deeper result interpretation.
 - Explaining an experiment group without reconstructing its baseline or absolute-sweep matrix.
 - Selecting the best absolute-sweep result as an implicit baseline or reporting control-relative percentages without a user-selected control.

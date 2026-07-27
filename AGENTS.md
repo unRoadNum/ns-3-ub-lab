@@ -19,7 +19,9 @@ The repository also contains one optional theory-validation companion skill:
 
 - `openusim-theory-validate`
 
-It is not a fifth stage in the normal experiment flow. Use it only after case inputs exist for pre-run theoretical bound modeling, or after simulation outputs exist for theory-vs-simulation comparison.
+It is not a fifth stage in the normal experiment flow. Use it for AllReduce formula explanations
+and explicit formula inputs, after case inputs exist for pre-run theoretical bound modeling, or
+after simulation outputs exist for theory-vs-simulation comparison.
 
 ## Skill Routing
 
@@ -28,14 +30,26 @@ When the user wants help with Unified Bus / OpenUSim work in this repository, ro
 - use `openusim-welcome` for repo initialization, readiness, and bounded Quick Start smoke runs
 - use `openusim-plan-experiment` for single-case or experiment-group definition and clarification
 - use `openusim-run-experiment` for case artifact generation, command-manifest execution, run-ledger updates, and explicit run errors
-- use `openusim-theory-validate` for optional pre-run theoretical bounds, AllReduce bound estimation, and post-run theory-vs-simulation comparison
+- use `openusim-theory-validate` for AllReduce formula explanations, optional pre-run theoretical bounds, direct bound estimation, and post-run theory-vs-simulation comparison
 - use `openusim-analyze-results` for result interpretation, prediction-vs-actual comparison, and likely-cause analysis
 
 Do not route the user into legacy `openusim-*` skills unless the user explicitly asks to inspect or modify that legacy multi-skill system.
 
+Formula-only requests are not experiment-planning requests. When the user asks only for a
+supported AllReduce formula, parameter meaning, or applicability condition, answer directly
+without creating a case, running a script, or requiring `N/S/B/L`. For a numeric direct-input
+calculation, stay in theory validation while collecting the smallest missing formula input. Route
+to experiment planning only when the user explicitly wants to create or refine a case or derive
+inputs from a not-yet-defined experiment.
+
 ## User-Facing Reply Surface
 
 The user-visible reply is not a policy summary.
+
+For a formula-only request, return the requested formula, applicability, parameter meanings,
+units, and model boundary directly. Ask one algorithm-choice question only when the user requests
+one formula but does not identify the algorithm. Do not force this reply into the experiment-step
+shape below.
 
 Keep internal control information internal:
 
@@ -112,6 +126,13 @@ OpenUSim planning has two planning modes:
 
 Use `single-case` for smoke runs, old-case reproduction, failed-case debugging, or one concrete topology/workload/parameter combination.
 
+For a supported AllReduce `single-case`, pre-run theory is optional. Enable it without another
+choice question when the user explicitly requests theory first. Do not delay an explicitly
+requested direct simulation with an unsolicited theory question. When the next action is genuinely
+ambiguous, ask whether to calculate theory first or proceed directly. If enabled, use Run
+`prepare-only`, calculate Theory, then require separate simulation approval; a single case does not
+use `execution-selection.yaml`.
+
 Use `experiment-group` for A/B comparisons, baseline/treatment studies, parameter sweeps, controlled-variable studies, and "which configuration is better" questions.
 
 For `experiment-group`:
@@ -156,6 +177,13 @@ After an experiment-group package is generated:
 - theory approval authorizes case-input preparation and theory calculation only, not simulation
 - simulation execution requires a later explicit user selection and approval
 - `execution-selection.yaml` must partition every matrix ID into `run_case_ids` or `skip_case_ids` before Run executes the manifest
+
+After a supported single-case package is generated and pre-run theory is enabled:
+
+- theory approval authorizes case-input preparation and theory calculation only
+- Run uses `prepare-only`, records preparation status in `experiment-spec.md`, and does not execute `./ns3 run`
+- Theory records its status and case-local artifact path in `experiment-spec.md`
+- simulation execution requires later explicit approval and does not require `execution-selection.yaml`
 
 If the user asks to generate or run before this gate is satisfied:
 
@@ -230,7 +258,7 @@ Affected mappings:
 - `build_traffic.py` CLI → `workload-options.md`, `spec-to-toolchain.md`
 - `trace_analysis/*.py` → `throughput-evidence.md`, `spec-to-toolchain.md`
 - experiment package artifact schema or controlled-variable workflow → `spec-rules.md`, `controlled-experiment-method.md`, `test_skill_docs.py`
-- theory-validation script, output schema, or routing assumptions → `openusim-theory-validate/SKILL.md`, `allreduce-theory-bounds.md`, `theory-validation-report.md`, `test_skill_docs.py`
+- theory-validation script, output schema, or formula-input assumptions → `openusim-theory-validate/SKILL.md`, `allreduce-theory-bounds.md`, `theory-validation-report.md`, `test_skill_docs.py`
 - `src/unified-bus/model/ub-utils.h` trace GlobalValue definition → `network_attribute_writer.py` `_OBSERVABILITY_PRESETS`, `trace-observability.md`
 - `src/unified-bus/model/ub-utils.h` + `src/unified-bus/model/ub-datatype.cc` + `src/unified-bus/model/protocol/ub-congestion-control.cc` UB GlobalValue definitions → `network_attribute_writer.py` `_FALLBACK_UB_GLOBAL_KEYS`
 - `src/unified-bus/model/ub-app.h` + `src/unified-bus/model/ub-traffic-gen.h` `TaOpcodeMap` → `workload-options.md` valid opType table

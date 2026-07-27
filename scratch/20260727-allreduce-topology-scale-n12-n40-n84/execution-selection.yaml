@@ -1,0 +1,49 @@
+schema_version: 1
+source: user
+run_case_ids:
+  - fullmesh-ar-ring-n012
+  - fullmesh-ar-nhr-n012
+  - fullmesh-ar-rhd-n012
+  - ring-ar-ring-n012
+  - ring-ar-nhr-n012
+  - ring-ar-rhd-n012
+  - ndfm3x4-ar-ring-n012
+  - ndfm3x4-ar-nhr-n012
+  - ndfm3x4-ar-rhd-n012
+  - clos3l4s4hpl-ar-ring-n012
+  - clos3l4s4hpl-ar-nhr-n012
+  - clos3l4s4hpl-ar-rhd-n012
+  - df-p2a2h1g3-ar-ring-n012
+  - df-p2a2h1g3-ar-nhr-n012
+  - df-p2a2h1g3-ar-rhd-n012
+  - fullmesh-ar-ring-n040
+  - fullmesh-ar-nhr-n040
+  - fullmesh-ar-rhd-n040
+  - ring-ar-ring-n040
+  - ring-ar-nhr-n040
+  - ring-ar-rhd-n040
+  - ndfm5x8-ar-ring-n040
+  - ndfm5x8-ar-nhr-n040
+  - ndfm5x8-ar-rhd-n040
+  - clos10l4s4hpl-ar-ring-n040
+  - clos10l4s4hpl-ar-nhr-n040
+  - clos10l4s4hpl-ar-rhd-n040
+  - df-p2a4h1g5-ar-ring-n040
+  - df-p2a4h1g5-ar-nhr-n040
+  - df-p2a4h1g5-ar-rhd-n040
+  - fullmesh-ar-ring-n084
+  - fullmesh-ar-nhr-n084
+  - fullmesh-ar-rhd-n084
+  - ring-ar-ring-n084
+  - ring-ar-nhr-n084
+  - ring-ar-rhd-n084
+  - ndfm7x12-ar-ring-n084
+  - ndfm7x12-ar-nhr-n084
+  - ndfm7x12-ar-rhd-n084
+  - clos21l4s4hpl-ar-ring-n084
+  - clos21l4s4hpl-ar-nhr-n084
+  - clos21l4s4hpl-ar-rhd-n084
+  - df-p2a6h1g7-ar-ring-n084
+  - df-p2a6h1g7-ar-nhr-n084
+  - df-p2a6h1g7-ar-rhd-n084
+skip_case_ids: []

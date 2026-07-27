@@ -1,0 +1,49 @@
+schema_version: 1
+source: user
+run_case_ids:
+  - fullmesh-ar-ring-s64k
+  - fullmesh-ar-ring-s4m
+  - fullmesh-ar-ring-s32m
+  - fullmesh-ar-nhr-s64k
+  - fullmesh-ar-nhr-s4m
+  - fullmesh-ar-nhr-s32m
+  - fullmesh-ar-rhd-s64k
+  - fullmesh-ar-rhd-s4m
+  - fullmesh-ar-rhd-s32m
+  - ring-ar-ring-s64k
+  - ring-ar-ring-s4m
+  - ring-ar-ring-s32m
+  - ring-ar-nhr-s64k
+  - ring-ar-nhr-s4m
+  - ring-ar-nhr-s32m
+  - ring-ar-rhd-s64k
+  - ring-ar-rhd-s4m
+  - ring-ar-rhd-s32m
+  - ndfm4x6-ar-ring-s64k
+  - ndfm4x6-ar-ring-s4m
+  - ndfm4x6-ar-ring-s32m
+  - ndfm4x6-ar-nhr-s64k
+  - ndfm4x6-ar-nhr-s4m
+  - ndfm4x6-ar-nhr-s32m
+  - ndfm4x6-ar-rhd-s64k
+  - ndfm4x6-ar-rhd-s4m
+  - ndfm4x6-ar-rhd-s32m
+  - clos4l6s6hpl-ar-ring-s64k
+  - clos4l6s6hpl-ar-ring-s4m
+  - clos4l6s6hpl-ar-ring-s32m
+  - clos4l6s6hpl-ar-nhr-s64k
+  - clos4l6s6hpl-ar-nhr-s4m
+  - clos4l6s6hpl-ar-nhr-s32m
+  - clos4l6s6hpl-ar-rhd-s64k
+  - clos4l6s6hpl-ar-rhd-s4m
+  - clos4l6s6hpl-ar-rhd-s32m
+  - df-p2a3h1g4-ar-ring-s64k
+  - df-p2a3h1g4-ar-ring-s4m
+  - df-p2a3h1g4-ar-ring-s32m
+  - df-p2a3h1g4-ar-nhr-s64k
+  - df-p2a3h1g4-ar-nhr-s4m
+  - df-p2a3h1g4-ar-nhr-s32m
+  - df-p2a3h1g4-ar-rhd-s64k
+  - df-p2a3h1g4-ar-rhd-s4m
+  - df-p2a3h1g4-ar-rhd-s32m
+skip_case_ids: []

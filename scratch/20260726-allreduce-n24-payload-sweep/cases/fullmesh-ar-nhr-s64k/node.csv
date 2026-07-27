@@ -1,0 +1,2 @@
+nodeId,nodeType,portNum,forwardDelay,allocationDelay
+0..23,DEVICE,23,1ns,

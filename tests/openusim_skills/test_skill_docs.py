@@ -116,8 +116,12 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             self.assertIn("## Overview", text)
             self.assertIn("## When to Use", text)
             self.assertIn("## Handoff", text)
-            self.assertIn("## Integration", text)
             self.assertIn("Stay in this skill when:", text)
+
+        for text in (welcome_text, plan_text, run_text, analyze_text, capture_text):
+            self.assertIn("## Integration", text)
+
+        self.assertIn("## Required References", theory_text)
 
         self.assertIn("Hand off to `openusim-plan-experiment` when:", welcome_text)
         self.assertIn("Hand off to `openusim-run-experiment` when:", plan_text)
@@ -197,8 +201,8 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         self.assertIn("theory_validate.py", theory_text)
         self.assertIn("domain_experiment_matrix.py", plan_text)
         self.assertNotIn("domain_theory_sweep.py", theory_text)
-        self.assertIn("compressed ranges", theory_text)
-        self.assertIn("transport_channel.csv", theory_text)
+        self.assertIn("formula-only", theory_text)
+        self.assertIn("comm_domain_size", theory_text)
         self.assertIn("### `custom-graph`", topology_text)
         self.assertIn("## Routing Intent", spec_rules_text)
         self.assertIn("## Transport Channel Mode", spec_rules_text)
@@ -233,9 +237,9 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             plan_text,
         )
         self.assertIn("DF+", plan_text)
-        self.assertIn("complete path", theory_text)
-        self.assertIn("incomplete multipath", theory_text)
-        self.assertIn("destination-port-aware", theory_text)
+        self.assertIn("Do not perform topology-aware", theory_text)
+        self.assertIn("Do not read", theory_text)
+        self.assertIn("routing_table.csv", theory_text)
 
     def test_communication_domain_matrix_contract_is_documented(self):
         plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
@@ -256,8 +260,8 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             "domain_experiment_matrix.py",
             "--comm-domain-sizes",
             "--baseline-size",
-            "complete case",
-            "complete `traffic.csv`",
+            "prepared case",
+            "comm_domain_size",
             "independently",
         ):
             self.assertIn(marker, combined, msg=marker)
@@ -274,7 +278,7 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         ):
             self.assertNotIn(old_marker, combined, msg=old_marker)
 
-    def test_automatic_theory_diagnosis_contract_is_documented(self):
+    def test_automatic_formula_gap_contract_is_documented(self):
         theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
         analyze_text = self.read_text(".codex/skills/openusim-analyze-results/SKILL.md")
         bounds_text = self.read_text(
@@ -289,12 +293,10 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
 
         for marker in (
             "automatic_diagnosis",
-            "Every successful",
             "findings",
             "missing_evidence",
             "no-material-gap",
-            "supported",
-            "inconclusive",
+            "gap-observed",
             "anomalous",
             "incomplete",
         ):
@@ -303,12 +305,13 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
                 msg=marker,
             )
         self.assertIn("without rewriting `validation_report.md`", analyze_text)
-        self.assertIn("run-average proxy evidence", throughput_text)
+        self.assertIn("run-average port utilization", throughput_text)
+        self.assertIn("does not consume `throughput.csv`", throughput_text)
         for text in (theory_text, bounds_text, report_text):
             self.assertNotIn("--mode auto", text)
             self.assertNotIn("simulation-backed `auto`", text)
 
-    def test_theory_solver_and_sow_input_contract_is_documented(self):
+    def test_formula_only_theory_input_contract_is_documented(self):
         theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
         bounds_text = self.read_text(
             ".codex/skills/openusim-references/allreduce-theory-bounds.md"
@@ -319,32 +322,82 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
 
         combined = "\n".join((theory_text, bounds_text, report_text))
         for marker in (
-            "scipy.optimize.linprog",
-            "requirements-multipath.txt",
-            "equal splitting",
-            "UseShortestPaths",
-            "route `metrics`",
-            "input_coverage",
-            "hardware_configuration",
-            "algorithm_configuration",
-            "schedule_validation",
-            "not-performed",
+            "formula-only-allreduce",
+            "comm_domain_size",
+            "8 * S / B",
+            "K_L",
+            "K_S",
+            "halving_doubling_power_of_two",
+            "recursive_halving_doubling_non_power_of_two",
+            "ceil(log2(N))",
+            "parameter_sources",
+            "per-rank bandwidth upper bound",
         ):
             self.assertIn(marker, combined, msg=marker)
 
-        for module_name in (
-            "data_models.py",
-            "case_loader.py",
-            "route_solver.py",
-            "bound_calculator.py",
-            "result_comparator.py",
-            "report_writer.py",
+        for old_marker in (
+            "scipy.optimize.linprog",
+            "requirements-multipath.txt",
+            "--route-mode",
+            "bottleneck_resource",
+            "phase_bounds",
+            "ceil(sqrt(N))",
+            "vertical_size",
+            "4(V-1)L",
         ):
-            self.assertIn(module_name, theory_text)
-        self.assertIn("--route-mode auto", combined)
-        self.assertIn("--route-mode fixed", combined)
-        self.assertNotIn("multipath-lp", combined)
+            self.assertNotIn(old_marker, combined)
 
+        scripts_dir = (
+            self.repo_root()
+            / ".codex/skills/openusim-theory-validate/scripts"
+        )
+        self.assertTrue((scripts_dir / "theory_validate.py").is_file())
+        self.assertFalse(any((scripts_dir / "theory_validation").glob("*.py")))
+        self.assertFalse(
+            (
+                self.repo_root()
+                / ".codex/skills/openusim-theory-validate/requirements-multipath.txt"
+            ).exists()
+        )
+
+    def test_formula_query_fast_path_is_documented(self):
+        agents_text = self.read_text("AGENTS.md")
+        plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
+        theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
+        self.assertIn(
+            "Formula-only requests are not experiment-planning requests", agents_text
+        )
+        self.assertIn("## Request Classification", theory_text)
+        self.assertIn("`formula-explanation`", theory_text)
+        self.assertIn("Do not create or prepare a case", theory_text)
+        self.assertIn("require `N`, `S`, `B`, or `L`", theory_text)
+        self.assertIn("Do not use this skill for a symbolic formula explanation", plan_text)
+        self.assertIn("Stay in Theory while the user supplies direct inputs", theory_text)
+
+    def test_optional_single_case_theory_flow_is_integrated(self):
+        agents_text = self.read_text("AGENTS.md")
+        plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
+        run_text = self.read_text(".codex/skills/openusim-run-experiment/SKILL.md")
+        theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
+        spec_text = self.read_text(".codex/skills/openusim-references/spec-rules.md")
+        for marker in (
+            "pre_run_theory",
+            "`enabled` or `declined`",
+            "preparation_status",
+            "theory_status",
+            "theory_artifact",
+            "preparation-and-theory-only",
+        ):
+            self.assertIn(marker, spec_text, msg=marker)
+
+        self.assertIn("## Single-Case Optional Pre-Run Theory", theory_text)
+        self.assertIn("After a single-case package is generated", plan_text)
+        self.assertIn("do not delay it with an unsolicited", plan_text)
+        self.assertIn("prepared case directory to Theory", run_text)
+        self.assertIn("single case does not require `execution-selection.yaml`", theory_text)
+        self.assertIn("pre-run theory is optional", agents_text)
+        self.assertIn("a single case does not", agents_text)
+        self.assertIn("use `execution-selection.yaml`", agents_text)
     def test_controlled_experiment_method_is_integrated(self):
         method_text = self.read_text(
             ".codex/skills/openusim-references/controlled-experiment-method.md"

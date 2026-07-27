@@ -296,6 +296,16 @@ class DragonflyTopologyPatternTest(unittest.TestCase):
                     str(case_dir),
                     "--mode",
                     "pre",
+                    "--algo",
+                    "ar_ring",
+                    "--ranks",
+                    "4",
+                    "--bytes-per-rank",
+                    "1KB",
+                    "--bandwidth",
+                    "400Gbps",
+                    "--latency",
+                    "10ns",
                 ],
                 check=True,
                 capture_output=True,
@@ -306,7 +316,8 @@ class DragonflyTopologyPatternTest(unittest.TestCase):
                 (case_dir / "output/theory_summary.json").read_text(encoding="utf-8")
             )
             self.assertGreater(summary["theory_completion_time_lower_bound_ns"], 0)
-            self.assertNotIn("unresolved-route", summary["bottleneck_type"])
+            self.assertEqual(summary["model"], "formula-only-allreduce")
+            self.assertNotIn("bottleneck_resource", summary)
 
 
 if __name__ == "__main__":

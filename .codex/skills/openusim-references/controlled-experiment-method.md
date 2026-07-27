@@ -13,7 +13,7 @@
 - Controlled-variable design
 - OpenUSim matrix shape
 - Case artifact generation contract
-- Optional pre-run theory and user selection
+- Experiment-group pre-run theory and user selection
 - Checkpoint policy
 - Artifact contract
 - Run ledger
@@ -146,17 +146,17 @@ script_contract:
 
 Generation scripts may create case files and summaries, but must not run simulations, rewrite predictions after results exist, or write outside the package unless the package documents that path.
 
-## Optional pre-run theory and user selection
+## Experiment-group pre-run theory and user selection
 
 After the matrix exists, ask whether the user wants pre-run theory validation. If the user agrees:
 
 1. Run prepares and validates every case input in `prepare-only` mode and executes no simulation.
 2. Theory invokes the existing case-level validator independently for each preparation-ready row, in matrix order.
 3. Each successful result stays under `<case_dir>/output/theory_summary.json`; failures are recorded per case and do not abort the remaining rows.
-4. The user sees one matrix-order result table and decides either to run all cases or to name exact case IDs to skip.
+4. The user sees one matrix-order result table containing `case_id`, `display_name` or changed variable, algorithm/effective variant, `N`, completion-time lower bound, per-rank bandwidth upper bound, and status/error. Show `S/B/L` per row when they vary; otherwise state them once above the table. `topology_summary` may remain as case context but is not a bottleneck field.
 5. The decision is written to `execution-selection.yaml`; matrix rows and manifest commands remain unchanged.
 
-Do not automatically rank, recommend, or prune cases. A failed theory calculation is not an automatic skip. A preparation-failed case cannot run until fixed or explicitly skipped.
+Do not include a bottleneck column or infer a path, phase, link, port, or causal resource from the formula result. Do not automatically rank, recommend, or prune cases. A failed theory calculation is not an automatic skip. A preparation-failed case cannot run until fixed or explicitly skipped.
 
 Use this selection shape:
 

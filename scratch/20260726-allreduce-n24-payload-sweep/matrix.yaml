@@ -1,0 +1,1340 @@
+schema_version: 1
+planning_mode: experiment-group
+study_type: payload-sensitivity-study
+comparison_mode: absolute-sweep
+baseline_size: null
+block_count: 15
+case_count: 45
+changed_variable: data_size_bytes_per_rank
+matrix_order:
+  - physical_topology
+  - allreduce_algorithm
+  - payload_ascending
+
+definitions:
+  global_fixed_controls: &global_fixed_controls
+    host_num: 24
+    workload_family: AllReduce
+    comm_domain_size: 24
+    domain_count: 1
+    rank_mapping: linear
+    phase_delay: 0ns
+    link_bandwidth: 400Gbps
+    link_delay: 10ns
+    switch_forward_delay: 1ns
+    routing_algorithm: HASH
+    use_shortest_paths: true
+    transport_channel_mode: on-demand
+    observability: minimal
+    rng_run: 10
+    mtp_threads: 8
+    dependency_visibility_delay: 10ns
+    initial_task_start_offset_window: 0ps
+    link_delay_offset_window: 0ps
+    execution_order: sequential
+    wall_clock_timeout_seconds: 300
+  falsification_signal: &falsification_signal >-
+    Missing or incomplete timing is failed-incomplete and never passes. A complete result outside
+    its pre-registered trend or comparison class weakens that row or block prediction. Attainment
+    above 1.00 is a theory-bound anomaly requiring input, unit, and makespan checks. Formula gaps
+    do not identify a path, link, port, phase, or protocol root cause.
+  metric_checks: &metric_checks
+    - name: theory_completion_time_lower_bound
+      source: theory-derived
+    - name: simulation_completion_time
+      source: trace-derived
+      definition: max(taskCompletesTime(us)) - min(taskStartTime(us))
+      artifact: output/task_statistics.csv
+    - name: completion_time_attainment
+      definition: T_theory / T_simulation
+    - name: classification
+      pass: complete and 0.90 <= attainment <= 1.00
+      below-target: complete and attainment < 0.90
+      theory-bound-anomaly: complete and attainment > 1.00
+      failed-incomplete: incomplete task set or timing
+  expected_artifacts: &expected_artifacts
+    planned_inputs:
+      - generate_topology.py
+      - node.csv
+      - topology.csv
+      - routing_table.csv
+      - traffic.csv
+      - network_attribute.txt
+    theory:
+      - output/theory_summary.json
+      - output/theory_report.md
+    simulation:
+      - console.log
+      - output/task_statistics.csv
+    validation:
+      - output/validation_summary.json
+      - output/validation_summary.csv
+      - output/validation_report.md
+  checkpoints: &checkpoints
+    - preparation-complete
+    - optional-theory-reviewed
+    - simulation-complete
+    - attainment-classified
+    - block-trend-analyzed
+
+cases:
+  - case_id: fullmesh-ar-ring-s64k
+    display_name: FullMesh | ar_ring | 64 KiB/rank
+    topology_summary: 24-host direct full mesh; 276 links; uniform 400Gbps, 10ns links
+    block_id: fullmesh-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/fullmesh-ar-ring-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: full-mesh, allreduce_algorithm: ar_ring}
+    topology_parameters: {host_num: 24, link_count: 276}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: payload-trend
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      Complete timing is expected; attainment should be no higher than the larger payload rows in this block and may be lower because fixed overhead is outside the formula.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: fullmesh-ar-ring-s4m
+    display_name: FullMesh | ar_ring | 4 MiB/rank
+    topology_summary: 24-host direct full mesh; 276 links; uniform 400Gbps, 10ns links
+    block_id: fullmesh-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/fullmesh-ar-ring-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: full-mesh, allreduce_algorithm: ar_ring}
+    topology_parameters: {host_num: 24, link_count: 276}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: payload-trend
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      Complete timing is expected; attainment should be at least the 64 KiB row and no greater than or approximately stable with the 32 MiB row.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: fullmesh-ar-ring-s32m
+    display_name: FullMesh | ar_ring | 32 MiB/rank
+    topology_summary: 24-host direct full mesh; 276 links; uniform 400Gbps, 10ns links
+    block_id: fullmesh-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/fullmesh-ar-ring-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: full-mesh, allreduce_algorithm: ar_ring}
+    topology_parameters: {host_num: 24, link_count: 276}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: replication-pass
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      Prior-run replication prediction: complete timing with attainment in [0.90, 1.00]; this is not an independent blind prediction.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: fullmesh-ar-nhr-s64k
+    display_name: FullMesh | ar_nhr | 64 KiB/rank
+    topology_summary: 24-host direct full mesh; 276 links; uniform 400Gbps, 10ns links
+    block_id: fullmesh-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/fullmesh-ar-nhr-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: full-mesh, allreduce_algorithm: ar_nhr}
+    topology_parameters: {host_num: 24, link_count: 276}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: payload-trend
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      Complete timing is expected; attainment should be no higher than the larger payload rows in this block and may be lower because fixed overhead is outside the formula.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: fullmesh-ar-nhr-s4m
+    display_name: FullMesh | ar_nhr | 4 MiB/rank
+    topology_summary: 24-host direct full mesh; 276 links; uniform 400Gbps, 10ns links
+    block_id: fullmesh-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/fullmesh-ar-nhr-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: full-mesh, allreduce_algorithm: ar_nhr}
+    topology_parameters: {host_num: 24, link_count: 276}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: payload-trend
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      Complete timing is expected; attainment should be at least the 64 KiB row and no greater than or approximately stable with the 32 MiB row.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: fullmesh-ar-nhr-s32m
+    display_name: FullMesh | ar_nhr | 32 MiB/rank
+    topology_summary: 24-host direct full mesh; 276 links; uniform 400Gbps, 10ns links
+    block_id: fullmesh-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/fullmesh-ar-nhr-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: full-mesh, allreduce_algorithm: ar_nhr}
+    topology_parameters: {host_num: 24, link_count: 276}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: replication-pass
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      Prior-run replication prediction: complete timing with attainment in [0.90, 1.00]; this is not an independent blind prediction.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: fullmesh-ar-rhd-s64k
+    display_name: FullMesh | ar_rhd | 64 KiB/rank
+    topology_summary: 24-host direct full mesh; 276 links; uniform 400Gbps, 10ns links
+    block_id: fullmesh-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/fullmesh-ar-rhd-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: full-mesh, allreduce_algorithm: ar_rhd}
+    topology_parameters: {host_num: 24, link_count: 276}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: payload-trend
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      Complete timing is expected; attainment should be no higher than the larger payload rows in this block and may be lower because fixed overhead is outside the formula.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: fullmesh-ar-rhd-s4m
+    display_name: FullMesh | ar_rhd | 4 MiB/rank
+    topology_summary: 24-host direct full mesh; 276 links; uniform 400Gbps, 10ns links
+    block_id: fullmesh-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/fullmesh-ar-rhd-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: full-mesh, allreduce_algorithm: ar_rhd}
+    topology_parameters: {host_num: 24, link_count: 276}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: payload-trend
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      Complete timing is expected; attainment should be at least the 64 KiB row and no greater than or approximately stable with the 32 MiB row.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: fullmesh-ar-rhd-s32m
+    display_name: FullMesh | ar_rhd | 32 MiB/rank
+    topology_summary: 24-host direct full mesh; 276 links; uniform 400Gbps, 10ns links
+    block_id: fullmesh-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/fullmesh-ar-rhd-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: full-mesh, allreduce_algorithm: ar_rhd}
+    topology_parameters: {host_num: 24, link_count: 276}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: replication-pass
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      Prior-run replication prediction: complete timing with attainment in [0.90, 1.00]; this is not an independent blind prediction.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ring-ar-ring-s64k
+    display_name: Physical Ring | ar_ring | 64 KiB/rank
+    topology_summary: 24-host physical ring; 24 links; uniform 400Gbps, 10ns links
+    block_id: ring-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ring-ar-ring-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: ring, allreduce_algorithm: ar_ring}
+    topology_parameters: {host_num: 24, link_count: 24}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: payload-trend
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      Complete timing is expected; attainment should be no higher than the larger payload rows in this block and may be lower because fixed overhead is outside the formula.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ring-ar-ring-s4m
+    display_name: Physical Ring | ar_ring | 4 MiB/rank
+    topology_summary: 24-host physical ring; 24 links; uniform 400Gbps, 10ns links
+    block_id: ring-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ring-ar-ring-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: ring, allreduce_algorithm: ar_ring}
+    topology_parameters: {host_num: 24, link_count: 24}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: payload-trend
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      Complete timing is expected; attainment should be at least the 64 KiB row and no greater than or approximately stable with the 32 MiB row.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ring-ar-ring-s32m
+    display_name: Physical Ring | ar_ring | 32 MiB/rank
+    topology_summary: 24-host physical ring; 24 links; uniform 400Gbps, 10ns links
+    block_id: ring-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ring-ar-ring-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: ring, allreduce_algorithm: ar_ring}
+    topology_parameters: {host_num: 24, link_count: 24}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: replication-pass
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      Prior-run replication prediction: complete timing with attainment in [0.90, 1.00]; this is not an independent blind prediction.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ring-ar-nhr-s64k
+    display_name: Physical Ring | ar_nhr | 64 KiB/rank
+    topology_summary: 24-host physical ring; 24 links; uniform 400Gbps, 10ns links
+    block_id: ring-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ring-ar-nhr-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: ring, allreduce_algorithm: ar_nhr}
+    topology_parameters: {host_num: 24, link_count: 24}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ring-ar-nhr-s4m
+    display_name: Physical Ring | ar_nhr | 4 MiB/rank
+    topology_summary: 24-host physical ring; 24 links; uniform 400Gbps, 10ns links
+    block_id: ring-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ring-ar-nhr-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: ring, allreduce_algorithm: ar_nhr}
+    topology_parameters: {host_num: 24, link_count: 24}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ring-ar-nhr-s32m
+    display_name: Physical Ring | ar_nhr | 32 MiB/rank
+    topology_summary: 24-host physical ring; 24 links; uniform 400Gbps, 10ns links
+    block_id: ring-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ring-ar-nhr-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: ring, allreduce_algorithm: ar_nhr}
+    topology_parameters: {host_num: 24, link_count: 24}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ring-ar-rhd-s64k
+    display_name: Physical Ring | ar_rhd | 64 KiB/rank
+    topology_summary: 24-host physical ring; 24 links; uniform 400Gbps, 10ns links
+    block_id: ring-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ring-ar-rhd-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: ring, allreduce_algorithm: ar_rhd}
+    topology_parameters: {host_num: 24, link_count: 24}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ring-ar-rhd-s4m
+    display_name: Physical Ring | ar_rhd | 4 MiB/rank
+    topology_summary: 24-host physical ring; 24 links; uniform 400Gbps, 10ns links
+    block_id: ring-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ring-ar-rhd-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: ring, allreduce_algorithm: ar_rhd}
+    topology_parameters: {host_num: 24, link_count: 24}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ring-ar-rhd-s32m
+    display_name: Physical Ring | ar_rhd | 32 MiB/rank
+    topology_summary: 24-host physical ring; 24 links; uniform 400Gbps, 10ns links
+    block_id: ring-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ring-ar-rhd-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: ring, allreduce_algorithm: ar_rhd}
+    topology_parameters: {host_num: 24, link_count: 24}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ndfm4x6-ar-ring-s64k
+    display_name: nDFM 4x6 | ar_ring | 64 KiB/rank
+    topology_summary: 4x6 n-dimensional full mesh; 24 hosts; 96 links; uniform 400Gbps, 10ns links
+    block_id: ndfm4x6-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ndfm4x6-ar-ring-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: nd-full-mesh-4x6, allreduce_algorithm: ar_ring}
+    topology_parameters: {row_num: 4, col_num: 6, host_num: 24, link_count: 96}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_ring row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ndfm4x6-ar-ring-s4m
+    display_name: nDFM 4x6 | ar_ring | 4 MiB/rank
+    topology_summary: 4x6 n-dimensional full mesh; 24 hosts; 96 links; uniform 400Gbps, 10ns links
+    block_id: ndfm4x6-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ndfm4x6-ar-ring-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: nd-full-mesh-4x6, allreduce_algorithm: ar_ring}
+    topology_parameters: {row_num: 4, col_num: 6, host_num: 24, link_count: 96}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_ring row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ndfm4x6-ar-ring-s32m
+    display_name: nDFM 4x6 | ar_ring | 32 MiB/rank
+    topology_summary: 4x6 n-dimensional full mesh; 24 hosts; 96 links; uniform 400Gbps, 10ns links
+    block_id: ndfm4x6-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ndfm4x6-ar-ring-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: nd-full-mesh-4x6, allreduce_algorithm: ar_ring}
+    topology_parameters: {row_num: 4, col_num: 6, host_num: 24, link_count: 96}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_ring row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ndfm4x6-ar-nhr-s64k
+    display_name: nDFM 4x6 | ar_nhr | 64 KiB/rank
+    topology_summary: 4x6 n-dimensional full mesh; 24 hosts; 96 links; uniform 400Gbps, 10ns links
+    block_id: ndfm4x6-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ndfm4x6-ar-nhr-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: nd-full-mesh-4x6, allreduce_algorithm: ar_nhr}
+    topology_parameters: {row_num: 4, col_num: 6, host_num: 24, link_count: 96}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ndfm4x6-ar-nhr-s4m
+    display_name: nDFM 4x6 | ar_nhr | 4 MiB/rank
+    topology_summary: 4x6 n-dimensional full mesh; 24 hosts; 96 links; uniform 400Gbps, 10ns links
+    block_id: ndfm4x6-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ndfm4x6-ar-nhr-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: nd-full-mesh-4x6, allreduce_algorithm: ar_nhr}
+    topology_parameters: {row_num: 4, col_num: 6, host_num: 24, link_count: 96}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ndfm4x6-ar-nhr-s32m
+    display_name: nDFM 4x6 | ar_nhr | 32 MiB/rank
+    topology_summary: 4x6 n-dimensional full mesh; 24 hosts; 96 links; uniform 400Gbps, 10ns links
+    block_id: ndfm4x6-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ndfm4x6-ar-nhr-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: nd-full-mesh-4x6, allreduce_algorithm: ar_nhr}
+    topology_parameters: {row_num: 4, col_num: 6, host_num: 24, link_count: 96}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ndfm4x6-ar-rhd-s64k
+    display_name: nDFM 4x6 | ar_rhd | 64 KiB/rank
+    topology_summary: 4x6 n-dimensional full mesh; 24 hosts; 96 links; uniform 400Gbps, 10ns links
+    block_id: ndfm4x6-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ndfm4x6-ar-rhd-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: nd-full-mesh-4x6, allreduce_algorithm: ar_rhd}
+    topology_parameters: {row_num: 4, col_num: 6, host_num: 24, link_count: 96}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ndfm4x6-ar-rhd-s4m
+    display_name: nDFM 4x6 | ar_rhd | 4 MiB/rank
+    topology_summary: 4x6 n-dimensional full mesh; 24 hosts; 96 links; uniform 400Gbps, 10ns links
+    block_id: ndfm4x6-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ndfm4x6-ar-rhd-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: nd-full-mesh-4x6, allreduce_algorithm: ar_rhd}
+    topology_parameters: {row_num: 4, col_num: 6, host_num: 24, link_count: 96}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: ndfm4x6-ar-rhd-s32m
+    display_name: nDFM 4x6 | ar_rhd | 32 MiB/rank
+    topology_summary: 4x6 n-dimensional full mesh; 24 hosts; 96 links; uniform 400Gbps, 10ns links
+    block_id: ndfm4x6-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/ndfm4x6-ar-rhd-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: nd-full-mesh-4x6, allreduce_algorithm: ar_rhd}
+    topology_parameters: {row_num: 4, col_num: 6, host_num: 24, link_count: 96}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: clos4l6s6hpl-ar-ring-s64k
+    display_name: Clos 4 leaf x 6 spine x 6 hosts/leaf | ar_ring | 64 KiB/rank
+    topology_summary: 24 hosts, 4 leaves, 6 spines, 6 hosts/leaf; 48 links; uniform 400Gbps, 10ns links
+    block_id: clos4l6s6hpl-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/clos4l6s6hpl-ar-ring-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: clos-spine-leaf, allreduce_algorithm: ar_ring}
+    topology_parameters: {host_num: 24, leaf_sw_num: 4, spine_sw_num: 6, hosts_per_leaf: 6, link_count: 48}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_ring row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: clos4l6s6hpl-ar-ring-s4m
+    display_name: Clos 4 leaf x 6 spine x 6 hosts/leaf | ar_ring | 4 MiB/rank
+    topology_summary: 24 hosts, 4 leaves, 6 spines, 6 hosts/leaf; 48 links; uniform 400Gbps, 10ns links
+    block_id: clos4l6s6hpl-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/clos4l6s6hpl-ar-ring-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: clos-spine-leaf, allreduce_algorithm: ar_ring}
+    topology_parameters: {host_num: 24, leaf_sw_num: 4, spine_sw_num: 6, hosts_per_leaf: 6, link_count: 48}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_ring row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: clos4l6s6hpl-ar-ring-s32m
+    display_name: Clos 4 leaf x 6 spine x 6 hosts/leaf | ar_ring | 32 MiB/rank
+    topology_summary: 24 hosts, 4 leaves, 6 spines, 6 hosts/leaf; 48 links; uniform 400Gbps, 10ns links
+    block_id: clos4l6s6hpl-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/clos4l6s6hpl-ar-ring-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: clos-spine-leaf, allreduce_algorithm: ar_ring}
+    topology_parameters: {host_num: 24, leaf_sw_num: 4, spine_sw_num: 6, hosts_per_leaf: 6, link_count: 48}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_ring row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: clos4l6s6hpl-ar-nhr-s64k
+    display_name: Clos 4 leaf x 6 spine x 6 hosts/leaf | ar_nhr | 64 KiB/rank
+    topology_summary: 24 hosts, 4 leaves, 6 spines, 6 hosts/leaf; 48 links; uniform 400Gbps, 10ns links
+    block_id: clos4l6s6hpl-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/clos4l6s6hpl-ar-nhr-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: clos-spine-leaf, allreduce_algorithm: ar_nhr}
+    topology_parameters: {host_num: 24, leaf_sw_num: 4, spine_sw_num: 6, hosts_per_leaf: 6, link_count: 48}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: clos4l6s6hpl-ar-nhr-s4m
+    display_name: Clos 4 leaf x 6 spine x 6 hosts/leaf | ar_nhr | 4 MiB/rank
+    topology_summary: 24 hosts, 4 leaves, 6 spines, 6 hosts/leaf; 48 links; uniform 400Gbps, 10ns links
+    block_id: clos4l6s6hpl-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/clos4l6s6hpl-ar-nhr-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: clos-spine-leaf, allreduce_algorithm: ar_nhr}
+    topology_parameters: {host_num: 24, leaf_sw_num: 4, spine_sw_num: 6, hosts_per_leaf: 6, link_count: 48}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: clos4l6s6hpl-ar-nhr-s32m
+    display_name: Clos 4 leaf x 6 spine x 6 hosts/leaf | ar_nhr | 32 MiB/rank
+    topology_summary: 24 hosts, 4 leaves, 6 spines, 6 hosts/leaf; 48 links; uniform 400Gbps, 10ns links
+    block_id: clos4l6s6hpl-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/clos4l6s6hpl-ar-nhr-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: clos-spine-leaf, allreduce_algorithm: ar_nhr}
+    topology_parameters: {host_num: 24, leaf_sw_num: 4, spine_sw_num: 6, hosts_per_leaf: 6, link_count: 48}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: clos4l6s6hpl-ar-rhd-s64k
+    display_name: Clos 4 leaf x 6 spine x 6 hosts/leaf | ar_rhd | 64 KiB/rank
+    topology_summary: 24 hosts, 4 leaves, 6 spines, 6 hosts/leaf; 48 links; uniform 400Gbps, 10ns links
+    block_id: clos4l6s6hpl-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/clos4l6s6hpl-ar-rhd-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: clos-spine-leaf, allreduce_algorithm: ar_rhd}
+    topology_parameters: {host_num: 24, leaf_sw_num: 4, spine_sw_num: 6, hosts_per_leaf: 6, link_count: 48}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: clos4l6s6hpl-ar-rhd-s4m
+    display_name: Clos 4 leaf x 6 spine x 6 hosts/leaf | ar_rhd | 4 MiB/rank
+    topology_summary: 24 hosts, 4 leaves, 6 spines, 6 hosts/leaf; 48 links; uniform 400Gbps, 10ns links
+    block_id: clos4l6s6hpl-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/clos4l6s6hpl-ar-rhd-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: clos-spine-leaf, allreduce_algorithm: ar_rhd}
+    topology_parameters: {host_num: 24, leaf_sw_num: 4, spine_sw_num: 6, hosts_per_leaf: 6, link_count: 48}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: clos4l6s6hpl-ar-rhd-s32m
+    display_name: Clos 4 leaf x 6 spine x 6 hosts/leaf | ar_rhd | 32 MiB/rank
+    topology_summary: 24 hosts, 4 leaves, 6 spines, 6 hosts/leaf; 48 links; uniform 400Gbps, 10ns links
+    block_id: clos4l6s6hpl-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/clos4l6s6hpl-ar-rhd-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: clos-spine-leaf, allreduce_algorithm: ar_rhd}
+    topology_parameters: {host_num: 24, leaf_sw_num: 4, spine_sw_num: 6, hosts_per_leaf: 6, link_count: 48}
+    path_source: automatic-all-shortest-paths
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: df-p2a3h1g4-ar-ring-s64k
+    display_name: Dragonfly p=2/a=3/h=1/g=4 | ar_ring | 64 KiB/rank
+    topology_summary: canonical Dragonfly p=2/a=3/h=1/g=4; 24 hosts; 42 links; deterministic MIN
+    block_id: df-p2a3h1g4-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/df-p2a3h1g4-ar-ring-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: dragonfly, allreduce_algorithm: ar_ring}
+    topology_parameters: {hosts_per_router: 2, routers_per_group: 3, global_links_per_router: 1, group_num: 4, host_num: 24, link_count: 42}
+    path_source: deterministic-min
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_ring row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: df-p2a3h1g4-ar-ring-s4m
+    display_name: Dragonfly p=2/a=3/h=1/g=4 | ar_ring | 4 MiB/rank
+    topology_summary: canonical Dragonfly p=2/a=3/h=1/g=4; 24 hosts; 42 links; deterministic MIN
+    block_id: df-p2a3h1g4-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/df-p2a3h1g4-ar-ring-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: dragonfly, allreduce_algorithm: ar_ring}
+    topology_parameters: {hosts_per_router: 2, routers_per_group: 3, global_links_per_router: 1, group_num: 4, host_num: 24, link_count: 42}
+    path_source: deterministic-min
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_ring row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: df-p2a3h1g4-ar-ring-s32m
+    display_name: Dragonfly p=2/a=3/h=1/g=4 | ar_ring | 32 MiB/rank
+    topology_summary: canonical Dragonfly p=2/a=3/h=1/g=4; 24 hosts; 42 links; deterministic MIN
+    block_id: df-p2a3h1g4-ar-ring-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/df-p2a3h1g4-ar-ring-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: dragonfly, allreduce_algorithm: ar_ring}
+    topology_parameters: {hosts_per_router: 2, routers_per_group: 3, global_links_per_router: 1, group_num: 4, host_num: 24, link_count: 42}
+    path_source: deterministic-min
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_ring row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: df-p2a3h1g4-ar-nhr-s64k
+    display_name: Dragonfly p=2/a=3/h=1/g=4 | ar_nhr | 64 KiB/rank
+    topology_summary: canonical Dragonfly p=2/a=3/h=1/g=4; 24 hosts; 42 links; deterministic MIN
+    block_id: df-p2a3h1g4-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/df-p2a3h1g4-ar-nhr-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: dragonfly, allreduce_algorithm: ar_nhr}
+    topology_parameters: {hosts_per_router: 2, routers_per_group: 3, global_links_per_router: 1, group_num: 4, host_num: 24, link_count: 42}
+    path_source: deterministic-min
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: df-p2a3h1g4-ar-nhr-s4m
+    display_name: Dragonfly p=2/a=3/h=1/g=4 | ar_nhr | 4 MiB/rank
+    topology_summary: canonical Dragonfly p=2/a=3/h=1/g=4; 24 hosts; 42 links; deterministic MIN
+    block_id: df-p2a3h1g4-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/df-p2a3h1g4-ar-nhr-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: dragonfly, allreduce_algorithm: ar_nhr}
+    topology_parameters: {hosts_per_router: 2, routers_per_group: 3, global_links_per_router: 1, group_num: 4, host_num: 24, link_count: 42}
+    path_source: deterministic-min
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: df-p2a3h1g4-ar-nhr-s32m
+    display_name: Dragonfly p=2/a=3/h=1/g=4 | ar_nhr | 32 MiB/rank
+    topology_summary: canonical Dragonfly p=2/a=3/h=1/g=4; 24 hosts; 42 links; deterministic MIN
+    block_id: df-p2a3h1g4-ar-nhr-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/df-p2a3h1g4-ar-nhr-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: dragonfly, allreduce_algorithm: ar_nhr}
+    topology_parameters: {hosts_per_router: 2, routers_per_group: 3, global_links_per_router: 1, group_num: 4, host_num: 24, link_count: 42}
+    path_source: deterministic-min
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: nonuniform_hierarchical_ring
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_nhr row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: df-p2a3h1g4-ar-rhd-s64k
+    display_name: Dragonfly p=2/a=3/h=1/g=4 | ar_rhd | 64 KiB/rank
+    topology_summary: canonical Dragonfly p=2/a=3/h=1/g=4; 24 hosts; 42 links; deterministic MIN
+    block_id: df-p2a3h1g4-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/df-p2a3h1g4-ar-rhd-s64k
+    changed_variable: {data_size_bytes_per_rank: 65536, data_size_display: 64 KiB/rank}
+    block_fixed_factors: {physical_topology: dragonfly, allreduce_algorithm: ar_rhd}
+    topology_parameters: {hosts_per_router: 2, routers_per_group: 3, global_links_per_router: 1, group_num: 4, host_num: 24, link_count: 42}
+    path_source: deterministic-min
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. At 64 KiB, formula-excluded fixed overhead may have a larger proportional effect.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: df-p2a3h1g4-ar-rhd-s4m
+    display_name: Dragonfly p=2/a=3/h=1/g=4 | ar_rhd | 4 MiB/rank
+    topology_summary: canonical Dragonfly p=2/a=3/h=1/g=4; 24 hosts; 42 links; deterministic MIN
+    block_id: df-p2a3h1g4-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/df-p2a3h1g4-ar-rhd-s4m
+    changed_variable: {data_size_bytes_per_rank: 4194304, data_size_display: 4 MiB/rank}
+    block_fixed_factors: {physical_topology: dragonfly, allreduce_algorithm: ar_rhd}
+    topology_parameters: {hosts_per_router: 2, routers_per_group: 3, global_links_per_router: 1, group_num: 4, host_num: 24, link_count: 42}
+    path_source: deterministic-min
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prospective-payload-sensitivity
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This middle payload tests the transition between fixed-overhead-sensitive and bandwidth-dominated behavior.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+
+  - case_id: df-p2a3h1g4-ar-rhd-s32m
+    display_name: Dragonfly p=2/a=3/h=1/g=4 | ar_rhd | 32 MiB/rank
+    topology_summary: canonical Dragonfly p=2/a=3/h=1/g=4; 24 hosts; 42 links; deterministic MIN
+    block_id: df-p2a3h1g4-ar-rhd-payload-sensitivity
+    role: sweep
+    case_dir: scratch/20260726-allreduce-n24-payload-sweep/cases/df-p2a3h1g4-ar-rhd-s32m
+    changed_variable: {data_size_bytes_per_rank: 33554432, data_size_display: 32 MiB/rank}
+    block_fixed_factors: {physical_topology: dragonfly, allreduce_algorithm: ar_rhd}
+    topology_parameters: {hosts_per_router: 2, routers_per_group: 3, global_links_per_router: 1, group_num: 4, host_num: 24, link_count: 42}
+    path_source: deterministic-min
+    topology_generation:
+      mode: new-script-from-net-sim-builder-pattern
+      output: generate_topology.py
+      copy_existing_case_script: false
+    expected_effective_variant: recursive_halving_doubling_non_power_of_two
+    global_fixed_controls: *global_fixed_controls
+    prediction_class: below-same-algorithm-fullmesh
+    prediction_source: prior-run-replication-context
+    prediction: >-
+      If complete, attainment is expected below the same-size FullMesh ar_rhd row; no link, port, route, or protocol cause is asserted.
+    reason: >-
+      Theory and simulation time should grow with payload. This row reproduces the prior 32 MiB condition for comparison with smaller payloads.
+    falsification_signal: *falsification_signal
+    metric_checks: *metric_checks
+    expected_artifacts: *expected_artifacts
+    parallel_group: sequential
+    checkpoint_ids: *checkpoints
+

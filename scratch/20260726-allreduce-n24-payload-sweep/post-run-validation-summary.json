@@ -1,0 +1,930 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-07-27T10:40:29+08:00",
+  "experiment_dir": "scratch/20260726-allreduce-n24-payload-sweep",
+  "matrix_source": "matrix.yaml",
+  "execution_source": "execution-selection.yaml and command-manifest.yaml",
+  "simulation_time_definition": "max(taskCompletesTime(us)) - min(taskStartTime(us))",
+  "attainment_definition": "theory_time / simulation_time",
+  "classification_rules": {
+    "pass": "complete and 0.90 <= attainment <= 1.00",
+    "below-target": "complete and attainment < 0.90",
+    "theory-bound-anomaly": "complete and attainment > 1.00",
+    "failed-incomplete": "incomplete task set or timing"
+  },
+  "counts": {
+    "matrix_cases": 45,
+    "validation_complete": 44,
+    "success": 44,
+    "failed": 0,
+    "timeout": 1,
+    "skipped": 0,
+    "pass": 9,
+    "below_target": 35,
+    "theory_bound_anomaly": 0,
+    "failed_incomplete": 1
+  },
+  "rates": {
+    "completion_rate": 0.9777777777777777,
+    "conditional_attainment_rate": 0.20454545454545456,
+    "strict_overall_pass_rate": 0.2
+  },
+  "cases": [
+    {
+      "case_id": "fullmesh-ar-ring-s64k",
+      "topology": "FullMesh",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.9722133333333334,
+      "simulation_time_us": 5.48516,
+      "attainment": 0.541864473111693,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/fullmesh-ar-ring-s64k/output/validation_summary.json",
+        "cases/fullmesh-ar-ring-s64k/output/validation_summary.csv",
+        "cases/fullmesh-ar-ring-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "fullmesh-ar-ring-s4m",
+      "topology": "FullMesh",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 161.24165333333335,
+      "simulation_time_us": 167.70852,
+      "attainment": 0.9614398441613662,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "pass",
+      "validation_artifacts": [
+        "cases/fullmesh-ar-ring-s4m/output/validation_summary.json",
+        "cases/fullmesh-ar-ring-s4m/output/validation_summary.csv",
+        "cases/fullmesh-ar-ring-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "fullmesh-ar-ring-s32m",
+      "topology": "FullMesh",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.7132266666667,
+      "simulation_time_us": 1322.86996,
+      "attainment": 0.972667961004018,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "pass",
+      "validation_artifacts": [
+        "cases/fullmesh-ar-ring-s32m/output/validation_summary.json",
+        "cases/fullmesh-ar-ring-s32m/output/validation_summary.csv",
+        "cases/fullmesh-ar-ring-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "fullmesh-ar-nhr-s64k",
+      "topology": "FullMesh",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.6122133333333335,
+      "simulation_time_us": 3.25476,
+      "attainment": 0.80258247407899,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/fullmesh-ar-nhr-s64k/output/validation_summary.json",
+        "cases/fullmesh-ar-nhr-s64k/output/validation_summary.csv",
+        "cases/fullmesh-ar-nhr-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "fullmesh-ar-nhr-s4m",
+      "topology": "FullMesh",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 160.88165333333336,
+      "simulation_time_us": 165.71812,
+      "attainment": 0.9708151005655468,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "pass",
+      "validation_artifacts": [
+        "cases/fullmesh-ar-nhr-s4m/output/validation_summary.json",
+        "cases/fullmesh-ar-nhr-s4m/output/validation_summary.csv",
+        "cases/fullmesh-ar-nhr-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "fullmesh-ar-nhr-s32m",
+      "topology": "FullMesh",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.3532266666668,
+      "simulation_time_us": 1321.1818,
+      "attainment": 0.9736383188647215,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "pass",
+      "validation_artifacts": [
+        "cases/fullmesh-ar-nhr-s32m/output/validation_summary.json",
+        "cases/fullmesh-ar-nhr-s32m/output/validation_summary.csv",
+        "cases/fullmesh-ar-nhr-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "fullmesh-ar-rhd-s64k",
+      "topology": "FullMesh",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 5.18904,
+      "simulation_time_us": 5.71982,
+      "attainment": 0.9072033735327334,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "pass",
+      "validation_artifacts": [
+        "cases/fullmesh-ar-rhd-s64k/output/validation_summary.json",
+        "cases/fullmesh-ar-rhd-s64k/output/validation_summary.csv",
+        "cases/fullmesh-ar-rhd-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "fullmesh-ar-rhd-s4m",
+      "topology": "FullMesh",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 325.16856,
+      "simulation_time_us": 345.94806,
+      "attainment": 0.9399346248682533,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "pass",
+      "validation_artifacts": [
+        "cases/fullmesh-ar-rhd-s4m/output/validation_summary.json",
+        "cases/fullmesh-ar-rhd-s4m/output/validation_summary.csv",
+        "cases/fullmesh-ar-rhd-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "fullmesh-ar-rhd-s32m",
+      "topology": "FullMesh",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 2600.57848,
+      "simulation_time_us": 2760.72592,
+      "attainment": 0.941990822471794,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "pass",
+      "validation_artifacts": [
+        "cases/fullmesh-ar-rhd-s32m/output/validation_summary.json",
+        "cases/fullmesh-ar-rhd-s32m/output/validation_summary.csv",
+        "cases/fullmesh-ar-rhd-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ring-ar-ring-s64k",
+      "topology": "Physical Ring",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.9722133333333334,
+      "simulation_time_us": 5.48516,
+      "attainment": 0.541864473111693,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ring-ar-ring-s64k/output/validation_summary.json",
+        "cases/ring-ar-ring-s64k/output/validation_summary.csv",
+        "cases/ring-ar-ring-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ring-ar-ring-s4m",
+      "topology": "Physical Ring",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 161.24165333333335,
+      "simulation_time_us": 167.70852,
+      "attainment": 0.9614398441613662,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "pass",
+      "validation_artifacts": [
+        "cases/ring-ar-ring-s4m/output/validation_summary.json",
+        "cases/ring-ar-ring-s4m/output/validation_summary.csv",
+        "cases/ring-ar-ring-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ring-ar-ring-s32m",
+      "topology": "Physical Ring",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.7132266666667,
+      "simulation_time_us": 1322.86996,
+      "attainment": 0.972667961004018,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "pass",
+      "validation_artifacts": [
+        "cases/ring-ar-ring-s32m/output/validation_summary.json",
+        "cases/ring-ar-ring-s32m/output/validation_summary.csv",
+        "cases/ring-ar-ring-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ring-ar-nhr-s64k",
+      "topology": "Physical Ring",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.6122133333333335,
+      "simulation_time_us": 8.20722,
+      "attainment": 0.31828235789138515,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ring-ar-nhr-s64k/output/validation_summary.json",
+        "cases/ring-ar-nhr-s64k/output/validation_summary.csv",
+        "cases/ring-ar-nhr-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ring-ar-nhr-s4m",
+      "topology": "Physical Ring",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 160.88165333333336,
+      "simulation_time_us": 374.27874,
+      "attainment": 0.4298444879165013,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ring-ar-nhr-s4m/output/validation_summary.json",
+        "cases/ring-ar-nhr-s4m/output/validation_summary.csv",
+        "cases/ring-ar-nhr-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ring-ar-nhr-s32m",
+      "topology": "Physical Ring",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.3532266666668,
+      "simulation_time_us": null,
+      "attainment": null,
+      "completed_task_count": null,
+      "expected_task_count": 240,
+      "execution_status": "timeout",
+      "classification": "failed-incomplete",
+      "validation_artifacts": [],
+      "failure": "wall-clock limit of 300 seconds exceeded; current process group terminated"
+    },
+    {
+      "case_id": "ring-ar-rhd-s64k",
+      "topology": "Physical Ring",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 5.18904,
+      "simulation_time_us": 20.12204,
+      "attainment": 0.25787842584549087,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ring-ar-rhd-s64k/output/validation_summary.json",
+        "cases/ring-ar-rhd-s64k/output/validation_summary.csv",
+        "cases/ring-ar-rhd-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ring-ar-rhd-s4m",
+      "topology": "Physical Ring",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 325.16856,
+      "simulation_time_us": 1226.20348,
+      "attainment": 0.2651831978164016,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ring-ar-rhd-s4m/output/validation_summary.json",
+        "cases/ring-ar-rhd-s4m/output/validation_summary.csv",
+        "cases/ring-ar-rhd-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ring-ar-rhd-s32m",
+      "topology": "Physical Ring",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 2600.57848,
+      "simulation_time_us": 9822.05678,
+      "attainment": 0.2647692370599389,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ring-ar-rhd-s32m/output/validation_summary.json",
+        "cases/ring-ar-rhd-s32m/output/validation_summary.csv",
+        "cases/ring-ar-rhd-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ndfm4x6-ar-ring-s64k",
+      "topology": "nDFM 4x6",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.9722133333333334,
+      "simulation_time_us": 10.15668,
+      "attainment": 0.2926363076648406,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ndfm4x6-ar-ring-s64k/output/validation_summary.json",
+        "cases/ndfm4x6-ar-ring-s64k/output/validation_summary.csv",
+        "cases/ndfm4x6-ar-ring-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ndfm4x6-ar-ring-s4m",
+      "topology": "nDFM 4x6",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 161.24165333333335,
+      "simulation_time_us": 311.75396,
+      "attainment": 0.517208035892578,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ndfm4x6-ar-ring-s4m/output/validation_summary.json",
+        "cases/ndfm4x6-ar-ring-s4m/output/validation_summary.csv",
+        "cases/ndfm4x6-ar-ring-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ndfm4x6-ar-ring-s32m",
+      "topology": "nDFM 4x6",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.7132266666667,
+      "simulation_time_us": 2468.25224,
+      "attainment": 0.5213054021847731,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ndfm4x6-ar-ring-s32m/output/validation_summary.json",
+        "cases/ndfm4x6-ar-ring-s32m/output/validation_summary.csv",
+        "cases/ndfm4x6-ar-ring-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ndfm4x6-ar-nhr-s64k",
+      "topology": "nDFM 4x6",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.6122133333333335,
+      "simulation_time_us": 6.1018,
+      "attainment": 0.4281053678149617,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ndfm4x6-ar-nhr-s64k/output/validation_summary.json",
+        "cases/ndfm4x6-ar-nhr-s64k/output/validation_summary.csv",
+        "cases/ndfm4x6-ar-nhr-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ndfm4x6-ar-nhr-s4m",
+      "topology": "nDFM 4x6",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 160.88165333333336,
+      "simulation_time_us": 330.39844,
+      "attainment": 0.486932242577578,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ndfm4x6-ar-nhr-s4m/output/validation_summary.json",
+        "cases/ndfm4x6-ar-nhr-s4m/output/validation_summary.csv",
+        "cases/ndfm4x6-ar-nhr-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ndfm4x6-ar-nhr-s32m",
+      "topology": "nDFM 4x6",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.3532266666668,
+      "simulation_time_us": 2635.82336,
+      "attainment": 0.4880270985483135,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ndfm4x6-ar-nhr-s32m/output/validation_summary.json",
+        "cases/ndfm4x6-ar-nhr-s32m/output/validation_summary.csv",
+        "cases/ndfm4x6-ar-nhr-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ndfm4x6-ar-rhd-s64k",
+      "topology": "nDFM 4x6",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 5.18904,
+      "simulation_time_us": 8.85004,
+      "attainment": 0.5863295533127535,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ndfm4x6-ar-rhd-s64k/output/validation_summary.json",
+        "cases/ndfm4x6-ar-rhd-s64k/output/validation_summary.csv",
+        "cases/ndfm4x6-ar-rhd-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ndfm4x6-ar-rhd-s4m",
+      "topology": "nDFM 4x6",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 325.16856,
+      "simulation_time_us": 488.35158,
+      "attainment": 0.6658493047160817,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ndfm4x6-ar-rhd-s4m/output/validation_summary.json",
+        "cases/ndfm4x6-ar-rhd-s4m/output/validation_summary.csv",
+        "cases/ndfm4x6-ar-rhd-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "ndfm4x6-ar-rhd-s32m",
+      "topology": "nDFM 4x6",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 2600.57848,
+      "simulation_time_us": 3908.12554,
+      "attainment": 0.6654285931664314,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/ndfm4x6-ar-rhd-s32m/output/validation_summary.json",
+        "cases/ndfm4x6-ar-rhd-s32m/output/validation_summary.csv",
+        "cases/ndfm4x6-ar-rhd-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "clos4l6s6hpl-ar-ring-s64k",
+      "topology": "Clos 4 leaf x 6 spine x 6 hosts/leaf",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.9722133333333334,
+      "simulation_time_us": 19.2272,
+      "attainment": 0.15458378408365928,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/clos4l6s6hpl-ar-ring-s64k/output/validation_summary.json",
+        "cases/clos4l6s6hpl-ar-ring-s64k/output/validation_summary.csv",
+        "cases/clos4l6s6hpl-ar-ring-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "clos4l6s6hpl-ar-ring-s4m",
+      "topology": "Clos 4 leaf x 6 spine x 6 hosts/leaf",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 161.24165333333335,
+      "simulation_time_us": 203.22988,
+      "attainment": 0.7933954068827543,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/clos4l6s6hpl-ar-ring-s4m/output/validation_summary.json",
+        "cases/clos4l6s6hpl-ar-ring-s4m/output/validation_summary.csv",
+        "cases/clos4l6s6hpl-ar-ring-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "clos4l6s6hpl-ar-ring-s32m",
+      "topology": "Clos 4 leaf x 6 spine x 6 hosts/leaf",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.7132266666667,
+      "simulation_time_us": 1442.39418,
+      "attainment": 0.8920676778290015,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/clos4l6s6hpl-ar-ring-s32m/output/validation_summary.json",
+        "cases/clos4l6s6hpl-ar-ring-s32m/output/validation_summary.csv",
+        "cases/clos4l6s6hpl-ar-ring-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "clos4l6s6hpl-ar-nhr-s64k",
+      "topology": "Clos 4 leaf x 6 spine x 6 hosts/leaf",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.6122133333333335,
+      "simulation_time_us": 7.87042,
+      "attainment": 0.3319026600020499,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/clos4l6s6hpl-ar-nhr-s64k/output/validation_summary.json",
+        "cases/clos4l6s6hpl-ar-nhr-s64k/output/validation_summary.csv",
+        "cases/clos4l6s6hpl-ar-nhr-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "clos4l6s6hpl-ar-nhr-s4m",
+      "topology": "Clos 4 leaf x 6 spine x 6 hosts/leaf",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 160.88165333333336,
+      "simulation_time_us": 239.31784,
+      "attainment": 0.6722509836012783,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/clos4l6s6hpl-ar-nhr-s4m/output/validation_summary.json",
+        "cases/clos4l6s6hpl-ar-nhr-s4m/output/validation_summary.csv",
+        "cases/clos4l6s6hpl-ar-nhr-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "clos4l6s6hpl-ar-nhr-s32m",
+      "topology": "Clos 4 leaf x 6 spine x 6 hosts/leaf",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.3532266666668,
+      "simulation_time_us": 1886.00014,
+      "attainment": 0.682053622046214,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/clos4l6s6hpl-ar-nhr-s32m/output/validation_summary.json",
+        "cases/clos4l6s6hpl-ar-nhr-s32m/output/validation_summary.csv",
+        "cases/clos4l6s6hpl-ar-nhr-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "clos4l6s6hpl-ar-rhd-s64k",
+      "topology": "Clos 4 leaf x 6 spine x 6 hosts/leaf",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 5.18904,
+      "simulation_time_us": 12.54104,
+      "attainment": 0.413764727646192,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/clos4l6s6hpl-ar-rhd-s64k/output/validation_summary.json",
+        "cases/clos4l6s6hpl-ar-rhd-s64k/output/validation_summary.csv",
+        "cases/clos4l6s6hpl-ar-rhd-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "clos4l6s6hpl-ar-rhd-s4m",
+      "topology": "Clos 4 leaf x 6 spine x 6 hosts/leaf",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 325.16856,
+      "simulation_time_us": 591.69056,
+      "attainment": 0.5495584719147791,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/clos4l6s6hpl-ar-rhd-s4m/output/validation_summary.json",
+        "cases/clos4l6s6hpl-ar-rhd-s4m/output/validation_summary.csv",
+        "cases/clos4l6s6hpl-ar-rhd-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "clos4l6s6hpl-ar-rhd-s32m",
+      "topology": "Clos 4 leaf x 6 spine x 6 hosts/leaf",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 2600.57848,
+      "simulation_time_us": 4709.84552,
+      "attainment": 0.5521579145126612,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/clos4l6s6hpl-ar-rhd-s32m/output/validation_summary.json",
+        "cases/clos4l6s6hpl-ar-rhd-s32m/output/validation_summary.csv",
+        "cases/clos4l6s6hpl-ar-rhd-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "df-p2a3h1g4-ar-ring-s64k",
+      "topology": "Dragonfly p=2/a=3/h=1/g=4",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.9722133333333334,
+      "simulation_time_us": 24.10062,
+      "attainment": 0.12332518139920606,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/df-p2a3h1g4-ar-ring-s64k/output/validation_summary.json",
+        "cases/df-p2a3h1g4-ar-ring-s64k/output/validation_summary.csv",
+        "cases/df-p2a3h1g4-ar-ring-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "df-p2a3h1g4-ar-ring-s4m",
+      "topology": "Dragonfly p=2/a=3/h=1/g=4",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 161.24165333333335,
+      "simulation_time_us": 345.65936,
+      "attainment": 0.46647558837502145,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/df-p2a3h1g4-ar-ring-s4m/output/validation_summary.json",
+        "cases/df-p2a3h1g4-ar-ring-s4m/output/validation_summary.csv",
+        "cases/df-p2a3h1g4-ar-ring-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "df-p2a3h1g4-ar-ring-s32m",
+      "topology": "Dragonfly p=2/a=3/h=1/g=4",
+      "algorithm": "ar_ring",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.7132266666667,
+      "simulation_time_us": 2647.82052,
+      "attainment": 0.4859518297964799,
+      "completed_task_count": 1104,
+      "expected_task_count": 1104,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/df-p2a3h1g4-ar-ring-s32m/output/validation_summary.json",
+        "cases/df-p2a3h1g4-ar-ring-s32m/output/validation_summary.csv",
+        "cases/df-p2a3h1g4-ar-ring-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "df-p2a3h1g4-ar-nhr-s64k",
+      "topology": "Dragonfly p=2/a=3/h=1/g=4",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 2.6122133333333335,
+      "simulation_time_us": 11.7707,
+      "attainment": 0.2219250625139825,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/df-p2a3h1g4-ar-nhr-s64k/output/validation_summary.json",
+        "cases/df-p2a3h1g4-ar-nhr-s64k/output/validation_summary.csv",
+        "cases/df-p2a3h1g4-ar-nhr-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "df-p2a3h1g4-ar-nhr-s4m",
+      "topology": "Dragonfly p=2/a=3/h=1/g=4",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 160.88165333333336,
+      "simulation_time_us": 493.9627,
+      "attainment": 0.32569595504545856,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/df-p2a3h1g4-ar-nhr-s4m/output/validation_summary.json",
+        "cases/df-p2a3h1g4-ar-nhr-s4m/output/validation_summary.csv",
+        "cases/df-p2a3h1g4-ar-nhr-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "df-p2a3h1g4-ar-nhr-s32m",
+      "topology": "Dragonfly p=2/a=3/h=1/g=4",
+      "algorithm": "ar_nhr",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 1286.3532266666668,
+      "simulation_time_us": 4651.7465,
+      "attainment": 0.27653123975407234,
+      "completed_task_count": 240,
+      "expected_task_count": 240,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/df-p2a3h1g4-ar-nhr-s32m/output/validation_summary.json",
+        "cases/df-p2a3h1g4-ar-nhr-s32m/output/validation_summary.csv",
+        "cases/df-p2a3h1g4-ar-nhr-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "df-p2a3h1g4-ar-rhd-s64k",
+      "topology": "Dragonfly p=2/a=3/h=1/g=4",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 65536,
+      "data_size_display": "64 KiB/rank",
+      "theory_time_us": 5.18904,
+      "simulation_time_us": 12.9108,
+      "attainment": 0.40191467608513803,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/df-p2a3h1g4-ar-rhd-s64k/output/validation_summary.json",
+        "cases/df-p2a3h1g4-ar-rhd-s64k/output/validation_summary.csv",
+        "cases/df-p2a3h1g4-ar-rhd-s64k/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "df-p2a3h1g4-ar-rhd-s4m",
+      "topology": "Dragonfly p=2/a=3/h=1/g=4",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 4194304,
+      "data_size_display": "4 MiB/rank",
+      "theory_time_us": 325.16856,
+      "simulation_time_us": 617.29842,
+      "attainment": 0.5267607197180256,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/df-p2a3h1g4-ar-rhd-s4m/output/validation_summary.json",
+        "cases/df-p2a3h1g4-ar-rhd-s4m/output/validation_summary.csv",
+        "cases/df-p2a3h1g4-ar-rhd-s4m/output/validation_report.md"
+      ],
+      "failure": null
+    },
+    {
+      "case_id": "df-p2a3h1g4-ar-rhd-s32m",
+      "topology": "Dragonfly p=2/a=3/h=1/g=4",
+      "algorithm": "ar_rhd",
+      "data_size_bytes": 33554432,
+      "data_size_display": "32 MiB/rank",
+      "theory_time_us": 2600.57848,
+      "simulation_time_us": 4967.98032,
+      "attainment": 0.5234679512579068,
+      "completed_task_count": 144,
+      "expected_task_count": 144,
+      "execution_status": "success",
+      "classification": "below-target",
+      "validation_artifacts": [
+        "cases/df-p2a3h1g4-ar-rhd-s32m/output/validation_summary.json",
+        "cases/df-p2a3h1g4-ar-rhd-s32m/output/validation_summary.csv",
+        "cases/df-p2a3h1g4-ar-rhd-s32m/output/validation_report.md"
+      ],
+      "failure": null
+    }
+  ]
+}

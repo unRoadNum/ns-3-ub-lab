@@ -13,6 +13,7 @@
 - Write-back timing
 - Planning modes
 - Single-case minimal template
+- Single-case optional pre-run theory
 - Experiment-group minimal template
 - Planning inputs
 - Old case rule
@@ -119,6 +120,15 @@ Use a small stable per-case structure so every stage skill can find the same fac
 ## Startup Readiness
 - startup facts that constrain generation or execution
 
+## Pre-Run Theory
+- include only when pre-run theory was discussed for a supported AllReduce single case
+- pre_run_theory: `enabled` or `declined`
+- approval_scope: `preparation-and-theory-only` when enabled
+- preparation_status: `pending`, `ready`, or `failed`
+- theory_status: `pending`, `success`, or `failed`
+- theory_artifact: `output/theory_summary.json` when successful
+- failure: exact preparation or theory error when present
+
 ## Execution Record
 - actual case path
 - actual run command
@@ -136,6 +146,10 @@ Use a small stable per-case structure so every stage skill can find the same fac
 ```
 
 Use empty sections only when the next stage clearly needs that slot. Do not turn the spec into a transcript or a turn-by-turn checklist.
+
+## Single-case optional pre-run theory
+
+Add the `Pre-Run Theory` section only for a supported AllReduce single case when the user requested theory first or accepted an offered theory-first path. If an offered calculation is declined, record only `pre_run_theory: declined`. Omit the section when theory was irrelevant or never discussed. Preparation-and-theory approval never authorizes `./ns3 run`; simulation requires a later explicit approval. A theory failure remains visible but does not make a preparation-ready single case ineligible for simulation.
 
 ## Experiment-group minimal template
 
@@ -303,6 +317,7 @@ The planning surface must leave these durable facts before run handoff:
 - observability choice
 - for `experiment-group`: claim, comparison mode, optional user-selected control, treatments or sweep cases, changed variable, fixed controls, prediction, reason, falsification signal, evidence plan, artifact contract, and checkpoint policy
 - for `experiment-group`: the optional pre-run theory decision after matrix generation
+- for `single-case`: any pre-run theory decision that was actually discussed
 - explicit approval to generate or run
 
 ## AllReduce algorithm generation gate
@@ -310,7 +325,7 @@ The planning surface must leave these durable facts before run handoff:
 `AllReduce` alone is not a complete workload choice. Before creating a package directory, per-case spec, generated CSV, matrix, or command manifest:
 
 - require `ar_ring`, `ar_nhr`, `ar_rhd`, or `custom`
-- do not infer `ar_ring` from topology, scale, prior examples, or its `verified` theory status
+- do not infer `ar_ring` from topology, scale, prior examples, or a formula example
 - for `custom`, require an approved reference `traffic.csv` or a concrete `custom-traffic-skeleton` schedule source
 - if the algorithm is missing, stop planning at the workload decision and ask the user one bounded question
 
@@ -359,4 +374,5 @@ Run performs this gate with `execution_mode: prepare-only` when pre-run theory i
 - `execution-selection.yaml` exists for an experiment group
 - `run_case_ids` and `skip_case_ids` partition the complete matrix
 - every selected case has preparation status `ready`
+- a single case with enabled pre-run theory has a visible theory result or exact theory failure
 - explicit simulation approval has been given

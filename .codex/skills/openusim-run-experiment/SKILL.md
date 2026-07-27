@@ -31,7 +31,7 @@ All generation and execution happen within `{package_root}/` or explicitly liste
 
 ## The Process
 
-Completion criterion: in `prepare-only`, every matrix case has generated or verified case inputs and a durable preparation result, and no `./ns3 run` command has executed. In `execute`, every selected case has a recorded run result or explicit failure and every unselected case remains visible as `skipped`.
+Completion criterion: in `prepare-only`, a single case or every matrix case has generated or verified inputs and a durable preparation result, and no `./ns3 run` command has executed. In `execute`, a single case has a recorded result or explicit failure, or every selected matrix case has a recorded result or explicit failure while every unselected case remains visible as `skipped`.
 
 1. **Verify prerequisites:**
    a. **Accept `{planning_mode}` and `{package_root}` from plan stage**
@@ -54,14 +54,14 @@ Completion criterion: in `prepare-only`, every matrix case has generated or veri
 6. Validate explicit overrides against the runtime parameter catalog before writing `network_attribute.txt`; stop early on unsupported keys.
 7. Write a full `network_attribute.txt` snapshot through the thin query-based writer.
 8. Run the light case-file gate before execution, passing the planned `transport_channel_mode`.
-9. Record each case's preparation status, input artifact inventory, and failure in `run-ledger.md`. A preparation failure does not remove the matrix row.
-10. For `execution_mode: prepare-only`, stop here. Never invoke `./ns3 run`, even when case inputs already existed and passed the gate. Hand the complete matrix to Theory.
-11. For `execution_mode: execute`, validate `execution-selection.yaml` before running:
+9. Record preparation status, input artifact inventory, and failure in `experiment-spec.md` for `single-case`, or in `run-ledger.md` for every `experiment-group` row. A group preparation failure does not remove the matrix row.
+10. For `execution_mode: prepare-only`, stop here. Never invoke `./ns3 run`, even when case inputs already existed and passed the gate. Hand the prepared case directory to Theory for `single-case`, or the complete matrix to Theory for `experiment-group`.
+11. For `experiment-group` with `execution_mode: execute`, validate `execution-selection.yaml` before running:
     - `run_case_ids` and `skip_case_ids` contain only IDs from `matrix.yaml`
     - the two lists are disjoint and together cover every matrix row exactly once
     - every selected case is preparation-ready
-12. Mark every `skip_case_ids` row as `skipped` in `run-ledger.md`; do not delete its matrix row, manifest command, theory artifact, or status history.
-13. Run only manifest commands whose `case_id` is in `run_case_ids`; execute canary or checkpoint cases before later groups when declared. Do not synthesize or edit commands from the selection.
+12. For `experiment-group`, mark every `skip_case_ids` row as `skipped` in `run-ledger.md`; do not delete its matrix row, manifest command, theory artifact, or status history.
+13. For `single-case`, run the approved command recorded in `experiment-spec.md`. For `experiment-group`, run only manifest commands whose `case_id` is in `run_case_ids`; execute canary or checkpoint cases before later groups when declared. Do not synthesize or edit group commands from the selection.
 14. If the approved package includes post-run theory validation and simulation outputs exist, use the case-level theory stage after execution; do not write shared theory artifacts.
 15. Lightweight checks only: during run, perform only lightweight checks from `controlled-experiment-method.md`: artifact presence, metric availability, obvious prediction direction, repeated failure patterns, and output collisions.
 16. Apply checkpoint policy. Stop for safety stops, `pause_for_user` triggers, or explicit `manual_approval_gate: true`.
@@ -91,8 +91,7 @@ Stay in this skill when:
 
 Hand off to `openusim-theory-validate` when:
 
-- `execution_mode: prepare-only` completed for the experiment group
-- preparation status for every matrix row is recorded in `run-ledger.md`
+- `execution_mode: prepare-only` completed for a single case and its preparation status is recorded in `experiment-spec.md`, or it completed for an experiment group and every matrix row is recorded in `run-ledger.md`
 - no simulation command was executed
 
 Hand off to `openusim-analyze-results` when:
@@ -162,6 +161,7 @@ Return to `openusim-plan-experiment` when:
 - Running parallel cases that write the same output artifact.
 - Running theory validation into a shared output directory for multiple cases.
 - Running pre-run theory inside Run instead of stopping after `prepare-only`.
+- Requiring `execution-selection.yaml` for single-case execution.
 - Executing all manifest commands while ignoring `execution-selection.yaml`.
 - Deleting skipped cases from `matrix.yaml` or `command-manifest.yaml`.
 - Hiding explicit execution errors instead of surfacing them and using them to drive the next decision.

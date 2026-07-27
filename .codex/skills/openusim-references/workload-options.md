@@ -34,7 +34,7 @@ Only offer the three most relevant template choices.
 - `3:` `ar_rhd`
 - `4:` user-provided/custom AllReduce
 
-Do not select `ar_ring` because it is the verified theory target, appears in an example, or matches a previous case. A custom AllReduce choice must resolve to an approved reference `traffic.csv` or a concrete `custom-traffic-skeleton` schedule before generation.
+Do not select `ar_ring` because it appears in a theory example, appears in an experiment example, or matches a previous case. A custom AllReduce choice must resolve to an approved reference `traffic.csv` or a concrete `custom-traffic-skeleton` schedule before generation.
 
 ## traffic.csv Schema
 
@@ -94,7 +94,8 @@ Snapshot (verify against code before relying on this list):
 ### `ar_nhr`
 
 - NHR (Nonuniform Hierarchical Ring) AllReduce.
-- Good when the user wants an AllReduce variant with a different phase structure.
+- Uses `ceil(log2(N))` Reduce-Scatter phases followed by the same number of AllGather phases.
+- Supports both power-of-two and non-power-of-two communication-domain sizes.
 
 ### `ar_rhd`
 
@@ -267,5 +268,4 @@ Tool: `python3 scratch/ns-3-ub-tools/traffic_maker/build_traffic.py`
 
 ### Planning note
 
-`rank_mapping` and `phase_delay` affect experiment results.
-Collect them in the workload slot during planning, not as runtime afterthoughts.
+`rank_mapping` and `phase_delay` affect experiment results. Collect them in the workload slot during planning, not as runtime afterthoughts.

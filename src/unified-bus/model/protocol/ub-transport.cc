@@ -486,6 +486,7 @@ UbTransportChannel::GetPsnRecvNxt() const
 void
 UbTransportChannel::TriggerTransportTransmit()
 {
+    RefreshAllocatorSummary();
     Ptr<UbPort> port = DynamicCast<UbPort>(NodeList::GetNode(m_nodeId)->GetDevice(m_sport));
     port->TriggerTransmit();
 }
@@ -874,6 +875,7 @@ UbTransportChannel::EnqueueDcqcnCnp(uint8_t ecn, bool location)
         m_headArrivalTime = Simulator::Now();
     }
     m_cnpQ.push(cnp);
+    RefreshAllocatorSummary();
 
     Ptr<UbPort> port = DynamicCast<UbPort>(NodeList::GetNode(m_nodeId)->GetDevice(m_sport));
     if (port != nullptr) {
@@ -1562,6 +1564,7 @@ UbTransportChannel::UpdateSenderAfterTransportAck(const TransportResponseContext
     }
 
     const bool transportIdle = !HasPendingTransmitWork();
+    RefreshAllocatorSummary();
     if (transportIdle) {
         m_congestionCtrl->OnSenderTransportIdle();
     }
@@ -2202,6 +2205,7 @@ UbTransportChannel::TryCancelUnsentWqeSegment(
     m_wqeSegmentVector.erase(retained);
     m_tpPsnCnt -= canceledPsnSize;
     --m_tpMsnCnt;
+    RefreshAllocatorSummary();
     return UbWqeSegmentTerminalDisposition::CANCELED_UNSENT;
 }
 
@@ -2241,6 +2245,7 @@ UbTransportChannel::ForceRemoveRetainedWqeSegment(
         m_retrans->CancelTimer();
         m_retrans->ClearRetainedState();
     }
+    RefreshAllocatorSummary();
     return UbWqeSegmentTerminalDisposition::FORCE_REMOVED;
 }
 

@@ -205,5 +205,5 @@ CTP 不进入 RTP Tx queue，也不使用 direct TP/TPG admission state。
 4. 收敛 CTP 入口并补齐经测试证实的 terminal 恢复缺口；
 5. 完成 focused validation、独立 diff review 和旧名称清理。
 
-当前 worktree 已存在未提交的 Jetty inflight 修复与 focused tests。它们是待审查原型，不是本
-spec 的完成证据。实施 Ticket 01 前必须记录其 diff、当前 HEAD 和基线测试结果；不得回滚或覆盖。
+设计冻结时 worktree 中已有未提交的 Jetty inflight 修复与 focused tests；它们当时只作为待审查
+原型。后续 ticket 已记录基线、实现、验证和最终提交，不得把该历史描述解释为当前未提交状态。

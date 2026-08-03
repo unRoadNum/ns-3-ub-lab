@@ -43,6 +43,7 @@ RTP/CTP admission。
   `scratch/rtp-ctp-micro-rtp-write/output/throughput.csv`。精确的 `inflight=1`、128-byte
   WQE、64-byte segment 回归由 `unified-bus-jetty-inflight` 覆盖。
 - 静态 review：生产代码不再保留旧调度符号；未发现 ACK 顺序、TASSN commit、TP/TPG scope、
-  CTP 独立 window 或 terminal cleanup 的 correctness 问题。测试侧仍有 fixture 重复和重复 kick
-  状态断言可进一步收紧的低优先级改进项，不影响本次行为验收。
+  CTP 独立 window 或 terminal cleanup 的 correctness 问题。重复-kick 测试通过 test-only seam
+  显式观察 `txEntryActive` 与 `txEventPending`，并保持 pending entry、TASSN 和 completion 计数
+  不重复；fixture 去重仍是低优先级维护项。
 - 格式检查：`git diff --check` 通过。

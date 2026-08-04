@@ -45,5 +45,9 @@ RTP/CTP admission。
 - 静态 review：生产代码不再保留旧调度符号；未发现 ACK 顺序、TASSN commit、TP/TPG scope、
   CTP 独立 window 或 terminal cleanup 的 correctness 问题。重复-kick 测试通过 test-only seam
   显式观察 `txEntryActive` 与 `txEventPending`，并保持 pending entry、TASSN 和 completion 计数
-  不重复；fixture 去重仍是低优先级维护项。
+  不重复。五个 RTP Jetty inflight 用例已复用统一 fixture；RTP Tx queue 局部变量已统一为
+  `queue` / `queueIt`，不再沿用 `domain`。
+- CTP TAACK 回归：新增 `UbJettyInflightMax=1` 的多 Segment CTP WQE wire TAACK 用例。临时移除
+  `completeUna` 前进后的 continuation 后，`unified-bus-ctp-transaction` 明确失败；恢复入口后
+  suite 通过，证明用例能检测“ACK 更新后缺少后续发送事件”。
 - 格式检查：`git diff --check` 通过。

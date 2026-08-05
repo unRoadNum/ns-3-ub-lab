@@ -47,7 +47,7 @@ SIZE_UNITS_TO_BYTES = {
     "tib": 1024**4,
 }
 
-SUPPORTED_ALGORITHMS = ("ar_ring", "ar_nhr", "ar_rhd")
+SUPPORTED_ALGORITHMS = ("ar_fullmesh", "ar_ring", "ar_nhr", "ar_nhr_oneshot", "ar_rhd")
 
 
 @dataclass(frozen=True)
@@ -55,16 +55,17 @@ class FormulaInputs:
     algorithm: str
     rank_count: int
     bytes_per_rank: int
-    bandwidth_bps: float
-    latency_ns: float
+    alpha_ns: float
+    beta_bytes_per_second: float
     sources: dict[str, str]
 
 
 @dataclass(frozen=True)
-class FormulaCoefficients:
+class FormulaTerms:
     effective_variant: str
-    latency_steps: int
-    bandwidth_factor: float
+    sequential_rounds: int
+    communication_volume_bytes_per_rank: float
+    critical_path_transfer_bytes: float
     symbolic_formula: str
     details: dict[str, int]
 
@@ -151,19 +152,19 @@ def read_experiment_spec(case_dir: Path) -> str:
 
 
 def infer_algorithm(spec_text: str) -> str:
-    algorithms = sorted(set(re.findall(r"\bar_(?:ring|nhr|rhd)\b", spec_text.lower())))
+    algorithms = sorted(
+        set(re.findall(r"\bar_(?:fullmesh|ring|nhr_oneshot|nhr|rhd)\b", spec_text.lower()))
+    )
     if len(algorithms) != 1:
         raise ValueError(
-            "experiment-spec.md must identify exactly one of ar_ring, ar_nhr, or ar_rhd; "
-            "pass --algo explicitly"
+            "experiment-spec.md must identify exactly one of ar_fullmesh, ar_ring, ar_nhr, "
+            "ar_nhr_oneshot, or ar_rhd; pass --algo explicitly"
         )
     return algorithms[0]
 
 
 def infer_rank_count(spec_text: str) -> int:
-    matches = re.findall(
-        r"\bcomm_domain_size\b`?\s*[:=]\s*`?([0-9]+)", spec_text, re.IGNORECASE
-    )
+    matches = re.findall(r"\bcomm_domain_size\b`?\s*[:=]\s*`?([0-9]+)", spec_text, re.IGNORECASE)
     values = [int(value) for value in matches]
     rank_count = unique_value(values, "comm_domain_size", "--ranks")
     if rank_count < 1:
@@ -254,15 +255,15 @@ def resolve_formula_inputs(
 
     if bandwidth_bps is None:
         bandwidth_bps = topology_bandwidth
-        sources["bandwidth_bps"] = "topology.csv:uniform bandwidth"
+        sources["beta_bytes_per_second"] = "topology.csv:uniform bandwidth (converted from bit/s)"
     else:
-        sources["bandwidth_bps"] = "cli:--bandwidth"
+        sources["beta_bytes_per_second"] = "cli:--bandwidth"
 
     if latency_ns is None:
         latency_ns = topology_latency
-        sources["latency_ns"] = "topology.csv:uniform delay"
+        sources["alpha_ns"] = "topology.csv:uniform delay (static-latency proxy)"
     else:
-        sources["latency_ns"] = "cli:--latency"
+        sources["alpha_ns"] = "cli:--latency"
 
     if algorithm not in SUPPORTED_ALGORITHMS:
         raise ValueError(f"unsupported AllReduce algorithm: {algorithm}")
@@ -279,8 +280,8 @@ def resolve_formula_inputs(
         algorithm=algorithm,
         rank_count=rank_count,
         bytes_per_rank=bytes_per_rank,
-        bandwidth_bps=bandwidth_bps,
-        latency_ns=latency_ns,
+        alpha_ns=latency_ns,
+        beta_bytes_per_second=bandwidth_bps / 8,
         sources=sources,
     )
 
@@ -289,56 +290,95 @@ def is_power_of_two(value: int) -> bool:
     return value > 0 and value & (value - 1) == 0
 
 
-def formula_coefficients(algorithm: str, rank_count: int) -> FormulaCoefficients:
+def formula_terms(algorithm: str, rank_count: int, bytes_per_rank: int) -> FormulaTerms:
     if rank_count < 1:
         raise ValueError("rank count must be at least one")
+    if bytes_per_rank <= 0:
+        raise ValueError("bytes per rank must be greater than zero")
     if rank_count == 1:
-        return FormulaCoefficients(
+        return FormulaTerms(
             effective_variant="single_rank_noop",
-            latency_steps=0,
-            bandwidth_factor=0.0,
+            sequential_rounds=0,
+            communication_volume_bytes_per_rank=0.0,
+            critical_path_transfer_bytes=0.0,
             symbolic_formula="T = 0",
             details={},
         )
 
     if algorithm == "ar_ring":
-        return FormulaCoefficients(
+        return FormulaTerms(
             effective_variant="ring",
-            latency_steps=2 * (rank_count - 1),
-            bandwidth_factor=2 * (rank_count - 1) / rank_count,
-            symbolic_formula="T = 2(N-1)L + 2((N-1)/N)(8S/B)",
+            sequential_rounds=2 * (rank_count - 1),
+            communication_volume_bytes_per_rank=(
+                2 * (rank_count - 1) * bytes_per_rank / rank_count
+            ),
+            critical_path_transfer_bytes=(
+                2 * (rank_count - 1) * bytes_per_rank / rank_count
+            ),
+            symbolic_formula="T = 2(N-1)alpha + 2((N-1)/N)(S/beta)",
             details={},
         )
 
     if algorithm == "ar_rhd":
         exponent = rank_count.bit_length() - 1
         if is_power_of_two(rank_count):
-            return FormulaCoefficients(
+            return FormulaTerms(
                 effective_variant="halving_doubling_power_of_two",
-                latency_steps=2 * exponent,
-                bandwidth_factor=2 * (rank_count - 1) / rank_count,
-                symbolic_formula="T = 2(log2 N)L + 2((N-1)/N)(8S/B)",
+                sequential_rounds=2 * exponent,
+                communication_volume_bytes_per_rank=(
+                    2 * (rank_count - 1) * bytes_per_rank / rank_count
+                ),
+                critical_path_transfer_bytes=(
+                    2 * (rank_count - 1) * bytes_per_rank / rank_count
+                ),
+                symbolic_formula=("T = 2(log2 N)alpha + 2((N-1)/N)(S/beta)"),
                 details={"log2_rank_count": exponent},
             )
-        return FormulaCoefficients(
+        return FormulaTerms(
             effective_variant="recursive_halving_doubling_non_power_of_two",
-            latency_steps=3 + 2 * exponent,
-            bandwidth_factor=2 * (2 - 1 / (2**exponent)),
-            symbolic_formula=(
-                "T = (3+2*floor(log2 N))L + "
-                "2(2-1/2^floor(log2 N))(8S/B)"
-            ),
+            sequential_rounds=2 + 2 * exponent,
+            communication_volume_bytes_per_rank=(2 * (2 - 1 / (2**exponent)) * bytes_per_rank),
+            critical_path_transfer_bytes=(2 * (2 - 1 / (2**exponent)) * bytes_per_rank),
+            symbolic_formula=("T = (2+2*floor(log2 N))alpha + " "2(2-1/2^floor(log2 N))(S/beta)"),
             details={"floor_log2_rank_count": exponent},
         )
 
     if algorithm == "ar_nhr":
         step_count = (rank_count - 1).bit_length()
-        return FormulaCoefficients(
+        return FormulaTerms(
             effective_variant="nonuniform_hierarchical_ring",
-            latency_steps=2 * step_count,
-            bandwidth_factor=2 * (rank_count - 1) / rank_count,
-            symbolic_formula="T = 2ceil(log2(N))L + 2((N-1)/N)(8S/B)",
+            sequential_rounds=2 * step_count,
+            communication_volume_bytes_per_rank=(
+                2 * (rank_count - 1) * bytes_per_rank / rank_count
+            ),
+            critical_path_transfer_bytes=(
+                2 * (rank_count - 1) * bytes_per_rank / rank_count
+            ),
+            symbolic_formula=("T = 2ceil(log2(N))alpha + 2((N-1)/N)(S/beta)"),
             details={"ceil_log2_rank_count": step_count},
+        )
+
+    if algorithm == "ar_nhr_oneshot":
+        step_count = (rank_count - 1).bit_length()
+        return FormulaTerms(
+            effective_variant="nhr_oneshot_binomial_tree",
+            sequential_rounds=2 * step_count,
+            communication_volume_bytes_per_rank=2 * step_count * bytes_per_rank,
+            critical_path_transfer_bytes=2 * step_count * bytes_per_rank,
+            symbolic_formula="T = 2ceil(log2(N))alpha + 2ceil(log2(N))(S/beta)",
+            details={"ceil_log2_rank_count": step_count},
+        )
+
+    if algorithm == "ar_fullmesh":
+        return FormulaTerms(
+            effective_variant="mesh_reduce_scatter_allgather",
+            sequential_rounds=2,
+            communication_volume_bytes_per_rank=(
+                2 * (rank_count - 1) * bytes_per_rank / rank_count
+            ),
+            critical_path_transfer_bytes=2 * bytes_per_rank / rank_count,
+            symbolic_formula="T = 2alpha + 2(S/N)/beta",
+            details={},
         )
 
     raise ValueError(f"unsupported AllReduce algorithm: {algorithm}")
@@ -351,48 +391,49 @@ def bandwidth_gbps(bytes_count: int, time_ns: float) -> float | None:
 
 
 def compute_theory(inputs: FormulaInputs, case_dir: Path | None = None) -> dict[str, Any]:
-    coefficients = formula_coefficients(inputs.algorithm, inputs.rank_count)
-    latency_component_ns = coefficients.latency_steps * inputs.latency_ns
-    serialization_seconds = (
-        coefficients.bandwidth_factor * 8 * inputs.bytes_per_rank / inputs.bandwidth_bps
-    )
-    serialization_component_ns = serialization_seconds * 1e9
-    total_ns = latency_component_ns + serialization_component_ns
+    terms = formula_terms(inputs.algorithm, inputs.rank_count, inputs.bytes_per_rank)
+    startup_component_ns = terms.sequential_rounds * inputs.alpha_ns
+    transfer_seconds = terms.critical_path_transfer_bytes / inputs.beta_bytes_per_second
+    transfer_component_ns = transfer_seconds * 1e9
+    total_ns = startup_component_ns + transfer_component_ns
 
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "case_dir": str(case_dir) if case_dir else None,
         "model": "formula-only-allreduce",
+        "cost_model": "alpha-beta",
         "model_scope": "one communication domain; concurrent equal domains do not multiply time",
         "algorithm": inputs.algorithm,
-        "effective_variant": coefficients.effective_variant,
+        "effective_variant": terms.effective_variant,
         "rank_count": inputs.rank_count,
         "bytes_per_rank": inputs.bytes_per_rank,
-        "bandwidth_bps": inputs.bandwidth_bps,
-        "latency_ns": inputs.latency_ns,
+        "alpha_ns": inputs.alpha_ns,
+        "beta_bytes_per_second": inputs.beta_bytes_per_second,
         "parameter_sources": inputs.sources,
-        "formula": coefficients.symbolic_formula,
-        "formula_coefficients": {
-            "latency_steps": coefficients.latency_steps,
-            "bandwidth_factor": coefficients.bandwidth_factor,
-            **coefficients.details,
+        "formula": terms.symbolic_formula,
+        "formula_terms": {
+            "sequential_rounds": terms.sequential_rounds,
+            "communication_volume_bytes_per_rank": terms.communication_volume_bytes_per_rank,
+            **terms.details,
         },
-        "latency_component_ns": latency_component_ns,
-        "serialization_component_ns": serialization_component_ns,
+        "startup_component_ns": startup_component_ns,
+        "transfer_component_ns": transfer_component_ns,
         "theory_completion_time_lower_bound_ns": total_ns,
         "theory_per_rank_bandwidth_upper_bound_Gbps": bandwidth_gbps(
             inputs.bytes_per_rank, total_ns
         ),
         "input_coverage": {
             "algorithm_configuration": ["algorithm", "comm_domain_size", "data_size"],
-            "hardware_configuration": ["scalar bandwidth B", "scalar latency L"],
+            "hardware_configuration": ["scalar startup latency alpha", "scalar bandwidth beta"],
             "network_traffic": "not parsed; S is the per-rank AllReduce payload",
-            "network_topology": "not modeled; topology.csv supplies uniform B and L proxies only",
+            "network_topology": (
+                "not modeled; topology.csv supplies uniform alpha and beta proxies only"
+            ),
         },
         "assumptions": [
-            "S is bytes per rank before AllReduce; the formula converts it to bits with 8S.",
-            "B is a scalar bit/s bandwidth available to each modeled exchange.",
-            "L is a scalar per-step static latency proxy from topology.csv or a CLI override.",
+            "S is bytes per rank before AllReduce.",
+            "Beta is a scalar Byte/s bandwidth available to each modeled exchange.",
+            "Alpha is a scalar per-step startup latency; topology.csv delay is only a static-latency proxy.",
             "Reduction compute, protocol overhead, queueing, flow control, and congestion are ignored.",
             "Routing, hop count, multipath, and physical-link contention are not modeled.",
             "Multiple equal communication domains are assumed concurrent; domain_count is not a multiplier.",
@@ -420,19 +461,18 @@ def write_theory_report(output_dir: Path, theory: dict[str, Any]) -> None:
         f"- Algorithm: `{theory['algorithm']}`",
         f"- Effective variant: `{theory['effective_variant']}`",
         f"- Model: `{theory['model']}`",
+        f"- Cost model: `{theory['cost_model']}`",
         f"- Formula: `{theory['formula']}`",
         f"- N (ranks in one communication domain): {theory['rank_count']}",
         f"- S (bytes per rank): {theory['bytes_per_rank']}",
-        f"- B (bit/s): {format_number(theory['bandwidth_bps'], 0)}",
-        f"- L (ns per step): {format_number(theory['latency_ns'])}",
-        "- Latency coefficient K_L: "
-        f"{theory['formula_coefficients']['latency_steps']}",
-        "- Data coefficient K_S: "
-        f"{format_number(theory['formula_coefficients']['bandwidth_factor'], 6)}",
-        "- Latency component: "
-        f"{format_number(theory['latency_component_ns'])} ns",
-        "- Serialization component: "
-        f"{format_number(theory['serialization_component_ns'])} ns",
+        f"- Alpha (ns per step): {format_number(theory['alpha_ns'])}",
+        "- Beta (Byte/s): " f"{format_number(theory['beta_bytes_per_second'], 0)}",
+        "- Sequential communication rounds: "
+        f"{theory['formula_terms']['sequential_rounds']}",
+        "- Per-rank aggregate communication volume (Byte/rank): "
+        f"{format_number(theory['formula_terms']['communication_volume_bytes_per_rank'])}",
+        "- Startup component: " f"{format_number(theory['startup_component_ns'])} ns",
+        "- Transfer component: " f"{format_number(theory['transfer_component_ns'])} ns",
         "- Completion-time lower bound: "
         f"{format_number(theory['theory_completion_time_lower_bound_ns'])} ns",
         "- Per-rank bandwidth upper bound: "
@@ -445,9 +485,7 @@ def write_theory_report(output_dir: Path, theory: dict[str, Any]) -> None:
         lines.append(f"- {name}: `{source}`")
     lines.extend(["", "## Assumptions", ""])
     lines.extend(f"- {item}" for item in theory["assumptions"])
-    (output_dir / "theory_report.md").write_text(
-        "\n".join(lines) + "\n", encoding="utf-8"
-    )
+    (output_dir / "theory_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def load_theory_summary(output_dir: Path) -> dict[str, Any]:
@@ -457,6 +495,11 @@ def load_theory_summary(output_dir: Path) -> dict[str, Any]:
     theory = json.loads(path.read_text(encoding="utf-8"))
     if theory.get("model") != "formula-only-allreduce":
         raise ValueError("theory_summary.json was not produced by the formula-only model")
+    schema_version = theory.get("schema_version")
+    if schema_version != 3:
+        raise ValueError(
+            "theory_summary.json must use schema version 3; " "rerun --mode pre to regenerate it"
+        )
     return theory
 
 
@@ -550,7 +593,7 @@ def diagnose_formula_gap(validation: dict[str, Any]) -> dict[str, Any]:
     elif attainment is not None and attainment > 1.0:
         status = "anomalous"
         findings = [
-            "The simulation is faster than the formula result; check N/S/B/L and timing units."
+            "The simulation is faster than the formula result; check N/S/alpha/beta and timing units."
         ]
     elif attainment is not None and attainment >= 0.9:
         status = "no-material-gap"
@@ -578,9 +621,7 @@ def format_ratio(value: Any) -> str:
 
 def write_validation_outputs(output_dir: Path, validation: dict[str, Any]) -> None:
     write_json(output_dir / "validation_summary.json", validation)
-    with (output_dir / "validation_summary.csv").open(
-        "w", encoding="utf-8", newline=""
-    ) as file:
+    with (output_dir / "validation_summary.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["metric", "theory", "simulation", "attainment"])
         writer.writerow(
@@ -631,9 +672,7 @@ def write_validation_outputs(output_dir: Path, validation: dict[str, Any]) -> No
     if validation["anomaly_flags"]:
         lines.extend(["", "## Anomaly Flags", ""])
         lines.extend(f"- {item}" for item in validation["anomaly_flags"])
-    (output_dir / "validation_report.md").write_text(
-        "\n".join(lines) + "\n", encoding="utf-8"
-    )
+    (output_dir / "validation_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def parse_args() -> argparse.Namespace:
@@ -667,12 +706,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--bandwidth",
         type=parse_bandwidth_bps,
-        help="B: scalar bandwidth in bit/s, for example 400Gbps",
+        help=(
+            "beta input: scalar bandwidth, for example 400Gbps or 50GB/s; "
+            "normalized internally to Byte/s"
+        ),
     )
     parser.add_argument(
         "--latency",
         type=parse_time_ns,
-        help="L: scalar per-step latency, for example 10ns",
+        help="alpha input: scalar per-step startup latency, for example 10ns",
     )
     parser.add_argument(
         "--output-dir",

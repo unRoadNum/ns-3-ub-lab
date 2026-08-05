@@ -40,7 +40,7 @@ Completion criterion: in `prepare-only`, a single case or every matrix case has 
    d. For `execution_mode: execute`, also read `{package_root}/execution-selection.yaml`
    e. **Check completeness:** verify all required sections and package artifacts exist
    f. **If package is incomplete:** return to `openusim-plan-experiment`
-   g. For every AllReduce case, require explicit `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm with an approved reference `traffic.csv` or `custom-traffic-skeleton` schedule. If this is missing, return to Plan before generating any case CSV
+   g. For every AllReduce case, require explicit `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or a bounded custom algorithm with an approved reference `traffic.csv` or `custom-traffic-skeleton` schedule. If this is missing, return to Plan before generating any case CSV
 
 2. Parse the package and extract execution parameters. For `experiment-group`, Plan owns the matrix: follow `matrix.yaml` and `command-manifest.yaml`; do not add or remove matrix rows.
 3. Confirm overwrite risk, output collisions, checkpoint policy, and declared artifact contract before changing case artifacts or running any simulation.
@@ -70,7 +70,7 @@ Completion criterion: in `prepare-only`, a single case or every matrix case has 
 ## Stop And Ask
 
 - **The experiment package does not exist or is incomplete** — return to plan stage.
-- An AllReduce `experiment-spec.md` does not name `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm and schedule source — return to plan stage before case generation.
+- An AllReduce `experiment-spec.md` does not name `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or a bounded custom algorithm and schedule source — return to plan stage before case generation.
 - **Repo startup facts block execution** — return to welcome stage.
 - The `experiment-group` package has no matrix, command manifest, artifact contract, checkpoint policy, or initialized run ledger.
 - `execution_mode: execute` has no `execution-selection.yaml`, contains an unknown or duplicate case ID, or does not partition the complete matrix.

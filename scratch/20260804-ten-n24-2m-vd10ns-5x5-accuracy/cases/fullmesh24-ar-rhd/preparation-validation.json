@@ -1,0 +1,38 @@
+{
+  "ambiguous_endpoint_route": false,
+  "canonical_order": 5,
+  "case_id": "fullmesh24-ar-rhd",
+  "expected_task_count": 144,
+  "failure": null,
+  "network_attribute_record_count": 116,
+  "per_rank_input_bytes": 2097152,
+  "phase_count": 10,
+  "schema_version": 1,
+  "sha256": {
+    "experiment-spec.md": "74180335f0ea0a3218faa21ee2fe6125824479c89d97a2629d7a2055c2761878",
+    "generate_topology.py": "b1ba473684ca89b233d623931f6eb834feb4e6f7156715b741bc03fa7808f96c",
+    "network_attribute.txt": "0951f1258b4c0829a02d4617d2af3a7dc8f20e5dd4437562f94b7d99e09e8109",
+    "node.csv": "ab676da9f003a90e08beb9e221d0be95556ebfe0be54508c5f3cafba42551cb9",
+    "routing_table.csv": "4bbdeaa1e6d17a97dd20a280028302572b630689b34c3f1d33e56f49c7a954df",
+    "topology.csv": "4c3d771eab947d41db6a2e8e0de2011591632c7a794b4243568c7529d2410487",
+    "traffic.csv": "a50ad3921e80abbbe99557a4ff79991799bd9fd9865b82dd35180e6a8ce2b6d6",
+    "transport_channel.csv": "f804f4992a30a8b2d03e3e4c54fbdac69d562ef75b97b1dc514a12680b7fde62"
+  },
+  "status": "ready",
+  "strict_route_resolution": "passed",
+  "task_count": 144,
+  "task_payload_distinct_count": 5,
+  "task_payload_max_bytes": 2097152,
+  "task_payload_min_bytes": 131072,
+  "topology": {
+    "devices": 24,
+    "links": 276,
+    "nodes": 24,
+    "switches": 0
+  },
+  "traffic_validation": "complete generator schedule; task payloads are algorithm-derived",
+  "transport_channel_rows": 276,
+  "transport_coverage": "exactly-one-match-per-used-directed-tuple",
+  "transport_endpoint_policy": "min(metric,source_port,destination_port)",
+  "used_transport_tuple_count": 80
+}

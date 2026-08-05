@@ -27,12 +27,7 @@ Only offer the three most relevant template choices.
 
 ### AllReduce algorithm selection rule
 
-`AllReduce` names a workload family, not a complete generator choice. If the user requests AllReduce without naming an algorithm, keep the workload unresolved and ask one bounded question:
-
-- `1:` `ar_ring`
-- `2:` `ar_nhr`
-- `3:` `ar_rhd`
-- `4:` user-provided/custom AllReduce
+`AllReduce` names a workload family, not a complete generator choice. If the user requests AllReduce without naming an algorithm, keep the workload unresolved and ask one bounded question with the three most relevant choices among `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, and `ar_rhd`; reserve option `4` for user-provided/custom AllReduce. Include `ar_fullmesh` among the three choices when the user mentions a mesh, direct rank-to-rank links, or a two-phase ReduceScatter/AllGather, and include `ar_nhr_oneshot` when the user mentions a tree, full-buffer Reduce/Broadcast, or Oneshot behavior.
 
 Do not select `ar_ring` because it appears in a theory example, appears in an experiment example, or matches a previous case. A custom AllReduce choice must resolve to an approved reference `traffic.csv` or a concrete `custom-traffic-skeleton` schedule before generation.
 
@@ -86,6 +81,13 @@ Snapshot (verify against code before relying on this list):
 
 ## Supported planning modes
 
+### `ar_fullmesh`
+
+- FullMesh AllReduce using one all-to-all ReduceScatter phase followed by one all-to-all AllGather phase.
+- Every ordered pair of distinct ranks communicates once in each phase; all tasks within a phase share one `phaseId`, and AllGather depends on ReduceScatter.
+- The per-rank payload is partitioned exactly with `divmod(data_size, comm_domain_size)`. Zero-byte slices are omitted when `data_size < comm_domain_size`.
+- Generated tasks use `URMA_WRITE`, priority `7`, and no self-transfers. Reduction is assumed local and is not emitted as a traffic task.
+
 ### `ar_ring`
 
 - Ring AllReduce.
@@ -96,6 +98,13 @@ Snapshot (verify against code before relying on this list):
 - NHR (Nonuniform Hierarchical Ring) AllReduce.
 - Uses `ceil(log2(N))` Reduce-Scatter phases followed by the same number of AllGather phases.
 - Supports both power-of-two and non-power-of-two communication-domain sizes.
+
+### `ar_nhr_oneshot`
+
+- NHR Oneshot AllReduce using a binomial tree rooted at logical rank 0.
+- Uses `ceil(log2(N))` full-buffer Reduce phases followed by the same number of reverse-tree Broadcast phases.
+- Supports both power-of-two and non-power-of-two communication-domain sizes; every generated transfer carries the full per-rank `data_size`.
+- The generated `URMA_WRITE` tasks model communication only; a Reduce receiver is assumed to perform the local reduction and retain one full-size result.
 
 ### `ar_rhd`
 

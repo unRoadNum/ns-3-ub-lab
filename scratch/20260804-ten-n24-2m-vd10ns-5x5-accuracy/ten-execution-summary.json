@@ -1,0 +1,413 @@
+﻿{
+    "schema_version":  1,
+    "mode":  "pre",
+    "simulation_authorized":  false,
+    "reason":  "refresh-input-hashes-after-crlf-to-lf-normalization",
+    "command_contract":  "ten_validate.py --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+    "default_arbitration_policy":  "ub-sp-rr",
+    "case_count":  25,
+    "success_count":  25,
+    "failure_count":  0,
+    "results":  [
+                    {
+                        "canonical_order":  1,
+                        "case_id":  "fullmesh24-ar-fullmesh",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\fullmesh24-ar-fullmesh --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  3554,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  729.459,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  2,
+                        "case_id":  "fullmesh24-ar-ring",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\fullmesh24-ar-ring --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  82008,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  598.322,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  3,
+                        "case_id":  "fullmesh24-ar-nhr",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\fullmesh24-ar-nhr --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  240,
+                        "ten_modeled_completion_time_ns":  80826,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  581.077,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  4,
+                        "case_id":  "fullmesh24-ar-nhr-oneshot",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\fullmesh24-ar-nhr-oneshot --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  46,
+                        "ten_modeled_completion_time_ns":  420150,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  547.816,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  5,
+                        "case_id":  "fullmesh24-ar-rhd",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\fullmesh24-ar-rhd --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  144,
+                        "ten_modeled_completion_time_ns":  162998,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  553.439,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  6,
+                        "case_id":  "ring24-ar-fullmesh",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ring24-ar-fullmesh --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  273582,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  2614.62,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  7,
+                        "case_id":  "ring24-ar-ring",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ring24-ar-ring --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  82008,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  579.121,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  8,
+                        "case_id":  "ring24-ar-nhr",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ring24-ar-nhr --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  240,
+                        "ten_modeled_completion_time_ns":  182796,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  962.511,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  9,
+                        "case_id":  "ring24-ar-nhr-oneshot",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ring24-ar-nhr-oneshot --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  46,
+                        "ten_modeled_completion_time_ns":  423894,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  967.866,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  10,
+                        "case_id":  "ring24-ar-rhd",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ring24-ar-rhd --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  144,
+                        "ten_modeled_completion_time_ns":  531438,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1952.579,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  11,
+                        "case_id":  "ndfm4x6-ar-fullmesh",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ndfm4x6-ar-fullmesh --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  24652,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  880.295,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  12,
+                        "case_id":  "ndfm4x6-ar-ring",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ndfm4x6-ar-ring --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  163043,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  666.103,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  13,
+                        "case_id":  "ndfm4x6-ar-nhr",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ndfm4x6-ar-nhr --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  240,
+                        "ten_modeled_completion_time_ns":  161378,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  686.287,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  14,
+                        "case_id":  "ndfm4x6-ar-nhr-oneshot",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ndfm4x6-ar-nhr-oneshot --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  46,
+                        "ten_modeled_completion_time_ns":  420982,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  612.699,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  15,
+                        "case_id":  "ndfm4x6-ar-rhd",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\ndfm4x6-ar-rhd --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  144,
+                        "ten_modeled_completion_time_ns":  205630,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  717.726,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  16,
+                        "case_id":  "clos24-l4-s6-ar-fullmesh",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\clos24-l4-s6-ar-fullmesh --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  82280,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1615.654,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  17,
+                        "case_id":  "clos24-l4-s6-ar-ring",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\clos24-l4-s6-ar-ring --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  96452,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1081.787,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  18,
+                        "case_id":  "clos24-l4-s6-ar-nhr",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\clos24-l4-s6-ar-nhr --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  240,
+                        "ten_modeled_completion_time_ns":  111762,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1175.253,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  19,
+                        "case_id":  "clos24-l4-s6-ar-nhr-oneshot",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\clos24-l4-s6-ar-nhr-oneshot --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  46,
+                        "ten_modeled_completion_time_ns":  422854,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1032.891,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  20,
+                        "case_id":  "clos24-l4-s6-ar-rhd",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\clos24-l4-s6-ar-rhd --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  144,
+                        "ten_modeled_completion_time_ns":  270662,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1242.282,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  21,
+                        "case_id":  "df24-p2-a3-h1-g4-ar-fullmesh",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\df24-p2-a3-h1-g4-ar-fullmesh --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  128594,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1738.891,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  22,
+                        "case_id":  "df24-p2-a3-h1-g4-ar-ring",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\df24-p2-a3-h1-g4-ar-ring --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  1104,
+                        "ten_modeled_completion_time_ns":  173187,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1228.416,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  23,
+                        "case_id":  "df24-p2-a3-h1-g4-ar-nhr",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\df24-p2-a3-h1-g4-ar-nhr --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  240,
+                        "ten_modeled_completion_time_ns":  241192,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1324.344,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  24,
+                        "case_id":  "df24-p2-a3-h1-g4-ar-nhr-oneshot",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\df24-p2-a3-h1-g4-ar-nhr-oneshot --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  46,
+                        "ten_modeled_completion_time_ns":  423062,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1073.599,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "canonical_order":  25,
+                        "case_id":  "df24-p2-a3-h1-g4-ar-rhd",
+                        "command":  "D:\\Anaconda\\python.exe D:\\Project\\ns-3-ub\\.codex\\skills\\openusim-theory-validate\\scripts\\ten_validate.py --case-dir D:\\Project\\ns-3-ub\\scratch\\20260804-ten-n24-2m-vd10ns-5x5-accuracy\\cases\\df24-p2-a3-h1-g4-ar-rhd --mode pre --segment-size 4KiB --dependency-visibility-delay 10ns --runtime-mode single",
+                        "return_code":  0,
+                        "status":  "success",
+                        "task_count":  144,
+                        "ten_modeled_completion_time_ns":  281320,
+                        "segment_size_bytes":  4096,
+                        "visibility_delay_ns":  10,
+                        "arbitration_policy":  "ub-sp-rr",
+                        "duration_ms":  1241.632,
+                        "errors":  [
+
+                                   ]
+                    }
+                ]
+}

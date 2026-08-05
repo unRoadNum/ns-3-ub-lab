@@ -114,7 +114,7 @@ For a `single-case` package, the matrix may contain one row whose `role` is `sin
 
 Plan owns the matrix. Run must not invent cases, commands, predictions, or output directories.
 
-If the workload family is AllReduce, Plan must record `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm in the package and every per-case spec before generation. AllReduce without a concrete algorithm is not preparation-ready, and the algorithm must not be inferred from matrix order, topology, examples, or theory maturity.
+If the workload family is AllReduce, Plan must record `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or a bounded custom algorithm in the package and every per-case spec before generation. AllReduce without a concrete algorithm is not preparation-ready, and the algorithm must not be inferred from matrix order, topology, examples, or theory maturity.
 
 Before handoff to run, an `experiment-group` package should contain:
 

@@ -10,9 +10,7 @@ from pathlib import Path
 
 def load_theory_module():
     repo_root = Path(__file__).resolve().parents[2]
-    script_path = (
-        repo_root / ".codex/skills/openusim-theory-validate/scripts/theory_validate.py"
-    )
+    script_path = repo_root / ".codex/skills/openusim-theory-validate/scripts/theory_validate.py"
     spec = importlib.util.spec_from_file_location("openusim_theory_validate", script_path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -96,52 +94,134 @@ class TheoryValidateTest(unittest.TestCase):
         self.assertEqual(self.module.parse_time_ns("1us"), 1000.0)
         self.assertEqual(self.module.parse_time_ns("10"), 10.0)
 
-    def test_formula_coefficients_match_algorithm_models(self):
-        ring = self.module.formula_coefficients("ar_ring", 4)
-        self.assertEqual(ring.latency_steps, 6)
-        self.assertAlmostEqual(ring.bandwidth_factor, 1.5)
+    def test_formula_terms_match_algorithm_models(self):
+        bytes_per_rank = 1000
+        ring = self.module.formula_terms("ar_ring", 4, bytes_per_rank)
+        self.assertEqual(ring.sequential_rounds, 6)
+        self.assertAlmostEqual(ring.communication_volume_bytes_per_rank, 1500.0)
 
-        hd = self.module.formula_coefficients("ar_rhd", 8)
+        hd = self.module.formula_terms("ar_rhd", 8, bytes_per_rank)
         self.assertEqual(hd.effective_variant, "halving_doubling_power_of_two")
-        self.assertEqual(hd.latency_steps, 6)
-        self.assertAlmostEqual(hd.bandwidth_factor, 1.75)
+        self.assertEqual(hd.sequential_rounds, 6)
+        self.assertAlmostEqual(hd.communication_volume_bytes_per_rank, 1750.0)
 
-        rhd = self.module.formula_coefficients("ar_rhd", 7)
-        self.assertEqual(
-            rhd.effective_variant, "recursive_halving_doubling_non_power_of_two"
-        )
-        self.assertEqual(rhd.latency_steps, 7)
-        self.assertAlmostEqual(rhd.bandwidth_factor, 3.5)
+        rhd = self.module.formula_terms("ar_rhd", 7, bytes_per_rank)
+        self.assertEqual(rhd.effective_variant, "recursive_halving_doubling_non_power_of_two")
+        self.assertEqual(rhd.sequential_rounds, 6)
+        self.assertAlmostEqual(rhd.communication_volume_bytes_per_rank, 3500.0)
 
-        nhr = self.module.formula_coefficients("ar_nhr", 11)
+        nhr = self.module.formula_terms("ar_nhr", 11, bytes_per_rank)
         self.assertEqual(nhr.details["ceil_log2_rank_count"], 4)
-        self.assertEqual(nhr.latency_steps, 8)
-        self.assertAlmostEqual(nhr.bandwidth_factor, 20 / 11)
+        self.assertEqual(nhr.sequential_rounds, 8)
+        self.assertAlmostEqual(
+            nhr.communication_volume_bytes_per_rank,
+            (20 / 11) * bytes_per_rank,
+        )
         self.assertEqual(
             nhr.symbolic_formula,
-            "T = 2ceil(log2(N))L + 2((N-1)/N)(8S/B)",
+            "T = 2ceil(log2(N))alpha + 2((N-1)/N)(S/beta)",
         )
 
-    def test_nhr_coefficients_cover_power_of_two_and_non_power_of_two_ranks(self):
+        nhr_oneshot = self.module.formula_terms("ar_nhr_oneshot", 11, bytes_per_rank)
+        self.assertEqual(nhr_oneshot.effective_variant, "nhr_oneshot_binomial_tree")
+        self.assertEqual(nhr_oneshot.details["ceil_log2_rank_count"], 4)
+        self.assertEqual(nhr_oneshot.sequential_rounds, 8)
+        self.assertEqual(nhr_oneshot.communication_volume_bytes_per_rank, 8 * bytes_per_rank)
+        self.assertEqual(
+            nhr_oneshot.symbolic_formula,
+            "T = 2ceil(log2(N))alpha + 2ceil(log2(N))(S/beta)",
+        )
+
+        fullmesh = self.module.formula_terms("ar_fullmesh", 5, bytes_per_rank)
+        self.assertEqual(fullmesh.effective_variant, "mesh_reduce_scatter_allgather")
+        self.assertEqual(fullmesh.sequential_rounds, 2)
+        self.assertEqual(fullmesh.communication_volume_bytes_per_rank, 1600.0)
+        self.assertEqual(fullmesh.critical_path_transfer_bytes, 400.0)
+        self.assertEqual(fullmesh.symbolic_formula, "T = 2alpha + 2(S/N)/beta")
+
+    def test_nhr_terms_cover_power_of_two_and_non_power_of_two_ranks(self):
         for rank_count in (2, 3, 5, 11, 16):
             with self.subTest(rank_count=rank_count):
                 expected_steps = (rank_count - 1).bit_length()
-                coefficients = self.module.formula_coefficients("ar_nhr", rank_count)
-                self.assertEqual(
-                    coefficients.details["ceil_log2_rank_count"], expected_steps
-                )
-                self.assertEqual(coefficients.latency_steps, 2 * expected_steps)
+                bytes_per_rank = rank_count * 128
+                terms = self.module.formula_terms("ar_nhr", rank_count, bytes_per_rank)
+                self.assertEqual(terms.details["ceil_log2_rank_count"], expected_steps)
+                self.assertEqual(terms.sequential_rounds, 2 * expected_steps)
                 self.assertAlmostEqual(
-                    coefficients.bandwidth_factor,
-                    2 * (rank_count - 1) / rank_count,
+                    terms.communication_volume_bytes_per_rank,
+                    2 * (rank_count - 1) * bytes_per_rank / rank_count,
                 )
 
-    def test_numeric_results_include_8s_over_b(self):
+    def test_formula_terms_match_generated_schedules(self):
+        repo_root = Path(__file__).resolve().parents[2]
+        traffic_maker = repo_root / "scratch/ns-3-ub-tools/traffic_maker"
+        sys.path.insert(0, str(traffic_maker))
+        try:
+            from algorithms.all_reduce.nhr import build_nhr_schedule
+            from algorithms.all_reduce.nhr_oneshot import build_nhr_oneshot_schedule
+            from algorithms.all_reduce.recursive_hd import build_ar_rhd_schedule
+            from algorithms.all_reduce.ring import build_ar_ring_schedule
+        finally:
+            sys.path.remove(str(traffic_maker))
+
+        builders = {
+            "ar_ring": build_ar_ring_schedule,
+            "ar_nhr": build_nhr_schedule,
+            "ar_nhr_oneshot": build_nhr_oneshot_schedule,
+            "ar_rhd": build_ar_rhd_schedule,
+        }
+        for rank_count in (3, 5, 7, 8, 12):
+            power_of_two = 1 << (rank_count.bit_length() - 1)
+            bytes_per_rank = 128 * rank_count * power_of_two
+            for algorithm, builder in builders.items():
+                with self.subTest(algorithm=algorithm, rank_count=rank_count):
+                    schedule = builder(rank_count, bytes_per_rank)
+                    terms = self.module.formula_terms(algorithm, rank_count, bytes_per_rank)
+                    phase_bytes = [
+                        max(operation.tx_bytes for operation in phase.rank_ops)
+                        for phase in schedule.phases
+                    ]
+                    self.assertEqual(terms.sequential_rounds, len(schedule.phases))
+                    self.assertAlmostEqual(
+                        terms.communication_volume_bytes_per_rank,
+                        sum(phase_bytes),
+                    )
+
+    def test_fullmesh_terms_match_generated_traffic(self):
+        repo_root = Path(__file__).resolve().parents[2]
+        traffic_maker = repo_root / "scratch/ns-3-ub-tools/traffic_maker"
+        sys.path.insert(0, str(traffic_maker))
+        try:
+            from algorithms.all_reduce.fullmesh import generate_ar_fullmesh_logic_comm_pairs
+        finally:
+            sys.path.remove(str(traffic_maker))
+
+        for rank_count in (2, 3, 5, 8):
+            with self.subTest(rank_count=rank_count):
+                bytes_per_rank = rank_count * 128
+                phases = generate_ar_fullmesh_logic_comm_pairs(rank_count, bytes_per_rank)
+                terms = self.module.formula_terms("ar_fullmesh", rank_count, bytes_per_rank)
+                aggregate_bytes = sum(byte_count for phase in phases for _, _, byte_count in phase)
+                critical_bytes = sum(
+                    max(byte_count for _, _, byte_count in phase) for phase in phases
+                )
+
+                self.assertEqual(len(phases), terms.sequential_rounds)
+                self.assertEqual(aggregate_bytes, 2 * (rank_count - 1) * bytes_per_rank)
+                self.assertEqual(
+                    aggregate_bytes / rank_count,
+                    terms.communication_volume_bytes_per_rank,
+                )
+                self.assertEqual(critical_bytes, terms.critical_path_transfer_bytes)
+
+    def test_numeric_results_use_alpha_beta_units(self):
         expected = {
             ("ar_ring", 4): 180.0,
             ("ar_rhd", 8): 200.0,
-            ("ar_rhd", 7): 350.0,
+            ("ar_rhd", 7): 340.0,
             ("ar_nhr", 11): 225.45454545454544,
+            ("ar_nhr_oneshot", 5): 540.0,
+            ("ar_fullmesh", 5): 52.0,
         }
         for (algorithm, ranks), expected_ns in expected.items():
             with self.subTest(algorithm=algorithm, ranks=ranks):
@@ -149,21 +229,34 @@ class TheoryValidateTest(unittest.TestCase):
                     algorithm=algorithm,
                     rank_count=ranks,
                     bytes_per_rank=1000,
-                    bandwidth_bps=100e9,
-                    latency_ns=10.0,
+                    alpha_ns=10.0,
+                    beta_bytes_per_second=12.5e9,
                     sources={},
                 )
                 result = self.module.compute_theory(inputs)
-                self.assertAlmostEqual(
-                    result["theory_completion_time_lower_bound_ns"], expected_ns
-                )
+                self.assertAlmostEqual(result["theory_completion_time_lower_bound_ns"], expected_ns)
+                self.assertNotIn("critical_path_transfer_bytes", result)
+                self.assertNotIn("critical_path_transfer_bytes", result["formula_terms"])
 
     def test_one_rank_is_zero_communication(self):
         for algorithm in self.module.SUPPORTED_ALGORITHMS:
-            coefficients = self.module.formula_coefficients(algorithm, 1)
-            self.assertEqual(coefficients.effective_variant, "single_rank_noop")
-            self.assertEqual(coefficients.latency_steps, 0)
-            self.assertEqual(coefficients.bandwidth_factor, 0.0)
+            terms = self.module.formula_terms(algorithm, 1, 1000)
+            self.assertEqual(terms.effective_variant, "single_rank_noop")
+            self.assertEqual(terms.sequential_rounds, 0)
+            self.assertEqual(terms.communication_volume_bytes_per_rank, 0.0)
+            self.assertEqual(terms.critical_path_transfer_bytes, 0.0)
+
+    def test_case_algorithm_inference_keeps_nhr_oneshot_distinct_from_nhr(self):
+        self.assertEqual(
+            self.module.infer_algorithm("- algorithm: `ar_nhr_oneshot`"),
+            "ar_nhr_oneshot",
+        )
+
+    def test_case_algorithm_inference_supports_fullmesh(self):
+        self.assertEqual(
+            self.module.infer_algorithm("- algorithm: `ar_fullmesh`"),
+            "ar_fullmesh",
+        )
 
     def test_case_mode_infers_five_inputs_without_route_or_traffic_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -185,12 +278,21 @@ class TheoryValidateTest(unittest.TestCase):
             summary = json.loads(
                 (case_dir / "output/theory_summary.json").read_text(encoding="utf-8")
             )
+            self.assertEqual(summary["schema_version"], 3)
             self.assertEqual(summary["model"], "formula-only-allreduce")
+            self.assertEqual(summary["cost_model"], "alpha-beta")
             self.assertEqual(summary["algorithm"], "ar_ring")
             self.assertEqual(summary["rank_count"], 4)
             self.assertEqual(summary["bytes_per_rank"], 32 * 1024**2)
-            self.assertEqual(summary["bandwidth_bps"], 400e9)
-            self.assertEqual(summary["latency_ns"], 10.0)
+            self.assertEqual(summary["beta_bytes_per_second"], 50e9)
+            self.assertEqual(summary["alpha_ns"], 10.0)
+            self.assertEqual(summary["formula_terms"]["sequential_rounds"], 6)
+            self.assertEqual(
+                summary["formula_terms"]["communication_volume_bytes_per_rank"],
+                48 * 1024**2,
+            )
+            self.assertNotIn("formula_coefficients", summary)
+            self.assertNotIn("critical_message_size_bytes", summary)
             self.assertEqual(
                 summary["parameter_sources"]["rank_count"],
                 "experiment-spec.md:comm_domain_size",
@@ -199,6 +301,18 @@ class TheoryValidateTest(unittest.TestCase):
             self.assertNotIn("bottleneck_resource", summary)
             self.assertNotIn("phase_bounds", summary)
             self.assertTrue((case_dir / "output/theory_report.md").is_file())
+            report = (case_dir / "output/theory_report.md").read_text(encoding="utf-8")
+            self.assertIn("Cost model: `alpha-beta`", report)
+            self.assertIn("Sequential communication rounds: 6", report)
+            self.assertNotIn("Sequential rounds R", report)
+            self.assertIn(
+                "Per-rank aggregate communication volume (Byte/rank): 50331648.000",
+                report,
+            )
+            self.assertNotIn("critical_path_transfer_bytes", report)
+            self.assertNotIn("K_alpha", report)
+            self.assertNotIn("K_V", report)
+            self.assertNotIn("Critical message size", report)
 
     def test_nonuniform_topology_requires_explicit_scalar_override(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -260,9 +374,12 @@ class TheoryValidateTest(unittest.TestCase):
             summary = json.loads(
                 (case_dir / "output/theory_summary.json").read_text(encoding="utf-8")
             )
-            self.assertEqual(summary["bandwidth_bps"], 300e9)
-            self.assertEqual(summary["latency_ns"], 15.0)
-            self.assertEqual(summary["parameter_sources"]["bandwidth_bps"], "cli:--bandwidth")
+            self.assertEqual(summary["beta_bytes_per_second"], 37.5e9)
+            self.assertEqual(summary["alpha_ns"], 15.0)
+            self.assertEqual(
+                summary["parameter_sources"]["beta_bytes_per_second"],
+                "cli:--bandwidth",
+            )
 
     def test_direct_mode_writes_formula_artifacts(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -290,19 +407,73 @@ class TheoryValidateTest(unittest.TestCase):
                 capture_output=True,
                 text=True,
             )
-            summary = json.loads(
-                (output_dir / "theory_summary.json").read_text(encoding="utf-8")
-            )
+            summary = json.loads((output_dir / "theory_summary.json").read_text(encoding="utf-8"))
             self.assertEqual(summary["effective_variant"], "nonuniform_hierarchical_ring")
-            self.assertEqual(summary["formula_coefficients"]["ceil_log2_rank_count"], 4)
-            self.assertEqual(summary["formula_coefficients"]["latency_steps"], 8)
+            self.assertEqual(summary["formula_terms"]["ceil_log2_rank_count"], 4)
+            self.assertEqual(summary["formula_terms"]["sequential_rounds"], 8)
             self.assertAlmostEqual(
-                summary["formula_coefficients"]["bandwidth_factor"], 20 / 11
+                summary["formula_terms"]["communication_volume_bytes_per_rank"],
+                (20 / 11) * 32 * 1024**2,
             )
+            self.assertNotIn("formula_coefficients", summary)
             self.assertEqual(
                 summary["formula"],
-                "T = 2ceil(log2(N))L + 2((N-1)/N)(8S/B)",
+                "T = 2ceil(log2(N))alpha + 2((N-1)/N)(S/beta)",
             )
+
+    def test_direct_fullmesh_uses_critical_path_without_extending_schema(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "output"
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(self.script_path()),
+                    "--mode",
+                    "pre",
+                    "--algo",
+                    "ar_fullmesh",
+                    "--ranks",
+                    "5",
+                    "--bytes-per-rank",
+                    "1000B",
+                    "--bandwidth",
+                    "100Gbps",
+                    "--latency",
+                    "10ns",
+                    "--output-dir",
+                    str(output_dir),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            summary = json.loads((output_dir / "theory_summary.json").read_text(encoding="utf-8"))
+            report = (output_dir / "theory_report.md").read_text(encoding="utf-8")
+
+            self.assertEqual(summary["schema_version"], 3)
+            self.assertEqual(summary["effective_variant"], "mesh_reduce_scatter_allgather")
+            self.assertEqual(summary["formula"], "T = 2alpha + 2(S/N)/beta")
+            self.assertEqual(summary["formula_terms"]["sequential_rounds"], 2)
+            self.assertEqual(
+                summary["formula_terms"]["communication_volume_bytes_per_rank"],
+                1600.0,
+            )
+            self.assertEqual(summary["theory_completion_time_lower_bound_ns"], 52.0)
+            self.assertNotIn("critical_path_transfer_bytes", summary)
+            self.assertNotIn("critical_path_transfer_bytes", report)
+
+    def test_post_requires_schema_v3_theory_summary(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir)
+            legacy = {
+                "schema_version": 2,
+                "model": "formula-only-allreduce",
+                "algorithm": "ar_ring",
+                "effective_variant": "ring",
+            }
+            (output_dir / "theory_summary.json").write_text(json.dumps(legacy), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "rerun --mode pre"):
+                self.module.load_theory_summary(output_dir)
 
     def test_post_mode_reports_attainment_without_bottleneck_attribution(self):
         with tempfile.TemporaryDirectory() as temp_dir:

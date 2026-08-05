@@ -1,0 +1,163 @@
+schema_version: 1
+package_root: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy
+planning_mode: experiment-group
+study_type: interaction-study
+comparison_mode: absolute-sweep
+pre_run_ten: enabled-for-later-stage
+formula_only_theory: excluded-from-primary-and-not-planned
+planning_only_state: false
+authorization:
+  preparation: approved
+  ten_after_preparation: approved
+  simulation: forbidden
+
+execution_policy:
+  canonical_order: topology-major-then-algorithm
+  parallelism: 1
+  preparation_requires_separate_explicit_approval: true
+  ten_requires_separate_explicit_approval: true
+  ten_requires_preparation_ready: true
+  simulation_requires_separate_explicit_approval: true
+  execution_selection_required_for_simulation: true
+  checkpoint_policy: pause_for_user
+  manual_approval_gate_after_canaries: true
+
+script_contract:
+  purpose: prepare, validate, model, execute, and summarize only the declared 25-case matrix
+  entrypoint: command_templates and commands below
+  inputs: experiment-plan.md, matrix.yaml, and cases/<case-id>/experiment-spec.md
+  outputs: case-local artifacts declared by each phase
+  idempotency: do not replace successful artifacts without an explicit rerun decision
+  overwrite_policy: never read from or write to scratch/20260803-ten-n24-5x5-accuracy/
+  failure_behavior: record the exact case-local failure and preserve all matrix rows
+  forbidden_actions:
+    - invent-cases
+    - reorder-matrix
+    - run-concurrently
+    - reuse-reference-outputs
+    - write-outside-package
+
+command_templates:
+  prepare_topology:
+    phase: generate
+    cwd: repository-root
+    command: python3.12 {case_dir}/generate_topology.py
+    expected_artifacts:
+      - "{case_dir}/node.csv"
+      - "{case_dir}/topology.csv"
+      - "{case_dir}/routing_table.csv"
+      - "{case_dir}/transport_channel.csv"
+    forbidden_without_preparation_approval: true
+  prepare_traffic:
+    phase: generate
+    cwd: repository-root
+    command: >-
+      python3.12 scratch/ns-3-ub-tools/traffic_maker/build_traffic.py
+      -n 24 -c 24 -b 2MB -a {algorithm} -d 0 --rank-mapping linear
+      -o {case_dir}/generated-traffic
+    finalization_contract: >-
+      Locate the single generated traffic.csv, validate the 2097152-byte/rank workload contract,
+      and materialize exactly one {case_dir}/traffic.csv without modifying any other case.
+    expected_artifacts:
+      - "{case_dir}/traffic.csv"
+    forbidden_without_preparation_approval: true
+  prepare_attributes:
+    phase: generate
+    cwd: repository-root
+    command: run-stage-network-attribute-writer
+    contract: >-
+      Refresh the runtime parameter catalog after the documented configure/build gate, then write
+      a full snapshot with balanced observability and the exact per-case RTP, HASH, shortest-path,
+      retransmission, flow-control, queue, TaSegmentBytes=65536, and VlScheduler=SP controls.
+    expected_artifacts:
+      - "{case_dir}/network_attribute.txt"
+    forbidden_without_preparation_approval: true
+  validate_prepared_case:
+    phase: generate
+    cwd: repository-root
+    command: run-stage-static-case-validation
+    contract: >-
+      Validate exact topology counts, traffic facts, unique precomputed TP endpoint binding,
+      routing coverage, full attributes, input hashes, 10ns visibility contract, and isolation
+      from scratch/20260803-ten-n24-5x5-accuracy/.
+    forbidden_without_preparation_approval: true
+  ten_pre:
+    phase: ten-pre
+    cwd: repository-root
+    command: >-
+      python3.12 .codex/skills/openusim-theory-validate/scripts/ten_validate.py
+      --case-dir {case_dir} --mode pre --segment-size 4KiB
+      --dependency-visibility-delay 10ns --runtime-mode single --strict-routing
+    contract: >-
+      Current TEN V1 fixes arbitration_policy=ub-sp-rr; verify that value in the summary.
+    expected_artifacts:
+      - "{case_dir}/output/ten_theory_summary.json"
+      - "{case_dir}/output/ten_task_stats.csv"
+      - "{case_dir}/output/ten_link_stats.csv"
+    forbidden_without_ten_approval: true
+  simulate:
+    phase: run
+    cwd: repository-root
+    command: >-
+      python3.12 ./ns3 run --no-build
+      'scratch/ub-quick-example --case-path={case_dir} --RngRun=10
+      --dependency-visibility-delay=10ns'
+    expected_artifacts:
+      - "{case_dir}/output/task_statistics.csv"
+      - "{case_dir}/output/throughput.csv"
+      - "{case_dir}/runlog/"
+    forbidden_without_simulation_approval: true
+  summarize:
+    phase: summarize
+    cwd: repository-root
+    command: null
+    producer: analysis-stage
+    contract: >-
+      Verify case identity and hashes; derive T_sim from task_statistics.csv; read T_TEN from
+      ten_theory_summary.json; compute attainment, symmetric accuracy, completeness, pass_90pct,
+      anomaly, median, fixed-denominator nearest-rank P10, >=0.90 count, and strict rate /25.
+
+case_command_sequence:
+  - prepare_topology
+  - prepare_traffic
+  - prepare_attributes
+  - validate_prepared_case
+  - ten_pre
+  - simulate
+  - summarize
+
+canary_execution_order:
+  - fullmesh24-ar-ring
+  - ring24-ar-ring
+  - ndfm4x6-ar-ring
+  - clos24-l4-s6-ar-ring
+  - df24-p2-a3-h1-g4-ar-ring
+
+post_canary_action: pause_for_user
+
+commands:
+  - {case_id: fullmesh24-ar-fullmesh, canonical_order: 1, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/fullmesh24-ar-fullmesh, topology: fullmesh24, algorithm: ar_fullmesh, canary: false}
+  - {case_id: fullmesh24-ar-ring, canonical_order: 2, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/fullmesh24-ar-ring, topology: fullmesh24, algorithm: ar_ring, canary: true, canary_order: 1}
+  - {case_id: fullmesh24-ar-nhr, canonical_order: 3, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/fullmesh24-ar-nhr, topology: fullmesh24, algorithm: ar_nhr, canary: false}
+  - {case_id: fullmesh24-ar-nhr-oneshot, canonical_order: 4, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/fullmesh24-ar-nhr-oneshot, topology: fullmesh24, algorithm: ar_nhr_oneshot, canary: false}
+  - {case_id: fullmesh24-ar-rhd, canonical_order: 5, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/fullmesh24-ar-rhd, topology: fullmesh24, algorithm: ar_rhd, algorithm_variant: recursive_halving_doubling_non_power_of_two, canary: false}
+  - {case_id: ring24-ar-fullmesh, canonical_order: 6, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ring24-ar-fullmesh, topology: ring24, algorithm: ar_fullmesh, canary: false}
+  - {case_id: ring24-ar-ring, canonical_order: 7, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ring24-ar-ring, topology: ring24, algorithm: ar_ring, canary: true, canary_order: 2}
+  - {case_id: ring24-ar-nhr, canonical_order: 8, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ring24-ar-nhr, topology: ring24, algorithm: ar_nhr, canary: false}
+  - {case_id: ring24-ar-nhr-oneshot, canonical_order: 9, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ring24-ar-nhr-oneshot, topology: ring24, algorithm: ar_nhr_oneshot, canary: false}
+  - {case_id: ring24-ar-rhd, canonical_order: 10, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ring24-ar-rhd, topology: ring24, algorithm: ar_rhd, algorithm_variant: recursive_halving_doubling_non_power_of_two, canary: false}
+  - {case_id: ndfm4x6-ar-fullmesh, canonical_order: 11, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ndfm4x6-ar-fullmesh, topology: ndfm4x6, algorithm: ar_fullmesh, canary: false}
+  - {case_id: ndfm4x6-ar-ring, canonical_order: 12, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ndfm4x6-ar-ring, topology: ndfm4x6, algorithm: ar_ring, canary: true, canary_order: 3}
+  - {case_id: ndfm4x6-ar-nhr, canonical_order: 13, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ndfm4x6-ar-nhr, topology: ndfm4x6, algorithm: ar_nhr, canary: false}
+  - {case_id: ndfm4x6-ar-nhr-oneshot, canonical_order: 14, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ndfm4x6-ar-nhr-oneshot, topology: ndfm4x6, algorithm: ar_nhr_oneshot, canary: false}
+  - {case_id: ndfm4x6-ar-rhd, canonical_order: 15, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ndfm4x6-ar-rhd, topology: ndfm4x6, algorithm: ar_rhd, algorithm_variant: recursive_halving_doubling_non_power_of_two, canary: false}
+  - {case_id: clos24-l4-s6-ar-fullmesh, canonical_order: 16, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/clos24-l4-s6-ar-fullmesh, topology: clos24-l4-s6, algorithm: ar_fullmesh, canary: false}
+  - {case_id: clos24-l4-s6-ar-ring, canonical_order: 17, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/clos24-l4-s6-ar-ring, topology: clos24-l4-s6, algorithm: ar_ring, canary: true, canary_order: 4}
+  - {case_id: clos24-l4-s6-ar-nhr, canonical_order: 18, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/clos24-l4-s6-ar-nhr, topology: clos24-l4-s6, algorithm: ar_nhr, canary: false}
+  - {case_id: clos24-l4-s6-ar-nhr-oneshot, canonical_order: 19, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/clos24-l4-s6-ar-nhr-oneshot, topology: clos24-l4-s6, algorithm: ar_nhr_oneshot, canary: false}
+  - {case_id: clos24-l4-s6-ar-rhd, canonical_order: 20, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/clos24-l4-s6-ar-rhd, topology: clos24-l4-s6, algorithm: ar_rhd, algorithm_variant: recursive_halving_doubling_non_power_of_two, canary: false}
+  - {case_id: df24-p2-a3-h1-g4-ar-fullmesh, canonical_order: 21, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/df24-p2-a3-h1-g4-ar-fullmesh, topology: df24-p2-a3-h1-g4, algorithm: ar_fullmesh, canary: false}
+  - {case_id: df24-p2-a3-h1-g4-ar-ring, canonical_order: 22, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/df24-p2-a3-h1-g4-ar-ring, topology: df24-p2-a3-h1-g4, algorithm: ar_ring, canary: true, canary_order: 5}
+  - {case_id: df24-p2-a3-h1-g4-ar-nhr, canonical_order: 23, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/df24-p2-a3-h1-g4-ar-nhr, topology: df24-p2-a3-h1-g4, algorithm: ar_nhr, canary: false}
+  - {case_id: df24-p2-a3-h1-g4-ar-nhr-oneshot, canonical_order: 24, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/df24-p2-a3-h1-g4-ar-nhr-oneshot, topology: df24-p2-a3-h1-g4, algorithm: ar_nhr_oneshot, canary: false}
+  - {case_id: df24-p2-a3-h1-g4-ar-rhd, canonical_order: 25, case_dir: scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/df24-p2-a3-h1-g4-ar-rhd, topology: df24-p2-a3-h1-g4, algorithm: ar_rhd, algorithm_variant: recursive_halving_doubling_non_power_of_two, canary: false}

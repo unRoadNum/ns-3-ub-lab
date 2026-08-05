@@ -239,6 +239,59 @@ class DomainExperimentMatrixTest(unittest.TestCase):
             self.assertEqual(roles["cd-002-linear"], "treatment")
             self.assertEqual(roles["cd-004-linear"], "control")
 
+    def test_nhr_oneshot_is_a_supported_matrix_algorithm(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            base_case = root / "base-case"
+            package_dir = root / "domain-sweep"
+            self.write_base_case(base_case)
+
+            self.run_builder(base_case, package_dir, "--algo", "ar_nhr_oneshot")
+
+            matrix = self.read_json(package_dir / "matrix.yaml")
+            self.assertTrue(
+                all(
+                    row["fixed_controls"]["algo"] == "ar_nhr_oneshot"
+                    for row in matrix["cases"]
+                )
+            )
+            spec_text = (package_dir / "cases/cd-004-linear/experiment-spec.md").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn("algorithm: `ar_nhr_oneshot`", spec_text)
+
+    def test_fullmesh_is_a_supported_matrix_algorithm(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            base_case = root / "base-case"
+            package_dir = root / "domain-sweep"
+            self.write_base_case(base_case)
+
+            self.run_builder(base_case, package_dir, "--algo", "ar_fullmesh")
+
+            matrix = self.read_json(package_dir / "matrix.yaml")
+            self.assertTrue(
+                all(row["fixed_controls"]["algo"] == "ar_fullmesh" for row in matrix["cases"])
+            )
+            spec_text = (package_dir / "cases/cd-004-linear/experiment-spec.md").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn("algorithm: `ar_fullmesh`", spec_text)
+            case_dir = package_dir / "cases/cd-004-linear"
+            self.assert_traffic_matches_layout(case_dir)
+            traffic = self.read_csv(case_dir / "traffic.csv")
+            self.assertEqual(len(traffic), 24)
+            self.assertEqual({int(row["phaseId"]) for row in traffic}, {0, 1})
+            self.assertTrue(all(row["opType"] == "URMA_WRITE" for row in traffic))
+            self.assertTrue(all(row["priority"] == "7" for row in traffic))
+            self.assertTrue(all(int(row["dataSize(Byte)"]) == 256 for row in traffic))
+            self.assertTrue(
+                all(
+                    row["dependOnPhases"] == ("" if int(row["phaseId"]) == 0 else "0")
+                    for row in traffic
+                )
+            )
+
     def test_round_robin_layout_is_complete(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

@@ -95,7 +95,7 @@ Use a small stable per-case structure so every stage skill can find the same fac
 
 ## Workload
 - chosen workload family or reference traffic file
-- for AllReduce, explicit algorithm: `ar_ring`, `ar_nhr`, `ar_rhd`, or `custom`
+- for AllReduce, explicit algorithm: `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or `custom`
 - for custom AllReduce, approved reference `traffic.csv` or `custom-traffic-skeleton` schedule source
 - concrete scale facts
 - rank_mapping (optional, default: linear)
@@ -324,7 +324,7 @@ The planning surface must leave these durable facts before run handoff:
 
 `AllReduce` alone is not a complete workload choice. Before creating a package directory, per-case spec, generated CSV, matrix, or command manifest:
 
-- require `ar_ring`, `ar_nhr`, `ar_rhd`, or `custom`
+- require `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or `custom`
 - do not infer `ar_ring` from topology, scale, prior examples, or a formula example
 - for `custom`, require an approved reference `traffic.csv` or a concrete `custom-traffic-skeleton` schedule source
 - if the algorithm is missing, stop planning at the workload decision and ask the user one bounded question
@@ -360,7 +360,7 @@ The skill-layer toolchain validates parameter **keys** against the runtime catal
 - topology is concrete enough to generate with repo-native tools
 - topology realization mode is explicit enough to produce case-directory CSVs
 - routing intent is explicit enough to choose auto or manual route generation
-- workload is concrete enough to generate with repo-native tools; AllReduce includes an explicit `ar_ring`, `ar_nhr`, `ar_rhd`, or bounded custom algorithm
+- workload is concrete enough to generate with repo-native tools; AllReduce includes an explicit `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or bounded custom algorithm
 - main parameter choices are concrete enough for `network_attribute.txt`
 - transport channel mode is chosen explicitly or defaults to `on-demand`
 - observability mode is chosen

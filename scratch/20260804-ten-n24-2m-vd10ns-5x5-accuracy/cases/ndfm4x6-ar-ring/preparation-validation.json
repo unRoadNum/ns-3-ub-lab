@@ -1,0 +1,38 @@
+{
+  "ambiguous_endpoint_route": false,
+  "canonical_order": 12,
+  "case_id": "ndfm4x6-ar-ring",
+  "expected_task_count": 1104,
+  "failure": null,
+  "network_attribute_record_count": 116,
+  "per_rank_input_bytes": 2097152,
+  "phase_count": 46,
+  "schema_version": 1,
+  "sha256": {
+    "experiment-spec.md": "f37aebb67d08ce74db76b3f9a78c98a01149ea0c47c40953186ae0441d30dd25",
+    "generate_topology.py": "4e58106f0f7c7650cf2f67cdcc1e21b431ced77ddf55bfc5cd50b224eafc0434",
+    "network_attribute.txt": "0951f1258b4c0829a02d4617d2af3a7dc8f20e5dd4437562f94b7d99e09e8109",
+    "node.csv": "8889195a00ebca967db09795d9efaa77c34ade54b908006757a734b63fd6b974",
+    "routing_table.csv": "7ad4fde13aaa1dd52ee77e92f1ac48726394b4647c198ae1028244790b9eccee",
+    "topology.csv": "dc2afe3b25906e9311995745ecabb5271027fc324e779bfa2a62682dbeca0ef6",
+    "traffic.csv": "7861d36bceb5890aa0ae03f4a5d40783cb336681132ffaea50fc23da3aac689b",
+    "transport_channel.csv": "eba9d75008f023580d783a8987e38d96c631db37cb086d1f43534dcdfff6d066"
+  },
+  "status": "ready",
+  "strict_route_resolution": "passed",
+  "task_count": 1104,
+  "task_payload_distinct_count": 2,
+  "task_payload_max_bytes": 87424,
+  "task_payload_min_bytes": 86400,
+  "topology": {
+    "devices": 24,
+    "links": 96,
+    "nodes": 24,
+    "switches": 0
+  },
+  "traffic_validation": "complete generator schedule; task payloads are algorithm-derived",
+  "transport_channel_rows": 276,
+  "transport_coverage": "exactly-one-match-per-used-directed-tuple",
+  "transport_endpoint_policy": "min(metric,source_port,destination_port)",
+  "used_transport_tuple_count": 24
+}

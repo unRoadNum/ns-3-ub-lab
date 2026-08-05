@@ -150,7 +150,7 @@ When the spec specifies different bandwidths per link layer, modify the `add_net
 
 ### Built-in collective algorithms
 
-If the spec workload is one of `ar_ring`, `ar_nhr`, `ar_rhd`, `a2a_pairwise`, `a2a_scatter`, map spec fields to CLI arguments:
+If the spec workload is one of `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, `a2a_pairwise`, `a2a_scatter`, map spec fields to CLI arguments:
 
 ```
 python3 scratch/ns-3-ub-tools/traffic_maker/build_traffic.py \

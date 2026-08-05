@@ -34,7 +34,7 @@ REQUIRED_BASE_FILES = (
 )
 CASE_INPUT_FILES = REQUIRED_BASE_FILES + ("traffic.csv",)
 TRANSPORT_CHANNEL_MODES = ("on-demand", "precomputed")
-ALLREDUCE_ALGOS = ("ar_ring", "ar_nhr", "ar_rhd")
+ALLREDUCE_ALGOS = ("ar_fullmesh", "ar_ring", "ar_nhr", "ar_nhr_oneshot", "ar_rhd")
 
 
 @dataclass(frozen=True)

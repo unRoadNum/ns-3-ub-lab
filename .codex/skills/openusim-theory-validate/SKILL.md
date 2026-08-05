@@ -1,6 +1,6 @@
 ---
 name: openusim-theory-validate
-description: Use when the user asks for ar_ring, ar_nhr, or ar_rhd formulas or parameter meanings, direct-input or prepared-case theoretical bounds, or theory-vs-simulation comparison.
+description: Use when the user asks for ar_fullmesh, ar_ring, ar_nhr, ar_nhr_oneshot, or ar_rhd formulas or parameter meanings, direct-input or prepared-case theoretical bounds, or theory-vs-simulation comparison.
 ---
 
 # OpenUSim Theory Validate
@@ -9,13 +9,17 @@ description: Use when the user asks for ar_ring, ar_nhr, or ar_rhd formulas or p
 
 Answer supported AllReduce formula questions and compute deterministic theory results. A symbolic formula explanation requires only an algorithm choice. A numeric result uses exactly five model inputs:
 
-- algorithm: `ar_ring`, `ar_nhr`, or `ar_rhd`
+- algorithm: `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, or `ar_rhd`
 - `N`: ranks participating in one communication domain
 - `S`: AllReduce payload per rank in Byte
-- `B`: scalar communication bandwidth in bit/s
-- `L`: scalar per-step static latency
+- `alpha`: scalar per-step startup latency
+- `beta`: scalar communication bandwidth in Byte/s
 
-Use `8 * S / B` in every bandwidth term. Do not multiply the result by the number of equal, independent communication domains. Do not perform topology-aware path, phase, link, port, multipath, or bottleneck analysis.
+Use `S / beta` in every transfer term. The unchanged `--latency` CLI input maps to
+`alpha`; the unchanged `--bandwidth` CLI input accepts bit/s or Byte/s and is normalized
+to `beta` in Byte/s. Do not multiply the result by the number of equal, independent
+communication domains. Do not perform topology-aware path, phase, link, port,
+multipath, or bottleneck analysis.
 
 Read `../openusim-references/allreduce-theory-bounds.md` before answering a formula question or calculating a bound, and read `../openusim-references/theory-validation-report.md` before interpreting or presenting artifacts.
 
@@ -35,13 +39,13 @@ Do not use this skill to generate AllReduce traffic, execute `./ns3`, or attribu
 
 Classify the request before asking for inputs or touching case artifacts:
 
-- `formula-explanation`: return a symbolic formula, parameter meanings, units, applicability, and model boundary. Do not create or prepare a case, run the script, or require `N`, `S`, `B`, or `L`.
-- `direct-calculation`: collect `algorithm/N/S/B/L`, ask only for the smallest missing input, and run the direct formula command. Stay in Theory while the user supplies direct inputs.
+- `formula-explanation`: return a symbolic formula, parameter meanings, units, applicability, and model boundary. Do not create or prepare a case, run the script, or require `N`, `S`, `alpha`, or `beta`.
+- `direct-calculation`: collect `algorithm/N/S/alpha/beta` through the existing CLI-facing latency and bandwidth inputs, ask only for the smallest missing input, and run the direct formula command. Stay in Theory while the user supplies direct inputs.
 - `case-pre`: calculate from one already prepared case, or accept explicit scalar overrides.
 - `group-pre`: calculate each preparation-ready matrix row after `prepare-only`.
 - `case-post`: compare an existing theory artifact with completed simulation timing.
 
-For one unnamed algorithm, ask only whether the user means `ar_ring`, `ar_nhr`, `ar_rhd`, or a user-provided formula. If the user asks for all supported formulas, return all three without asking. For `ar_rhd` without `N`, show both the power-of-two Halving-Doubling branch and the non-power-of-two Recursive Halving-Doubling branch. For `ar_rhd` with `N`, show the effective branch. Do not infer an algorithm from topology, scale, or a prior example.
+For one unnamed algorithm, ask only which supported algorithm or user-provided formula they mean; when presenting bounded choices, offer the three most relevant choices among `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, and `ar_rhd`, with the fourth choice reserved for user input. If the user asks for all supported formulas, return all five without asking. For `ar_rhd` without `N`, show both the power-of-two Halving-Doubling branch and the non-power-of-two Recursive Halving-Doubling branch. For `ar_rhd` with `N`, show the effective branch. Do not infer an algorithm from topology, scale, or a prior example.
 
 ## Pre-Run Procedure
 
@@ -50,12 +54,15 @@ For one unnamed algorithm, ask only whether the user means `ar_ring`, `ar_nhr`, 
    - algorithm from `experiment-spec.md`
    - `N` from `experiment-spec.md` `comm_domain_size`
    - `S` from `experiment-spec.md` `data_size`
-   - `B` from a uniform `topology.csv` `bandwidth` column
-   - `L` from a uniform `topology.csv` `delay` column
-3. Treat `topology.csv` only as the source of scalar `B` and `L` proxies. Do not read `routing_table.csv`, `node.csv`, `network_attribute.txt`, or the `traffic.csv` phase DAG for the formula.
+   - `beta` from a uniform `topology.csv` `bandwidth` column, converted to Byte/s
+   - `alpha` from a uniform `topology.csv` `delay` column
+3. Treat `topology.csv` only as the source of scalar `alpha` and `beta` proxies. Its
+   delay is not measured communication-library startup overhead. Do not read
+   `routing_table.csv`, `node.csv`, `network_attribute.txt`, or the `traffic.csv` phase
+   DAG for the formula.
 4. If topology bandwidths or delays are not uniform, require an explicit `--bandwidth` or `--latency` override. Do not choose a minimum, maximum, average, route, or path automatically.
 5. Run the single stable script and inspect both generated artifacts.
-6. Report the effective formula branch, `N/S/B/L`, parameter sources, `K_L`, `K_S`, completion lower bound, and per-rank bandwidth upper bound.
+6. Report the effective formula branch, `N/S/alpha/beta`, parameter sources, `sequential_rounds`, `communication_volume_bytes_per_rank`, completion lower bound, and per-rank bandwidth upper bound.
 7. State that the model ignores route length, contention, protocol overhead, reduction compute, queueing, flow control, and congestion control.
 
 Case-driven command:
@@ -82,16 +89,21 @@ Use this flow only when a supported AllReduce `single-case` has completed Run `e
 1. Verify that `experiment-spec.md` records `pre_run_theory: enabled` and preparation status.
 2. Run the case-driven pre command and keep artifacts under the case's `output/` directory.
 3. Record `theory_status`, `theory_artifact`, and any exact failure in `experiment-spec.md`.
-4. Present the effective branch, `N/S/B/L`, sources, lower bound, upper bound, and assumptions.
+4. Present the effective branch, `N/S/alpha/beta`, sources, lower bound, upper bound, and assumptions.
 5. Ask separately whether to execute the simulation. A theory failure does not block a preparation-ready single case, but it must remain visible.
 6. Hand the case to Run `execution_mode: execute` only after explicit simulation approval. A single case does not require `execution-selection.yaml`.
 
 ## Algorithm Selection
 
-- For `ar_ring`, use the Ring formula for every `N >= 1`.
-- For `ar_nhr`, set `k = ceil(log2(N))` and use `T = 2 * k * L + 2 * ((N - 1) / N) * (8 * S / B)`.
-- For `ar_rhd` with power-of-two `N`, use the Halving-Doubling formula and record `effective_variant: halving_doubling_power_of_two`.
-- For `ar_rhd` with non-power-of-two `N`, use the Recursive Halving-Doubling formula and record `effective_variant: recursive_halving_doubling_non_power_of_two`.
+- For `ar_fullmesh`, use `T = 2 * alpha + 2 * (S / N) / beta` for every `N > 1`, report `communication_volume_bytes_per_rank = 2 * (N - 1) * S / N`, and record `effective_variant: mesh_reduce_scatter_allgather`.
+- For `ar_ring`, use
+  `T = 2 * (N - 1) * alpha + 2 * ((N - 1) / N) * (S / beta)` for every
+  `N > 1`.
+- For `ar_nhr`, set `k = ceil(log2(N))` and use
+  `T = 2 * k * alpha + 2 * ((N - 1) / N) * (S / beta)`.
+- For `ar_nhr_oneshot`, set `k = ceil(log2(N))`, use `T = 2 * k * alpha + 2 * k * (S / beta)`, and record `effective_variant: nhr_oneshot_binomial_tree`.
+- For `ar_rhd` with power-of-two `N`, set `k = log2(N)`, use `T = 2 * k * alpha + 2 * ((N - 1) / N) * (S / beta)`, and record `effective_variant: halving_doubling_power_of_two`.
+- For `ar_rhd` with non-power-of-two `N`, set `k = floor(log2(N))`, use `T = (2 + 2 * k) * alpha + 2 * (2 - 1 / 2^k) * (S / beta)`, and record `effective_variant: recursive_halving_doubling_non_power_of_two`.
 - For `N = 1`, return the zero-communication branch.
 
 Do not infer an algorithm from topology shape or rank count. `auto` is valid only when `experiment-spec.md` identifies exactly one supported algorithm.
@@ -130,7 +142,7 @@ Use this flow only after Run has completed `execution_mode: prepare-only`:
    - `display_name` or changed variable
    - optional `topology_summary` as experimental context only
    - algorithm and effective variant
-   - `N`, and per-case `S/B/L` when they vary
+   - `N`, and per-case `S/alpha/beta` when they vary
    - completion-time lower bound
    - per-rank bandwidth upper bound
    - status or error
@@ -144,11 +156,11 @@ Use this flow only after Run has completed `execution_mode: prepare-only`:
 Stop and report the exact missing or ambiguous input when:
 
 - a singular formula question does not identify an algorithm
-- a numeric direct calculation is missing one of `algorithm/N/S/B/L`
+- a numeric direct calculation is missing one of `algorithm/N/S/alpha/beta`
 - case mode cannot resolve algorithm, `comm_domain_size`, or per-rank `data_size`
-- `N < 1`, `S <= 0`, `B <= 0`, or `L < 0`
+- `N < 1`, `S <= 0`, `beta <= 0`, or `alpha < 0`
 - topology bandwidth or delay has multiple values and no scalar override was provided
-- the workload is not `ar_ring`, `ar_nhr`, or `ar_rhd`
+- the workload is not `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, or `ar_rhd`
 - post mode has no formula-only theory summary or no completed task timing
 - a requested experiment-group run selection contains unknown/duplicate IDs or selects a preparation-failed case
 
@@ -161,6 +173,8 @@ Case-local outputs are:
 - pre: `output/theory_summary.json`, `output/theory_report.md`
 - post: `output/validation_summary.json`, `output/validation_summary.csv`, `output/validation_report.md`
 
+New pre-run summaries use schema version 3 with `cost_model: alpha-beta`, `alpha_ns`, `beta_bytes_per_second`, `sequential_rounds`, `communication_volume_bytes_per_rank`, startup and transfer components. Post mode requires a schema version 3 theory summary. For any older schema, require pre mode to regenerate the theory artifacts. Do not rewrite existing artifacts in place.
+
 For experiment groups, Plan owns the matrix and command manifest. Theory writes only per-case artifacts, ledger facts, and the user-approved `execution-selection.yaml`.
 
 ## Handoff
@@ -168,7 +182,7 @@ For experiment groups, Plan owns the matrix and command manifest. Theory writes 
 Stay in this skill when:
 
 - the user is asking for a formula explanation or supplying a missing direct formula input
-- the next action is another formula calculation on resolved `algorithm/N/S/B/L`
+- the next action is another formula calculation on resolved `algorithm/N/S/alpha/beta`
 - the user is reviewing formula artifacts or a formula-vs-simulation comparison
 - an experiment-group matrix still needs per-case theory status or run selection
 
@@ -196,13 +210,14 @@ Hand off to `openusim-analyze-results` when:
 
 - Treating `N` as the number of communication domains instead of ranks within one domain.
 - Treating `S` as aggregate data across ranks or multiplying the final per-rank payload by `N`.
-- Using `S / B` when `S` is Byte and `B` is bit/s; the term must be `8 * S / B`.
+- Using the raw bit/s CLI value directly with Byte-valued `S`; normalize
+  `--bandwidth` to `beta` in Byte/s before evaluating `S / beta`.
 - Multiplying formula time by `domain_count` for concurrent equal communication domains.
 - Using the non-power-of-two RHD formula when `N` is a power of two.
-- Averaging nonuniform topology links to manufacture `B` or `L`.
+- Averaging nonuniform topology links to manufacture `alpha` or `beta`.
 - Reading route paths or `traffic.csv` phases and silently reintroducing topology awareness.
 - Reporting a bottleneck resource or causal explanation from a formula-only result.
 - Treating a theory calculation failure as an instruction to skip that case.
-- Creating a case or asking for `N/S/B/L` when the user requested only a symbolic formula.
+- Creating a case or asking for `N/S/alpha/beta` when the user requested only a symbolic formula.
 - Sending missing direct formula inputs to Plan when the user is supplying them directly.
 - Requiring `execution-selection.yaml` for a single case.

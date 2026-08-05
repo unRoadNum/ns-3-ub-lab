@@ -7,7 +7,7 @@ description: Use when the user wants to design, refine, generate, or run one Ope
 
 ## Overview
 
-Turn a natural-language OpenUSim goal into a runnable single-case package or an experiment-group package. Only solve one blocking planning decision per turn, but choose the planning mode early: use `single-case` for a smoke, reproduction, or one concrete simulation; use `experiment-group` for comparisons, parameter sweeps, controlled-variable studies, or "which is better" questions. Unless the user explicitly asks to precompute TP mappings, default `on-demand` `transport_channel_mode` behavior is acceptable. Use `absolute-sweep` when no baseline is selected; use `baseline` only with a user-selected control. Treat `AllReduce` as unresolved until the user selects `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm; never infer Ring. Pre-run theory is optional: offer it after an experiment-group matrix, or for a supported single case only when requested or the next action is ambiguous. Theory approval covers preparation and calculation, never simulation.
+Turn a natural-language OpenUSim goal into a runnable single-case package or an experiment-group package. Only solve one blocking planning decision per turn, but choose the planning mode early: use `single-case` for a smoke, reproduction, or one concrete simulation; use `experiment-group` for comparisons, parameter sweeps, controlled-variable studies, or "which is better" questions. Unless the user explicitly asks to precompute TP mappings, default `on-demand` `transport_channel_mode` behavior is acceptable. Use `absolute-sweep` when no baseline is selected; use `baseline` only with a user-selected control. Treat `AllReduce` as unresolved until the user selects `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or a bounded custom algorithm; never infer Ring. Pre-run theory is optional: offer it after an experiment-group matrix, or for a supported single case only when requested or the next action is ambiguous. Theory approval covers preparation and calculation, never simulation.
 
 ## When to Use
 
@@ -16,7 +16,7 @@ Turn a natural-language OpenUSim goal into a runnable single-case package or an 
 - The user asks to generate or run, but the experiment definition is still incomplete.
 - The user wants to create a new single case whose inputs will feed pre-run theory.
 
-Do not use this skill for a symbolic formula explanation, a direct calculation from user-provided `algorithm/N/S/B/L`, repo startup verification, or completed-run interpretation.
+Do not use this skill for a symbolic formula explanation, a direct calculation from user-provided `algorithm/N/S/alpha/beta`, repo startup verification, or completed-run interpretation.
 
 ## The Process
 
@@ -40,14 +40,14 @@ Completion criterion: the chosen package root exists, all required artifacts for
    - `goal`
    - `topology_shape` — validate parameter constraints from `topology-options.md` immediately (e.g. `host_num % leaf_sw_num == 0` for Clos or `group_num == routers_per_group * global_links_per_router + 1` for canonical Dragonfly); reject invalid values before proceeding
    - `routing_intent`
-   - `workload` — if the user says AllReduce without a concrete algorithm, ask one bounded question with `ar_ring`, `ar_nhr`, `ar_rhd`, and user-provided/custom as the choices; never infer the algorithm from topology, scale, an example case, or theory support level. For non-builtin workloads, follow the `custom-traffic-skeleton` decomposition steps in `workload-options.md`
+   - `workload` — if the user says AllReduce without a concrete algorithm, ask one bounded question with the three most relevant choices among `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, and `ar_rhd`, plus user-provided/custom as the fourth choice; never infer the algorithm from topology, scale, an example case, or theory support level. For non-builtin workloads, follow the `custom-traffic-skeleton` decomposition steps in `workload-options.md`
    - `network_overrides` — verify parameter keys exist in the runtime catalog; for enum parameters, verify values against the catalog description or C++ source (see `spec-to-toolchain.md` "Parameter value validation boundary"); warn the user if a value cannot be confirmed
    - `observability`
    - `approval_ready`
 6. Ask only one smallest blocking question per turn.
 7. Use bounded `1/2/3/4` choices only when they help the user decide.
 8. **When all slots are resolved and user approves generation/execution:**
-   a. **Apply the AllReduce algorithm gate:** built-in AllReduce requires explicit `ar_ring`, `ar_nhr`, or `ar_rhd`; custom AllReduce requires an approved reference `traffic.csv` or `custom-traffic-skeleton` schedule. If the algorithm is missing, do not create the package directory or case artifacts
+   a. **Apply the AllReduce algorithm gate:** built-in AllReduce requires explicit `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, or `ar_rhd`; custom AllReduce requires an approved reference `traffic.csv` or `custom-traffic-skeleton` schedule. If the algorithm is missing, do not create the package directory or case artifacts
    b. **Determine package root:** Propose semantic package name with timestamp: `YYYYMMDD-<semantic-name>` (e.g., `20260322-clos-32hosts-bw-test`), form path as `scratch/{package_name}/`
    c. **Create package root if not exists**
    d. For `single-case`, create `{case_dir}/experiment-spec.md` from `../openusim-references/spec-rules.md`
@@ -55,7 +55,7 @@ Completion criterion: the chosen package root exists, all required artifacts for
    f. Verify package completeness by mode
    g. Announce handoff readiness with the package root and planning mode
 9. **After a single-case package is generated:**
-   a. If the user explicitly requested pre-run theory for `ar_ring`, `ar_nhr`, or `ar_rhd`, record `pre_run_theory: enabled`, request approval for `execution_mode: prepare-only`, and do not treat that approval as permission to simulate.
+   a. If the user explicitly requested pre-run theory for `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, or `ar_rhd`, record `pre_run_theory: enabled`, request approval for `execution_mode: prepare-only`, and do not treat that approval as permission to simulate.
    b. If the user explicitly requested direct simulation, do not delay it with an unsolicited theory question; request normal simulation approval and hand off with `execution_mode: execute`.
    c. If the next action is genuinely ambiguous for a supported AllReduce case, ask one question: whether to prepare inputs and calculate theory first or proceed directly to simulation.
    d. If the user declines an offered theory calculation, record `pre_run_theory: declined` and continue through the normal simulation-approval path.
@@ -74,7 +74,7 @@ Completion criterion: the chosen package root exists, all required artifacts for
 - The checkpoint policy for an experiment group is not chosen.
 - The requested topology facts are still too incomplete to express as a bounded `custom-graph` or a supported family.
 - The requested routing intent cannot be expressed through repo-native route generation or a bounded manual route table.
-- The user selected the AllReduce workload family but has not selected `ar_ring`, `ar_nhr`, `ar_rhd`, or a bounded custom algorithm.
+- The user selected the AllReduce workload family but has not selected `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or a bounded custom algorithm.
 - The user asks for a parameter that is not in the current project parameter surface and cannot be confirmed from the runtime catalog or documented UB globals.
 - The user asks to generate or run before the planning gate is satisfied.
 - The experiment-group matrix exists but the user has not decided whether to calculate pre-run theory bounds.
@@ -136,7 +136,7 @@ Before handoff for `single-case`, ensure `{case_dir}/experiment-spec.md` exists 
 - the chosen topology path or `custom-graph` realization facts
 - the chosen routing intent
 - the chosen workload path
-- for AllReduce, the explicit `ar_ring`, `ar_nhr`, `ar_rhd`, or bounded custom algorithm and its schedule source
+- for AllReduce, the explicit `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or bounded custom algorithm and its schedule source
 - the chosen network parameter overrides
 - the chosen transport channel mode (default `on-demand`, unless the user explicitly asked for precomputed TP mappings)
 - the chosen observability mode

@@ -37,7 +37,7 @@ Do not route the user into legacy `openusim-*` skills unless the user explicitly
 
 Formula-only requests are not experiment-planning requests. When the user asks only for a
 supported AllReduce formula, parameter meaning, or applicability condition, answer directly
-without creating a case, running a script, or requiring `N/S/B/L`. For a numeric direct-input
+without creating a case, running a script, or requiring `N/S/alpha/beta`. For a numeric direct-input
 calculation, stay in theory validation while collecting the smallest missing formula input. Route
 to experiment planning only when the user explicitly wants to create or refine a case or derive
 inputs from a not-yet-defined experiment.

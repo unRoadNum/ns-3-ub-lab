@@ -1,0 +1,4639 @@
+{
+  "schema_version": 1,
+  "package_root": "scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy",
+  "execution_selection": {
+    "run_case_count": 25,
+    "skip_case_count": 0
+  },
+  "current_approval_scope": "five-ar-ring-canaries-only",
+  "runtime": {
+    "execution": "serial",
+    "wrapper": "python3.12 ./ns3 run --no-build",
+    "rng_run": 10,
+    "dependency_visibility_delay_ns": 10
+  },
+  "startup_recovery": {
+    "configure_command": "python3.12 ./ns3 configure --enable-modules=unified-bus --disable-examples --disable-tests --disable-mpi --disable-mtp --disable-werror -d release -G Ninja",
+    "build_command": "python3.12 ./ns3 build -j 4 ub-quick-example",
+    "build_status": "success"
+  },
+  "input_normalization": {
+    "scope": "25 network_attribute.txt files in this package",
+    "change": "CRLF to LF only",
+    "semantic_parameter_change": false,
+    "old_sha256": "40017558a2607d0f09d3e1a5de88c83f3c86293936ffd4c89e22bd749a4e9f19",
+    "new_sha256": "0951f1258b4c0829a02d4617d2af3a7dc8f20e5dd4437562f94b7d99e09e8109",
+    "ten_refresh_status": "25/25 success"
+  },
+  "canary_success_count": 5,
+  "canary_failure_count": 0,
+  "maximum_consecutive_same_configuration_failures": 1,
+  "checkpoint_state": "paused_for_user_after_five_canaries",
+  "remaining_case_count": 20,
+  "remaining_case_status": "paused_for_user-not-attempted",
+  "cases": [
+    {
+      "case_id": "fullmesh24-ar-ring",
+      "status": "success",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "failed",
+          "command": "python3.12 ./ns3 run --no-build scratch/ub-quick-example --case-path=scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/fullmesh24-ar-ring --RngRun=10 --dependency-visibility-delay=10ns",
+          "return_code": 250,
+          "elapsed_wall_clock": "mm:ss or m:ss): 0:00.44",
+          "elapsed_seconds": 0.44,
+          "log_path": "simulation-attempt-1-full.log",
+          "timing_path": "simulation-attempt-1-timing.txt",
+          "log_start_time": "22:52:11",
+          "log_end_time": "22:52:11",
+          "failure": {
+            "category": "configuration-input-line-ending",
+            "message": "Linux RawTextConfig rejected CRLF-terminated quoted values",
+            "retryable": true,
+            "resolution": "normalized all 25 network_attribute.txt files from CRLF to LF; refreshed preparation hashes and TEN outputs"
+          }
+        },
+        {
+          "attempt": 2,
+          "status": "success",
+          "command": "python3.12 ./ns3 run --no-build scratch/ub-quick-example --case-path=scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/fullmesh24-ar-ring --RngRun=10 --dependency-visibility-delay=10ns",
+          "return_code": 0,
+          "elapsed_wall_clock": "mm:ss or m:ss): 0:04.77",
+          "elapsed_seconds": 4.77,
+          "log_path": "simulation-attempt-2-full.log",
+          "timing_path": "simulation-attempt-2-timing.txt",
+          "log_start_time": "22:56:07",
+          "log_end_time": "22:56:11",
+          "failure": null
+        }
+      ],
+      "final_return_code": 0,
+      "task_statistics": {
+        "path": "output/task_statistics.csv",
+        "row_count": 1104,
+        "complete_timing_count": 1104
+      },
+      "throughput_path": "output/throughput.csv",
+      "runlog_file_count": 144,
+      "runlog_total_bytes": 20162900,
+      "artifact_file_count": 153,
+      "artifact_total_bytes": 20391419,
+      "artifacts": [
+        {
+          "path": "output/task_statistics.csv",
+          "size_bytes": 90947,
+          "sha256": "81a696989c5601a35c0dbcaa8215bf5f413731749ef7e4b749a79663e6cdf5f1"
+        },
+        {
+          "path": "output/ten_link_stats.csv",
+          "size_bytes": 28033,
+          "sha256": "cb07f1114154f11010815efcf32c3f2be155e7e81d2e7ba7d40e230e79ffba71"
+        },
+        {
+          "path": "output/ten_task_stats.csv",
+          "size_bytes": 95764,
+          "sha256": "c916b5b26f098e3e0fceb53e65a3857c6a2e112029946c53a8834886d6da8ead"
+        },
+        {
+          "path": "output/ten_theory_summary.json",
+          "size_bytes": 5719,
+          "sha256": "e739efd0cf7ba9767a21f37031876844ccf86b825d405aef5b93436cf68f3152"
+        },
+        {
+          "path": "output/throughput.csv",
+          "size_bytes": 3683,
+          "sha256": "3d936b69881c0d57074bd0b50378cc37d4ac094930ff733bec80e1e3c1156656"
+        },
+        {
+          "path": "runlog/PacketTrace_node_0.tr",
+          "size_bytes": 156852,
+          "sha256": "9f729ec9587b5b1ba3fc624b9d3df149ba58b40301d949801e0038f9bee97d5b"
+        },
+        {
+          "path": "runlog/PacketTrace_node_1.tr",
+          "size_bytes": 155528,
+          "sha256": "72c779da9528c85ceb0b1988dcadbab17a8308052467309686866b0049d1572d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_10.tr",
+          "size_bytes": 157772,
+          "sha256": "a95846465cc8b4b350ae0bf0d2a283019695b2f89e75a0d3307784b5ae8e82b9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_11.tr",
+          "size_bytes": 159992,
+          "sha256": "0422a8bc5a9ba94719d16e5e86d145b244ae376fccd9cc701af5457ca5a032b4"
+        },
+        {
+          "path": "runlog/PacketTrace_node_12.tr",
+          "size_bytes": 159992,
+          "sha256": "1f4ffcd4f5155fb02130495d5f7e3973a37ffb2347c1da2504047ec09381cf9a"
+        },
+        {
+          "path": "runlog/PacketTrace_node_13.tr",
+          "size_bytes": 159992,
+          "sha256": "389d624fb16429446dc38c2f66f4487f1cb2e6702f1335434b48cf0da532c0f4"
+        },
+        {
+          "path": "runlog/PacketTrace_node_14.tr",
+          "size_bytes": 159992,
+          "sha256": "16902a6c1353cba1a0c5718187367ada4e3cf68e9085df9442bb6d0eff0b58aa"
+        },
+        {
+          "path": "runlog/PacketTrace_node_15.tr",
+          "size_bytes": 159992,
+          "sha256": "fb33a75cc1cd9581b085ff89a3db4962d48d90ebd6be1ac03df3c0df024a003d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_16.tr",
+          "size_bytes": 160004,
+          "sha256": "ff86fd3c8e5df8e0c01aeb683c699d9720867119fbba7c18a80d362f7aaf46e4"
+        },
+        {
+          "path": "runlog/PacketTrace_node_17.tr",
+          "size_bytes": 160016,
+          "sha256": "c1f57b40b2b6b9593690744c00d49a7bc29dfd7223e9c1daffba3c84ffa005e9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_18.tr",
+          "size_bytes": 160016,
+          "sha256": "f1838e508589b9c026cba1b934986ea7cf51230530ac98cafd4da0af7eb96708"
+        },
+        {
+          "path": "runlog/PacketTrace_node_19.tr",
+          "size_bytes": 160016,
+          "sha256": "dc50be7491529454d076ab00ab56134896b1343b354c733c738005633b6dd590"
+        },
+        {
+          "path": "runlog/PacketTrace_node_2.tr",
+          "size_bytes": 155528,
+          "sha256": "ff463ac82a1cf4859347d51623bd8362346d661daae3efaadaf9fb4bc5d17f6a"
+        },
+        {
+          "path": "runlog/PacketTrace_node_20.tr",
+          "size_bytes": 160016,
+          "sha256": "99fe94d492e90ab14fe0845ada3570c8138e45e60272ba60a71e1bd8dd6878b9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_21.tr",
+          "size_bytes": 160016,
+          "sha256": "8566ebc6550779e64d5f3e332ac5e8075ba8cb9d7443651b3ed50b7ad7e0bc30"
+        },
+        {
+          "path": "runlog/PacketTrace_node_22.tr",
+          "size_bytes": 160016,
+          "sha256": "164648367f897f38aad0d073106ca3483caae43418f85d6be906784e19255e33"
+        },
+        {
+          "path": "runlog/PacketTrace_node_23.tr",
+          "size_bytes": 158728,
+          "sha256": "b6b1b1148c2081e1cbbc59887b5aa6175919f64682f0f3d9c0dce5d1bbfc23c0"
+        },
+        {
+          "path": "runlog/PacketTrace_node_3.tr",
+          "size_bytes": 155528,
+          "sha256": "0489e8629e7d8854efed4793fda3c9797b99b840134301b56cb89252f642b094"
+        },
+        {
+          "path": "runlog/PacketTrace_node_4.tr",
+          "size_bytes": 155540,
+          "sha256": "c3713cc87076466db208eb3e1c30a1ab8fcb88af8d7cb7c60d77610f7dee8334"
+        },
+        {
+          "path": "runlog/PacketTrace_node_5.tr",
+          "size_bytes": 155552,
+          "sha256": "71e1e52c9a3d960610e8e79c229afc6bfb679e0270048ce5d216bb0580f44c31"
+        },
+        {
+          "path": "runlog/PacketTrace_node_6.tr",
+          "size_bytes": 155552,
+          "sha256": "7340f10817250fa70ae2be3384e77d2d8435d9dd72ad754e4d92e433309f9189"
+        },
+        {
+          "path": "runlog/PacketTrace_node_7.tr",
+          "size_bytes": 155552,
+          "sha256": "c3a760b2301c2859a5212912c02bf6ea4bf29cdf40d8923af4c947563865c601"
+        },
+        {
+          "path": "runlog/PacketTrace_node_8.tr",
+          "size_bytes": 155552,
+          "sha256": "e8f81b4de90cfe659a27ef233eb8091d795e07a17db641bbdcaf2853ee60aae2"
+        },
+        {
+          "path": "runlog/PacketTrace_node_9.tr",
+          "size_bytes": 155552,
+          "sha256": "703dbea7b7c85dc47aa0a8c87820fbc8d4063adf1dccdad4134b197dc3441daa"
+        },
+        {
+          "path": "runlog/PortTrace_node_0_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "a8352c80f463012be4c2edbf1d5184d0c37316b72cd6c528af9a69f55ba1c212"
+        },
+        {
+          "path": "runlog/PortTrace_node_0_port_22.tr",
+          "size_bytes": 112163,
+          "sha256": "dbeda2321cbc80d113ce5e0674ad7deaa7db9840fd8433ec4101b9f521cbf365"
+        },
+        {
+          "path": "runlog/PortTrace_node_10_port_10.tr",
+          "size_bytes": 112161,
+          "sha256": "56d1b9775f7bc43470cc98c5f9e233e8162852f15bb3f7580b7cc814e66c2f69"
+        },
+        {
+          "path": "runlog/PortTrace_node_10_port_9.tr",
+          "size_bytes": 109954,
+          "sha256": "616bde308dd309d3d5b831cacf3af58cd7b77ec2d6429db56ff288a4ea97e2c6"
+        },
+        {
+          "path": "runlog/PortTrace_node_11_port_10.tr",
+          "size_bytes": 112162,
+          "sha256": "9f9afabec2a1d622f71a5019a5f845c90ae01ffd01979a5db748be24e1678026"
+        },
+        {
+          "path": "runlog/PortTrace_node_11_port_11.tr",
+          "size_bytes": 112161,
+          "sha256": "f243f645d12ce7e0224b522c8682f76f0f48fc461951a47950626206cb4e19af"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_11.tr",
+          "size_bytes": 112162,
+          "sha256": "aaaa286d114bbbbc0f342324d2eddc60d3a978044c82cc738ff06fab3fc12a32"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_12.tr",
+          "size_bytes": 112161,
+          "sha256": "ff21354388e6a9e822ee3df5510b3a216a8c900f605b3e9c35b19bfcb654911b"
+        },
+        {
+          "path": "runlog/PortTrace_node_13_port_12.tr",
+          "size_bytes": 112162,
+          "sha256": "479c3504006afc848e05178f5e9b1296de6510bfeabcda17c22b4f74df9c4696"
+        },
+        {
+          "path": "runlog/PortTrace_node_13_port_13.tr",
+          "size_bytes": 112161,
+          "sha256": "96270650c0c43f9061b23ce862dd9717fd8221a1b21f21a1b662008040b376d9"
+        },
+        {
+          "path": "runlog/PortTrace_node_14_port_13.tr",
+          "size_bytes": 112162,
+          "sha256": "10d6b158fbaf1c9aa353c187dcc75e2ab4af196c9be51fe39b4babf2f3e40b1b"
+        },
+        {
+          "path": "runlog/PortTrace_node_14_port_14.tr",
+          "size_bytes": 112161,
+          "sha256": "df57a41b1383304178f13a6a5dc5d4a9989b8d81abd2d119df4e80027c5f73ab"
+        },
+        {
+          "path": "runlog/PortTrace_node_15_port_14.tr",
+          "size_bytes": 112162,
+          "sha256": "6a39e7dd2fbd1b48134a8cc73e810179256494c2e97b3cfbf03e00afc4398bed"
+        },
+        {
+          "path": "runlog/PortTrace_node_15_port_15.tr",
+          "size_bytes": 112161,
+          "sha256": "7f0acdf9ca86b5523e8ec42357200cc9dfff4dccab137d69857b245223ced45f"
+        },
+        {
+          "path": "runlog/PortTrace_node_16_port_15.tr",
+          "size_bytes": 112162,
+          "sha256": "0577867be718182695b549ff37dfc41774c18a61022bde060d70cd75cf2ea86c"
+        },
+        {
+          "path": "runlog/PortTrace_node_16_port_16.tr",
+          "size_bytes": 112161,
+          "sha256": "4624690dbe6c81b888f8495c9c6a4eee6276e5e594362846b00afc0f70b9fd00"
+        },
+        {
+          "path": "runlog/PortTrace_node_17_port_16.tr",
+          "size_bytes": 112162,
+          "sha256": "1f48d9a6bd192cd1b6ef985b34eb732cfb3f7de62dfa3189ec073a30f789ab75"
+        },
+        {
+          "path": "runlog/PortTrace_node_17_port_17.tr",
+          "size_bytes": 112161,
+          "sha256": "ab511ad0124010145021a38f09ecddc8f90b7aa75d51c1a63de0d8d15d9aabf1"
+        },
+        {
+          "path": "runlog/PortTrace_node_18_port_17.tr",
+          "size_bytes": 112162,
+          "sha256": "c43bd584c19216325fa5417ff399a4524ec53e39401e73fa33a83a2c4a982a17"
+        },
+        {
+          "path": "runlog/PortTrace_node_18_port_18.tr",
+          "size_bytes": 112161,
+          "sha256": "04d4d4034691d6b1b7bc26b9cd7b144ece080fa600a27e845d85ec6553c23876"
+        },
+        {
+          "path": "runlog/PortTrace_node_19_port_18.tr",
+          "size_bytes": 112162,
+          "sha256": "775c5755d8e3ab53e3f66150eaba045cfb2c9345d736ce40f975a9101f9520f5"
+        },
+        {
+          "path": "runlog/PortTrace_node_19_port_19.tr",
+          "size_bytes": 112161,
+          "sha256": "672fbc55d29da59c41bd8ef35f21d87af9f6e5f671c2c41c6a4d5f053fef9b9a"
+        },
+        {
+          "path": "runlog/PortTrace_node_1_port_0.tr",
+          "size_bytes": 109955,
+          "sha256": "e447b8387e075ee7be366e607737ea974c1a039a5e5e8133494df82e4cb8d542"
+        },
+        {
+          "path": "runlog/PortTrace_node_1_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "9f05e6a62813c8e6bc84ac9c7ea1b04190cbae01c04721ff2bba068fd7783cdf"
+        },
+        {
+          "path": "runlog/PortTrace_node_20_port_19.tr",
+          "size_bytes": 112162,
+          "sha256": "5b27159cb5efe9a40bd47af39836b5d589d1a306345357152c09344c42966bb2"
+        },
+        {
+          "path": "runlog/PortTrace_node_20_port_20.tr",
+          "size_bytes": 112161,
+          "sha256": "dbb4d1731ed1b4bca61e487dae8a91276c56456cb2751dfd9a438d83ff6f0f40"
+        },
+        {
+          "path": "runlog/PortTrace_node_21_port_20.tr",
+          "size_bytes": 112162,
+          "sha256": "0bc2f733ee0cf521dadaba37a0b85b000591283802b99f002a06bdaf74cfbf6f"
+        },
+        {
+          "path": "runlog/PortTrace_node_21_port_21.tr",
+          "size_bytes": 112161,
+          "sha256": "446759e1bf5fba96dfd1b646f47b7cb72e588873c04aaee5a697d0604157ae55"
+        },
+        {
+          "path": "runlog/PortTrace_node_22_port_21.tr",
+          "size_bytes": 112162,
+          "sha256": "062f6c126da7368b0d710e12b4be31f0ae84561cd3198a1fd30ed0c48b0047f9"
+        },
+        {
+          "path": "runlog/PortTrace_node_22_port_22.tr",
+          "size_bytes": 112161,
+          "sha256": "f65f51791e8dd8b855bc0bdcfbf7cc262c8944bc4b72d76a2d76b55a52e90c1b"
+        },
+        {
+          "path": "runlog/PortTrace_node_23_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "57a7cac7b55c7d62a88cabb4c96ed62bd7bea5f44d8828f5c7aa024e286cb2f4"
+        },
+        {
+          "path": "runlog/PortTrace_node_23_port_22.tr",
+          "size_bytes": 112162,
+          "sha256": "94ca648f882ba7fa07b6f698fe1d85c0ec508e4e442552db5fe83679e0b9fe3e"
+        },
+        {
+          "path": "runlog/PortTrace_node_2_port_1.tr",
+          "size_bytes": 109954,
+          "sha256": "a055a4a2c169c349c401a59a6b479d02c4934185464ac1a6d16acf5e111ddab6"
+        },
+        {
+          "path": "runlog/PortTrace_node_2_port_2.tr",
+          "size_bytes": 109953,
+          "sha256": "1a5e51c6b01c3d1dc22d047f3c55b4e42ede5acf4079b974c8f9770fefa93e13"
+        },
+        {
+          "path": "runlog/PortTrace_node_3_port_2.tr",
+          "size_bytes": 109954,
+          "sha256": "9107ed7c8716c84ff2189d088cfb3f774cc2973ada510d9db3f1fb06b8d15f72"
+        },
+        {
+          "path": "runlog/PortTrace_node_3_port_3.tr",
+          "size_bytes": 109953,
+          "sha256": "05d2c672d3090edba0ae852ebb7a957af53824c2d2c4a416f45d9572a1c461b3"
+        },
+        {
+          "path": "runlog/PortTrace_node_4_port_3.tr",
+          "size_bytes": 109954,
+          "sha256": "05c542c3612b26f9fca51bce438c4bfac93b46b8a3a31bd18cfd4734e3758f8b"
+        },
+        {
+          "path": "runlog/PortTrace_node_4_port_4.tr",
+          "size_bytes": 109953,
+          "sha256": "948da56d0662ccb90759f8368a70d2721dbd1ab401adb51c9f4ebd1580ea08e7"
+        },
+        {
+          "path": "runlog/PortTrace_node_5_port_4.tr",
+          "size_bytes": 109954,
+          "sha256": "60a9f6b1f750417e0bdab9e60304a9cc9b1b51db484fe8b4f9629c8e4a396f14"
+        },
+        {
+          "path": "runlog/PortTrace_node_5_port_5.tr",
+          "size_bytes": 109953,
+          "sha256": "051528476991fce99bc709c4b8c5e0a9964ce265580a3b5b023c95e890558040"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_5.tr",
+          "size_bytes": 109954,
+          "sha256": "1dbeeba6d3f9625267209f69295c67ce41c718984c91aef4dc4a8f555c1e9c58"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_6.tr",
+          "size_bytes": 109953,
+          "sha256": "a4d108aa4b4176f53586f38b8aa05d4dc6b2fa10e9217fa5cb6883681ee099f4"
+        },
+        {
+          "path": "runlog/PortTrace_node_7_port_6.tr",
+          "size_bytes": 109954,
+          "sha256": "dc771bc821f7691e75c10de1f5520d1eacc8e790361fe3cf73eebea8db147cdb"
+        },
+        {
+          "path": "runlog/PortTrace_node_7_port_7.tr",
+          "size_bytes": 109953,
+          "sha256": "ddf85dfb9d499e0927d6029c2d31532ad58782ddd8a93bd05728e64a674bb698"
+        },
+        {
+          "path": "runlog/PortTrace_node_8_port_7.tr",
+          "size_bytes": 109954,
+          "sha256": "a04759ce15ab7251bcddda60f248cfabbf0b161e787d667fdcdee3cc11b13ce4"
+        },
+        {
+          "path": "runlog/PortTrace_node_8_port_8.tr",
+          "size_bytes": 109953,
+          "sha256": "e7dbaa442e353d6846cdef3f6b5a7d833b4579c3ce8df01dc263d2c8ad5615e7"
+        },
+        {
+          "path": "runlog/PortTrace_node_9_port_8.tr",
+          "size_bytes": 109954,
+          "sha256": "56ee71305a5ad49d5ca1fcd161c2e3c34b1b2447090aaf6443ca6f32b7795cb6"
+        },
+        {
+          "path": "runlog/PortTrace_node_9_port_9.tr",
+          "size_bytes": 109953,
+          "sha256": "41da682f646d3b0a1e9f4e6e29efadbcab4970feafbeb36980ce4cdac70f4650"
+        },
+        {
+          "path": "runlog/QueueTrace_node_0_port_0.tr",
+          "size_bytes": 209403,
+          "sha256": "1a563ff5e7a677e4adab0a9ec34295e14058c2cd405b98fbd7f0db54b3b1419e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_0_port_22.tr",
+          "size_bytes": 205084,
+          "sha256": "fe2838f35f8740d7b7c6409099859f2b63aec80c2e2a7499c25d1c25e272c6ce"
+        },
+        {
+          "path": "runlog/QueueTrace_node_10_port_10.tr",
+          "size_bytes": 209401,
+          "sha256": "ea73457536bc4857f89e37afe97829e60f9b203cf098e3255aeb9bb695c70776"
+        },
+        {
+          "path": "runlog/QueueTrace_node_10_port_9.tr",
+          "size_bytes": 205084,
+          "sha256": "57dd7c50392ef742c936c397b5fbc45015f872861180eee02e6184d3f4eb45ee"
+        },
+        {
+          "path": "runlog/QueueTrace_node_11_port_10.tr",
+          "size_bytes": 205084,
+          "sha256": "eb4bca6f4e807299b69b51cfb47710f41a6344324bc098416ffe95e93f8b2565"
+        },
+        {
+          "path": "runlog/QueueTrace_node_11_port_11.tr",
+          "size_bytes": 209401,
+          "sha256": "2f82c06a8214c9db7fea731d874b3b694e6be6f94b7938b7ae7c00148d72eaac"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_11.tr",
+          "size_bytes": 205084,
+          "sha256": "b88c6996b35771402b1717b875d601b2d8d396c0b37c779de5b60ef509c03d64"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_12.tr",
+          "size_bytes": 209401,
+          "sha256": "5a7f24d6976fb437bae5fbed67f55fe030dd7ad4c390d1833cb5d7debd7a8075"
+        },
+        {
+          "path": "runlog/QueueTrace_node_13_port_12.tr",
+          "size_bytes": 205084,
+          "sha256": "1a6927c33a9ff6097d569ca75a4a3f7c9c0ec4dce429c1ba392670c67db3a64c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_13_port_13.tr",
+          "size_bytes": 209401,
+          "sha256": "71ee7182fb815d1341ed41c3f714d4649f66c715bd55fec276159d80229f5846"
+        },
+        {
+          "path": "runlog/QueueTrace_node_14_port_13.tr",
+          "size_bytes": 205084,
+          "sha256": "0138a9011fb52f62f30cdf25abba251a87efc0de8e395df151450eb7ebe6cd91"
+        },
+        {
+          "path": "runlog/QueueTrace_node_14_port_14.tr",
+          "size_bytes": 209401,
+          "sha256": "584cff34bd23b4573c6ffa427ca70c6a4f2673e2cc22674313d853c5504d1e09"
+        },
+        {
+          "path": "runlog/QueueTrace_node_15_port_14.tr",
+          "size_bytes": 205084,
+          "sha256": "5a87d6a0408f51d50616de3a469e0d272a283e028e8540b173c432b0f35a8e16"
+        },
+        {
+          "path": "runlog/QueueTrace_node_15_port_15.tr",
+          "size_bytes": 209401,
+          "sha256": "9c25d85df95b04c8dd58c9aa0699226cf190377061c6057d13167fbcde46f74f"
+        },
+        {
+          "path": "runlog/QueueTrace_node_16_port_15.tr",
+          "size_bytes": 205084,
+          "sha256": "99c79130889b5d122baf239149cc26d897383cf5d31d4659c00cff9dfe6ea1fb"
+        },
+        {
+          "path": "runlog/QueueTrace_node_16_port_16.tr",
+          "size_bytes": 209401,
+          "sha256": "3f8bac2b8ba0f21b04c4d1b35a8a9cedff9c20740cf330154f5f54f1a0c6985c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_17_port_16.tr",
+          "size_bytes": 205084,
+          "sha256": "e07434bdd9f17aa38978ec6de37be69c707e5b1eba633b63ce1a00e7269502ed"
+        },
+        {
+          "path": "runlog/QueueTrace_node_17_port_17.tr",
+          "size_bytes": 209401,
+          "sha256": "29db715b14f317aa91b90605c1cf62650f38733034e75e2bac0b82e8bc7e587f"
+        },
+        {
+          "path": "runlog/QueueTrace_node_18_port_17.tr",
+          "size_bytes": 205084,
+          "sha256": "7352fe160c7045a02b3aa2794b80f25636ac6bddb61ba2a3f122dea4d006974a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_18_port_18.tr",
+          "size_bytes": 209401,
+          "sha256": "45d8564cd794060a0573904ad2c3d69b1f3f15e06e45a9165530cb7c4226ae55"
+        },
+        {
+          "path": "runlog/QueueTrace_node_19_port_18.tr",
+          "size_bytes": 205084,
+          "sha256": "528d4294c5812459474f260650b6e9f712285d77d8079c35b6daa554c220fb15"
+        },
+        {
+          "path": "runlog/QueueTrace_node_19_port_19.tr",
+          "size_bytes": 209401,
+          "sha256": "0f9e22907ec53f2b319e134c675eb6d0009ebb0c555a3696f30ee01e3bffef60"
+        },
+        {
+          "path": "runlog/QueueTrace_node_1_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "930e6915ac933078d81b0f005953d09d061fe4d1d110d3e848e39e230d73403e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_1_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "61d1b388c5fde361b5a60e1de0fddb4983ff1fd22672c2ae31579c2ca704ba06"
+        },
+        {
+          "path": "runlog/QueueTrace_node_20_port_19.tr",
+          "size_bytes": 205084,
+          "sha256": "e93f76385794c634e2f4a0853ab0586ec85971abf8693d5bc5a44545d3b705c8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_20_port_20.tr",
+          "size_bytes": 209401,
+          "sha256": "a9ac6d70c4d3bcd76d34810639d54077f4ac137e6c292197ae3012e6f7083771"
+        },
+        {
+          "path": "runlog/QueueTrace_node_21_port_20.tr",
+          "size_bytes": 205084,
+          "sha256": "98043e0b87eb20f8fecc96a9f43f6a4533de64f025cefab7ccb9c1b69094cac5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_21_port_21.tr",
+          "size_bytes": 209401,
+          "sha256": "e526427a3c28b682212e7f2c4f45ad6a298386825d46435ca7034b50e207da43"
+        },
+        {
+          "path": "runlog/QueueTrace_node_22_port_21.tr",
+          "size_bytes": 205084,
+          "sha256": "a2ff56717ea1c5b005a12bb3dd7fa372aa7b77bfdd9199ae798684deeeb84793"
+        },
+        {
+          "path": "runlog/QueueTrace_node_22_port_22.tr",
+          "size_bytes": 209401,
+          "sha256": "4792b1bd053b95bca1c6aacb5273499bf7e1e3c4e7d4fdf63ad89673f16c540e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_23_port_0.tr",
+          "size_bytes": 209403,
+          "sha256": "d170030bc9aaa958de6520608a760d565443ff5caced290cf173d652eab3a317"
+        },
+        {
+          "path": "runlog/QueueTrace_node_23_port_22.tr",
+          "size_bytes": 205084,
+          "sha256": "0b67858af0cffd2cc4e9f16d4ba02e8a58aae7aa1f6732c3c250d02b08a8dd12"
+        },
+        {
+          "path": "runlog/QueueTrace_node_2_port_1.tr",
+          "size_bytes": 205084,
+          "sha256": "3f7d9edd0d49d341eb5de452f8dad62fb209c99d1ed680928dc3953eabba5bc1"
+        },
+        {
+          "path": "runlog/QueueTrace_node_2_port_2.tr",
+          "size_bytes": 209401,
+          "sha256": "6c9c2530d250b59310b5037b72730d27f66021ca443c979a19586b8da874a65e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_3_port_2.tr",
+          "size_bytes": 205084,
+          "sha256": "238639e61d79c228cd52233fcca8931a3d7a9c3270df0a71810ca94445024fc7"
+        },
+        {
+          "path": "runlog/QueueTrace_node_3_port_3.tr",
+          "size_bytes": 209401,
+          "sha256": "4e68bd19868044053d72a1f4cc8fe2ec243880b287d3516f06b0e8ddec9e669a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_4_port_3.tr",
+          "size_bytes": 205084,
+          "sha256": "550db39b0da62d4f58a7e174cbf13317066d59a4b38ec47faab9f20e63bc479b"
+        },
+        {
+          "path": "runlog/QueueTrace_node_4_port_4.tr",
+          "size_bytes": 209401,
+          "sha256": "166b8ca1845a1fb2f4de154a569122a009850acbb736b14d030fc4fcc88a5cb5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_5_port_4.tr",
+          "size_bytes": 205084,
+          "sha256": "f48a9c0f66bbc4bdd18ed27ea66b64f6586f9682f6324fff6ad553fe80fc7363"
+        },
+        {
+          "path": "runlog/QueueTrace_node_5_port_5.tr",
+          "size_bytes": 209401,
+          "sha256": "1e6a52eb5e2bc83e44d0b80183f901a7219ab02c9ff51cc0ad8ebf57466c8665"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_5.tr",
+          "size_bytes": 205084,
+          "sha256": "f7d30c0a7db88609580cd2ba1d2cd43ccb10734a3f01c67861f66611019383d2"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_6.tr",
+          "size_bytes": 209401,
+          "sha256": "e2743b0415de077201102815204e10436c422362f158fb7a3ef92d3e10f3e18d"
+        },
+        {
+          "path": "runlog/QueueTrace_node_7_port_6.tr",
+          "size_bytes": 205084,
+          "sha256": "7762dcaf7f9a23c57556bfb38cee2eaa959cafe4e2dff3521ac332ca78645f72"
+        },
+        {
+          "path": "runlog/QueueTrace_node_7_port_7.tr",
+          "size_bytes": 209401,
+          "sha256": "53c0f6d3d302ae5c45ba84cab42fad5d190279a08051468de622f3d2dc1caed8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_8_port_7.tr",
+          "size_bytes": 205084,
+          "sha256": "12fcd780e34bb3b7cd3d27f2ae6d192f8ef36276d84faf2757746992f3029a42"
+        },
+        {
+          "path": "runlog/QueueTrace_node_8_port_8.tr",
+          "size_bytes": 209401,
+          "sha256": "a5527a61291436cbba38be306271cf4027ed8d375cc90288c98942e1f0a9705b"
+        },
+        {
+          "path": "runlog/QueueTrace_node_9_port_8.tr",
+          "size_bytes": 205084,
+          "sha256": "abab187651e256fb9f4aaa84faed707ee72ce4c04c59668ecee1c68d0df3b09d"
+        },
+        {
+          "path": "runlog/QueueTrace_node_9_port_9.tr",
+          "size_bytes": 209401,
+          "sha256": "3d909bcd1e746b6d11542be0ae409d6c2be7c5969b7352d6c1d1f178cd807a9d"
+        },
+        {
+          "path": "runlog/TaskTrace_node_0.tr",
+          "size_bytes": 45183,
+          "sha256": "d6677ac1ee32424aa7d3620181923786c393e172ec774565f9b0717f410cb17e"
+        },
+        {
+          "path": "runlog/TaskTrace_node_1.tr",
+          "size_bytes": 45159,
+          "sha256": "9b913e1bc871fd1d4637c4f2462c11977edb7b08d62aafb242b98323aef89e14"
+        },
+        {
+          "path": "runlog/TaskTrace_node_10.tr",
+          "size_bytes": 45187,
+          "sha256": "76fedd487096ea8c049082fa319031b668b67d06a1309c2dddb3802977026d46"
+        },
+        {
+          "path": "runlog/TaskTrace_node_11.tr",
+          "size_bytes": 45195,
+          "sha256": "2b951ca2869859b95b43f6d945021e0332f815c5656fe9dec30e4843a4e8c132"
+        },
+        {
+          "path": "runlog/TaskTrace_node_12.tr",
+          "size_bytes": 45195,
+          "sha256": "1e35ec56bc48732f6437145b70cafe1f51a69b39712913ab338b9573f5383226"
+        },
+        {
+          "path": "runlog/TaskTrace_node_13.tr",
+          "size_bytes": 45195,
+          "sha256": "dae85ca9118644f0fdacfd03cb0ec60b1637285296fd75d6f7211cf9b2e53db7"
+        },
+        {
+          "path": "runlog/TaskTrace_node_14.tr",
+          "size_bytes": 45195,
+          "sha256": "10d4d012aedeb0bef7cc994720e6ff46e5d1145ef3deac07837bd92dcc58d99b"
+        },
+        {
+          "path": "runlog/TaskTrace_node_15.tr",
+          "size_bytes": 45195,
+          "sha256": "2383092138ca2b8237f237f5e76ade25007dd693de9fc2aaec4c213313b6a750"
+        },
+        {
+          "path": "runlog/TaskTrace_node_16.tr",
+          "size_bytes": 45205,
+          "sha256": "03b9e8f59f607a5767c756088e9ddbe5a78a30a1bc174b96181f6b243b4a2754"
+        },
+        {
+          "path": "runlog/TaskTrace_node_17.tr",
+          "size_bytes": 45213,
+          "sha256": "4bd701e16d9d22bebf727fbb8e6b97dab1e34517d815e781deecf75e239307ed"
+        },
+        {
+          "path": "runlog/TaskTrace_node_18.tr",
+          "size_bytes": 45213,
+          "sha256": "12cc2de76a18c6489bea867214fc2379cd5468631439cc2508614ba056eaa88d"
+        },
+        {
+          "path": "runlog/TaskTrace_node_19.tr",
+          "size_bytes": 45213,
+          "sha256": "17036338bdda7c39ba34a4900b21bc97aaa44cc5187ea4aec035fef78d032a6c"
+        },
+        {
+          "path": "runlog/TaskTrace_node_2.tr",
+          "size_bytes": 45159,
+          "sha256": "3a1f67205bdb4b5cae373dc916df70cd398aa4c606bbec483433d3dffd242caa"
+        },
+        {
+          "path": "runlog/TaskTrace_node_20.tr",
+          "size_bytes": 45213,
+          "sha256": "200281880cca4e169c3295b698269877b89fa495542b91a80aeb3c0f443abd2e"
+        },
+        {
+          "path": "runlog/TaskTrace_node_21.tr",
+          "size_bytes": 45213,
+          "sha256": "a05d95ee48cbbdd15b83e6065ceb7ce9a284c50687fcfba13b64f491b4d28dd5"
+        },
+        {
+          "path": "runlog/TaskTrace_node_22.tr",
+          "size_bytes": 45213,
+          "sha256": "59aea866d8fc591856e0d1543abb92d91339d7b5d471105931c0220a3402e4cd"
+        },
+        {
+          "path": "runlog/TaskTrace_node_23.tr",
+          "size_bytes": 45213,
+          "sha256": "99c7816caff5fd02c5475d403200866aa945379ec85e02cdc6327e60b4761bb3"
+        },
+        {
+          "path": "runlog/TaskTrace_node_3.tr",
+          "size_bytes": 45159,
+          "sha256": "cbba01680d0965a663de83df761d8562c019fe3020ec3978115870349876cdb3"
+        },
+        {
+          "path": "runlog/TaskTrace_node_4.tr",
+          "size_bytes": 45169,
+          "sha256": "ee7926112232b28096b3fc76c82eab528bb0d9722875be5542e2581c57f74745"
+        },
+        {
+          "path": "runlog/TaskTrace_node_5.tr",
+          "size_bytes": 45177,
+          "sha256": "eab856520f69ed088ee9d6808c7e87fd7305594aae6433df38f7fb005f568281"
+        },
+        {
+          "path": "runlog/TaskTrace_node_6.tr",
+          "size_bytes": 45177,
+          "sha256": "81a0f8307d5e96b1c40bb095b6e7976d9688ea112a66aed41f5496be0318a110"
+        },
+        {
+          "path": "runlog/TaskTrace_node_7.tr",
+          "size_bytes": 45177,
+          "sha256": "c1079ffc32a69d67670414104886eebf96e6fbc5f7fa81c2270620510f7de206"
+        },
+        {
+          "path": "runlog/TaskTrace_node_8.tr",
+          "size_bytes": 45177,
+          "sha256": "1439503b607f2fcafbe7c8a18b16a4b42078c64e52d1b319ecb1f975c8556d73"
+        },
+        {
+          "path": "runlog/TaskTrace_node_9.tr",
+          "size_bytes": 45177,
+          "sha256": "de8ebcafbfd1d9985d5c7c1057045ad24257d856379128436f5ff118ec79f4b2"
+        },
+        {
+          "path": "simulation-attempt-1-full.log",
+          "size_bytes": 777,
+          "sha256": "8866f2a9ff21cfe7f5c2221bef7ca8c4690572b9ef8f9e862e0dd99ef9b2a34f"
+        },
+        {
+          "path": "simulation-attempt-1-timing.txt",
+          "size_bytes": 954,
+          "sha256": "31e5eb96e9adfda6a8a7189b5de1e9e110fba056effeab23c39626fad1ea7f55"
+        },
+        {
+          "path": "simulation-attempt-2-full.log",
+          "size_bytes": 1729,
+          "sha256": "00462e1ced70fe72bfd0f8f9aec553e3c14f31a3a1c8ec316ffa354164d0d861"
+        },
+        {
+          "path": "simulation-attempt-2-timing.txt",
+          "size_bytes": 913,
+          "sha256": "c93d69cc6b12f31eb51624831a9fbf8da6f77259d5993d9e5736a8f6723ef8cc"
+        }
+      ]
+    },
+    {
+      "case_id": "ring24-ar-ring",
+      "status": "success",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success",
+          "command": "python3.12 ./ns3 run --no-build scratch/ub-quick-example --case-path=scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ring24-ar-ring --RngRun=10 --dependency-visibility-delay=10ns",
+          "return_code": 0,
+          "elapsed_wall_clock": "mm:ss or m:ss): 0:05.08",
+          "elapsed_seconds": 5.08,
+          "log_path": "simulation-attempt-1-full.log",
+          "timing_path": "simulation-attempt-1-timing.txt",
+          "log_start_time": "22:56:51",
+          "log_end_time": "22:56:56",
+          "failure": null
+        }
+      ],
+      "final_return_code": 0,
+      "task_statistics": {
+        "path": "output/task_statistics.csv",
+        "row_count": 1104,
+        "complete_timing_count": 1104
+      },
+      "throughput_path": "output/throughput.csv",
+      "runlog_file_count": 144,
+      "runlog_total_bytes": 20083412,
+      "artifact_file_count": 151,
+      "artifact_total_bytes": 20285007,
+      "artifacts": [
+        {
+          "path": "output/task_statistics.csv",
+          "size_bytes": 90947,
+          "sha256": "81a696989c5601a35c0dbcaa8215bf5f413731749ef7e4b749a79663e6cdf5f1"
+        },
+        {
+          "path": "output/ten_link_stats.csv",
+          "size_bytes": 4193,
+          "sha256": "8451789a189a7a37d32511a07739066f170827a9857449846b48caffac424572"
+        },
+        {
+          "path": "output/ten_task_stats.csv",
+          "size_bytes": 94522,
+          "sha256": "c180e398228f77b6b31fb15d0918148e9a1b64db0281145768400edf3aca3845"
+        },
+        {
+          "path": "output/ten_theory_summary.json",
+          "size_bytes": 5682,
+          "sha256": "55b68cb99a4585ea523b465852844f48c8d22ef98f15bc8d3f88062cb3b6aec5"
+        },
+        {
+          "path": "output/throughput.csv",
+          "size_bytes": 3629,
+          "sha256": "b130c03e20a8a94d64a60af5fe7b04f6be5d80487b2e1dc910dc08f006070138"
+        },
+        {
+          "path": "runlog/PacketTrace_node_0.tr",
+          "size_bytes": 156300,
+          "sha256": "4dfc36a4e36f35b78be2352323c8927c574ad4eb7abe29efd742f78183b6bcfe"
+        },
+        {
+          "path": "runlog/PacketTrace_node_1.tr",
+          "size_bytes": 155528,
+          "sha256": "752b35b279ddff637031a3b078275817c743755ed04b1232cec8145ca4a81bd5"
+        },
+        {
+          "path": "runlog/PacketTrace_node_10.tr",
+          "size_bytes": 157036,
+          "sha256": "bf4c8f4e71dd7e1cf38436e76b513e303545e34f195c07fbd11d7c60063109f9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_11.tr",
+          "size_bytes": 158520,
+          "sha256": "0328ee2eda7e90647d939f5d60a54311b5bebe427d959f9a91dbe758203694d7"
+        },
+        {
+          "path": "runlog/PacketTrace_node_12.tr",
+          "size_bytes": 158520,
+          "sha256": "1494c7b0beaffe17cee519dbfd1e9c4f08106325edc1c32b2d065dfa33d87ef7"
+        },
+        {
+          "path": "runlog/PacketTrace_node_13.tr",
+          "size_bytes": 158520,
+          "sha256": "2e65b30b426b6e3fa61d0cc9740cefc02e2fe6855aa779d92daa44fc85cf1d35"
+        },
+        {
+          "path": "runlog/PacketTrace_node_14.tr",
+          "size_bytes": 158520,
+          "sha256": "863c0bd490bebfde94da51c1da7f4643c43433b298cec8aaf8b2a7c2a20dfc91"
+        },
+        {
+          "path": "runlog/PacketTrace_node_15.tr",
+          "size_bytes": 158520,
+          "sha256": "136b2149bdfe9c3b6cf9c2b7de652edff48a6e17f3aa780fc76e12c09f52e6f9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_16.tr",
+          "size_bytes": 158532,
+          "sha256": "1e5eaeb25967f450de8537701ec11aa73fdbe977bdbc90304bf986bd23eb8f06"
+        },
+        {
+          "path": "runlog/PacketTrace_node_17.tr",
+          "size_bytes": 158544,
+          "sha256": "f71fccb1e53f6279e8fa823e4ec1e54362e74cd0e4dbdcc5f1ad79a5b05dd26b"
+        },
+        {
+          "path": "runlog/PacketTrace_node_18.tr",
+          "size_bytes": 158544,
+          "sha256": "14a850d358bce86b07a1bc7f874afc10d57f8423a2e8973589378dc1bafd0f22"
+        },
+        {
+          "path": "runlog/PacketTrace_node_19.tr",
+          "size_bytes": 158544,
+          "sha256": "0ec9a81b063cbaba46f6707c97e0023a023f8d56eff2917783e38381fbac90b9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_2.tr",
+          "size_bytes": 155528,
+          "sha256": "9bb7e60b885df87995c7392f9eb87410bb129c8c840f77cc851d435fe719d131"
+        },
+        {
+          "path": "runlog/PacketTrace_node_20.tr",
+          "size_bytes": 158544,
+          "sha256": "b8c6b32d6c3eeeb47ab1b2f6397049aa5c5db3924190cfdfa79db4adde1ab770"
+        },
+        {
+          "path": "runlog/PacketTrace_node_21.tr",
+          "size_bytes": 158544,
+          "sha256": "d0191fb9ebbd3e478bb7e664da6addf83b3ef0cda1bf72015691ad7ed0304d12"
+        },
+        {
+          "path": "runlog/PacketTrace_node_22.tr",
+          "size_bytes": 158544,
+          "sha256": "32b61e51d346b3eee5799e55ff6761636750758d6cf3549074c794ae44d92b08"
+        },
+        {
+          "path": "runlog/PacketTrace_node_23.tr",
+          "size_bytes": 157808,
+          "sha256": "526d6d16a33c44d2e69aaf8431495310bda47e5968b0f46c34aaf8a7d31094a5"
+        },
+        {
+          "path": "runlog/PacketTrace_node_3.tr",
+          "size_bytes": 155528,
+          "sha256": "bcac06ced7dee8dd5fba8787dc5c249159570cac9c9e79d154c2d7fc67d6ee0a"
+        },
+        {
+          "path": "runlog/PacketTrace_node_4.tr",
+          "size_bytes": 155540,
+          "sha256": "94b15a0e935d6ba7e5c1525a7002718bf868a7ecaa933ca71358f7933624599c"
+        },
+        {
+          "path": "runlog/PacketTrace_node_5.tr",
+          "size_bytes": 155552,
+          "sha256": "1e8c8f9901037e938977eb7fe9eb80a48cc2a87c7d75b0384f2754b9963611d7"
+        },
+        {
+          "path": "runlog/PacketTrace_node_6.tr",
+          "size_bytes": 155552,
+          "sha256": "3622af77b57b2cba16764c7bc10c1af113c8546ee0c56dad6586b6b23b409498"
+        },
+        {
+          "path": "runlog/PacketTrace_node_7.tr",
+          "size_bytes": 155552,
+          "sha256": "dadbe278cc09e95b7a4c1dc068794fde9e276434148067cb2e0b79c23ed41e62"
+        },
+        {
+          "path": "runlog/PacketTrace_node_8.tr",
+          "size_bytes": 155552,
+          "sha256": "6f5ecfd4e8076168882ed2d991f4327c9a3321bbb87c53e69570a661606c1209"
+        },
+        {
+          "path": "runlog/PacketTrace_node_9.tr",
+          "size_bytes": 155552,
+          "sha256": "68947441ddb34cac330e462b305638e9d4d43051b6589a45e19bde81295c3a40"
+        },
+        {
+          "path": "runlog/PortTrace_node_0_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "a8352c80f463012be4c2edbf1d5184d0c37316b72cd6c528af9a69f55ba1c212"
+        },
+        {
+          "path": "runlog/PortTrace_node_0_port_1.tr",
+          "size_bytes": 109955,
+          "sha256": "84a1f03fcabdb8d2f68e3ceafecec9ecef8c39d17f17fe2f6538e5cb650484d1"
+        },
+        {
+          "path": "runlog/PortTrace_node_10_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "73a097a148fb76ad4a08c1a96f21a36e60f5b494e67a04a10af6609f115d5cf5"
+        },
+        {
+          "path": "runlog/PortTrace_node_10_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "cd508519c91cfdcf27f50652afa3b1ddd2c8c8ac364cb27f2ed66797f1a502c7"
+        },
+        {
+          "path": "runlog/PortTrace_node_11_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "dc728bf6603a58d312e747798ea2ebd9941fab8963bb606287e87dd48065928b"
+        },
+        {
+          "path": "runlog/PortTrace_node_11_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "b0f54494bcf2242a2754da136d2e1fe4409f5f6ebf27d31b113e39042fed9b51"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "3cbe5f3be7dd2af44b3312ea7d11cefa0ede40f49dc27c7011a28cb5f1e43c16"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "89ccb17b1da7d93febfc0a986cb1e645173b0940016f704e008ef3eb2c161e37"
+        },
+        {
+          "path": "runlog/PortTrace_node_13_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "66d096a3119e5f02da4b9a4f705e79d5a36b7a0a3f3e5bb83ab6a3f2e9bae0c1"
+        },
+        {
+          "path": "runlog/PortTrace_node_13_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "5092bc219d796e1b555c788d6cb93a81e4d3544d937930ec69baa91a11e70547"
+        },
+        {
+          "path": "runlog/PortTrace_node_14_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "7bfab10fc785cae114300f12a25cabe829ed3b336cb557aa44ab932d22bd8cb1"
+        },
+        {
+          "path": "runlog/PortTrace_node_14_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "50ccb850c5dbab5dcfb1780e3e9dfad1c105445d56d77f70ba8a9b7f572dbdf5"
+        },
+        {
+          "path": "runlog/PortTrace_node_15_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "8fe2efe7554be1d9e31847c8475c156201701f1617bfcf1016b61ebb9ff39a7c"
+        },
+        {
+          "path": "runlog/PortTrace_node_15_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "aab1d914f9e0297c51a07483dede52bddfc8c55defbd0b409ab28ed41b23a685"
+        },
+        {
+          "path": "runlog/PortTrace_node_16_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "eef89584715c98e3a9bf2ef833dabafd9aa9d42ad7cef700f992bd2120e2ce8b"
+        },
+        {
+          "path": "runlog/PortTrace_node_16_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "332f64b1f8530a19cc76dbeff0ab2ccfa1fdac56220a25822c5b59a8c0c3737a"
+        },
+        {
+          "path": "runlog/PortTrace_node_17_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "d8c772269c60b8d26ef43dad0ec61849674afd23e0477019bac334ad02ae1886"
+        },
+        {
+          "path": "runlog/PortTrace_node_17_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "7d7cd76a936a64a018fb346804bfac4abb0caeeb8416adb9d75997f79cf32964"
+        },
+        {
+          "path": "runlog/PortTrace_node_18_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "f63ace6d803fc90fed51eb2b82cf652b795f6d9ce804df3c56645047968b3fbb"
+        },
+        {
+          "path": "runlog/PortTrace_node_18_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "8bdc11ccf061e6cd0b378eabe11f8fc5636295c4612241ce107cb742eb59cf68"
+        },
+        {
+          "path": "runlog/PortTrace_node_19_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "880684d79a39b3e4b24a1b43f25030159735894d7b944aee7712fc6c4b0f9aba"
+        },
+        {
+          "path": "runlog/PortTrace_node_19_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "18e802def5cd8d9269466c4512608a820b1e0602f66a862e378095fb807c7006"
+        },
+        {
+          "path": "runlog/PortTrace_node_1_port_0.tr",
+          "size_bytes": 109955,
+          "sha256": "e447b8387e075ee7be366e607737ea974c1a039a5e5e8133494df82e4cb8d542"
+        },
+        {
+          "path": "runlog/PortTrace_node_1_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "9f05e6a62813c8e6bc84ac9c7ea1b04190cbae01c04721ff2bba068fd7783cdf"
+        },
+        {
+          "path": "runlog/PortTrace_node_20_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "38719de7003e816a0fb2f8bbfe3db5b6271f9cfb9a3dac30f1326fc3f079a0d4"
+        },
+        {
+          "path": "runlog/PortTrace_node_20_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "9bf02b08e098f262fe4c42564ce157d60e817dc5757e03c68bd7952fc99cf4cb"
+        },
+        {
+          "path": "runlog/PortTrace_node_21_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "da677edaeb45eaeef00eef50c5cea76c9faf7c344a1772f731f12053a8c6dceb"
+        },
+        {
+          "path": "runlog/PortTrace_node_21_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "1b4d5e9307d5b0dce72371cc6ea236d9b29fa1817db692f6a5bca7e4bc377910"
+        },
+        {
+          "path": "runlog/PortTrace_node_22_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "830e7f8cc4a7968b9225ef8aa1ee80b2d9eae025ccad6f80919cd7ad97d11cb4"
+        },
+        {
+          "path": "runlog/PortTrace_node_22_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "c45a69f221430c7daa1dd5f0e686598fa0f9e14c5457476a71360eeb35c47f54"
+        },
+        {
+          "path": "runlog/PortTrace_node_23_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "57a7cac7b55c7d62a88cabb4c96ed62bd7bea5f44d8828f5c7aa024e286cb2f4"
+        },
+        {
+          "path": "runlog/PortTrace_node_23_port_1.tr",
+          "size_bytes": 109954,
+          "sha256": "93d33547c5dbbec58274f8ef57245a96a9a1fea377d8cf422777dec74ccb7441"
+        },
+        {
+          "path": "runlog/PortTrace_node_2_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "ef9badce61ee071112061822add03440f6ee58e6a0ad491bb16a034cfde4f21d"
+        },
+        {
+          "path": "runlog/PortTrace_node_2_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "79032d4d55298f84ecc1e656f571fa62884fe98b46305d37229e9626c595a631"
+        },
+        {
+          "path": "runlog/PortTrace_node_3_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "11858eccee523a29a18e3e17101d51111f977870d6d6a952860ce719dd0c82c4"
+        },
+        {
+          "path": "runlog/PortTrace_node_3_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "1b53e66bf8d6bfbdc029832740a66d74918b5e5eabd99f48054023c5d9195c39"
+        },
+        {
+          "path": "runlog/PortTrace_node_4_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "203da62011ec566ffce0fe206759ee64e0604fa1468d0439e9d97f4778372388"
+        },
+        {
+          "path": "runlog/PortTrace_node_4_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "c5d883c2592756f18962cc67e26b36b43eb0c1d4caa082dc6db50da2d8ed4d18"
+        },
+        {
+          "path": "runlog/PortTrace_node_5_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "f728958592c28d4f0dc8e9b267b078fc5fed062ba29d73c5aac18c6c1476ac31"
+        },
+        {
+          "path": "runlog/PortTrace_node_5_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "08d06a7275adf559442e6ada7f993832dc91895acea00ff0f1b1e012267c1de4"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "8c217ba569ecda2aa677ef8be49f2907c759a27e25b37437a46909aa8f9d40a6"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "090ca4614adcb2f5973ad006aac8980dfc822e807c674e35447a1544c2a7a82f"
+        },
+        {
+          "path": "runlog/PortTrace_node_7_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "6dd9c661cb7238fa6fcb0da8648864f3bd79e908dc8f46473e11d5d27b357e66"
+        },
+        {
+          "path": "runlog/PortTrace_node_7_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "fbfd68aeb6dfd1869fe9daea032cd118f439d80ee42dcda66718534109c6f1a6"
+        },
+        {
+          "path": "runlog/PortTrace_node_8_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "8c622ff3df43800bc5338c2aba833e13bf7487ccf0c833b811791515f0f6011a"
+        },
+        {
+          "path": "runlog/PortTrace_node_8_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "ccd0e424b21cec43e9060ddb3e30984b8b543296c1e96752a09d874fa21a0082"
+        },
+        {
+          "path": "runlog/PortTrace_node_9_port_0.tr",
+          "size_bytes": 109954,
+          "sha256": "c664cda4556cd83700a53f6397c869cc41cf00934768695c39a3355c92f5e463"
+        },
+        {
+          "path": "runlog/PortTrace_node_9_port_1.tr",
+          "size_bytes": 109953,
+          "sha256": "a4d94de3513d2cc1a7a4ac62d4cb19800e77a1e9bc26b349223c97d837094ce8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_0_port_0.tr",
+          "size_bytes": 209403,
+          "sha256": "1a563ff5e7a677e4adab0a9ec34295e14058c2cd405b98fbd7f0db54b3b1419e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_0_port_1.tr",
+          "size_bytes": 205084,
+          "sha256": "fe2838f35f8740d7b7c6409099859f2b63aec80c2e2a7499c25d1c25e272c6ce"
+        },
+        {
+          "path": "runlog/QueueTrace_node_10_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "57dd7c50392ef742c936c397b5fbc45015f872861180eee02e6184d3f4eb45ee"
+        },
+        {
+          "path": "runlog/QueueTrace_node_10_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "ea73457536bc4857f89e37afe97829e60f9b203cf098e3255aeb9bb695c70776"
+        },
+        {
+          "path": "runlog/QueueTrace_node_11_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "eb4bca6f4e807299b69b51cfb47710f41a6344324bc098416ffe95e93f8b2565"
+        },
+        {
+          "path": "runlog/QueueTrace_node_11_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "2f82c06a8214c9db7fea731d874b3b694e6be6f94b7938b7ae7c00148d72eaac"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "b88c6996b35771402b1717b875d601b2d8d396c0b37c779de5b60ef509c03d64"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "5a7f24d6976fb437bae5fbed67f55fe030dd7ad4c390d1833cb5d7debd7a8075"
+        },
+        {
+          "path": "runlog/QueueTrace_node_13_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "1a6927c33a9ff6097d569ca75a4a3f7c9c0ec4dce429c1ba392670c67db3a64c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_13_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "71ee7182fb815d1341ed41c3f714d4649f66c715bd55fec276159d80229f5846"
+        },
+        {
+          "path": "runlog/QueueTrace_node_14_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "0138a9011fb52f62f30cdf25abba251a87efc0de8e395df151450eb7ebe6cd91"
+        },
+        {
+          "path": "runlog/QueueTrace_node_14_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "584cff34bd23b4573c6ffa427ca70c6a4f2673e2cc22674313d853c5504d1e09"
+        },
+        {
+          "path": "runlog/QueueTrace_node_15_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "5a87d6a0408f51d50616de3a469e0d272a283e028e8540b173c432b0f35a8e16"
+        },
+        {
+          "path": "runlog/QueueTrace_node_15_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "9c25d85df95b04c8dd58c9aa0699226cf190377061c6057d13167fbcde46f74f"
+        },
+        {
+          "path": "runlog/QueueTrace_node_16_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "99c79130889b5d122baf239149cc26d897383cf5d31d4659c00cff9dfe6ea1fb"
+        },
+        {
+          "path": "runlog/QueueTrace_node_16_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "3f8bac2b8ba0f21b04c4d1b35a8a9cedff9c20740cf330154f5f54f1a0c6985c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_17_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "e07434bdd9f17aa38978ec6de37be69c707e5b1eba633b63ce1a00e7269502ed"
+        },
+        {
+          "path": "runlog/QueueTrace_node_17_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "29db715b14f317aa91b90605c1cf62650f38733034e75e2bac0b82e8bc7e587f"
+        },
+        {
+          "path": "runlog/QueueTrace_node_18_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "7352fe160c7045a02b3aa2794b80f25636ac6bddb61ba2a3f122dea4d006974a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_18_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "45d8564cd794060a0573904ad2c3d69b1f3f15e06e45a9165530cb7c4226ae55"
+        },
+        {
+          "path": "runlog/QueueTrace_node_19_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "528d4294c5812459474f260650b6e9f712285d77d8079c35b6daa554c220fb15"
+        },
+        {
+          "path": "runlog/QueueTrace_node_19_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "0f9e22907ec53f2b319e134c675eb6d0009ebb0c555a3696f30ee01e3bffef60"
+        },
+        {
+          "path": "runlog/QueueTrace_node_1_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "930e6915ac933078d81b0f005953d09d061fe4d1d110d3e848e39e230d73403e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_1_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "61d1b388c5fde361b5a60e1de0fddb4983ff1fd22672c2ae31579c2ca704ba06"
+        },
+        {
+          "path": "runlog/QueueTrace_node_20_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "e93f76385794c634e2f4a0853ab0586ec85971abf8693d5bc5a44545d3b705c8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_20_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "a9ac6d70c4d3bcd76d34810639d54077f4ac137e6c292197ae3012e6f7083771"
+        },
+        {
+          "path": "runlog/QueueTrace_node_21_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "98043e0b87eb20f8fecc96a9f43f6a4533de64f025cefab7ccb9c1b69094cac5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_21_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "e526427a3c28b682212e7f2c4f45ad6a298386825d46435ca7034b50e207da43"
+        },
+        {
+          "path": "runlog/QueueTrace_node_22_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "a2ff56717ea1c5b005a12bb3dd7fa372aa7b77bfdd9199ae798684deeeb84793"
+        },
+        {
+          "path": "runlog/QueueTrace_node_22_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "4792b1bd053b95bca1c6aacb5273499bf7e1e3c4e7d4fdf63ad89673f16c540e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_23_port_0.tr",
+          "size_bytes": 209403,
+          "sha256": "d170030bc9aaa958de6520608a760d565443ff5caced290cf173d652eab3a317"
+        },
+        {
+          "path": "runlog/QueueTrace_node_23_port_1.tr",
+          "size_bytes": 205084,
+          "sha256": "0b67858af0cffd2cc4e9f16d4ba02e8a58aae7aa1f6732c3c250d02b08a8dd12"
+        },
+        {
+          "path": "runlog/QueueTrace_node_2_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "3f7d9edd0d49d341eb5de452f8dad62fb209c99d1ed680928dc3953eabba5bc1"
+        },
+        {
+          "path": "runlog/QueueTrace_node_2_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "6c9c2530d250b59310b5037b72730d27f66021ca443c979a19586b8da874a65e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_3_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "238639e61d79c228cd52233fcca8931a3d7a9c3270df0a71810ca94445024fc7"
+        },
+        {
+          "path": "runlog/QueueTrace_node_3_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "4e68bd19868044053d72a1f4cc8fe2ec243880b287d3516f06b0e8ddec9e669a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_4_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "550db39b0da62d4f58a7e174cbf13317066d59a4b38ec47faab9f20e63bc479b"
+        },
+        {
+          "path": "runlog/QueueTrace_node_4_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "166b8ca1845a1fb2f4de154a569122a009850acbb736b14d030fc4fcc88a5cb5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_5_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "f48a9c0f66bbc4bdd18ed27ea66b64f6586f9682f6324fff6ad553fe80fc7363"
+        },
+        {
+          "path": "runlog/QueueTrace_node_5_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "1e6a52eb5e2bc83e44d0b80183f901a7219ab02c9ff51cc0ad8ebf57466c8665"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "f7d30c0a7db88609580cd2ba1d2cd43ccb10734a3f01c67861f66611019383d2"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "e2743b0415de077201102815204e10436c422362f158fb7a3ef92d3e10f3e18d"
+        },
+        {
+          "path": "runlog/QueueTrace_node_7_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "7762dcaf7f9a23c57556bfb38cee2eaa959cafe4e2dff3521ac332ca78645f72"
+        },
+        {
+          "path": "runlog/QueueTrace_node_7_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "53c0f6d3d302ae5c45ba84cab42fad5d190279a08051468de622f3d2dc1caed8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_8_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "12fcd780e34bb3b7cd3d27f2ae6d192f8ef36276d84faf2757746992f3029a42"
+        },
+        {
+          "path": "runlog/QueueTrace_node_8_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "a5527a61291436cbba38be306271cf4027ed8d375cc90288c98942e1f0a9705b"
+        },
+        {
+          "path": "runlog/QueueTrace_node_9_port_0.tr",
+          "size_bytes": 205084,
+          "sha256": "abab187651e256fb9f4aaa84faed707ee72ce4c04c59668ecee1c68d0df3b09d"
+        },
+        {
+          "path": "runlog/QueueTrace_node_9_port_1.tr",
+          "size_bytes": 209401,
+          "sha256": "3d909bcd1e746b6d11542be0ae409d6c2be7c5969b7352d6c1d1f178cd807a9d"
+        },
+        {
+          "path": "runlog/TaskTrace_node_0.tr",
+          "size_bytes": 45183,
+          "sha256": "d6677ac1ee32424aa7d3620181923786c393e172ec774565f9b0717f410cb17e"
+        },
+        {
+          "path": "runlog/TaskTrace_node_1.tr",
+          "size_bytes": 45159,
+          "sha256": "9b913e1bc871fd1d4637c4f2462c11977edb7b08d62aafb242b98323aef89e14"
+        },
+        {
+          "path": "runlog/TaskTrace_node_10.tr",
+          "size_bytes": 45187,
+          "sha256": "76fedd487096ea8c049082fa319031b668b67d06a1309c2dddb3802977026d46"
+        },
+        {
+          "path": "runlog/TaskTrace_node_11.tr",
+          "size_bytes": 45195,
+          "sha256": "2b951ca2869859b95b43f6d945021e0332f815c5656fe9dec30e4843a4e8c132"
+        },
+        {
+          "path": "runlog/TaskTrace_node_12.tr",
+          "size_bytes": 45195,
+          "sha256": "1e35ec56bc48732f6437145b70cafe1f51a69b39712913ab338b9573f5383226"
+        },
+        {
+          "path": "runlog/TaskTrace_node_13.tr",
+          "size_bytes": 45195,
+          "sha256": "dae85ca9118644f0fdacfd03cb0ec60b1637285296fd75d6f7211cf9b2e53db7"
+        },
+        {
+          "path": "runlog/TaskTrace_node_14.tr",
+          "size_bytes": 45195,
+          "sha256": "10d4d012aedeb0bef7cc994720e6ff46e5d1145ef3deac07837bd92dcc58d99b"
+        },
+        {
+          "path": "runlog/TaskTrace_node_15.tr",
+          "size_bytes": 45195,
+          "sha256": "2383092138ca2b8237f237f5e76ade25007dd693de9fc2aaec4c213313b6a750"
+        },
+        {
+          "path": "runlog/TaskTrace_node_16.tr",
+          "size_bytes": 45205,
+          "sha256": "03b9e8f59f607a5767c756088e9ddbe5a78a30a1bc174b96181f6b243b4a2754"
+        },
+        {
+          "path": "runlog/TaskTrace_node_17.tr",
+          "size_bytes": 45213,
+          "sha256": "4bd701e16d9d22bebf727fbb8e6b97dab1e34517d815e781deecf75e239307ed"
+        },
+        {
+          "path": "runlog/TaskTrace_node_18.tr",
+          "size_bytes": 45213,
+          "sha256": "12cc2de76a18c6489bea867214fc2379cd5468631439cc2508614ba056eaa88d"
+        },
+        {
+          "path": "runlog/TaskTrace_node_19.tr",
+          "size_bytes": 45213,
+          "sha256": "17036338bdda7c39ba34a4900b21bc97aaa44cc5187ea4aec035fef78d032a6c"
+        },
+        {
+          "path": "runlog/TaskTrace_node_2.tr",
+          "size_bytes": 45159,
+          "sha256": "3a1f67205bdb4b5cae373dc916df70cd398aa4c606bbec483433d3dffd242caa"
+        },
+        {
+          "path": "runlog/TaskTrace_node_20.tr",
+          "size_bytes": 45213,
+          "sha256": "200281880cca4e169c3295b698269877b89fa495542b91a80aeb3c0f443abd2e"
+        },
+        {
+          "path": "runlog/TaskTrace_node_21.tr",
+          "size_bytes": 45213,
+          "sha256": "a05d95ee48cbbdd15b83e6065ceb7ce9a284c50687fcfba13b64f491b4d28dd5"
+        },
+        {
+          "path": "runlog/TaskTrace_node_22.tr",
+          "size_bytes": 45213,
+          "sha256": "59aea866d8fc591856e0d1543abb92d91339d7b5d471105931c0220a3402e4cd"
+        },
+        {
+          "path": "runlog/TaskTrace_node_23.tr",
+          "size_bytes": 45213,
+          "sha256": "99c7816caff5fd02c5475d403200866aa945379ec85e02cdc6327e60b4761bb3"
+        },
+        {
+          "path": "runlog/TaskTrace_node_3.tr",
+          "size_bytes": 45159,
+          "sha256": "cbba01680d0965a663de83df761d8562c019fe3020ec3978115870349876cdb3"
+        },
+        {
+          "path": "runlog/TaskTrace_node_4.tr",
+          "size_bytes": 45169,
+          "sha256": "ee7926112232b28096b3fc76c82eab528bb0d9722875be5542e2581c57f74745"
+        },
+        {
+          "path": "runlog/TaskTrace_node_5.tr",
+          "size_bytes": 45177,
+          "sha256": "eab856520f69ed088ee9d6808c7e87fd7305594aae6433df38f7fb005f568281"
+        },
+        {
+          "path": "runlog/TaskTrace_node_6.tr",
+          "size_bytes": 45177,
+          "sha256": "81a0f8307d5e96b1c40bb095b6e7976d9688ea112a66aed41f5496be0318a110"
+        },
+        {
+          "path": "runlog/TaskTrace_node_7.tr",
+          "size_bytes": 45177,
+          "sha256": "c1079ffc32a69d67670414104886eebf96e6fbc5f7fa81c2270620510f7de206"
+        },
+        {
+          "path": "runlog/TaskTrace_node_8.tr",
+          "size_bytes": 45177,
+          "sha256": "1439503b607f2fcafbe7c8a18b16a4b42078c64e52d1b319ecb1f975c8556d73"
+        },
+        {
+          "path": "runlog/TaskTrace_node_9.tr",
+          "size_bytes": 45177,
+          "sha256": "de8ebcafbfd1d9985d5c7c1057045ad24257d856379128436f5ff118ec79f4b2"
+        },
+        {
+          "path": "simulation-attempt-1-full.log",
+          "size_bytes": 1713,
+          "sha256": "d252257a7bb89cbbbdaab60e3626ba1ae2239080a83195a9518050ad6458c0be"
+        },
+        {
+          "path": "simulation-attempt-1-timing.txt",
+          "size_bytes": 909,
+          "sha256": "16572aaf07b18e168604e9839657dbab822c11da2f94aa66a3652a70aa6e22ed"
+        }
+      ]
+    },
+    {
+      "case_id": "ndfm4x6-ar-ring",
+      "status": "success",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success",
+          "command": "python3.12 ./ns3 run --no-build scratch/ub-quick-example --case-path=scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/ndfm4x6-ar-ring --RngRun=10 --dependency-visibility-delay=10ns",
+          "return_code": 0,
+          "elapsed_wall_clock": "mm:ss or m:ss): 0:05.82",
+          "elapsed_seconds": 5.82,
+          "log_path": "simulation-attempt-1-full.log",
+          "timing_path": "simulation-attempt-1-timing.txt",
+          "log_start_time": "22:58:03",
+          "log_end_time": "22:58:09",
+          "failure": null
+        }
+      ],
+      "final_return_code": 0,
+      "task_statistics": {
+        "path": "output/task_statistics.csv",
+        "row_count": 1104,
+        "complete_timing_count": 1104
+      },
+      "throughput_path": "output/throughput.csv",
+      "runlog_file_count": 156,
+      "runlog_total_bytes": 27234292,
+      "artifact_file_count": 163,
+      "artifact_total_bytes": 27447829,
+      "artifacts": [
+        {
+          "path": "output/task_statistics.csv",
+          "size_bytes": 92859,
+          "sha256": "604111e565c404a3b858550bf29202928f5495932aceb3a23dc768d2cced1025"
+        },
+        {
+          "path": "output/ten_link_stats.csv",
+          "size_bytes": 11124,
+          "sha256": "a0d33e038cc2ce80844ec26932d06af589a0827d5f529251e64ef2ebd99a3417"
+        },
+        {
+          "path": "output/ten_task_stats.csv",
+          "size_bytes": 96930,
+          "sha256": "ddd084e078970ab6f08bc40233a17632282c8178bb72ed974d320442b0b9836f"
+        },
+        {
+          "path": "output/ten_theory_summary.json",
+          "size_bytes": 5696,
+          "sha256": "9a74af26fcd4d985a5256187f817d05b6b9b92bc2e5c5cc80708c8c9f24d595c"
+        },
+        {
+          "path": "output/throughput.csv",
+          "size_bytes": 4256,
+          "sha256": "efeeed3b57aca4d519a2a5ca7e0eb3dee245472a1a11fb75cb37c543cfbccf87"
+        },
+        {
+          "path": "runlog/PacketTrace_node_0.tr",
+          "size_bytes": 188495,
+          "sha256": "f5627fd48ab8bf8e8bc391ba8719ce095a85b6c8a812030fe33f0f886df2b32d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_1.tr",
+          "size_bytes": 156170,
+          "sha256": "b2568c3176bef4d739c84a542cd136ab30d9f79a3432e6c1a2d04b05cc8d3abe"
+        },
+        {
+          "path": "runlog/PacketTrace_node_10.tr",
+          "size_bytes": 157678,
+          "sha256": "13e0d3c030fd1eff8894573394756bfff6b61a2a586724f7b04728367cedad77"
+        },
+        {
+          "path": "runlog/PacketTrace_node_11.tr",
+          "size_bytes": 159162,
+          "sha256": "d6196730473a8c132c0c57933b933afc6e082d255bbb1b6ca5ff765c4059aa45"
+        },
+        {
+          "path": "runlog/PacketTrace_node_12.tr",
+          "size_bytes": 191778,
+          "sha256": "cd4e8b46e9876562743247522d2be4cb7d915c4dd87e7f9a2fb26c93cf8d2dc1"
+        },
+        {
+          "path": "runlog/PacketTrace_node_13.tr",
+          "size_bytes": 159162,
+          "sha256": "81050221eb5e7d57e0616687fba6fe88688bbf74f32da7c517b66fcb252d10ed"
+        },
+        {
+          "path": "runlog/PacketTrace_node_14.tr",
+          "size_bytes": 159162,
+          "sha256": "b9a643c76ef6582460bf0ec078c84fa26ca61ac12bd808b6c7aac14f6ca9989e"
+        },
+        {
+          "path": "runlog/PacketTrace_node_15.tr",
+          "size_bytes": 159162,
+          "sha256": "ed3ce28596691831cdf9e020bd78e7b4aebb901546dc0b7acb15422bccba2eb2"
+        },
+        {
+          "path": "runlog/PacketTrace_node_16.tr",
+          "size_bytes": 159174,
+          "sha256": "bdaa4a743ee6b09167c77b1ac195911b9d1bcae8ca9a86208c28a437bf05afd8"
+        },
+        {
+          "path": "runlog/PacketTrace_node_17.tr",
+          "size_bytes": 159186,
+          "sha256": "08e134fcf9769c2233479f4bb5070dd6a79dd8d514687bcfd8967144e2a41c8b"
+        },
+        {
+          "path": "runlog/PacketTrace_node_18.tr",
+          "size_bytes": 159186,
+          "sha256": "9893314aa49abf9d35533bef516f5b1dd4b9bed635d2e307f1407df9ab7564d2"
+        },
+        {
+          "path": "runlog/PacketTrace_node_19.tr",
+          "size_bytes": 159186,
+          "sha256": "3f843fd462948f5cd583bb3e0999ab24d89442453965c492263d48cd66396663"
+        },
+        {
+          "path": "runlog/PacketTrace_node_2.tr",
+          "size_bytes": 156170,
+          "sha256": "9ecaf63bc9b5031d70c71b8a13f61b2cff03e68364726be28548932180807430"
+        },
+        {
+          "path": "runlog/PacketTrace_node_20.tr",
+          "size_bytes": 159186,
+          "sha256": "e1bd96772c90841fee2da95ebea057598a871677180539caa376afc3c4f84cdb"
+        },
+        {
+          "path": "runlog/PacketTrace_node_21.tr",
+          "size_bytes": 159186,
+          "sha256": "5db1c9a15b7e1c04d1c5aa98b9b0880f97fda7ac3f7de5d812cba391d26ed0a5"
+        },
+        {
+          "path": "runlog/PacketTrace_node_22.tr",
+          "size_bytes": 159186,
+          "sha256": "1003070c2c323240cab44c87159d2df7a8f93f046aa40f6d3b42f04191370225"
+        },
+        {
+          "path": "runlog/PacketTrace_node_23.tr",
+          "size_bytes": 158466,
+          "sha256": "f5df62f69d7d4d0d49d80532e717d311a95f447adf8a5436761554f4d61f0299"
+        },
+        {
+          "path": "runlog/PacketTrace_node_3.tr",
+          "size_bytes": 156170,
+          "sha256": "11772a8939e0a3f4a6053efd4187b9632fe2f1c7ad88140ffe89502d950aaa31"
+        },
+        {
+          "path": "runlog/PacketTrace_node_4.tr",
+          "size_bytes": 156182,
+          "sha256": "cc88d49faf85427a6eec2d7b4e17cd547231d666d5cbe423729717c1770f219d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_5.tr",
+          "size_bytes": 188098,
+          "sha256": "0f024b8ef99d7a40d97365166bc0c6988a23e37042f189885772f6e3322097bb"
+        },
+        {
+          "path": "runlog/PacketTrace_node_6.tr",
+          "size_bytes": 188460,
+          "sha256": "927d12c3a8e20b90e595cb4ce12cbb23a1de566b758ddb229c6d8c6cffb4a16c"
+        },
+        {
+          "path": "runlog/PacketTrace_node_7.tr",
+          "size_bytes": 156194,
+          "sha256": "0112e158973de2530423b311838a901dce89a0ea7e2f4223aa8097ad57fc9c91"
+        },
+        {
+          "path": "runlog/PacketTrace_node_8.tr",
+          "size_bytes": 156194,
+          "sha256": "d70b9fbeb27a249932af847f899e959a51424139643959d1c649b708d3de0083"
+        },
+        {
+          "path": "runlog/PacketTrace_node_9.tr",
+          "size_bytes": 156194,
+          "sha256": "e0575d4ceef2e5edaeac3497ad621e2e1900fd33fa1b869549bed1ea9d687818"
+        },
+        {
+          "path": "runlog/PortTrace_node_0_port_0.tr",
+          "size_bytes": 110935,
+          "sha256": "817870df78f102f2acc32fee1788a5b2f8113e6bb99a80bb47bc298464594d1c"
+        },
+        {
+          "path": "runlog/PortTrace_node_0_port_4.tr",
+          "size_bytes": 221935,
+          "sha256": "b28b7db872f8c25292893546e1f8f20aa8418c7a5b24c521077eaf44ab04490c"
+        },
+        {
+          "path": "runlog/PortTrace_node_0_port_5.tr",
+          "size_bytes": 110960,
+          "sha256": "f206d85395bb4f15f235353eab895419c6cb447107a18578db24017425446c6c"
+        },
+        {
+          "path": "runlog/PortTrace_node_10_port_4.tr",
+          "size_bytes": 110934,
+          "sha256": "2e8ccf59ce81def988bc372b20a2ce93210ece573cc60db51b822ba346bb95f1"
+        },
+        {
+          "path": "runlog/PortTrace_node_10_port_5.tr",
+          "size_bytes": 110934,
+          "sha256": "a6e524d9aa25b63d746c4305cfbc5356ebb66f5abf25a35595f9a7f9fa034987"
+        },
+        {
+          "path": "runlog/PortTrace_node_11_port_1.tr",
+          "size_bytes": 110934,
+          "sha256": "76bded490cd25b6a1cd2f81fcb96fe7ecc3f782dad945bbefd52856ddfb7488a"
+        },
+        {
+          "path": "runlog/PortTrace_node_11_port_5.tr",
+          "size_bytes": 110934,
+          "sha256": "a6c14fe5cc711d96f465fe97df428f20d090871f4a8128609a1d8432cdbc12f2"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_1.tr",
+          "size_bytes": 110934,
+          "sha256": "39ed36bfe44c0931a5a48e6e0fe4209cb66545d939db11e07fd081c18f0073ed"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_2.tr",
+          "size_bytes": 110934,
+          "sha256": "b0e1081b27743f4ae63da8852482902f8cd5c470c3a0bc4e2ed5f004822c2e51"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_6.tr",
+          "size_bytes": 110934,
+          "sha256": "66636fa34b53e214630df19849c95f2ae004c5306ba309a25c5cbda0b23326d3"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_7.tr",
+          "size_bytes": 110934,
+          "sha256": "76a8bea1d5c7e32f3da44a7d808b9db361ae86449eefe3ce83d8995161dc9857"
+        },
+        {
+          "path": "runlog/PortTrace_node_13_port_2.tr",
+          "size_bytes": 110934,
+          "sha256": "2cabd0c3584d491f26764bbe9395a9d37d761cd12e26d9943a1c3c39bcab2285"
+        },
+        {
+          "path": "runlog/PortTrace_node_13_port_3.tr",
+          "size_bytes": 110934,
+          "sha256": "c5f88003161b624e860942369b69aa0189ecb165d14fe158afeb71015d6f4695"
+        },
+        {
+          "path": "runlog/PortTrace_node_14_port_3.tr",
+          "size_bytes": 110934,
+          "sha256": "b6c0987610b491ce0a821f13f8c979c23d773e5261054a3719e5124ad4673472"
+        },
+        {
+          "path": "runlog/PortTrace_node_14_port_4.tr",
+          "size_bytes": 110934,
+          "sha256": "b1de8c9d0f4a63de9c805ba090d73f4bdf789a4720871744515fe0126d504887"
+        },
+        {
+          "path": "runlog/PortTrace_node_15_port_4.tr",
+          "size_bytes": 110934,
+          "sha256": "15acec1b82a25f43a900fc8647940098cb388418c346e5e61d4a1b3eb6a41596"
+        },
+        {
+          "path": "runlog/PortTrace_node_15_port_5.tr",
+          "size_bytes": 110934,
+          "sha256": "afeffc8702e0b0671d33771df0ffb83eb0f5e60673441e7438f4b4ab28213292"
+        },
+        {
+          "path": "runlog/PortTrace_node_16_port_5.tr",
+          "size_bytes": 110934,
+          "sha256": "f1d62413ecdf9a0f184c953d131601a112415d7763728bf909bd0c387a86c50b"
+        },
+        {
+          "path": "runlog/PortTrace_node_16_port_6.tr",
+          "size_bytes": 110934,
+          "sha256": "5367a7938bf06b1b78e418450d08d63ff26caa596b10f8d501a00898d7d48237"
+        },
+        {
+          "path": "runlog/PortTrace_node_17_port_2.tr",
+          "size_bytes": 110934,
+          "sha256": "d0624daf1e8cb3a49e063599932d062368a8fc96fb08930e2d28971f382c8fa5"
+        },
+        {
+          "path": "runlog/PortTrace_node_17_port_6.tr",
+          "size_bytes": 110934,
+          "sha256": "87d01248743aec8c9b0d28d8dfa44daece95511e8dca95938b9e451df17004e8"
+        },
+        {
+          "path": "runlog/PortTrace_node_18_port_2.tr",
+          "size_bytes": 110934,
+          "sha256": "2405ef9a0413f213a4cb021ffe741f5bfce3631b2fed04431b344a53d45cfc78"
+        },
+        {
+          "path": "runlog/PortTrace_node_18_port_3.tr",
+          "size_bytes": 110934,
+          "sha256": "5410b03525ce109c07cadde7800c24c141aedc2376e465cf38970a61825230e5"
+        },
+        {
+          "path": "runlog/PortTrace_node_19_port_3.tr",
+          "size_bytes": 110934,
+          "sha256": "4af4c3ed8b409f2f1843e432d2508577e1bb2a1447a1162cc97e1b5d54492a76"
+        },
+        {
+          "path": "runlog/PortTrace_node_19_port_4.tr",
+          "size_bytes": 110934,
+          "sha256": "a27a798ac2020425d78a477606800611b6172b3bc466b6c611f15ab31e0f20a0"
+        },
+        {
+          "path": "runlog/PortTrace_node_1_port_0.tr",
+          "size_bytes": 110935,
+          "sha256": "f07c255eaec69bb24268be0ef0b39ed3c0a062755acddbc920a955d908c50992"
+        },
+        {
+          "path": "runlog/PortTrace_node_1_port_1.tr",
+          "size_bytes": 110934,
+          "sha256": "a1a7c2542928b1fdb098ba3481e6acc8e7e6195cad4ab9faa522a57398808c6a"
+        },
+        {
+          "path": "runlog/PortTrace_node_20_port_4.tr",
+          "size_bytes": 110934,
+          "sha256": "235407d95f532a2bef9a6551ce4fe2e7574b41eec5fb84a05884acd57f4def1a"
+        },
+        {
+          "path": "runlog/PortTrace_node_20_port_5.tr",
+          "size_bytes": 110934,
+          "sha256": "04fff457594e2e4efe3ec73de230acab58e5e70c8c27e123e58c6a132e4bf76b"
+        },
+        {
+          "path": "runlog/PortTrace_node_21_port_5.tr",
+          "size_bytes": 110934,
+          "sha256": "3775512a1d675de380947a1298bbddd47d3e05c3f8237e708e63c6bd5fc0c5ae"
+        },
+        {
+          "path": "runlog/PortTrace_node_21_port_6.tr",
+          "size_bytes": 110934,
+          "sha256": "2f484fd7a0f3d0e2b73c26e27089a9cff38d33e39bf518236283174da90a934b"
+        },
+        {
+          "path": "runlog/PortTrace_node_22_port_6.tr",
+          "size_bytes": 110934,
+          "sha256": "adbd11ea48c4b09117cf00259c10b19da3d3b7a6e83ee80d872cec2a59d4deab"
+        },
+        {
+          "path": "runlog/PortTrace_node_22_port_7.tr",
+          "size_bytes": 110934,
+          "sha256": "cdd565ef4ca313bbacb387115fdbaeb632452d771aac905a0deb42727b6b2b4d"
+        },
+        {
+          "path": "runlog/PortTrace_node_23_port_0.tr",
+          "size_bytes": 110959,
+          "sha256": "bd588eac21f0ec62543be5c5eac3f351310949138c7588ff5c53e64827f667de"
+        },
+        {
+          "path": "runlog/PortTrace_node_23_port_7.tr",
+          "size_bytes": 110934,
+          "sha256": "1814e5418a530fe123988920dce93682629261fa906ab343d7db3931a92add76"
+        },
+        {
+          "path": "runlog/PortTrace_node_2_port_1.tr",
+          "size_bytes": 110934,
+          "sha256": "b9cc4874e4bd565959dbf524dcdb4e58e2c4fe422aaa00ed887648965325d6d6"
+        },
+        {
+          "path": "runlog/PortTrace_node_2_port_2.tr",
+          "size_bytes": 110934,
+          "sha256": "86c1a575101dde5532e22dda76e3915b1130f14cb0c4c5225149656dda952d7d"
+        },
+        {
+          "path": "runlog/PortTrace_node_3_port_2.tr",
+          "size_bytes": 110934,
+          "sha256": "710227d8ebb945a2493a52adbff240ff8ce8259363dd33ac10c710f192820c98"
+        },
+        {
+          "path": "runlog/PortTrace_node_3_port_3.tr",
+          "size_bytes": 110934,
+          "sha256": "fc674253555ed6514f2f44828b688db7be7433240aae45f0d3ad4e1fa778ae0b"
+        },
+        {
+          "path": "runlog/PortTrace_node_4_port_3.tr",
+          "size_bytes": 110934,
+          "sha256": "c6963d7f207ab6be1097e4fa3ea150fafaa9f5c107ee834bd09285af8b72c83b"
+        },
+        {
+          "path": "runlog/PortTrace_node_4_port_4.tr",
+          "size_bytes": 110934,
+          "sha256": "f1d12af5928d3319e2f0cb0bbaddcfde8bf9f8da38dfdc92f0281f24b291ffd5"
+        },
+        {
+          "path": "runlog/PortTrace_node_5_port_0.tr",
+          "size_bytes": 221933,
+          "sha256": "9a88ee70301684e330df78ac3cfdb439d23a9aa22212f6560969dd77c4bf633a"
+        },
+        {
+          "path": "runlog/PortTrace_node_5_port_4.tr",
+          "size_bytes": 110934,
+          "sha256": "e9c94a7859897d2e10c190a7487202b9d988443dd9aca3dc2c63a14df6f8743e"
+        },
+        {
+          "path": "runlog/PortTrace_node_5_port_7.tr",
+          "size_bytes": 110959,
+          "sha256": "b54110bb62dc91cf6c81673d89313968b8a62f6165f699848d21bbcf6ffc92a6"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_0.tr",
+          "size_bytes": 110961,
+          "sha256": "43a28221286fa96d903241c4edde563977a3af9674ca4f9e49ad42ece96709cd"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_1.tr",
+          "size_bytes": 110934,
+          "sha256": "d30dd6d9bb3ae316997a5f21fd8eb2040bbd84070d2dceb57fdb9d7b9245e6ed"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_5.tr",
+          "size_bytes": 110934,
+          "sha256": "d24d3fc004be184b306e22e78d6a7e0c02cfff7a063b47eb85f758d61975244f"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_6.tr",
+          "size_bytes": 110934,
+          "sha256": "e0e945799dbcc6d034e94326fbcee5b8dcf0bee5bd02d91084de9e3c8e7d9d0e"
+        },
+        {
+          "path": "runlog/PortTrace_node_7_port_1.tr",
+          "size_bytes": 110934,
+          "sha256": "2679ec0aa9126c0f4300ce102fa0beb498e628a491591b1c866b320d51cd79e3"
+        },
+        {
+          "path": "runlog/PortTrace_node_7_port_2.tr",
+          "size_bytes": 110934,
+          "sha256": "2afdb92f75364c438310964d6fa08e9621dd5f6dbe197a7ed698502b30dda24c"
+        },
+        {
+          "path": "runlog/PortTrace_node_8_port_2.tr",
+          "size_bytes": 110934,
+          "sha256": "bc1e814e037de3debe2af11d68483fd16afab90a2a244f0aa42b18c5f8d54282"
+        },
+        {
+          "path": "runlog/PortTrace_node_8_port_3.tr",
+          "size_bytes": 110934,
+          "sha256": "99446c91646f96e11bb89d1f340e4dc00cd5bfe7e9e92a40fac6442df08d232d"
+        },
+        {
+          "path": "runlog/PortTrace_node_9_port_3.tr",
+          "size_bytes": 110934,
+          "sha256": "036b13f3ab3cff88fbd4f3f5d2697a8624c02da4277c04486a4772d66519fd09"
+        },
+        {
+          "path": "runlog/PortTrace_node_9_port_4.tr",
+          "size_bytes": 110934,
+          "sha256": "a9242ddc2c422b8e95305c561e367300f8485fb765a44b8bdc69405c07ecc24e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_0_port_0.tr",
+          "size_bytes": 210386,
+          "sha256": "962b014aa7d555119e3abb38b77ea9955c468f240da3760c357e5af484ec8f2c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_0_port_4.tr",
+          "size_bytes": 946188,
+          "sha256": "22ffe452436ca49cf765438cb890c80cdb23553321420cd614e5399808c9ce54"
+        },
+        {
+          "path": "runlog/QueueTrace_node_0_port_5.tr",
+          "size_bytes": 753226,
+          "sha256": "41e5269e6d795c5708682bd7efef1cbac2f9a98738acd67c07e07afdae810aa0"
+        },
+        {
+          "path": "runlog/QueueTrace_node_10_port_4.tr",
+          "size_bytes": 206064,
+          "sha256": "1d0c6f52b8e312361436c52fd16821ecfa99f468c44027bf1eef3ddbe301de60"
+        },
+        {
+          "path": "runlog/QueueTrace_node_10_port_5.tr",
+          "size_bytes": 210384,
+          "sha256": "15f95c7c04b52db354ad65c857ca9f1cf5e1d10e943593ed47af7366cd1e04b7"
+        },
+        {
+          "path": "runlog/QueueTrace_node_11_port_1.tr",
+          "size_bytes": 210384,
+          "sha256": "9aeece366742b500f1c1ecd4bee1b23d3a57e2be1fc277aeb1a670dc1afa20a7"
+        },
+        {
+          "path": "runlog/QueueTrace_node_11_port_5.tr",
+          "size_bytes": 206064,
+          "sha256": "8a31d5a7f47197c2b46f499bdea3908202d2f300700dabb48d8435fe19400137"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_1.tr",
+          "size_bytes": 206064,
+          "sha256": "857d6cd7e2bedfdd9c33573b1156dd06b5bc208b3f833d7e11940bee2d3d5e84"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_2.tr",
+          "size_bytes": 210384,
+          "sha256": "e2bc074034327da60800357024d29e9e6f3f06898a5bd41a5635a4fca4c63fff"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_6.tr",
+          "size_bytes": 739980,
+          "sha256": "5b43cc423ed468f6a5e96409032c97b52f49a57926e66c933a04b72dce55d8b8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_7.tr",
+          "size_bytes": 753122,
+          "sha256": "b5954d67364dc69a5c7715add1d3d6745766cfb5c769f4d72b7e05bb2eae7027"
+        },
+        {
+          "path": "runlog/QueueTrace_node_13_port_2.tr",
+          "size_bytes": 206064,
+          "sha256": "51524b40bc8376f895479f26aa03e0c9a9ecb1e1678c177dcb1f50c7a4df9cf0"
+        },
+        {
+          "path": "runlog/QueueTrace_node_13_port_3.tr",
+          "size_bytes": 210384,
+          "sha256": "70bafbec2997e5fa185a1758f11e6978036027d726cc8150933f991f650c9305"
+        },
+        {
+          "path": "runlog/QueueTrace_node_14_port_3.tr",
+          "size_bytes": 206064,
+          "sha256": "1ea922767354d0222ab70a1736273695c8a5d4de4e2ae7e66497453f6c05c437"
+        },
+        {
+          "path": "runlog/QueueTrace_node_14_port_4.tr",
+          "size_bytes": 210384,
+          "sha256": "6774664445cc477d5ac8aa368cbc5c46784885b6d957ec4dadba4cfccdd4e8d0"
+        },
+        {
+          "path": "runlog/QueueTrace_node_15_port_4.tr",
+          "size_bytes": 206064,
+          "sha256": "27bb2f571d7ad555f728e4edd5b1c379d8824ee722ea56eed4647e452e154900"
+        },
+        {
+          "path": "runlog/QueueTrace_node_15_port_5.tr",
+          "size_bytes": 210384,
+          "sha256": "ae239a9be883b9e8ef6aecf5ec391f215916c85c24e68db9ed5b0837a2e4261c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_16_port_5.tr",
+          "size_bytes": 206064,
+          "sha256": "f5658deaec63e9ced037816de308da1ebadbf15abacd09eb30b3b47bddcf04e2"
+        },
+        {
+          "path": "runlog/QueueTrace_node_16_port_6.tr",
+          "size_bytes": 210384,
+          "sha256": "6eaa876addcc7611b555fffdfb1021c6c667f5d783a47001188c0899e14dcd7c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_17_port_2.tr",
+          "size_bytes": 210384,
+          "sha256": "63531944e42f4522c85bedbff304df241dda1847c47970e55f1175253e0b1a79"
+        },
+        {
+          "path": "runlog/QueueTrace_node_17_port_6.tr",
+          "size_bytes": 206064,
+          "sha256": "98c5c935e527ba7d95c3442c79bb1d6b853e3eb7d707cc917c07d4293c3ae152"
+        },
+        {
+          "path": "runlog/QueueTrace_node_18_port_2.tr",
+          "size_bytes": 206064,
+          "sha256": "5cecd4a7000c078d1d4fd290070236512babdf774908bafc220ef420a125dcfc"
+        },
+        {
+          "path": "runlog/QueueTrace_node_18_port_3.tr",
+          "size_bytes": 210384,
+          "sha256": "a78d3b9decf6abe2293577f3a02420b14f61e207fe0af76edfe7de21a5f46aea"
+        },
+        {
+          "path": "runlog/QueueTrace_node_19_port_3.tr",
+          "size_bytes": 206064,
+          "sha256": "812e6b7506c38493b800c72c111ac0a77c63dcdf5708857179416200f716c87a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_19_port_4.tr",
+          "size_bytes": 210384,
+          "sha256": "72686525ab99d353e8d985da681bee640aa6a84158587f6b9835538f591a5e74"
+        },
+        {
+          "path": "runlog/QueueTrace_node_1_port_0.tr",
+          "size_bytes": 206064,
+          "sha256": "3d89b0625a28015214e760ac3a24aec43f05ab661fd0c26ed8c5f8a78cb60643"
+        },
+        {
+          "path": "runlog/QueueTrace_node_1_port_1.tr",
+          "size_bytes": 210384,
+          "sha256": "4223185566c1973980c00c69504908ff1ada408fee2ed8d740e340a0b11e95af"
+        },
+        {
+          "path": "runlog/QueueTrace_node_20_port_4.tr",
+          "size_bytes": 206064,
+          "sha256": "25ef2515d38430077c377980c3d9461dcceb52929910a3d38affe1db5be1b197"
+        },
+        {
+          "path": "runlog/QueueTrace_node_20_port_5.tr",
+          "size_bytes": 210384,
+          "sha256": "4ee84891c8122f098d62a95280d136fbad4a13d6ee5e96e22ce778cf73f3b735"
+        },
+        {
+          "path": "runlog/QueueTrace_node_21_port_5.tr",
+          "size_bytes": 206064,
+          "sha256": "7459b4365c76a359265faea45c2acc38c88b60a599ddd4271ed82782358a8eb2"
+        },
+        {
+          "path": "runlog/QueueTrace_node_21_port_6.tr",
+          "size_bytes": 210384,
+          "sha256": "8a23fd0e4d004477f0e5f924dfdaaa96492248af9af9697471f7615249d2f8ba"
+        },
+        {
+          "path": "runlog/QueueTrace_node_22_port_6.tr",
+          "size_bytes": 206064,
+          "sha256": "3122fcb08c8e7a01c978bc2dd74e885f5366d2cfe7beade9ffc2f7e33a08f510"
+        },
+        {
+          "path": "runlog/QueueTrace_node_22_port_7.tr",
+          "size_bytes": 210384,
+          "sha256": "c2d08c41de64afdb6b300b5fad8bfeda99201a4e7adb97e2da031cfaddfec147"
+        },
+        {
+          "path": "runlog/QueueTrace_node_23_port_0.tr",
+          "size_bytes": 210394,
+          "sha256": "cd747a342b8b7e723c46a7bbe5edb3dd513c1ae12d250d58027df9929777d543"
+        },
+        {
+          "path": "runlog/QueueTrace_node_23_port_7.tr",
+          "size_bytes": 206064,
+          "sha256": "1929311da9a92b3d7ca651521ef93bef13404e4c1395dd41017b3233c046b501"
+        },
+        {
+          "path": "runlog/QueueTrace_node_2_port_1.tr",
+          "size_bytes": 206064,
+          "sha256": "af8e228ae76fc8153f72fe58e2987d8c03edf911af28b542fcb6f48a26fb94e7"
+        },
+        {
+          "path": "runlog/QueueTrace_node_2_port_2.tr",
+          "size_bytes": 210384,
+          "sha256": "611e8caa3fa4a3876b3d05851d690d21eefe772959e2135fd011a66b4049bc1c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_3_port_2.tr",
+          "size_bytes": 206064,
+          "sha256": "676079de001af4e3738b3cfac97190555284e80416ad6969a04ad13528439dc3"
+        },
+        {
+          "path": "runlog/QueueTrace_node_3_port_3.tr",
+          "size_bytes": 210384,
+          "sha256": "683eb76663416ae36cb33ac23b9bad2beb4add86e5de58508c65815ca39d0765"
+        },
+        {
+          "path": "runlog/QueueTrace_node_4_port_3.tr",
+          "size_bytes": 206064,
+          "sha256": "6bbffeec626f824ed400a18a24475c7b8447939a945339e80c6506b6070d7637"
+        },
+        {
+          "path": "runlog/QueueTrace_node_4_port_4.tr",
+          "size_bytes": 210384,
+          "sha256": "96b77cf8bea88a6b84b8b1e083e70a47bfe70760c65322f5bc34b908288a7ffd"
+        },
+        {
+          "path": "runlog/QueueTrace_node_5_port_0.tr",
+          "size_bytes": 1001290,
+          "sha256": "76274a626bcee52354985b474b98143f38cc20e21bc0c348c0dd8105a8c18db0"
+        },
+        {
+          "path": "runlog/QueueTrace_node_5_port_4.tr",
+          "size_bytes": 206064,
+          "sha256": "99cc899d58f348b1c70d862fb3c5c265877bdc63cffecbe6f34038fa750ac4bf"
+        },
+        {
+          "path": "runlog/QueueTrace_node_5_port_7.tr",
+          "size_bytes": 745942,
+          "sha256": "fbad79080081d2ee46ce668857e9ecbcc2297e9b291c7677120d29dfa9eadb1e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_0.tr",
+          "size_bytes": 206090,
+          "sha256": "8a58f88e0bf389c33d97355c604b0bd1bfecc7c65942e096de86851ec6851e56"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_1.tr",
+          "size_bytes": 210384,
+          "sha256": "8701d8e3c882884d7c032bd9a42b761e4d1af9b2817a13c053a1e22b4a840bb4"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_5.tr",
+          "size_bytes": 739980,
+          "sha256": "04a988223e0a31730b76354f5d90274254904ce8ca67ca52be35ea2fa7b2fc28"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_6.tr",
+          "size_bytes": 753122,
+          "sha256": "31d71147b9b01768514e285be7c628ee6e1068a63ca4eba1c6b6a46ba14cb5c3"
+        },
+        {
+          "path": "runlog/QueueTrace_node_7_port_1.tr",
+          "size_bytes": 206064,
+          "sha256": "7e640486409ac03175965e342dddea3051f328554aeb3e0d21aaceddb8ff888c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_7_port_2.tr",
+          "size_bytes": 210384,
+          "sha256": "8672169b0f3ee8e5ed9de2dd4411888aa185caafb67f37b95d6bca50533502c7"
+        },
+        {
+          "path": "runlog/QueueTrace_node_8_port_2.tr",
+          "size_bytes": 206064,
+          "sha256": "34bd550612807e93358357d850ce58ad25b81e4457f45bda01dbaa877595140a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_8_port_3.tr",
+          "size_bytes": 210384,
+          "sha256": "ea1a3244200b07fbcd698d1048ea3f63ef919a628a25e0c4bbcd6b2c9c31f31f"
+        },
+        {
+          "path": "runlog/QueueTrace_node_9_port_3.tr",
+          "size_bytes": 206064,
+          "sha256": "34db9d2b37b3a9f9d2ae56198dac5c241fa6286be8c007401f9f29f977654640"
+        },
+        {
+          "path": "runlog/QueueTrace_node_9_port_4.tr",
+          "size_bytes": 210384,
+          "sha256": "f3528a363532433257d907158d91f7651a7723e2f8c03f0b56b1bf5c7ee6e86a"
+        },
+        {
+          "path": "runlog/TaskTrace_node_0.tr",
+          "size_bytes": 45564,
+          "sha256": "7dba8c3844a2502d2240c8904c72e30b9b907870d7767109f8f2f8060f45a6eb"
+        },
+        {
+          "path": "runlog/TaskTrace_node_1.tr",
+          "size_bytes": 45524,
+          "sha256": "2afcfb6386d69a99e67a2926d7e0fd551807a6c02ec5c64322e2240746969bfe"
+        },
+        {
+          "path": "runlog/TaskTrace_node_10.tr",
+          "size_bytes": 45552,
+          "sha256": "31f5dbcfcf24286a13245688dfad2fbf99e7260c336bc2c77e5bdbee1e700840"
+        },
+        {
+          "path": "runlog/TaskTrace_node_11.tr",
+          "size_bytes": 45560,
+          "sha256": "cd48f322582f848a2379969eb3ea2788e6b5548010b54881dd9ec77332ab5fc7"
+        },
+        {
+          "path": "runlog/TaskTrace_node_12.tr",
+          "size_bytes": 45560,
+          "sha256": "6ef93ef5ea2fa7153c18a45ba4d732a8c9044c6ea2281b37ae46c13813fac6ba"
+        },
+        {
+          "path": "runlog/TaskTrace_node_13.tr",
+          "size_bytes": 45560,
+          "sha256": "dbcf299890c25cf618c1f5c8d330b7240bd1a8710327e3f60251cd3955c53d78"
+        },
+        {
+          "path": "runlog/TaskTrace_node_14.tr",
+          "size_bytes": 45560,
+          "sha256": "670b05980e7161a021146d54ad7425f4a8aee4ee20b5f8cc33800fe4f93731c9"
+        },
+        {
+          "path": "runlog/TaskTrace_node_15.tr",
+          "size_bytes": 45560,
+          "sha256": "4072e28dc730a6fd4c3c12836b32482c314c3dc317593810774c5a63d18dd656"
+        },
+        {
+          "path": "runlog/TaskTrace_node_16.tr",
+          "size_bytes": 45570,
+          "sha256": "2b8fc4ad5eb44d49b1b9928a0c6fda4d368bfc30776c969a8b8a0220e7e40fe5"
+        },
+        {
+          "path": "runlog/TaskTrace_node_17.tr",
+          "size_bytes": 45578,
+          "sha256": "e86fa7cf3c602ae681e5f2392b2ac3f4f8c430cd014d50e87f4877bf9548fec7"
+        },
+        {
+          "path": "runlog/TaskTrace_node_18.tr",
+          "size_bytes": 45578,
+          "sha256": "2c708904f5c38ff6e1f853dc37065736d047b41f45f07f30508f197285036925"
+        },
+        {
+          "path": "runlog/TaskTrace_node_19.tr",
+          "size_bytes": 45578,
+          "sha256": "d31fb255f1312b31cc72dc12992996f9c76ba68437e81d9e051758eaa4f75d1a"
+        },
+        {
+          "path": "runlog/TaskTrace_node_2.tr",
+          "size_bytes": 45524,
+          "sha256": "f01c1397417436671082c343e92a03335c6ef251b20b35d55b0fa353abb77323"
+        },
+        {
+          "path": "runlog/TaskTrace_node_20.tr",
+          "size_bytes": 45578,
+          "sha256": "9f658ce058b9b3f272494bbc445afdb2cca399dd6ff4d781376010af2b3241d2"
+        },
+        {
+          "path": "runlog/TaskTrace_node_21.tr",
+          "size_bytes": 45578,
+          "sha256": "905b129aad1399032bda78f5ea90139efcf0f020884df7ac4d49e89621d92abb"
+        },
+        {
+          "path": "runlog/TaskTrace_node_22.tr",
+          "size_bytes": 45578,
+          "sha256": "8f15e543abb15f4ebcbefee8dafed18becd47cadf53091150643bc161df85548"
+        },
+        {
+          "path": "runlog/TaskTrace_node_23.tr",
+          "size_bytes": 45588,
+          "sha256": "1214faecb0dee31ebb74739fa5a2e7419bd3968c2b64c29a32859d90409f687b"
+        },
+        {
+          "path": "runlog/TaskTrace_node_3.tr",
+          "size_bytes": 45524,
+          "sha256": "72356ccbcfc82d86151d9a8fccd8b5c47b2454a47176b98e0b9ccc25614c7c29"
+        },
+        {
+          "path": "runlog/TaskTrace_node_4.tr",
+          "size_bytes": 45534,
+          "sha256": "d17d2e44fe0813c6d1674e17915617137ca8ff3f257ee63107c4785b57ed494f"
+        },
+        {
+          "path": "runlog/TaskTrace_node_5.tr",
+          "size_bytes": 45548,
+          "sha256": "0e238f2cfcf91b4dddabc1e22890d13ff44485bc39e6a965b76907768a6ace9b"
+        },
+        {
+          "path": "runlog/TaskTrace_node_6.tr",
+          "size_bytes": 45550,
+          "sha256": "da1747d5057385ebbd63705cc1af91bc67a604d7d878ee01ed8019c3ec02169b"
+        },
+        {
+          "path": "runlog/TaskTrace_node_7.tr",
+          "size_bytes": 45542,
+          "sha256": "edc722f6d211f3b291aec801f50c7de2c30ef6bcce5c9a38e8bd46cdf423922b"
+        },
+        {
+          "path": "runlog/TaskTrace_node_8.tr",
+          "size_bytes": 45542,
+          "sha256": "2b804e93fd0e28c3f6817ae2a251c847024888ff38394f99b84b166ae91cdda6"
+        },
+        {
+          "path": "runlog/TaskTrace_node_9.tr",
+          "size_bytes": 45542,
+          "sha256": "a07298dbf9f9e17532b26334ed602addedc9cb0b3293d4f870f3b4843d8eb149"
+        },
+        {
+          "path": "simulation-attempt-1-full.log",
+          "size_bytes": 1762,
+          "sha256": "54c9ae6aeafd00f479083cd31b627dda49920d6bf5e2b0e5bc57707fd063c67f"
+        },
+        {
+          "path": "simulation-attempt-1-timing.txt",
+          "size_bytes": 910,
+          "sha256": "57b5e87e9139de3fcc560fe73cb501b1c9bea7f9e61ff7b4c53cfa3d1c4d2b7b"
+        }
+      ]
+    },
+    {
+      "case_id": "clos24-l4-s6-ar-ring",
+      "status": "success",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success",
+          "command": "python3.12 ./ns3 run --no-build scratch/ub-quick-example --case-path=scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/clos24-l4-s6-ar-ring --RngRun=10 --dependency-visibility-delay=10ns",
+          "return_code": 0,
+          "elapsed_wall_clock": "mm:ss or m:ss): 0:10.40",
+          "elapsed_seconds": 10.4,
+          "log_path": "simulation-attempt-1-full.log",
+          "timing_path": "simulation-attempt-1-timing.txt",
+          "log_start_time": "22:58:39",
+          "log_end_time": "22:58:49",
+          "failure": null
+        }
+      ],
+      "final_return_code": 0,
+      "task_statistics": {
+        "path": "output/task_statistics.csv",
+        "row_count": 1104,
+        "complete_timing_count": 1104
+      },
+      "throughput_path": "output/throughput.csv",
+      "runlog_file_count": 192,
+      "runlog_total_bytes": 75902063,
+      "artifact_file_count": 199,
+      "artifact_total_bytes": 76108531,
+      "artifacts": [
+        {
+          "path": "output/task_statistics.csv",
+          "size_bytes": 91027,
+          "sha256": "969b740ee7e8317e5050c484677cb296142e65f68425b9bcdf2ffaaba733603c"
+        },
+        {
+          "path": "output/ten_link_stats.csv",
+          "size_bytes": 7350,
+          "sha256": "fbe19f9ae8c642a439a77c3eef9d1c5a6b3dad681698e7fe5ce313522bdacbe2"
+        },
+        {
+          "path": "output/ten_task_stats.csv",
+          "size_bytes": 94826,
+          "sha256": "54162ecbdaa5d0e5e4f8fe7fad88122083e5b15421aa719bc4d663b9970cdb28"
+        },
+        {
+          "path": "output/ten_theory_summary.json",
+          "size_bytes": 5736,
+          "sha256": "c6ae8c482f59fe9be707376afd618a4df44dd772ebe8fcf4cf0b623697b0429c"
+        },
+        {
+          "path": "output/throughput.csv",
+          "size_bytes": 4875,
+          "sha256": "a7e2651a84c10b4c2f36cff104bc9db23e9275abcf74e4e80ff10c721044b48f"
+        },
+        {
+          "path": "runlog/PacketTrace_node_0.tr",
+          "size_bytes": 156328,
+          "sha256": "42cae1c6c4ff60e0bb46c1ab04bf3914bbb38a33762ad197d881cb627bbace65"
+        },
+        {
+          "path": "runlog/PacketTrace_node_1.tr",
+          "size_bytes": 155556,
+          "sha256": "d9ece4be81fa29101b84d35830c40264c52c0458ca579905c189582e91c3cfc1"
+        },
+        {
+          "path": "runlog/PacketTrace_node_10.tr",
+          "size_bytes": 157064,
+          "sha256": "944e0227f701b745025de3b1d4274f2eabd4dd2ab9a5adfa09d45ee81a959f4d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_11.tr",
+          "size_bytes": 158548,
+          "sha256": "74c1bf956cc9087593a4e0c0d526b900a1a3bebbc14a142cf23a6a6ea0d6debe"
+        },
+        {
+          "path": "runlog/PacketTrace_node_12.tr",
+          "size_bytes": 158548,
+          "sha256": "ee929c985f42ffe6c3c7bfa57c53db98249133c98e9dbff16cb05b294919b88f"
+        },
+        {
+          "path": "runlog/PacketTrace_node_13.tr",
+          "size_bytes": 158548,
+          "sha256": "be367cd6d72f2bbc23d82d4dcb6cea36e8e8f6eea49349ee4ae6689aed6225c2"
+        },
+        {
+          "path": "runlog/PacketTrace_node_14.tr",
+          "size_bytes": 158548,
+          "sha256": "5da618e17f7eef64e00ec71a1f62101d7a33b50c8660c1f57bed9b1ebf8e0f02"
+        },
+        {
+          "path": "runlog/PacketTrace_node_15.tr",
+          "size_bytes": 158548,
+          "sha256": "48735b781241c4ca0b973fca7c4abe9bc272c1ae6a49db724e082532ac7948b6"
+        },
+        {
+          "path": "runlog/PacketTrace_node_16.tr",
+          "size_bytes": 158560,
+          "sha256": "9ff821c87a6e179856959a3e8ef3a7add973cb4618357e8373a97e262cf9613d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_17.tr",
+          "size_bytes": 158572,
+          "sha256": "fb065beaac6ce01c1544965d5c8242a53b424b3eebabdebad2011348ef41d30d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_18.tr",
+          "size_bytes": 158572,
+          "sha256": "5510ba3fecc6129519bb4a61373ed7f4d164079ad71ad47d556bff25465760f9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_19.tr",
+          "size_bytes": 158572,
+          "sha256": "58f4b4d65e82716a1e1650267ca471a1b51d6c22e939594c5996d40ed0ae8c9b"
+        },
+        {
+          "path": "runlog/PacketTrace_node_2.tr",
+          "size_bytes": 155556,
+          "sha256": "cddd613af480a715acd9dec7efe52e6a1f351c4c223e313b011018146800518c"
+        },
+        {
+          "path": "runlog/PacketTrace_node_20.tr",
+          "size_bytes": 158572,
+          "sha256": "faed0d5c624e77100de447230967b544b49f3a87954ab7a21beb4ce0c743a610"
+        },
+        {
+          "path": "runlog/PacketTrace_node_21.tr",
+          "size_bytes": 158572,
+          "sha256": "c1905851ffdb0a83b474691543fc12c9bfadf82fb82fe53bd5f7dd2fc329e05e"
+        },
+        {
+          "path": "runlog/PacketTrace_node_22.tr",
+          "size_bytes": 158572,
+          "sha256": "b45b4ef38aae812ddb5058684f4a7c5841dc72b8bff459c781ff6c0858daabe3"
+        },
+        {
+          "path": "runlog/PacketTrace_node_23.tr",
+          "size_bytes": 157836,
+          "sha256": "2f0d59042279f85cc0aaf369a894e8aba9a995b2ddfe907db968b15038f75a44"
+        },
+        {
+          "path": "runlog/PacketTrace_node_24.tr",
+          "size_bytes": 222458,
+          "sha256": "f9fd7af545f6d4f98c99260bf31dab12664d713f3cc7a2013c041fbb1e7b02f0"
+        },
+        {
+          "path": "runlog/PacketTrace_node_25.tr",
+          "size_bytes": 223562,
+          "sha256": "a8d6b9ad8a845212fad9ed3c068cc0e0bdad3476adf6f3e975cc98725dd4e6e8"
+        },
+        {
+          "path": "runlog/PacketTrace_node_26.tr",
+          "size_bytes": 227242,
+          "sha256": "491a626ef431c659f169aa08026a16da588bf64ebded1fc90a4223716a29fdbc"
+        },
+        {
+          "path": "runlog/PacketTrace_node_27.tr",
+          "size_bytes": 226874,
+          "sha256": "b0b1dd69f4717324da3d3727299be843ba1dcbe3ca5d27bdf2bb2da564ffc7f4"
+        },
+        {
+          "path": "runlog/PacketTrace_node_28.tr",
+          "size_bytes": 16232,
+          "sha256": "c358642805824490e7a863e8fa1505a3bc5040cccde7c2168ef455e0d6585a92"
+        },
+        {
+          "path": "runlog/PacketTrace_node_29.tr",
+          "size_bytes": 80240,
+          "sha256": "5b922478a13eab1aba0a58874decfc965dc543e762009980ddf798aa6441d836"
+        },
+        {
+          "path": "runlog/PacketTrace_node_3.tr",
+          "size_bytes": 155556,
+          "sha256": "e1df07c5ce602e6a57a0d91e82cb77f617620e581268548db633302b2da778d9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_31.tr",
+          "size_bytes": 16048,
+          "sha256": "238444857b177794f0390f1a08195caa5c24a6b1c12515b9fe1d5130bae81d09"
+        },
+        {
+          "path": "runlog/PacketTrace_node_33.tr",
+          "size_bytes": 16232,
+          "sha256": "071310a897a26653fe8c29005d1ceb513cc2a86c668299d21cbb2f72175b6282"
+        },
+        {
+          "path": "runlog/PacketTrace_node_4.tr",
+          "size_bytes": 155568,
+          "sha256": "c93bef5e1647c8454a11c54cff9f707c44f2a183beb8d0da24e061d03c7b73d6"
+        },
+        {
+          "path": "runlog/PacketTrace_node_5.tr",
+          "size_bytes": 155580,
+          "sha256": "eda5e468dc0a9e7f0161a3e8e39a0b95c763ca98b6e68da612e287ddc9cc640e"
+        },
+        {
+          "path": "runlog/PacketTrace_node_6.tr",
+          "size_bytes": 155580,
+          "sha256": "93bb716e5d5cd39d70c9df14b6f84bd6e4acbc5f5238fa1aeca45fde2be3a654"
+        },
+        {
+          "path": "runlog/PacketTrace_node_7.tr",
+          "size_bytes": 155580,
+          "sha256": "58f6272f023d998e835b5da454ebaf52c48a84d6295637ac507bd137c4ebf708"
+        },
+        {
+          "path": "runlog/PacketTrace_node_8.tr",
+          "size_bytes": 155580,
+          "sha256": "30adfb7386e9e24c23300b196fad2aa2245edaabd171ea00e57dc77b69cc5604"
+        },
+        {
+          "path": "runlog/PacketTrace_node_9.tr",
+          "size_bytes": 155580,
+          "sha256": "32ac585c215f46151156a3d23687fcc810e91b74145df77ef756ca7e0f18ce6d"
+        },
+        {
+          "path": "runlog/PortTrace_node_0_port_0.tr",
+          "size_bytes": 219994,
+          "sha256": "b7c9a3845ac90241f6d530da5fc6aba46c539ca43b017f14e78a80c6a7a38918"
+        },
+        {
+          "path": "runlog/PortTrace_node_10_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "6666d4fdea8516f11a9b239b9367668226a92962190fc6d2d54cdb207b84aa80"
+        },
+        {
+          "path": "runlog/PortTrace_node_11_port_0.tr",
+          "size_bytes": 219990,
+          "sha256": "5e290ceac42640a8b536e8c248dc011808b686886aa7ba7312ad604acf48a4c7"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_0.tr",
+          "size_bytes": 219992,
+          "sha256": "0fedd82625d181562793e9f04bac61d20a0b29cfe88fced25814afe499c1d1f3"
+        },
+        {
+          "path": "runlog/PortTrace_node_13_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "d9a05b6d68836ba58be4fb6e84b7f0a2ea3d71bbc2d4f7a3fd79eafac26015fa"
+        },
+        {
+          "path": "runlog/PortTrace_node_14_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "1fb7f8a66c59a2079b50248d9a4503d6563a5669d1d0ed007f11afbb395be94c"
+        },
+        {
+          "path": "runlog/PortTrace_node_15_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "5d4fe7370f9b6e78b714286624857a2d62f7e6307bea1710691de285a7ce13e4"
+        },
+        {
+          "path": "runlog/PortTrace_node_16_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "b85e15a848dfc19428743c0affb21703b3d87b7fe98743c3526be9a75c8360bd"
+        },
+        {
+          "path": "runlog/PortTrace_node_17_port_0.tr",
+          "size_bytes": 219989,
+          "sha256": "dd5e99f694ccf02fd8e2cdccd657de807bb42a9b13337b588fc424e3a806d99a"
+        },
+        {
+          "path": "runlog/PortTrace_node_18_port_0.tr",
+          "size_bytes": 219992,
+          "sha256": "16ced8103f646887be9d1e46b055683925f65b5b37429b497f7ad227a84150a0"
+        },
+        {
+          "path": "runlog/PortTrace_node_19_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "22f69176d2118cdfa44a4c8bb1aa1551ba0869c11e513f423f27bf8d86121b8a"
+        },
+        {
+          "path": "runlog/PortTrace_node_1_port_0.tr",
+          "size_bytes": 219988,
+          "sha256": "be92d57fa2b1b2ced74623c0b9497978ae8c094853fc5cda2eba0dbcafce204e"
+        },
+        {
+          "path": "runlog/PortTrace_node_20_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "e902185487b8b1c555fa481158086ebc55a3bb899edaeb1ad73ed22cb62d6ade"
+        },
+        {
+          "path": "runlog/PortTrace_node_21_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "15518ebaf495969526e64da9ec1e1ceff1eb50fcf7dfcef47ff8588d25c9de9a"
+        },
+        {
+          "path": "runlog/PortTrace_node_22_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "04f788a055d0dd3d7329388b6d6a3df1076afe99199cba49c7ddd749781a25da"
+        },
+        {
+          "path": "runlog/PortTrace_node_23_port_0.tr",
+          "size_bytes": 219990,
+          "sha256": "5129380f20a8e977181b2ec99dff4896aa3e3009eaeca029fc7e9238cafbf17e"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_0.tr",
+          "size_bytes": 219994,
+          "sha256": "0b2719fc9256c458d81def7a5ee4b0b1c5a8b50abff07b6c44f00cb7101970de"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_1.tr",
+          "size_bytes": 219988,
+          "sha256": "9684db15c638f500adc5ba75e9cec7aefff54b41cd4586eb2fff7a77ecb11448"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_2.tr",
+          "size_bytes": 219987,
+          "sha256": "097387fbe3b2883d75f98f9cba35031b508befb523940d9cd005b9e99e939f52"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_3.tr",
+          "size_bytes": 219987,
+          "sha256": "ad4747501d2de68ab740f67c2af97af5d60cf24b4717e185e1a608a7ac7ace0d"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_4.tr",
+          "size_bytes": 219987,
+          "sha256": "4c97df83cd846267ad39102391113c513b1dcca6628f490b3344409b0191aa43"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_5.tr",
+          "size_bytes": 219990,
+          "sha256": "c8f31ec85f917a21a4c9637e4321da13155a8dc2140e4e06210fd4fec1f19959"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_7.tr",
+          "size_bytes": 166007,
+          "sha256": "480deb8c8ef07efeb3bbe789c50e36651ea38fafaaee0a76fffcf2fe1f144b28"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_9.tr",
+          "size_bytes": 53989,
+          "sha256": "e9f1ff0abb57f748940373f66b26ce9b6f732fab7b38827277552008ab569f1f"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_0.tr",
+          "size_bytes": 219992,
+          "sha256": "5946b9e6f0d159e11676ec9301653046a0d42c80b9df23d4755a36606c67322b"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_1.tr",
+          "size_bytes": 219987,
+          "sha256": "561a9a5046c9c02dd0ee60597f4c0fe5747377687b56833d44d18872a0fadd25"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_11.tr",
+          "size_bytes": 57110,
+          "sha256": "04cee9b7a069b9a40aa3368226e64f0d96fa66a32fb2162c868d402b7cbafa58"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_2.tr",
+          "size_bytes": 219987,
+          "sha256": "3e658e266fd67dd6192ba5b1025be9835963cee675c145c5036ffba5d081205d"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_3.tr",
+          "size_bytes": 219987,
+          "sha256": "7dddbfd4a52a6fbef43f39a2c1fe8c9de144e820aece3d71647c60872b207007"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_4.tr",
+          "size_bytes": 219987,
+          "sha256": "2ced9862f8f3b67c1850f5169458eb6d201fed69a516ab4da704f09d00577455"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_5.tr",
+          "size_bytes": 219990,
+          "sha256": "7e3a025d3572cd40652f365568a6f5ab34150428ec783cb48d59190e2f1cb4cd"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_7.tr",
+          "size_bytes": 163989,
+          "sha256": "a525b75dceebc6788d5d364a8e68a63d9c8aca063bfa95f046ee4af71c244ed3"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_0.tr",
+          "size_bytes": 219992,
+          "sha256": "c21894de59dcec0f4d6b298ab99abde42048ef66b8b2b000530dd41a757561c6"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_1.tr",
+          "size_bytes": 219987,
+          "sha256": "75db3b47b7c9bd07cfeca7453aecb70766e2c4ffbf30ef1cae0e3619720c1a6c"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_11.tr",
+          "size_bytes": 57113,
+          "sha256": "b5f3ba93701d0f0bc0ca4f2ebed94025e753a8dd4e2d0d6434bcf047bcc650d8"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_2.tr",
+          "size_bytes": 219987,
+          "sha256": "6a5d9aebe418b396a87866cf8a399dafee4defc7e586a176365849c262d4c87f"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_3.tr",
+          "size_bytes": 219987,
+          "sha256": "865fa292700e33d456121b17d9439677c474f461036dc1299adada16e4eacf41"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_4.tr",
+          "size_bytes": 219987,
+          "sha256": "963ecd48d7bb95ad63037d3cb2e9bc442d1fdd1db128a9d022af4f50108fa855"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_5.tr",
+          "size_bytes": 219989,
+          "sha256": "1baface6d1397ce02c4fbce44f49d5e8769dcd8e4ea6eb4666e5b806db4220a5"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_6.tr",
+          "size_bytes": 56006,
+          "sha256": "681b2a3c40304b3f5323a1986d7fd5ff3a914e406ef2898e0d9744af36e613c7"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_7.tr",
+          "size_bytes": 107979,
+          "sha256": "c6a01ce5798cfda7fb7b645138817195190875dab8aecc3f8b4814157d6ad719"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_0.tr",
+          "size_bytes": 219992,
+          "sha256": "c575f1df3b6d35ae8ec9d35ebb6cc7aa3164770d9b167a3bac43684a84139d89"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_1.tr",
+          "size_bytes": 219987,
+          "sha256": "80431c9566b64c4d8901cec9add54afe5b19cff57f05682bed8e23c5b8c7f527"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_2.tr",
+          "size_bytes": 219987,
+          "sha256": "73c8ad97eacf9f7bfad1d457dc22913c0acdecb18d0f94877a4a8834b28d4ccc"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_3.tr",
+          "size_bytes": 219987,
+          "sha256": "919d29f2a6af90ee60f1d1998a3ee31256e29ba8474d19e34d37b97d4eb5c5bc"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_4.tr",
+          "size_bytes": 219987,
+          "sha256": "5a3abc1bef9c3a86c9e2b6e4af161995229c85615b0e44cd00c4e85f985a9f3a"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_5.tr",
+          "size_bytes": 219990,
+          "sha256": "2cc319bd2a3bec3aee8bb697d1eb5ebdbbed4d808402f2da31925b2d26f7a139"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_6.tr",
+          "size_bytes": 56009,
+          "sha256": "a4c0b5ff3956854e3a17835e55ba589838f35ae09ef8869fd315f1c33fde178a"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_7.tr",
+          "size_bytes": 109996,
+          "sha256": "58531ee66c789354654fa6399e46889915ec7c1b2884364af408f5fa6023464b"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_9.tr",
+          "size_bytes": 53990,
+          "sha256": "8432e6aaece04a985744456960a43bceaac2b56c68187353182afdadf2a26f0b"
+        },
+        {
+          "path": "runlog/PortTrace_node_28_port_2.tr",
+          "size_bytes": 56007,
+          "sha256": "723dad844199a6595a008179f8e56dc21672acacb996f32b10bf0330f7bf1c31"
+        },
+        {
+          "path": "runlog/PortTrace_node_28_port_3.tr",
+          "size_bytes": 56007,
+          "sha256": "5ad9c20c031db4a7f58f448cc985e4ede214cef95734adab136f3dc930c4c041"
+        },
+        {
+          "path": "runlog/PortTrace_node_29_port_0.tr",
+          "size_bytes": 166005,
+          "sha256": "d96f5ceeeb2b0e6ed39b49de6a7a9e385e4f5ee77ef6721252e75cc333e4da4e"
+        },
+        {
+          "path": "runlog/PortTrace_node_29_port_1.tr",
+          "size_bytes": 163986,
+          "sha256": "1d53bd36c755d82737f0aa20e8b9b1d76cfe027d4b52ce1003db660718002c34"
+        },
+        {
+          "path": "runlog/PortTrace_node_29_port_2.tr",
+          "size_bytes": 107978,
+          "sha256": "92be2f776a851f178a026f648bb89a334a07de42c75c0e131e68ba9bcabd0932"
+        },
+        {
+          "path": "runlog/PortTrace_node_29_port_3.tr",
+          "size_bytes": 109997,
+          "sha256": "945e2b2847f5eb04776999c51a98c93d7a6c731c3e421971fec3921129ad04ee"
+        },
+        {
+          "path": "runlog/PortTrace_node_2_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "ba30c63eef8c714ab435cb20201011c213e03066c0cc596adf55073f47b5c71e"
+        },
+        {
+          "path": "runlog/PortTrace_node_31_port_0.tr",
+          "size_bytes": 53989,
+          "sha256": "9563ba8952ea300e591a971dcaeae68c00bfa7e76b6c8d22f3d64c28c2410b32"
+        },
+        {
+          "path": "runlog/PortTrace_node_31_port_3.tr",
+          "size_bytes": 53989,
+          "sha256": "6436ec85cb0c8927dfe078175995ffb2f3161b3e2ba0ff5d89693542dfa21591"
+        },
+        {
+          "path": "runlog/PortTrace_node_33_port_1.tr",
+          "size_bytes": 56007,
+          "sha256": "03215c6c1277741ef0654cd53c6148e6f45b10d6e364405eb82e0e923c724ab5"
+        },
+        {
+          "path": "runlog/PortTrace_node_33_port_2.tr",
+          "size_bytes": 56007,
+          "sha256": "eca702fc695d87d3177f72dc3f4de7ca2f13063b7fcdb51334753b1208aaccd5"
+        },
+        {
+          "path": "runlog/PortTrace_node_3_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "eac5ecfbf924cb3be3ed1e5202c05c79134946653c9c111945de2cb5b1500843"
+        },
+        {
+          "path": "runlog/PortTrace_node_4_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "e330623fb2abc588ebcc1e72e8cd702145ad08314564c4ff1130e320669a862b"
+        },
+        {
+          "path": "runlog/PortTrace_node_5_port_0.tr",
+          "size_bytes": 219990,
+          "sha256": "fb547470b8609c59309ef5bc6cf5eb8b1a3fb1a4874f81bb4aa39ea7f499ab22"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_0.tr",
+          "size_bytes": 219992,
+          "sha256": "9c2bcf9d7a7baf45adcf85f9ce7ff2e059a4d2a4bcc4d643ad10d998c90af0ee"
+        },
+        {
+          "path": "runlog/PortTrace_node_7_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "77f8a1b05de01a6ace6e5deba60192c18c5eb0f11e13ebc423cd7006da1a390f"
+        },
+        {
+          "path": "runlog/PortTrace_node_8_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "a17f89e7197f5465a4eca94d471d3d2a9a89de0e2d31c3cad6705523f1dbf46f"
+        },
+        {
+          "path": "runlog/PortTrace_node_9_port_0.tr",
+          "size_bytes": 219987,
+          "sha256": "3b5e7e83a5126151160deab739f9c423fe7a4b6a58e3c7956ec2616264f102a6"
+        },
+        {
+          "path": "runlog/QueueTrace_node_0_port_0.tr",
+          "size_bytes": 414569,
+          "sha256": "a4ac0e374c6293d043aa277980a3cccc1aed5832d4f29266aac4aab695018902"
+        },
+        {
+          "path": "runlog/QueueTrace_node_10_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "941b5b8273b83c0c1c5975a664c712ce40504b08b23110a8b45ea8fafe057df0"
+        },
+        {
+          "path": "runlog/QueueTrace_node_11_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "51394cfcd4fa86930b22d440e285487460dec1473ac62300da532b5098e53575"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_0.tr",
+          "size_bytes": 414567,
+          "sha256": "df72505bd06ea54a3c93f26b85af5817c0a689ea4278552eaba625f2d5682aba"
+        },
+        {
+          "path": "runlog/QueueTrace_node_13_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "e5c16a6016d7eb57cd6c1d6006e1d0eb286529954466fa4a41b38b3f38857d1b"
+        },
+        {
+          "path": "runlog/QueueTrace_node_14_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "ccc4cc7a58d88dc8e993abcff734e8fe49bb37d162a6467e2ebda38a0bcd6d45"
+        },
+        {
+          "path": "runlog/QueueTrace_node_15_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "b12c23d51dbc7a751b8f929ebb22d044abfe0615069d2effd1144c49ec2fabc6"
+        },
+        {
+          "path": "runlog/QueueTrace_node_16_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "d1ecab752815fa4118c7e6cab04ec3e94cafa572542ae18dfd467820ede7acab"
+        },
+        {
+          "path": "runlog/QueueTrace_node_17_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "db5d970b6965e6359bb2478d1e0f2663ca10e5ebc847a3dbe7ec48de2b81a731"
+        },
+        {
+          "path": "runlog/QueueTrace_node_18_port_0.tr",
+          "size_bytes": 414567,
+          "sha256": "f72714adfe6ea1e0e7e450cd78fa7ac848c3b9f0c839cc9d079411a937ffbea5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_19_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "083606f66b222965f1d2f3b784a73bb16c1904093ead1781fc7a89eaee92639f"
+        },
+        {
+          "path": "runlog/QueueTrace_node_1_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "3b1a8da4436fb75a482eef25c1d1b977f2d3178f08db845895f69faf31a0ea26"
+        },
+        {
+          "path": "runlog/QueueTrace_node_20_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "2feb559b29ee49ac79e5e8e20370e35882786e6114d8ae28991e917838e70703"
+        },
+        {
+          "path": "runlog/QueueTrace_node_21_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "09bd88aab8ed7c189b59602ab4eebc1a91df14735d4c75a82d2cd4d02c6b5c1e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_22_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "870b04f0e197422acf10e8a94dc1b684f943261c0dbf8dd024bf9f97ee97dac6"
+        },
+        {
+          "path": "runlog/QueueTrace_node_23_port_0.tr",
+          "size_bytes": 414565,
+          "sha256": "6886ff8a2959586d4cf7caf62ac690025a69ace7661b3aff0eb0a11a1839a851"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_0.tr",
+          "size_bytes": 1503909,
+          "sha256": "ae000913a9c31cf118b09101199f5c6c3f3f99acfb594aa4418bd27109c85d7a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_1.tr",
+          "size_bytes": 1496841,
+          "sha256": "5c6ca91e692c44600fbf8cd1dff31fac2d335533065b7b773a9e9aa551f91bd0"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_2.tr",
+          "size_bytes": 1489787,
+          "sha256": "2f1623f82d479b470b3c2e7b008e11493876f7cffb330faa4c64c69ab6750aea"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_3.tr",
+          "size_bytes": 1489783,
+          "sha256": "ed0de4c2ea3388d99adddbcc5ba41c88e2ad444675d95c830fb5e31afe3fb885"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_4.tr",
+          "size_bytes": 1489775,
+          "sha256": "f27ab6beafd9406a8dec79e4838e3b1d70f539d553bbc7e246f10d97fd0ce127"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_5.tr",
+          "size_bytes": 1486740,
+          "sha256": "0d27a4600025ecbf032fbf48f963a90f8176d89fcb953b65ceb602c22f124521"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_7.tr",
+          "size_bytes": 1010261,
+          "sha256": "85cc7aa45c5e90363017232b1d5603626f82e5e22ff00b45bde98078041b46ab"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_9.tr",
+          "size_bytes": 481913,
+          "sha256": "f1038904443c90dbbbd7f4fcdbe442d6ee63599a86750cf33fc4a1a0f68c2043"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_0.tr",
+          "size_bytes": 1503884,
+          "sha256": "6b84601ab23d8f4691cb5ded7a967afd4afd6b36280768c68ac94dc834c651ed"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_1.tr",
+          "size_bytes": 1496805,
+          "sha256": "c2d2e8f4b3389f2d885384693d67ae34b0db7e134733aac241d85834e149526b"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_11.tr",
+          "size_bytes": 499074,
+          "sha256": "6222486b6095a131a919001921676b643a2e3d683ee20275a7925dbaebd3f214"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_2.tr",
+          "size_bytes": 1489783,
+          "sha256": "a1c6c11562776dabdf9ac5f8f7c6321958dec39235c6f346ccacc88c70ed15cc"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_3.tr",
+          "size_bytes": 1489783,
+          "sha256": "caf7fd953ceccca3f47f86cf18a62c561a7cecaf2def501d5504d031df329137"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_4.tr",
+          "size_bytes": 1489775,
+          "sha256": "ce2d153afcf01b47b94a1cc09b3896011cf1fb0423d75e82492ca5fb64f37c37"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_5.tr",
+          "size_bytes": 1486740,
+          "sha256": "eadaee74b0d0c87d68f9fee0e4a9170e69e030214a09cad64ee3a623ac964915"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_7.tr",
+          "size_bytes": 993087,
+          "sha256": "1d882615b90e224d9b21a870aaf861924a0dea8ce63062611d6641d0100fcdd5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_0.tr",
+          "size_bytes": 1503884,
+          "sha256": "a13d3708e3bc599bd1a7dc9bd093297d3c0da11e8c930c58c9a9b4407021c705"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_1.tr",
+          "size_bytes": 1496805,
+          "sha256": "b46abe5a61ab920d033293d3c08eb2c67c552d6310bb1be303a7898ccea0494e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_11.tr",
+          "size_bytes": 257863,
+          "sha256": "2ab0824314602d4878d10a7a861edcd81764d945564b3c93c93707df4e6ad447"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_2.tr",
+          "size_bytes": 1489783,
+          "sha256": "7cac9ec338a6bd84d81927d2d855330e2b2785770905f50fc8a8e636ada140cb"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_3.tr",
+          "size_bytes": 1489783,
+          "sha256": "2e0456aaa77ae7a9bf78c3377814a08937aeb49d83c9e713964ff56181d81093"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_4.tr",
+          "size_bytes": 1489775,
+          "sha256": "dfd4aba5b252b9c731df0e2e2b336e13324dab59c9a65949fc183f8da092a67c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_5.tr",
+          "size_bytes": 1486483,
+          "sha256": "6ffa5fea1e70fe673c7724f68719c334757fb01fc2fabbaf6538e352c2d38b1a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_6.tr",
+          "size_bytes": 499074,
+          "sha256": "6c53a816bba15b30dafbfda3b14cf3cfc233ac8a3529777092b03a27569bdba3"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_7.tr",
+          "size_bytes": 732203,
+          "sha256": "239d7b2621ad8df17b657557eeb5cea12afc0dd341e2c6d256672527cbce09bd"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_0.tr",
+          "size_bytes": 1503749,
+          "sha256": "798e9248b766aa30942fc2ee853376f730b246a36c03fd825af702f4b2416ef6"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_1.tr",
+          "size_bytes": 1496805,
+          "sha256": "17093947a1fdbfc38e6fe9d099e98c1283f81eebda998544352e385c29a87ce5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_2.tr",
+          "size_bytes": 1489783,
+          "sha256": "c9450edfb0bcebe153e78882f7c5a9341f85014c7717ae891b5a33228a33c7d4"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_3.tr",
+          "size_bytes": 1489783,
+          "sha256": "688d7032ec4ed1d069d3c35e2902b8d9794788643b28454cfdff17ff71f5893a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_4.tr",
+          "size_bytes": 1489789,
+          "sha256": "e8824d4b14b2a2cf1901a3504c88f8e2890678b5eabb904543b076f26255e3c1"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_5.tr",
+          "size_bytes": 1489181,
+          "sha256": "332ac040af1ab2196b242b5709ed7f1979d7fb2ab9baabf8ff22d11d67856174"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_6.tr",
+          "size_bytes": 254551,
+          "sha256": "4633a7136dcb8889393598aeca329ddf2fadfb52d827b3be4bed15c018c83367"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_7.tr",
+          "size_bytes": 982778,
+          "sha256": "a3dbc4395a5563dceba2bccac8d08df415e840662166159faf034032520d7184"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_9.tr",
+          "size_bytes": 250620,
+          "sha256": "20ef94f961dda413583d6c121e1a47eb3fe4109563d2cc66c46c0e0d556c1832"
+        },
+        {
+          "path": "runlog/QueueTrace_node_28_port_2.tr",
+          "size_bytes": 254319,
+          "sha256": "f4712153598a779637719d8bceb181af6aec269e334277e81f045b9ffac6a6cd"
+        },
+        {
+          "path": "runlog/QueueTrace_node_28_port_3.tr",
+          "size_bytes": 499623,
+          "sha256": "2daa9788233dbe8ba155dc3ed6d1f9da9e5757992679badfe1f85afc898c878d"
+        },
+        {
+          "path": "runlog/QueueTrace_node_29_port_0.tr",
+          "size_bytes": 1239360,
+          "sha256": "1fb9e075261521ae5932f779bd40c0acb89bc76f0e9239f85c7e11c03760e457"
+        },
+        {
+          "path": "runlog/QueueTrace_node_29_port_1.tr",
+          "size_bytes": 1234950,
+          "sha256": "cc4a04e16aebd5b1b1f57326cdcb69788dacad688b4767f8df986b9c50ef7ed6"
+        },
+        {
+          "path": "runlog/QueueTrace_node_29_port_2.tr",
+          "size_bytes": 732660,
+          "sha256": "dd73dab67aaea7c68defd7d1a40c17fd244fde9b414cbcc916f39a8d40736279"
+        },
+        {
+          "path": "runlog/QueueTrace_node_29_port_3.tr",
+          "size_bytes": 505797,
+          "sha256": "ab69f0275a062ae3c2178e95c6d1f277ea1802e3aadc2f78e5de56c916cef275"
+        },
+        {
+          "path": "runlog/QueueTrace_node_2_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "ffce51abbe3b240e7930a65df32bc9654423de9e3b8d04fd4f378396e79bebf9"
+        },
+        {
+          "path": "runlog/QueueTrace_node_31_port_0.tr",
+          "size_bytes": 250287,
+          "sha256": "efbe8c74e67ed845b0940d9a556a0bda0e9e7d23c2c2145c98bc26165118f4ce"
+        },
+        {
+          "path": "runlog/QueueTrace_node_31_port_3.tr",
+          "size_bytes": 481913,
+          "sha256": "1a96999772323aa80e612f009e69c7d75fd4c4cceeb27b263d1934eb61dde693"
+        },
+        {
+          "path": "runlog/QueueTrace_node_33_port_1.tr",
+          "size_bytes": 254319,
+          "sha256": "63f9bf9b654d7c76ad5fefaa7956a6d5ce6af89fa420d3c9250b5a453954e828"
+        },
+        {
+          "path": "runlog/QueueTrace_node_33_port_2.tr",
+          "size_bytes": 499079,
+          "sha256": "50c24ff1f70759f85ad5508c17335737001d1de5d45f9a510a96718dfb324f4e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_3_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "9f15e35233949f0032ca3b1f12ad4af714ac95f395a34b5d0f58d80f87b5730a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_4_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "3ad2e42a8cb1762897d863eaadbc1db43d1b5613560c4cd9d8f7b05ceb4bc858"
+        },
+        {
+          "path": "runlog/QueueTrace_node_5_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "c34806148b7e722b89a580e351b652a7b870fde9adcadea736a51d9dc89c55e2"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_0.tr",
+          "size_bytes": 414567,
+          "sha256": "c80db1a56e7251bf4a78b43efc3ad7ac0f13d9068728daa2b5545820ed543c81"
+        },
+        {
+          "path": "runlog/QueueTrace_node_7_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "ebf5b286731bd13c82ee59818f86ea69e5654004984d7e59aa0d251e210e44de"
+        },
+        {
+          "path": "runlog/QueueTrace_node_8_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "8f07cb2de2ca7af87ed49d72067d8ac3fb1082b6833f63327bdd5356dda42a88"
+        },
+        {
+          "path": "runlog/QueueTrace_node_9_port_0.tr",
+          "size_bytes": 414563,
+          "sha256": "410f889a1e9337c6017ebda97b3c4f32ed74c6abd36b019300951f1648d0210a"
+        },
+        {
+          "path": "runlog/TaskTrace_node_0.tr",
+          "size_bytes": 45201,
+          "sha256": "8747ad524b1d2ab8d54ab878e1ad82293a4a42b47e50609cac77fe7ee8436692"
+        },
+        {
+          "path": "runlog/TaskTrace_node_1.tr",
+          "size_bytes": 45177,
+          "sha256": "6c178a372579eaab1e410bb9a62afc947ec9df666518250623e06a5b0c72cafd"
+        },
+        {
+          "path": "runlog/TaskTrace_node_10.tr",
+          "size_bytes": 45205,
+          "sha256": "676d39b8cbadf40c00ac4cea5bd55bc65cd38c04621fc9995831886a75c90fda"
+        },
+        {
+          "path": "runlog/TaskTrace_node_11.tr",
+          "size_bytes": 45213,
+          "sha256": "dd4e27e37929214b613bb8d31fcf038ca7ceebcd74829a5f65b0c15360e4678c"
+        },
+        {
+          "path": "runlog/TaskTrace_node_12.tr",
+          "size_bytes": 45213,
+          "sha256": "0b29deaf58f75f0655e37f3a6c8f9caf4bc60a87d1789a8bd746697902987c56"
+        },
+        {
+          "path": "runlog/TaskTrace_node_13.tr",
+          "size_bytes": 45213,
+          "sha256": "cffbbe29ed459c75078fce47d5795faf191abeb2ef41b2235ae256f52d75940c"
+        },
+        {
+          "path": "runlog/TaskTrace_node_14.tr",
+          "size_bytes": 45213,
+          "sha256": "1c846a7870423b136649b01888b7f960a7989e062e09fb176f33922a4e012057"
+        },
+        {
+          "path": "runlog/TaskTrace_node_15.tr",
+          "size_bytes": 45213,
+          "sha256": "517273b4d38f6c57ac411a4c4883562245a0b4950a6a683d6fb8db22c16882c3"
+        },
+        {
+          "path": "runlog/TaskTrace_node_16.tr",
+          "size_bytes": 45223,
+          "sha256": "df28a8b15ef0b04f2e6de986fd58fbb4d4dab9701fca9adc7d1771b49d60db7c"
+        },
+        {
+          "path": "runlog/TaskTrace_node_17.tr",
+          "size_bytes": 45231,
+          "sha256": "86adb47ce7a6b43aee84ba02f9aef57a134937145c4efe45d86f9269b147d984"
+        },
+        {
+          "path": "runlog/TaskTrace_node_18.tr",
+          "size_bytes": 45231,
+          "sha256": "9cd6323162046e4fb9715ad5af21213667ffbafc4a6453e6e970a69f00bc7ee3"
+        },
+        {
+          "path": "runlog/TaskTrace_node_19.tr",
+          "size_bytes": 45231,
+          "sha256": "fdef74ba15b1ddbc929c2ad2dfd1e465db86478ec2f52bea756f2d0ebaae87cb"
+        },
+        {
+          "path": "runlog/TaskTrace_node_2.tr",
+          "size_bytes": 45177,
+          "sha256": "d753e4a97be2d1549c8d442f70d62deffd7c954f2bb1ae17e2c3ef72d9d07fae"
+        },
+        {
+          "path": "runlog/TaskTrace_node_20.tr",
+          "size_bytes": 45231,
+          "sha256": "ccc8809a6a410a06b7a3c00398c6260fb20836ad724811d877162b13ddb2f77d"
+        },
+        {
+          "path": "runlog/TaskTrace_node_21.tr",
+          "size_bytes": 45231,
+          "sha256": "29b2d8e625a7f1753e117a6e2054a20f021b08d118a113251af5e2b9868e9085"
+        },
+        {
+          "path": "runlog/TaskTrace_node_22.tr",
+          "size_bytes": 45231,
+          "sha256": "9275a405d9d732e18fb597ba9ccff5331dd5fb859d63eb9df9e0ecaebf895634"
+        },
+        {
+          "path": "runlog/TaskTrace_node_23.tr",
+          "size_bytes": 45231,
+          "sha256": "775043d8b87d0713e4ff6e0a4e6279163bee6735152aeafbb4bef9b6e35310ff"
+        },
+        {
+          "path": "runlog/TaskTrace_node_3.tr",
+          "size_bytes": 45177,
+          "sha256": "e5c0f08bf881caf38398f98801dd8a03292479f5c428c53d2eae9a69fc8147a1"
+        },
+        {
+          "path": "runlog/TaskTrace_node_4.tr",
+          "size_bytes": 45187,
+          "sha256": "6b9c6b4c0dd8056c0c9ab96c8b365ae8519f6a9552fe3f334d33dd68ef1b4caf"
+        },
+        {
+          "path": "runlog/TaskTrace_node_5.tr",
+          "size_bytes": 45195,
+          "sha256": "57070536620883e6bb2ee95d1536ea1dd798703527cac0588ae13d269e1f3a25"
+        },
+        {
+          "path": "runlog/TaskTrace_node_6.tr",
+          "size_bytes": 45195,
+          "sha256": "d33fa8c0630696f79800bf62101aef6aa7f6d3e1ac0e049299dc7630a2517964"
+        },
+        {
+          "path": "runlog/TaskTrace_node_7.tr",
+          "size_bytes": 45195,
+          "sha256": "018038e53b23bc6414c9a885c6cb1877f1a68f723b54fd78c8c12d4db6f6e5c3"
+        },
+        {
+          "path": "runlog/TaskTrace_node_8.tr",
+          "size_bytes": 45195,
+          "sha256": "35b4fc03292a817dee07ce51f4babe7cf947e3adceb838e5cb2542bdf34d01a7"
+        },
+        {
+          "path": "runlog/TaskTrace_node_9.tr",
+          "size_bytes": 45195,
+          "sha256": "47afa1ef9bd32d3feffcfb3e90c4c651b8652b7a7db650f2b3551a72393ced0e"
+        },
+        {
+          "path": "simulation-attempt-1-full.log",
+          "size_bytes": 1738,
+          "sha256": "0a0a9f8001d6d7567e311c04013e33d08657ebb4a4e91d310c0383dc3ab9c287"
+        },
+        {
+          "path": "simulation-attempt-1-timing.txt",
+          "size_bytes": 916,
+          "sha256": "7a4da4bd697fe3bf24ed1bf7b352fe4055b6013c26af7af89efbb489731e6633"
+        }
+      ]
+    },
+    {
+      "case_id": "df24-p2-a3-h1-g4-ar-ring",
+      "status": "success",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success",
+          "command": "python3.12 ./ns3 run --no-build scratch/ub-quick-example --case-path=scratch/20260804-ten-n24-2m-vd10ns-5x5-accuracy/cases/df24-p2-a3-h1-g4-ar-ring --RngRun=10 --dependency-visibility-delay=10ns",
+          "return_code": 0,
+          "elapsed_wall_clock": "mm:ss or m:ss): 0:12.32",
+          "elapsed_seconds": 12.32,
+          "log_path": "simulation-attempt-1-full.log",
+          "timing_path": "simulation-attempt-1-timing.txt",
+          "log_start_time": "22:59:20",
+          "log_end_time": "22:59:32",
+          "failure": null
+        }
+      ],
+      "final_return_code": 0,
+      "task_statistics": {
+        "path": "output/task_statistics.csv",
+        "row_count": 1104,
+        "complete_timing_count": 1104
+      },
+      "throughput_path": "output/throughput.csv",
+      "runlog_file_count": 212,
+      "runlog_total_bytes": 93993898,
+      "artifact_file_count": 219,
+      "artifact_total_bytes": 94206805,
+      "artifacts": [
+        {
+          "path": "output/task_statistics.csv",
+          "size_bytes": 92900,
+          "sha256": "2317d1d68849fdc2210817dea18c42cd7b86e2dd48a81e21eb86ae339fe3d2cc"
+        },
+        {
+          "path": "output/ten_link_stats.csv",
+          "size_bytes": 7513,
+          "sha256": "55fa11b24ba33cd3c311d1bbd2059174bf5900dc930a075ccb7f33a0529fcaad"
+        },
+        {
+          "path": "output/ten_task_stats.csv",
+          "size_bytes": 97782,
+          "sha256": "59c2fd406c7fe44d438b4577470ab185eb7b02ef96ebab133a7b3e354533d18c"
+        },
+        {
+          "path": "output/ten_theory_summary.json",
+          "size_bytes": 5776,
+          "sha256": "59a2f5a8da44ed2254f81c2b870059b83bf642751ca164a21d0cb34e91eaba6d"
+        },
+        {
+          "path": "output/throughput.csv",
+          "size_bytes": 6217,
+          "sha256": "1e5ce80f5c6812d15cff32b0695cfe35acc62c43c10f85d27fc9b65bf57bf5e6"
+        },
+        {
+          "path": "runlog/PacketTrace_node_0.tr",
+          "size_bytes": 157020,
+          "sha256": "ac3525f26faa2d37495e4aaa3350c82a43fe829ff073d7f58cd11738bcdcf4ef"
+        },
+        {
+          "path": "runlog/PacketTrace_node_1.tr",
+          "size_bytes": 156232,
+          "sha256": "b154f3b59f60a1269413d3e2ef77ba1b6f7291face80fa6ae111f01c6124a87f"
+        },
+        {
+          "path": "runlog/PacketTrace_node_10.tr",
+          "size_bytes": 157740,
+          "sha256": "065ed8d6d9e12e0a360769402b9d34c07044a404622e3ac19f2df7e516d4b6a8"
+        },
+        {
+          "path": "runlog/PacketTrace_node_11.tr",
+          "size_bytes": 159224,
+          "sha256": "e7bf68ed32790b498fe5ae1c5e763559d4778447e9e29566845e69580386e73f"
+        },
+        {
+          "path": "runlog/PacketTrace_node_12.tr",
+          "size_bytes": 159224,
+          "sha256": "4b8377f9524eb12e9bb0865d5a396055b87567955504e7990896d2bf473282e9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_13.tr",
+          "size_bytes": 159224,
+          "sha256": "7e8fc7f39ea2cd56a843bf76a67545b12a7da038bd26a39c2a70c35445bf1039"
+        },
+        {
+          "path": "runlog/PacketTrace_node_14.tr",
+          "size_bytes": 159224,
+          "sha256": "c017f2171a573e5c21589443c910f04a95a1af0cb65a5ef09ace96608287be6b"
+        },
+        {
+          "path": "runlog/PacketTrace_node_15.tr",
+          "size_bytes": 159224,
+          "sha256": "b912712c16032f0814f5080d1d5176e5e6713b5d64f49f1faff79a794ef6140a"
+        },
+        {
+          "path": "runlog/PacketTrace_node_16.tr",
+          "size_bytes": 159236,
+          "sha256": "9208a089d5190e7d82edc618b6bae514d6de387f2112e99a6a16eedcf045da8f"
+        },
+        {
+          "path": "runlog/PacketTrace_node_17.tr",
+          "size_bytes": 159256,
+          "sha256": "bdeaebd49177a00332458cbb4b7b179791dab10d8e439a12f529bf4cf8d8efb2"
+        },
+        {
+          "path": "runlog/PacketTrace_node_18.tr",
+          "size_bytes": 159264,
+          "sha256": "1d2845b3273173010ed31bb1ce298b1556c7ffd10990fe7b6dbf69ec1bf3453b"
+        },
+        {
+          "path": "runlog/PacketTrace_node_19.tr",
+          "size_bytes": 159248,
+          "sha256": "4b400c792301642ee3cc4a03c0e03d934d8fbefce039c7a42597d68fbe26bc84"
+        },
+        {
+          "path": "runlog/PacketTrace_node_2.tr",
+          "size_bytes": 156232,
+          "sha256": "3da22a704a67a8affd5ef62144b74ea20c42cf9d99425b82d282c933836a091d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_20.tr",
+          "size_bytes": 159248,
+          "sha256": "f6eef97f802116b10240edc256d0e2b3d2cfd5afba61385b9ae1db5c370fdd4f"
+        },
+        {
+          "path": "runlog/PacketTrace_node_21.tr",
+          "size_bytes": 159248,
+          "sha256": "77a4e2266cf59545bde4c3a9b17a349c996d355308c58e20d3ec7dcb63604640"
+        },
+        {
+          "path": "runlog/PacketTrace_node_22.tr",
+          "size_bytes": 159248,
+          "sha256": "3afcbcb2b6ccc28b91646a8b44ea1c73992839052877a97f2219f8d30885bc33"
+        },
+        {
+          "path": "runlog/PacketTrace_node_23.tr",
+          "size_bytes": 158520,
+          "sha256": "fd3b8b06f843b443604a86afdbc002d4368c80c74036c7c5c1bbd78a602bfe59"
+        },
+        {
+          "path": "runlog/PacketTrace_node_24.tr",
+          "size_bytes": 127968,
+          "sha256": "bb85c0897c423ad1230acf3becb953b1a8880dde218d890b7db113df4f16f073"
+        },
+        {
+          "path": "runlog/PacketTrace_node_25.tr",
+          "size_bytes": 95688,
+          "sha256": "f6ea7ca90c07b5b0f634dbde8f7cbc4dd09bee964232a45f12f47ccc9373f41b"
+        },
+        {
+          "path": "runlog/PacketTrace_node_26.tr",
+          "size_bytes": 127966,
+          "sha256": "d5c0454c3a26019339ebb70141f3a718e91af6e910a41ef171b34428ada0a1a8"
+        },
+        {
+          "path": "runlog/PacketTrace_node_27.tr",
+          "size_bytes": 95696,
+          "sha256": "5bab6790e44e446a81666cb92798a7bc0ab041fbd36dac48e185fce9d887f310"
+        },
+        {
+          "path": "runlog/PacketTrace_node_28.tr",
+          "size_bytes": 128320,
+          "sha256": "c855749201331dca0887aebc75eed8b34c74b366b32b8d3957cd079640aae9f3"
+        },
+        {
+          "path": "runlog/PacketTrace_node_29.tr",
+          "size_bytes": 97160,
+          "sha256": "af097221330801f9d843901da3bb431d21074d54e6fd06adb1a9b0d3df40ca2d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_3.tr",
+          "size_bytes": 156232,
+          "sha256": "58442303d1c545044d85f55681c93ad5203889e1c4b8029d90942969a09ef15f"
+        },
+        {
+          "path": "runlog/PacketTrace_node_30.tr",
+          "size_bytes": 97896,
+          "sha256": "1d96c8da45151ace08b6df3603a9bfdb769647e489c2d45883e1ce2d50a73627"
+        },
+        {
+          "path": "runlog/PacketTrace_node_31.tr",
+          "size_bytes": 130528,
+          "sha256": "87d71ae80e1bf39e254ce0fd6859342ecd6a6ec0c3c94f5ac378031d6c83a5b1"
+        },
+        {
+          "path": "runlog/PacketTrace_node_32.tr",
+          "size_bytes": 97902,
+          "sha256": "91c48004593644c29c1a5b54f826779adb9e28b88e01aa6f91c5e21929dd1d41"
+        },
+        {
+          "path": "runlog/PacketTrace_node_33.tr",
+          "size_bytes": 130176,
+          "sha256": "3b533b497b1236f8caa251d86274289a6fcb53b8b198f0a1f3f4d6928b03607c"
+        },
+        {
+          "path": "runlog/PacketTrace_node_34.tr",
+          "size_bytes": 97896,
+          "sha256": "126dc800defd93e586c46e9cef7987c4f6e53d627ce6260114b0f6d88af0025e"
+        },
+        {
+          "path": "runlog/PacketTrace_node_35.tr",
+          "size_bytes": 130172,
+          "sha256": "bc115d21a720d797747ea05bb1e95babd1d100d3fbe1ec49d55de019f32912e2"
+        },
+        {
+          "path": "runlog/PacketTrace_node_4.tr",
+          "size_bytes": 156244,
+          "sha256": "8c3eb88ba31749d97c31a72939568a47b05ff82f5fefae0b7836c361e131fa26"
+        },
+        {
+          "path": "runlog/PacketTrace_node_5.tr",
+          "size_bytes": 156264,
+          "sha256": "3990203bafb2ccac71dd4fd648743f1a2af5a0fd31bd5a649ce8cff9507fa577"
+        },
+        {
+          "path": "runlog/PacketTrace_node_6.tr",
+          "size_bytes": 156272,
+          "sha256": "d4adc73ec25c72555270158925fbeb3aed7993db11fcd3f474061959848ba58d"
+        },
+        {
+          "path": "runlog/PacketTrace_node_7.tr",
+          "size_bytes": 156256,
+          "sha256": "d8364ea849eeca278306cbdadf0839da01362a4802664fba10a7e9f6d7a542e9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_8.tr",
+          "size_bytes": 156256,
+          "sha256": "e5742d87ddfc6805346329e8936092563a6af5fc71520d108c159cda7a23a1b9"
+        },
+        {
+          "path": "runlog/PacketTrace_node_9.tr",
+          "size_bytes": 156256,
+          "sha256": "43faeada90816f7622c97f94331b76f1b046e9b659b3d9b638c2bcd6349b6f38"
+        },
+        {
+          "path": "runlog/PortTrace_node_0_port_0.tr",
+          "size_bytes": 222082,
+          "sha256": "0e2ece2760ad8333c19a18af49992ddccd8426ffa757c38d6e7bfc2f9805a20c"
+        },
+        {
+          "path": "runlog/PortTrace_node_10_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "389194f53dfca691c0badbd917c30684a2b3a2bd55270eed8943df01c816156e"
+        },
+        {
+          "path": "runlog/PortTrace_node_11_port_0.tr",
+          "size_bytes": 222051,
+          "sha256": "a442f295ccef071ba5705d85d533ea1963f75716e0dbbaf337ad1dba1c8d5b1a"
+        },
+        {
+          "path": "runlog/PortTrace_node_12_port_0.tr",
+          "size_bytes": 222054,
+          "sha256": "5642180eebc1f230952e9a8bf0b1edb6322ebbbdd8f6e7cd57022c491459ec6c"
+        },
+        {
+          "path": "runlog/PortTrace_node_13_port_0.tr",
+          "size_bytes": 222051,
+          "sha256": "814f3d9712ae8339c816a8af00ebb2b6934935e82211772ecfa0a21df27468f1"
+        },
+        {
+          "path": "runlog/PortTrace_node_14_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "01e87c2e94267895bd19f302c9626209f232b9759b81cd04b05596661c6a1af3"
+        },
+        {
+          "path": "runlog/PortTrace_node_15_port_0.tr",
+          "size_bytes": 222051,
+          "sha256": "ce475bbaffb071bbce0f37b951a906f150836a27b1e76dc6f6d56b9c9d86be8d"
+        },
+        {
+          "path": "runlog/PortTrace_node_16_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "2c2a65fb54f9c53383a342a63efe58f2d37cf24e12f9a9cef8400143372e6cd5"
+        },
+        {
+          "path": "runlog/PortTrace_node_17_port_0.tr",
+          "size_bytes": 222065,
+          "sha256": "565a8db8e6b16ea5bc17dbc210b41ba13c6e8e3e97f0411a980086b98e1a9a1e"
+        },
+        {
+          "path": "runlog/PortTrace_node_18_port_0.tr",
+          "size_bytes": 222078,
+          "sha256": "1f95bffa5e5844cdea0315af54276887dd5247c11cbcdd78adfc7f6a3ea68f3d"
+        },
+        {
+          "path": "runlog/PortTrace_node_19_port_0.tr",
+          "size_bytes": 222051,
+          "sha256": "817534bcc331341d4e02e4b8cefbcd20491605a2b3fa06e5d57847fde07006e5"
+        },
+        {
+          "path": "runlog/PortTrace_node_1_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "6321cce80b9afe95555f54ccd476c4cd634adc6fec233d947d21ddb5b24b52b5"
+        },
+        {
+          "path": "runlog/PortTrace_node_20_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "5f05dc3591aad8bdcdb0a20a1f8603214dac2da0001530e66b918a5c363fa114"
+        },
+        {
+          "path": "runlog/PortTrace_node_21_port_0.tr",
+          "size_bytes": 222051,
+          "sha256": "f1aa45c7bbd4c5b0e93f6b280c6142326b1b27fb8a37c29c2961142e37abb3d7"
+        },
+        {
+          "path": "runlog/PortTrace_node_22_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "3df4e2e20184ca8559be1835cd15e9b849cbc2b0e918068cc112ff3ed3881fb9"
+        },
+        {
+          "path": "runlog/PortTrace_node_23_port_0.tr",
+          "size_bytes": 222067,
+          "sha256": "c2c2f66f7cd6100eecc7d274e9a0aa85c76c69be001bdae6a009ab57eb5c4f37"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_0.tr",
+          "size_bytes": 222082,
+          "sha256": "57090ef26c45ac0ce6a7584123e1dde8f63dfde145ad861cc495f7a75241ff10"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_1.tr",
+          "size_bytes": 222052,
+          "sha256": "d77c3b997377798fb61403508aefbf5abca4c63aae3bd4ff4d5f34a3c5089f53"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_2.tr",
+          "size_bytes": 111026,
+          "sha256": "167fd258db0bb916deb11975aad470a6bab075617a7a03829807c0629d51fc59"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_3.tr",
+          "size_bytes": 222104,
+          "sha256": "f244d44073b2331d91efbbda0f79486367e91711c5332adacb40b7e328d7a317"
+        },
+        {
+          "path": "runlog/PortTrace_node_24_port_4.tr",
+          "size_bytes": 111048,
+          "sha256": "239a8768c2d37230ad7d9b8a69e5c588875233c293dc735571fafdcf713fe194"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "0c94935f66dca492535ec7321a564b1cf06cfaefb9ad4ffacceda3c7a04f62f7"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_1.tr",
+          "size_bytes": 222051,
+          "sha256": "5291c384e69209459be68747bf5316dd31bbec06f89e203530685994dc6a5d34"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_2.tr",
+          "size_bytes": 111027,
+          "sha256": "d2cccaf1cea41aadda878e93994d50840007bcff5df3893bab2fde374e88d4b2"
+        },
+        {
+          "path": "runlog/PortTrace_node_25_port_3.tr",
+          "size_bytes": 111026,
+          "sha256": "bf6b76c6f344fac8598c415c9ff300b824d0464d750158d7290d43f8b20f200a"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "88f7020325d783159b36cc898ddacff8febe60a237ad167fb53efec23e9ef266"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_1.tr",
+          "size_bytes": 222064,
+          "sha256": "9384d9541b1edb09d381b31a1a394faff222b10b27ce7674727f17b51a241c7c"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_2.tr",
+          "size_bytes": 222102,
+          "sha256": "d7a391b41d0cb7f677e639e5849ee899fafd7420c3405662f96dca065fe3a233"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_3.tr",
+          "size_bytes": 111027,
+          "sha256": "77418b63ebc8834b1e8ab96febf8a98d2ecfb5eda8e112381952cd8da23b69d7"
+        },
+        {
+          "path": "runlog/PortTrace_node_26_port_4.tr",
+          "size_bytes": 111053,
+          "sha256": "fc47db1e012b889eb78a39fb05904c92760287edde678422cb94d1039e486392"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_0.tr",
+          "size_bytes": 222074,
+          "sha256": "ea2ef350c7185c7ea4119e8060657722ca0a20b749493e7badf6a3bc21ba2030"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_1.tr",
+          "size_bytes": 222051,
+          "sha256": "a061b41da43b02528016349deb84755742092cb22532175a1be064384beeb898"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_2.tr",
+          "size_bytes": 111049,
+          "sha256": "d84968ac672223ebda80e508fd85c4076fc6d31adb8f172eb0276ecec1068323"
+        },
+        {
+          "path": "runlog/PortTrace_node_27_port_3.tr",
+          "size_bytes": 111026,
+          "sha256": "5e77520cb1949552a07ccafb83e46f81eb6000870be9daaea58aa449f480b4d9"
+        },
+        {
+          "path": "runlog/PortTrace_node_28_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "986b200ea8d2e5c30cdfa56a4976ed55fd441cf5fbaafb814ae033114313a9b6"
+        },
+        {
+          "path": "runlog/PortTrace_node_28_port_1.tr",
+          "size_bytes": 222051,
+          "sha256": "90ebb6d81d0a59d8df44cfd406bce2b896d12a13a5ce5c5ae9c19c2b01b7fb2c"
+        },
+        {
+          "path": "runlog/PortTrace_node_28_port_2.tr",
+          "size_bytes": 111027,
+          "sha256": "ab34d2cc4cf92362c5abac67a03d4701ae437e8a787b8d5918883069c111b1dc"
+        },
+        {
+          "path": "runlog/PortTrace_node_28_port_3.tr",
+          "size_bytes": 222053,
+          "sha256": "9b48654b629eea2cd8309bc2a9c2784982f9dd5165b282e60b25bf54fddd4136"
+        },
+        {
+          "path": "runlog/PortTrace_node_28_port_4.tr",
+          "size_bytes": 111027,
+          "sha256": "8f02de21b64869f3b9488d3a8667fea8f461d309509ae58439b497881b00d851"
+        },
+        {
+          "path": "runlog/PortTrace_node_29_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "7662131891e3b8cdc1c00584f61d069eab86ffdea99e3e2770f79f29dc33e60d"
+        },
+        {
+          "path": "runlog/PortTrace_node_29_port_1.tr",
+          "size_bytes": 222051,
+          "sha256": "61d3af71c6fd7b7f7160db38e371764abb105c2f238c9368f79c14b27be277b4"
+        },
+        {
+          "path": "runlog/PortTrace_node_29_port_3.tr",
+          "size_bytes": 222053,
+          "sha256": "bfc0c13393193dfcae22f284ba65af86341d16eaea1581baa5d7768b4c3bf5d6"
+        },
+        {
+          "path": "runlog/PortTrace_node_2_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "32940d70e204fcc5ee916257de4edf5c045f1311ecd9392434250b07c84ac0d3"
+        },
+        {
+          "path": "runlog/PortTrace_node_30_port_0.tr",
+          "size_bytes": 222054,
+          "sha256": "51f35cbcaa6fc16776484eaa622e61b3434ac845f8694cbc7e30311728178901"
+        },
+        {
+          "path": "runlog/PortTrace_node_30_port_1.tr",
+          "size_bytes": 222051,
+          "sha256": "bf2c3f0689b7784a1324a60ed64183cefccb47e04790a19bc99ecb1a99967e1e"
+        },
+        {
+          "path": "runlog/PortTrace_node_30_port_3.tr",
+          "size_bytes": 222055,
+          "sha256": "b6ef91ff56d95883380768f34459b26b1e8c5b5137b5dd231331d4e2789e32fd"
+        },
+        {
+          "path": "runlog/PortTrace_node_31_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "b32078516cb5384f03095610114e850a1a0a6dbfab8ee2caaed55a201d6c002b"
+        },
+        {
+          "path": "runlog/PortTrace_node_31_port_1.tr",
+          "size_bytes": 222051,
+          "sha256": "2f78e2ab3eadb75507b262eebceb22bcba792183b075bc214350727f6ffab941"
+        },
+        {
+          "path": "runlog/PortTrace_node_31_port_2.tr",
+          "size_bytes": 111028,
+          "sha256": "0e1855d21d90e279e85819fb4278efa94413dfaf4ec654c5099aeb206827f291"
+        },
+        {
+          "path": "runlog/PortTrace_node_31_port_3.tr",
+          "size_bytes": 222055,
+          "sha256": "f2e7329f9ccf3e01de59f59cfb1149843cd6357db9bc2aada70874a5d8ad0a45"
+        },
+        {
+          "path": "runlog/PortTrace_node_31_port_4.tr",
+          "size_bytes": 111026,
+          "sha256": "0cc316a42a129bd7321d46b8cb3566c0b690f919b26f2f4f51b0a5c7aff18906"
+        },
+        {
+          "path": "runlog/PortTrace_node_32_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "c11e7bb73c5a43dde2a10cdb7fb1979d5b8d6701bca223a6edf969369d868ad8"
+        },
+        {
+          "path": "runlog/PortTrace_node_32_port_1.tr",
+          "size_bytes": 222065,
+          "sha256": "3cc739285cbda6fd22227747bec2443a40f44a0db5c16a3e0685676fc4d80f55"
+        },
+        {
+          "path": "runlog/PortTrace_node_32_port_3.tr",
+          "size_bytes": 111027,
+          "sha256": "64ac8f4d63e33393eaecf4adc10315a473b2dadc0b4cc2ec4d3be1dfeb0651f9"
+        },
+        {
+          "path": "runlog/PortTrace_node_32_port_4.tr",
+          "size_bytes": 111040,
+          "sha256": "058cbf8529432787f3f777e46f0fd258fc23afa30d5e25863dab4dafd477ce4a"
+        },
+        {
+          "path": "runlog/PortTrace_node_33_port_0.tr",
+          "size_bytes": 222078,
+          "sha256": "37d9a8c7da29cbe0beb29c0ce0aa29879037e86306bf00c193195ed715e59b54"
+        },
+        {
+          "path": "runlog/PortTrace_node_33_port_1.tr",
+          "size_bytes": 222051,
+          "sha256": "7a32883e005e302098a08c3111dbc05e908dc510d5df1c049a651a604da47439"
+        },
+        {
+          "path": "runlog/PortTrace_node_33_port_2.tr",
+          "size_bytes": 111052,
+          "sha256": "1dccdb2477032d8e91cf22d096ac562f8e72cf0fbb1b65e22ff36e36c17e1651"
+        },
+        {
+          "path": "runlog/PortTrace_node_33_port_3.tr",
+          "size_bytes": 111026,
+          "sha256": "901b9971e894257dac4fd5131b9e80de49b91f1a28ca1aa9af7a0b9da08fc28e"
+        },
+        {
+          "path": "runlog/PortTrace_node_33_port_4.tr",
+          "size_bytes": 222105,
+          "sha256": "7a5dabd11fcd2583fece2b87ee9ad3990c858850c31fe850ac080b92d9c72f4c"
+        },
+        {
+          "path": "runlog/PortTrace_node_34_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "7e4106c24568ae6405920445c9476c6b8a806bdb7a646953b1529a27e6a590dc"
+        },
+        {
+          "path": "runlog/PortTrace_node_34_port_1.tr",
+          "size_bytes": 222051,
+          "sha256": "623f84b41d7f3d137aa677cd4fc8816cfb15732f243c746d2ce0a821e4975f02"
+        },
+        {
+          "path": "runlog/PortTrace_node_34_port_3.tr",
+          "size_bytes": 111027,
+          "sha256": "ba816c0ce1efcc76002dc86cb7a195cde34f8f63ba5e130c5cfe39afb1856d07"
+        },
+        {
+          "path": "runlog/PortTrace_node_34_port_4.tr",
+          "size_bytes": 111026,
+          "sha256": "36ca80f9fa712a7625dfb50eaa6a0871622508ff32e5d98520436753ce8e858b"
+        },
+        {
+          "path": "runlog/PortTrace_node_35_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "44b18b7b45dd41e2b9aa86bad62ab3576990980ddde12c8dbb03c331b759d23f"
+        },
+        {
+          "path": "runlog/PortTrace_node_35_port_1.tr",
+          "size_bytes": 222067,
+          "sha256": "3edd9522a7f9a36273a923b7db8bd887ce0bdb21a5fa0dca676f065b76ce5095"
+        },
+        {
+          "path": "runlog/PortTrace_node_35_port_2.tr",
+          "size_bytes": 111041,
+          "sha256": "8db5776b94e8d3889e05f6309bed1a67748ef439412576eae281876ed4810881"
+        },
+        {
+          "path": "runlog/PortTrace_node_35_port_3.tr",
+          "size_bytes": 222103,
+          "sha256": "f4ba8773cf913e31acbf18f2fa766fa1ea104cd559efdb7e20e038f331ac5459"
+        },
+        {
+          "path": "runlog/PortTrace_node_35_port_4.tr",
+          "size_bytes": 111027,
+          "sha256": "0d9e1782ca070ceb068a7da3fd03792f43f0cd533fe48a83de55eb048a618ebb"
+        },
+        {
+          "path": "runlog/PortTrace_node_3_port_0.tr",
+          "size_bytes": 222051,
+          "sha256": "298e903748588d7965fb25c150f81ff97d026482cfd1422a3e9dec15336d55f1"
+        },
+        {
+          "path": "runlog/PortTrace_node_4_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "ff87c464a8c26bf6a3bbca0e48daf0b1bc55f808b24020973c608b3e5393cf9a"
+        },
+        {
+          "path": "runlog/PortTrace_node_5_port_0.tr",
+          "size_bytes": 222064,
+          "sha256": "3ad56f76cb33d440320da5a4762b393796368c44f05973b3588400ae35b1c7c9"
+        },
+        {
+          "path": "runlog/PortTrace_node_6_port_0.tr",
+          "size_bytes": 222076,
+          "sha256": "436f1dbf98f87dd3a4dd76c80705b0c226c46719111b5ed21477132b801069f6"
+        },
+        {
+          "path": "runlog/PortTrace_node_7_port_0.tr",
+          "size_bytes": 222051,
+          "sha256": "1afa0193f23c0cd7fe1c152e6b40f96fe3332f0fefaafe515fe4358becc87e9b"
+        },
+        {
+          "path": "runlog/PortTrace_node_8_port_0.tr",
+          "size_bytes": 222052,
+          "sha256": "2e397ef5ea988689bc16d04190f1cfef7bacca69f80b14b1474830ab79292430"
+        },
+        {
+          "path": "runlog/PortTrace_node_9_port_0.tr",
+          "size_bytes": 222051,
+          "sha256": "1bc252f377e506fce0bc3b54ddea118a2126033fe4156af28d7de8559aa83f84"
+        },
+        {
+          "path": "runlog/QueueTrace_node_0_port_0.tr",
+          "size_bytes": 416657,
+          "sha256": "00bc27b4d21fd6f8941bf6d8995f014b226058b338f1714d1e1e7ce3d520d7f7"
+        },
+        {
+          "path": "runlog/QueueTrace_node_10_port_0.tr",
+          "size_bytes": 416629,
+          "sha256": "6fa1acd36139a63452b5793ed910e0da34f333b50f320314218d0990430e6d6d"
+        },
+        {
+          "path": "runlog/QueueTrace_node_11_port_0.tr",
+          "size_bytes": 416627,
+          "sha256": "3bb43e791b43fa8aafe9b5d9e1dc38181ba594f1954b94d82db636d81a422b22"
+        },
+        {
+          "path": "runlog/QueueTrace_node_12_port_0.tr",
+          "size_bytes": 416629,
+          "sha256": "b17c94da6a5f0b348bc632eb8f07d04b5dd49b5393063d4dad34a406ac1d144e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_13_port_0.tr",
+          "size_bytes": 416627,
+          "sha256": "616eef64603e96429e12a401d5e7edfb1241754d92b28a9f46ea6997d833f407"
+        },
+        {
+          "path": "runlog/QueueTrace_node_14_port_0.tr",
+          "size_bytes": 416629,
+          "sha256": "58129b7858cf98e5868368be1fb5de18d2dca86a8b88e51d457197e6f8cd0f99"
+        },
+        {
+          "path": "runlog/QueueTrace_node_15_port_0.tr",
+          "size_bytes": 416627,
+          "sha256": "9ca8e8a053a27958d80ec1500b441a2825e3dd834e4c44673aa83138bee68397"
+        },
+        {
+          "path": "runlog/QueueTrace_node_16_port_0.tr",
+          "size_bytes": 416629,
+          "sha256": "25355e84b65e5840b5cacbcfc5296381589974069eeeaa219bccb2f1d9182691"
+        },
+        {
+          "path": "runlog/QueueTrace_node_17_port_0.tr",
+          "size_bytes": 416631,
+          "sha256": "6c8622ea4eac3c94a933c002464c739e76e1d3d944bc9fb93bc7160e9f1b90ac"
+        },
+        {
+          "path": "runlog/QueueTrace_node_18_port_0.tr",
+          "size_bytes": 416653,
+          "sha256": "5356138f731cf53df945be6b7ac9664074e4cac5875b9a40322f0a9b702d4a30"
+        },
+        {
+          "path": "runlog/QueueTrace_node_19_port_0.tr",
+          "size_bytes": 416627,
+          "sha256": "d4a16a8d39877ac8fe7b910de752105a41b103b7aa80b9d817bb37baa1f21939"
+        },
+        {
+          "path": "runlog/QueueTrace_node_1_port_0.tr",
+          "size_bytes": 416627,
+          "sha256": "f7891066fe0bd1b3f2125412a9cbe50e87c81dec05aa08dab0e9a35f99f509ee"
+        },
+        {
+          "path": "runlog/QueueTrace_node_20_port_0.tr",
+          "size_bytes": 416629,
+          "sha256": "eb91f29b4d99eda7f4381c638fb487bdddeb9c4035c00504d30e0cf694d0cfdb"
+        },
+        {
+          "path": "runlog/QueueTrace_node_21_port_0.tr",
+          "size_bytes": 416627,
+          "sha256": "a054a4c8468f3d0736652272a5b6ec3007c69af023be9bd5e0827e01d6e0a244"
+        },
+        {
+          "path": "runlog/QueueTrace_node_22_port_0.tr",
+          "size_bytes": 416629,
+          "sha256": "3d10b82f34e660049f919859c7d75b204a551929e0c81d0d9cb2cfe1e65e9ca8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_23_port_0.tr",
+          "size_bytes": 416633,
+          "sha256": "b6d5a356b0b134086373536ee7d8b456b3f5edd696530bbbae0930d7e5c60e6e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_0.tr",
+          "size_bytes": 1498606,
+          "sha256": "cce57b64b628b5726ae550d6d22d2deb21e0f2549defe586d99775c53a673dd1"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_1.tr",
+          "size_bytes": 1503316,
+          "sha256": "ea3728bf2a78c511a84757e3e69604fe8e1e3eddcfb509ca108c2f61211fcc1e"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_2.tr",
+          "size_bytes": 753812,
+          "sha256": "792ac25f0fcfb4c7c0e087e056eb021128b63be1de074e66967c9d9614b2bb05"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_3.tr",
+          "size_bytes": 1480910,
+          "sha256": "9cd7971535dc31df018add1230ca9aee0fa4f4597e5c4802dc6c75b3f30fc45f"
+        },
+        {
+          "path": "runlog/QueueTrace_node_24_port_4.tr",
+          "size_bytes": 753574,
+          "sha256": "bd90ca05bee870655ba36ae03e92a5d62fb4f617fbdb0caf5d300dd8f99ff294"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_0.tr",
+          "size_bytes": 1506220,
+          "sha256": "16ba1f479b814b48ce7cfff9b911d98983529ae6ca15c7acd1a43dd42641d1c5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_1.tr",
+          "size_bytes": 1497261,
+          "sha256": "e34d96ff53fd4997af793ec0fe6ddc3c1c64aae2e346dc101d052ce3cd728236"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_2.tr",
+          "size_bytes": 740581,
+          "sha256": "39f244445a507391c7c75176ea66a337efd73245543068d93efeaf9c9e6dbbe0"
+        },
+        {
+          "path": "runlog/QueueTrace_node_25_port_3.tr",
+          "size_bytes": 753816,
+          "sha256": "907ac355389d6ae18169633c072aca5243a37319d16dcdaa2b806d2c30939fbf"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_0.tr",
+          "size_bytes": 1505338,
+          "sha256": "fc96f575c4364180190b7a0aa415273ab0d6b19712c57e5c1401e38191f20e02"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_1.tr",
+          "size_bytes": 1508793,
+          "sha256": "aabfd0a6d8d597dae47e28180a161761b396898d9a43f573d18afddd4e70d058"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_2.tr",
+          "size_bytes": 1547304,
+          "sha256": "856b34abec2435670069ce397c99fc97131c164bba547ad9ca9772b7174282dd"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_3.tr",
+          "size_bytes": 740581,
+          "sha256": "863d5df24d4028009d10b5913e66bc9739d7fe4920f102b9bfd3813e2e720278"
+        },
+        {
+          "path": "runlog/QueueTrace_node_26_port_4.tr",
+          "size_bytes": 740459,
+          "sha256": "2c646b7df94978bfbc7e5fb63512bee6bbc865186cbb4355dcd6b19db1085844"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_0.tr",
+          "size_bytes": 1498420,
+          "sha256": "7964542a48b1a02cc2b8ce228ada4a4a36994d0c987cb863ef3f0d5ffd614d2a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_1.tr",
+          "size_bytes": 1503279,
+          "sha256": "1d599697f6fbded532ab5d85a82b8a005136a266b508891b73e058a2f6f89002"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_2.tr",
+          "size_bytes": 740443,
+          "sha256": "0425486581a2cd9f375c7e6a948ca053e9064440cc06c839ce0c84f2d81de1f5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_27_port_3.tr",
+          "size_bytes": 753816,
+          "sha256": "719111e2dac56f893b5a040d3fffdc30b91ffa99bb12d63c6590b17fc3d7fca6"
+        },
+        {
+          "path": "runlog/QueueTrace_node_28_port_0.tr",
+          "size_bytes": 1506220,
+          "sha256": "f7f1574bc046bd180601b9db1851095b6d58c124d9bdbc9da286d5991bbb48fa"
+        },
+        {
+          "path": "runlog/QueueTrace_node_28_port_1.tr",
+          "size_bytes": 1495729,
+          "sha256": "147f67bf1dfc5fee0a7329351e1a83d56dd2f2ae8d8aaa171092992e0c087b76"
+        },
+        {
+          "path": "runlog/QueueTrace_node_28_port_2.tr",
+          "size_bytes": 740581,
+          "sha256": "dd2f44917f30ee15a5680b74564b17740e9ba9d1ec65e0199d1535170f469e82"
+        },
+        {
+          "path": "runlog/QueueTrace_node_28_port_3.tr",
+          "size_bytes": 1494215,
+          "sha256": "9d2fbe12c13b07deb866229614574ee0723556886c12a4a80724cdb570b74dfa"
+        },
+        {
+          "path": "runlog/QueueTrace_node_28_port_4.tr",
+          "size_bytes": 753515,
+          "sha256": "d1fc68fda4e717dfccb7e8651b1b04ecd3691ab4a2e0d3f16c0201c9a131bcc6"
+        },
+        {
+          "path": "runlog/QueueTrace_node_29_port_0.tr",
+          "size_bytes": 1506092,
+          "sha256": "2ea2c43ec525e1d0b1dc151430ced84ca3b1f213ec8f983cdc1429dca5f6a0d8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_29_port_1.tr",
+          "size_bytes": 1495061,
+          "sha256": "bebb74c3c355e6d98532ae13342ad24db685bf1399033c99504be398155ca987"
+        },
+        {
+          "path": "runlog/QueueTrace_node_29_port_3.tr",
+          "size_bytes": 1520073,
+          "sha256": "0ebc79b3853eb6e158fd86b8fa7b094ff7f6935c0debc86cced508b56b86856b"
+        },
+        {
+          "path": "runlog/QueueTrace_node_2_port_0.tr",
+          "size_bytes": 416629,
+          "sha256": "8ff4cdb0e929d98bc894fd71540c122c43bf0be54b41bcb02ba7f9b5f4e487e8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_30_port_0.tr",
+          "size_bytes": 1510544,
+          "sha256": "c58820dd70cf971b3022ca01b627b604b7dd9197a3644dc70f7afc1ea44d32d6"
+        },
+        {
+          "path": "runlog/QueueTrace_node_30_port_1.tr",
+          "size_bytes": 1501949,
+          "sha256": "e50128c77ec0cb4dbc2eb0a522d71aefc666eb6910849161e4fe203ef13810a0"
+        },
+        {
+          "path": "runlog/QueueTrace_node_30_port_3.tr",
+          "size_bytes": 1497175,
+          "sha256": "b6f4261d6af7d99990d36e470604b2a3e0e1e27e784d6c8497060167c5bba845"
+        },
+        {
+          "path": "runlog/QueueTrace_node_31_port_0.tr",
+          "size_bytes": 1506292,
+          "sha256": "8e10d334f53884b0b1d7ae1c173f1cb21924bc74a60d6444807478b75a265042"
+        },
+        {
+          "path": "runlog/QueueTrace_node_31_port_1.tr",
+          "size_bytes": 1497261,
+          "sha256": "63b5a1e6924df7d43b167d3f49bb16272c95009cc1eac9c4d5cccf7c5a019878"
+        },
+        {
+          "path": "runlog/QueueTrace_node_31_port_2.tr",
+          "size_bytes": 740584,
+          "sha256": "0d4fa1a78134a092bbf7907a9bab5b5c5a956f1f52efd9a5039b96678fc74b63"
+        },
+        {
+          "path": "runlog/QueueTrace_node_31_port_3.tr",
+          "size_bytes": 1512123,
+          "sha256": "8dcbb68d71c2013ff750b74d91105b1ed0f293a663234009488b757f3c74fb36"
+        },
+        {
+          "path": "runlog/QueueTrace_node_31_port_4.tr",
+          "size_bytes": 753816,
+          "sha256": "5881e1cbb2e473066473bca9c0ac1ac9a89284af05790efed5e6321883f9cd5c"
+        },
+        {
+          "path": "runlog/QueueTrace_node_32_port_0.tr",
+          "size_bytes": 1506220,
+          "sha256": "6884860825ae3d62ea43db5da274360e7ae5650d23b762975eda23ac9d1d814f"
+        },
+        {
+          "path": "runlog/QueueTrace_node_32_port_1.tr",
+          "size_bytes": 1495515,
+          "sha256": "64d28f25e576eab70c3250e40c813cb54e36875e7b12063b807ef1790743b662"
+        },
+        {
+          "path": "runlog/QueueTrace_node_32_port_3.tr",
+          "size_bytes": 740581,
+          "sha256": "8b0ef3dafda2d4b324f964424d18a3b68d34240366fe20c397eebdfab2ba1280"
+        },
+        {
+          "path": "runlog/QueueTrace_node_32_port_4.tr",
+          "size_bytes": 753538,
+          "sha256": "6aa01bea9574d3ea24440005a2058b2a8f5dc951151298e25a678a25bd569f5d"
+        },
+        {
+          "path": "runlog/QueueTrace_node_33_port_0.tr",
+          "size_bytes": 1498466,
+          "sha256": "56df252326533ac7dade1c20b00bdfa09e959e4eb2f86169a0522cdaa23908ef"
+        },
+        {
+          "path": "runlog/QueueTrace_node_33_port_1.tr",
+          "size_bytes": 1503511,
+          "sha256": "66b2375abba4b48ca7005de2a3bb40876fe34d56eee4b995535d2f6fc3731b2d"
+        },
+        {
+          "path": "runlog/QueueTrace_node_33_port_2.tr",
+          "size_bytes": 753594,
+          "sha256": "e8d637b7589cc98358392a9fd506dd537aa62941c0844abfb8442a67dbd88c97"
+        },
+        {
+          "path": "runlog/QueueTrace_node_33_port_3.tr",
+          "size_bytes": 753816,
+          "sha256": "7871c8d7a87505b560a1d9d755cc7c7747dfd9c4d9fc438a0699b9a837ffe6db"
+        },
+        {
+          "path": "runlog/QueueTrace_node_33_port_4.tr",
+          "size_bytes": 1480912,
+          "sha256": "1331736bc2e419590a8d97626d2db5bafe4419d9a3c8751ca2764ddaa0a73213"
+        },
+        {
+          "path": "runlog/QueueTrace_node_34_port_0.tr",
+          "size_bytes": 1506220,
+          "sha256": "83459ded287334d2b1dd45d2fe6b3fd7034ad57f9dbbe2758ad21fea33a109a2"
+        },
+        {
+          "path": "runlog/QueueTrace_node_34_port_1.tr",
+          "size_bytes": 1497261,
+          "sha256": "76a9b3f5daf85f8cce866f2a61faae38c947acd69b384ac3ec9b7d67beb97056"
+        },
+        {
+          "path": "runlog/QueueTrace_node_34_port_3.tr",
+          "size_bytes": 740581,
+          "sha256": "c28d7b374cd677baab0ec398bb11ca1f009dec6f53197de47bf5ecfb48fba23d"
+        },
+        {
+          "path": "runlog/QueueTrace_node_34_port_4.tr",
+          "size_bytes": 753816,
+          "sha256": "d93249de9acee73576a7f80978a9878023d7cbb08d1464d080db38f2fb894989"
+        },
+        {
+          "path": "runlog/QueueTrace_node_35_port_0.tr",
+          "size_bytes": 1505296,
+          "sha256": "e7e68f2a0d0260c46d897189d077588876dfa28cb5da2a088fadc8513167e787"
+        },
+        {
+          "path": "runlog/QueueTrace_node_35_port_1.tr",
+          "size_bytes": 1509457,
+          "sha256": "b746c3bf1d926ef38567659b3508a62752f95ac6e940a0b9f91b4bdaea314e02"
+        },
+        {
+          "path": "runlog/QueueTrace_node_35_port_2.tr",
+          "size_bytes": 745585,
+          "sha256": "709831c009c333b2cb85dbd40ec182a9d20b5bbbb29dd8d58b501b2236fe3de5"
+        },
+        {
+          "path": "runlog/QueueTrace_node_35_port_3.tr",
+          "size_bytes": 1554146,
+          "sha256": "0f22fb6f9ead3eca54afef6ce5bea19158386e1885e3988c815d8c784fdbfb13"
+        },
+        {
+          "path": "runlog/QueueTrace_node_35_port_4.tr",
+          "size_bytes": 740581,
+          "sha256": "16e548fee56ff4c26511303c10128c4d3d65c89db3c8137b8c2b341c59596d61"
+        },
+        {
+          "path": "runlog/QueueTrace_node_3_port_0.tr",
+          "size_bytes": 416627,
+          "sha256": "0b56802673791ff94fa2d044f798a1075b1df73221fc6b263f2e2c181f8c0ae8"
+        },
+        {
+          "path": "runlog/QueueTrace_node_4_port_0.tr",
+          "size_bytes": 416629,
+          "sha256": "7b5cab1a03cce7ed66498a0b7722e5dddc66dfae7ac5989b7c8537ed9b7e378a"
+        },
+        {
+          "path": "runlog/QueueTrace_node_5_port_0.tr",
+          "size_bytes": 416631,
+          "sha256": "1461f08aad095f386f700baf5c85522d6f89fc69377f2e71a352d4d4374d1c48"
+        },
+        {
+          "path": "runlog/QueueTrace_node_6_port_0.tr",
+          "size_bytes": 416651,
+          "sha256": "0523b1f035a87cdaadf13eed36bd8c151bb42f6f07d25adc72606e8651c687c6"
+        },
+        {
+          "path": "runlog/QueueTrace_node_7_port_0.tr",
+          "size_bytes": 416627,
+          "sha256": "b31b0132e22f8521f1a7e18aa89bff2ae992f51830634c3c6ab04612725938d4"
+        },
+        {
+          "path": "runlog/QueueTrace_node_8_port_0.tr",
+          "size_bytes": 416629,
+          "sha256": "a82891aa07eaf2b8ace17336d9667189c79997a545bc96cabdb8bbf7a1c74ef4"
+        },
+        {
+          "path": "runlog/QueueTrace_node_9_port_0.tr",
+          "size_bytes": 416627,
+          "sha256": "aa72d354bea4b2fc0f9851d2226612754b369453a081aa427d6441f67eb73255"
+        },
+        {
+          "path": "runlog/TaskTrace_node_0.tr",
+          "size_bytes": 45587,
+          "sha256": "70bd7c8f1ba33f4845d2a275b2affd63265d860b9cf811a2e023be5f4a0a88e3"
+        },
+        {
+          "path": "runlog/TaskTrace_node_1.tr",
+          "size_bytes": 45555,
+          "sha256": "06996ac4af82da872c33a398bbb9b853289b92805398b14389419ae30cd0f389"
+        },
+        {
+          "path": "runlog/TaskTrace_node_10.tr",
+          "size_bytes": 45583,
+          "sha256": "0894d5150c468b124ed23c4cac87aa391d2761c164f3815826cfdb534c163f76"
+        },
+        {
+          "path": "runlog/TaskTrace_node_11.tr",
+          "size_bytes": 45591,
+          "sha256": "e5d104c6fc75038e39f231efc18967fa78aef5900d94d053a64e8f5cac5ca910"
+        },
+        {
+          "path": "runlog/TaskTrace_node_12.tr",
+          "size_bytes": 45591,
+          "sha256": "a7bb4a04cf21dedc0cb03a76b66f0eea85aea80767d1a6eac9888ba07e7e80e2"
+        },
+        {
+          "path": "runlog/TaskTrace_node_13.tr",
+          "size_bytes": 45591,
+          "sha256": "ae50b59204e3e0e202beec7349d37a6a5f486df42864c1ae9ee36672ecaad6ee"
+        },
+        {
+          "path": "runlog/TaskTrace_node_14.tr",
+          "size_bytes": 45591,
+          "sha256": "5a1f58658c8b754026217f8b11b867417f6e5d68433d0367bc0d61bdd37b5cca"
+        },
+        {
+          "path": "runlog/TaskTrace_node_15.tr",
+          "size_bytes": 45591,
+          "sha256": "45f16eb23b9a0c41d48874baae74c366ad4b6fb99a3f8332257d79c7b0d876ca"
+        },
+        {
+          "path": "runlog/TaskTrace_node_16.tr",
+          "size_bytes": 45601,
+          "sha256": "48ab44273a683b540f6b266e8e62b68baf7b3420d6b45d17986884c4fe4ae1e8"
+        },
+        {
+          "path": "runlog/TaskTrace_node_17.tr",
+          "size_bytes": 45614,
+          "sha256": "53129674b6c384d1ecc9fbb4991341da722b4b3254b6ad4320bf8ef1fd08d7a6"
+        },
+        {
+          "path": "runlog/TaskTrace_node_18.tr",
+          "size_bytes": 45617,
+          "sha256": "20d8af1a82e0cbb443accddaf17494ef4a5addee1d411a40d4e4b95fec14fef8"
+        },
+        {
+          "path": "runlog/TaskTrace_node_19.tr",
+          "size_bytes": 45609,
+          "sha256": "e58a1aba0f22260f8b2f0ecea35871b4fb1a3ceda05566f41c1c947161916452"
+        },
+        {
+          "path": "runlog/TaskTrace_node_2.tr",
+          "size_bytes": 45555,
+          "sha256": "f9f28fc9dfc78e5abfd477c60f116006549007a7a483ede73b8262d4f054c9b1"
+        },
+        {
+          "path": "runlog/TaskTrace_node_20.tr",
+          "size_bytes": 45609,
+          "sha256": "9b9bd46869b527a78e5ba4b4f3efc3053dd3b4526651a8289792aa674f53ce5c"
+        },
+        {
+          "path": "runlog/TaskTrace_node_21.tr",
+          "size_bytes": 45609,
+          "sha256": "27525c6936cc576ef835a31b58ec5af38a7c8edd1833f05f2094389d166b365e"
+        },
+        {
+          "path": "runlog/TaskTrace_node_22.tr",
+          "size_bytes": 45609,
+          "sha256": "0b604e96898f4fe4190fb7e5a1d0581617f441f53d43ab506c004176207a4758"
+        },
+        {
+          "path": "runlog/TaskTrace_node_23.tr",
+          "size_bytes": 45614,
+          "sha256": "c180686f4c145ee6082d9070903a4e2a16bfd9fde55a13918a3dcec4242efe5a"
+        },
+        {
+          "path": "runlog/TaskTrace_node_3.tr",
+          "size_bytes": 45555,
+          "sha256": "b1627a467a8ea931cc0a0c7bff27b4adc37fd796f1e5e1d56b8a103ef70f366c"
+        },
+        {
+          "path": "runlog/TaskTrace_node_4.tr",
+          "size_bytes": 45565,
+          "sha256": "99fada4fda2c47434f366d0b1622afb28feb07237669ef0b4ce143a222a53702"
+        },
+        {
+          "path": "runlog/TaskTrace_node_5.tr",
+          "size_bytes": 45578,
+          "sha256": "be697cd5d9e9e0c507fca59e8cc9f6cd93d0d309092117f11568a641a77d63db"
+        },
+        {
+          "path": "runlog/TaskTrace_node_6.tr",
+          "size_bytes": 45581,
+          "sha256": "8ab86bb830a290743c30bfc2904fefeaf4bf369dbbb6d6d076db3a056334dbe1"
+        },
+        {
+          "path": "runlog/TaskTrace_node_7.tr",
+          "size_bytes": 45573,
+          "sha256": "b5a575b5eddfd8d5022be94e3c532529432a38ba7e04fe7558ea4d09b8568b9e"
+        },
+        {
+          "path": "runlog/TaskTrace_node_8.tr",
+          "size_bytes": 45573,
+          "sha256": "6acccabd5ba4f4dc6b00734364b3c549e74d76de425c04b4fed78421516c489b"
+        },
+        {
+          "path": "runlog/TaskTrace_node_9.tr",
+          "size_bytes": 45573,
+          "sha256": "f7d984a8c4578e8e23a6b4ae5817bb098cea7ccb8fa154efb0a279027dcf2d05"
+        },
+        {
+          "path": "simulation-attempt-1-full.log",
+          "size_bytes": 1799,
+          "sha256": "3f423917ee4e6d4554eddb19e7c27a68a44cb155fbfb6587f5d468afc4074623"
+        },
+        {
+          "path": "simulation-attempt-1-timing.txt",
+          "size_bytes": 920,
+          "sha256": "298165941d8e4027b80f46147552e7b506b1f31b2fd4ff0b6fa867f40290f5a8"
+        }
+      ]
+    }
+  ]
+}

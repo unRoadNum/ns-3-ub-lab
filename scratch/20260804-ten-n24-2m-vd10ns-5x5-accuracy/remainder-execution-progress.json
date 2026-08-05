@@ -1,0 +1,11 @@
+{
+  "state": "complete",
+  "total_remaining_after_canaries": 20,
+  "completed_count": 20,
+  "success_count": 20,
+  "failure_count": 0,
+  "unattempted_count": 0,
+  "current_case": null,
+  "updated_at": "2026-08-04T23:27:30+08:00",
+  "pause_reason": null
+}

@@ -20,13 +20,14 @@ Every successful pre-run report must expose:
 
 - case path or `direct-input`
 - `model: formula-only-allreduce`
+- `cost_model: alpha-beta`
 - algorithm and `effective_variant`
-- `N`, `S` in Byte/rank, `B` in bit/s, and `L`
+- `N`, `S` in Byte/rank, `alpha` as time per step, and `beta` in Byte/s
 - `parameter_sources` for all five inputs
 - symbolic formula
-- `K_L` as `latency_steps`
-- `K_S` as `bandwidth_factor`
-- latency and serialization components
+- `sequential_rounds`, the number of serialized communication stages whose startup latency is accumulated; concurrent exchanges within one stage count once
+- `communication_volume_bytes_per_rank`, representing the algorithm model's reported per-rank aggregate communication volume
+- startup and transfer components
 - theoretical completion-time lower bound
 - per-rank effective-bandwidth upper bound
 - assumptions and intentionally unmodeled behavior
@@ -73,18 +74,25 @@ Files under `{case_dir}/output/`:
 
 The Markdown files are human-readable views. JSON and CSV are the stable tooling inputs. Consumers must depend on output fields, not internal functions in the script.
 
-`theory_summary.json` schema version 2 contains:
+`theory_summary.json` schema version 3 contains:
 
 - model identity and scope
+- `cost_model: alpha-beta`
 - algorithm and effective variant
-- `rank_count`, `bytes_per_rank`, `bandwidth_bps`, `latency_ns`
+- `rank_count`, `bytes_per_rank`, `alpha_ns`, `beta_bytes_per_second`
 - `parameter_sources`
-- formula and formula coefficients
-- latency and serialization components
+- formula and `formula_terms`
+- startup and transfer components
 - completion-time lower bound and per-rank bandwidth upper bound
 - input coverage and assumptions
 
-For `ar_nhr`, `formula_coefficients` includes `ceil_log2_rank_count`. Let `k = ceil(log2(N))`; then `latency_steps = 2 * k` and `bandwidth_factor = 2 * (N - 1) / N`.
+For `ar_nhr`, `formula_terms` includes `ceil_log2_rank_count`. Let `k = ceil(log2(N))`; then `sequential_rounds = 2 * k` and `communication_volume_bytes_per_rank = 2 * (N - 1) * S / N`.
+
+For `ar_nhr_oneshot`, `formula_terms` also includes `ceil_log2_rank_count`. Let `k = ceil(log2(N))`; then `sequential_rounds = 2 * k`, `communication_volume_bytes_per_rank = 2 * k * S`, and `effective_variant = nhr_oneshot_binomial_tree`.
+
+For `ar_fullmesh`, `sequential_rounds = 2`, `communication_volume_bytes_per_rank = 2 * (N - 1) * S / N`, and `effective_variant = mesh_reduce_scatter_allgather`. The reported communication volume describes the aggregate modeled traffic associated with one rank, while `transfer_component_ns` follows the FullMesh formula because the `N - 1` exchanges within each phase are concurrent. Do not derive the FullMesh transfer component by dividing `communication_volume_bytes_per_rank` by `beta`, and do not add another volume field to JSON or Markdown reports.
+
+Post-run comparison requires a schema version 3 theory summary. Any older schema must be regenerated in pre mode. Existing artifacts are not rewritten in place.
 
 ## Experiment-group reporting
 
@@ -96,7 +104,7 @@ The user-facing table contains:
 - `display_name` or changed variable
 - optional `topology_summary` as context, not as a calculated bottleneck
 - algorithm and effective variant
-- `N`; show `S/B/L` per row when they vary, otherwise state them once above the table
+- `N`; show `S/alpha/beta` per row when they vary, otherwise state them once above the table
 - completion-time lower bound
 - per-rank bandwidth upper bound
 - status or error

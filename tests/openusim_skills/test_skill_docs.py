@@ -323,13 +323,20 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         combined = "\n".join((theory_text, bounds_text, report_text))
         for marker in (
             "formula-only-allreduce",
+            "cost_model: alpha-beta",
+            "ar_fullmesh",
             "comm_domain_size",
-            "8 * S / B",
-            "K_L",
-            "K_S",
+            "S / beta",
+            "T_exchange(m) = alpha + m / beta",
+            "sequential_rounds",
+            "communication_volume_bytes_per_rank",
+            "--latency",
+            "--bandwidth",
             "halving_doubling_power_of_two",
             "recursive_halving_doubling_non_power_of_two",
+            "k = floor(log2(N))",
             "ceil(log2(N))",
+            "schema version 3",
             "parameter_sources",
             "per-rank bandwidth upper bound",
         ):
@@ -344,8 +351,27 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             "ceil(sqrt(N))",
             "vertical_size",
             "4(V-1)L",
+            "8 * S / B",
+            "K_L",
+            "K_S",
+            "K_alpha",
+            "K_V",
+            "alpha_steps",
+            "payload_factor",
+            "formula_coefficients",
+            "critical message size",
+            "V_critical",
+            "V_rank",
+            "`R` as",
+            "rounds `R`",
+            "p = log2(N)",
+            "p = floor(log2(N))",
+            "q = 2^p",
         ):
             self.assertNotIn(old_marker, combined)
+
+        self.assertNotIn("divmod(S, N)", bounds_text)
+        self.assertNotRegex(bounds_text, r"(?m)^R =")
 
         scripts_dir = (
             self.repo_root()
@@ -370,7 +396,7 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         self.assertIn("## Request Classification", theory_text)
         self.assertIn("`formula-explanation`", theory_text)
         self.assertIn("Do not create or prepare a case", theory_text)
-        self.assertIn("require `N`, `S`, `B`, or `L`", theory_text)
+        self.assertIn("require `N`, `S`, `alpha`, or `beta`", theory_text)
         self.assertIn("Do not use this skill for a symbolic formula explanation", plan_text)
         self.assertIn("Stay in Theory while the user supplies direct inputs", theory_text)
 
@@ -602,7 +628,7 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             ".codex/skills/openusim-references/controlled-experiment-method.md"
         )
 
-        for marker in ("ar_ring", "ar_nhr", "ar_rhd", "custom"):
+        for marker in ("ar_fullmesh", "ar_ring", "ar_nhr", "ar_nhr_oneshot", "ar_rhd", "custom"):
             for text in (plan_text, workload_text, spec_rules_text, method_text):
                 self.assertIn(marker, text, msg=marker)
 

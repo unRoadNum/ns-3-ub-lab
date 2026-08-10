@@ -1,0 +1,21 @@
+{
+  "artifacts": {
+    "buffer_full_occurrences": 0,
+    "deadlock_occurrences": 0,
+    "expected_task_row_count": 320,
+    "incomplete_task_count": 0,
+    "issues": [],
+    "runlog_file_count": 384,
+    "status": "completed",
+    "task_row_count": 320,
+    "throughput_row_count": 320
+  },
+  "case_id": "fullmesh32__ar_rhd__256KB",
+  "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/fullmesh32__ar_rhd__256KB --RngRun=10 --dependency-visibility-delay=0ns'",
+  "elapsed_seconds": 4.1,
+  "finished_utc": "2026-08-07T08:20:01+00:00",
+  "log_path": "execution-logs/fullmesh32__ar_rhd__256KB.log",
+  "return_code": 0,
+  "started_utc": "2026-08-07T08:19:59+00:00",
+  "status": "completed"
+}

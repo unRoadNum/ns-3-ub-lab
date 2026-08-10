@@ -1,0 +1,73 @@
+{
+  "algorithm": "ar_fullmesh",
+  "case_id": "dragonfly32__ar_fullmesh__64KB",
+  "csv_size_unit": "bytes",
+  "input_files": {
+    "generate_topology.py": "8b69e4b807e09b092840d80ba001488993e09236100882ed84f62d60a75e9703",
+    "network_attribute.txt": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+    "node.csv": "e766141baf3a1e425ba84c6b8c09c74afc79e3fafc8876d03811253f9c6ee720",
+    "routing_table.csv": "1d17606f686240404d569019bb7d97c6d67e561793d2a0e7a577818b15825e92",
+    "topology.csv": "d7223252fd120e8c3248d48017a58d933918b0f7d1a4f2dd257471264a65a27a",
+    "traffic.csv": "a82281a7399e12b3f36f9fed19455474d19f1c17911dba36c85fcc1f1095ad40"
+  },
+  "payload_bytes_per_rank": 65536,
+  "payload_label": "64KB",
+  "runtime_catalog_snapshot": "runtime-catalog/parameter-catalog.json",
+  "simulation_executed": false,
+  "topology": "dragonfly32",
+  "topology_statistics": {
+    "counts_match": true,
+    "expected": {
+      "host_degree": 1,
+      "link_count": 112,
+      "node_count": 64
+    },
+    "host_degree_max": 1,
+    "host_degree_min": 1,
+    "host_degrees": {
+      "0": 1,
+      "1": 1,
+      "10": 1,
+      "11": 1,
+      "12": 1,
+      "13": 1,
+      "14": 1,
+      "15": 1,
+      "16": 1,
+      "17": 1,
+      "18": 1,
+      "19": 1,
+      "2": 1,
+      "20": 1,
+      "21": 1,
+      "22": 1,
+      "23": 1,
+      "24": 1,
+      "25": 1,
+      "26": 1,
+      "27": 1,
+      "28": 1,
+      "29": 1,
+      "3": 1,
+      "30": 1,
+      "31": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1
+    },
+    "link_count_observed": 112,
+    "node_count_observed": 64,
+    "node_type_counts_observed": {
+      "DEVICE": 32,
+      "SWITCH": 32
+    },
+    "routing_key_count": 2016,
+    "routing_row_count": 2016,
+    "topology": "dragonfly32",
+    "unique_link_count_observed": 112
+  },
+  "transport_channel_mode": "on-demand"
+}

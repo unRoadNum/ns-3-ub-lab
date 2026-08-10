@@ -1,0 +1,21 @@
+{
+  "artifacts": {
+    "buffer_full_occurrences": 0,
+    "deadlock_occurrences": 0,
+    "expected_task_row_count": 320,
+    "incomplete_task_count": 0,
+    "issues": [],
+    "runlog_file_count": 192,
+    "status": "completed",
+    "task_row_count": 320,
+    "throughput_row_count": 128
+  },
+  "case_id": "ring32__ar_rhd__1MB",
+  "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/ring32__ar_rhd__1MB --RngRun=10 --dependency-visibility-delay=0ns'",
+  "elapsed_seconds": 20.2,
+  "finished_utc": "2026-08-07T08:26:09+00:00",
+  "log_path": "execution-logs/ring32__ar_rhd__1MB.log",
+  "return_code": 0,
+  "started_utc": "2026-08-07T08:25:52+00:00",
+  "status": "completed"
+}

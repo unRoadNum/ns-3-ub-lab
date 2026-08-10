@@ -1,0 +1,21 @@
+{
+  "artifacts": {
+    "buffer_full_occurrences": 0,
+    "deadlock_occurrences": 0,
+    "expected_task_row_count": 1984,
+    "incomplete_task_count": 0,
+    "issues": [],
+    "runlog_file_count": 544,
+    "status": "completed",
+    "task_row_count": 1984,
+    "throughput_row_count": 448
+  },
+  "case_id": "dragonfly32__ar_fullmesh__256KB",
+  "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/dragonfly32__ar_fullmesh__256KB --RngRun=10 --dependency-visibility-delay=0ns'",
+  "elapsed_seconds": 12.1,
+  "finished_utc": "2026-08-07T08:22:39+00:00",
+  "log_path": "execution-logs/dragonfly32__ar_fullmesh__256KB.log",
+  "return_code": 0,
+  "started_utc": "2026-08-07T08:22:29+00:00",
+  "status": "completed"
+}

@@ -1,0 +1,72 @@
+{
+  "algorithm": "ar_nhr",
+  "case_id": "fullmesh32__ar_nhr__256KB",
+  "csv_size_unit": "bytes",
+  "input_files": {
+    "generate_topology.py": "382f633f4dd3a85520ee59bb5ec857bce14bd785d1a7b5f009d7c20eefebe6ce",
+    "network_attribute.txt": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+    "node.csv": "d9e9ad6e27219fd93bde869b3cc5b1483de0eea1427336dd86e7657c5805db4d",
+    "routing_table.csv": "170c34925edc152a256cea7df49091e97a3e1f60e001eb77ed3106d63ddbe79c",
+    "topology.csv": "52a724905283600b30bb393e5e62f5b9cc621d3869788e7fc959fd2f5dbe3cee",
+    "traffic.csv": "9bd24cbbdeddc824620eea5bc54634988101cd5450771f0b1ab4f972bd3e4252"
+  },
+  "payload_bytes_per_rank": 262144,
+  "payload_label": "256KB",
+  "runtime_catalog_snapshot": "runtime-catalog/parameter-catalog.json",
+  "simulation_executed": false,
+  "topology": "fullmesh32",
+  "topology_statistics": {
+    "counts_match": true,
+    "expected": {
+      "host_degree": 31,
+      "link_count": 496,
+      "node_count": 32
+    },
+    "host_degree_max": 31,
+    "host_degree_min": 31,
+    "host_degrees": {
+      "0": 31,
+      "1": 31,
+      "10": 31,
+      "11": 31,
+      "12": 31,
+      "13": 31,
+      "14": 31,
+      "15": 31,
+      "16": 31,
+      "17": 31,
+      "18": 31,
+      "19": 31,
+      "2": 31,
+      "20": 31,
+      "21": 31,
+      "22": 31,
+      "23": 31,
+      "24": 31,
+      "25": 31,
+      "26": 31,
+      "27": 31,
+      "28": 31,
+      "29": 31,
+      "3": 31,
+      "30": 31,
+      "31": 31,
+      "4": 31,
+      "5": 31,
+      "6": 31,
+      "7": 31,
+      "8": 31,
+      "9": 31
+    },
+    "link_count_observed": 496,
+    "node_count_observed": 32,
+    "node_type_counts_observed": {
+      "DEVICE": 32
+    },
+    "routing_key_count": 992,
+    "routing_row_count": 992,
+    "topology": "fullmesh32",
+    "unique_link_count_observed": 496
+  },
+  "transport_channel_mode": "on-demand"
+}

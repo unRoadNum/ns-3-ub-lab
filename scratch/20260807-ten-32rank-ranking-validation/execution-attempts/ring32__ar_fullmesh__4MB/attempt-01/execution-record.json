@@ -1,0 +1,18 @@
+{
+  "case_id": "ring32__ar_fullmesh__4MB",
+  "status": "safety stop",
+  "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/ring32__ar_fullmesh__4MB --RngRun=10 --dependency-visibility-delay=0ns'",
+  "started_utc": "2026-08-07T08:31:41+00:00",
+  "stopped_utc": "2026-08-07T08:35:31+00:00",
+  "elapsed_seconds_approx": 230,
+  "return_code": null,
+  "termination": "manual safety stop after repeated No task completed warnings",
+  "log_path": "execution-logs/ring32__ar_fullmesh__4MB.log",
+  "artifacts": {
+    "runlog_file_count": 192,
+    "task_statistics_csv": false,
+    "throughput_csv": false,
+    "simulation_output_complete": false,
+    "warning": "No task completed warnings continued through simulated time 89.8597s"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "artifacts": {
+    "buffer_full_occurrences": 0,
+    "deadlock_occurrences": 0,
+    "expected_task_row_count": 1984,
+    "incomplete_task_count": 0,
+    "issues": [],
+    "runlog_file_count": 376,
+    "status": "completed",
+    "task_row_count": 1984,
+    "throughput_row_count": 280
+  },
+  "case_id": "dragonfly32__ar_ring__4MB",
+  "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/dragonfly32__ar_ring__4MB --RngRun=10 --dependency-visibility-delay=0ns'",
+  "elapsed_seconds": 28.3,
+  "finished_utc": "2026-08-07T08:50:21+00:00",
+  "log_path": "execution-logs/dragonfly32__ar_ring__4MB.log",
+  "return_code": 0,
+  "started_utc": "2026-08-07T08:49:55+00:00",
+  "status": "completed"
+}

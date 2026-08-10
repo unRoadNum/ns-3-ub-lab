@@ -1,0 +1,72 @@
+{
+  "algorithm": "ar_nhr",
+  "case_id": "ring32__ar_nhr__1MB",
+  "csv_size_unit": "bytes",
+  "input_files": {
+    "generate_topology.py": "0cb9dbbe2b1732fdd962dd4814fe3aa26b75b7d7f284ed96b62d221773487e50",
+    "network_attribute.txt": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+    "node.csv": "501807e7ea4c65f27667708c0992af77421f1669f0638bc771867fc571ac0cd2",
+    "routing_table.csv": "5fffdb491f34f5dc86056f11afb38985d79d46b673f625a93d5896f7c19b4c61",
+    "topology.csv": "1887075f2a60d92658c67d65985c2fc135af90f03d10bf0606a238b6a25426fb",
+    "traffic.csv": "a21c6464a3589ce207add2c2bab9561ce54ea1f0f31712992247e60fd0ff5f36"
+  },
+  "payload_bytes_per_rank": 1048576,
+  "payload_label": "1MB",
+  "runtime_catalog_snapshot": "runtime-catalog/parameter-catalog.json",
+  "simulation_executed": false,
+  "topology": "ring32",
+  "topology_statistics": {
+    "counts_match": true,
+    "expected": {
+      "host_degree": 2,
+      "link_count": 32,
+      "node_count": 32
+    },
+    "host_degree_max": 2,
+    "host_degree_min": 2,
+    "host_degrees": {
+      "0": 2,
+      "1": 2,
+      "10": 2,
+      "11": 2,
+      "12": 2,
+      "13": 2,
+      "14": 2,
+      "15": 2,
+      "16": 2,
+      "17": 2,
+      "18": 2,
+      "19": 2,
+      "2": 2,
+      "20": 2,
+      "21": 2,
+      "22": 2,
+      "23": 2,
+      "24": 2,
+      "25": 2,
+      "26": 2,
+      "27": 2,
+      "28": 2,
+      "29": 2,
+      "3": 2,
+      "30": 2,
+      "31": 2,
+      "4": 2,
+      "5": 2,
+      "6": 2,
+      "7": 2,
+      "8": 2,
+      "9": 2
+    },
+    "link_count_observed": 32,
+    "node_count_observed": 32,
+    "node_type_counts_observed": {
+      "DEVICE": 32
+    },
+    "routing_key_count": 992,
+    "routing_row_count": 992,
+    "topology": "ring32",
+    "unique_link_count_observed": 32
+  },
+  "transport_channel_mode": "on-demand"
+}

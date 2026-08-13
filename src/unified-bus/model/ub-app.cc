@@ -412,7 +412,12 @@ void UbApp::SendTraffic(UbTrafficGen::RuntimeTask task)
         vector<uint32_t> tpns = GetNode()->GetObject<UbController>()->GetTpConnManager()->GetTpns(
             m_getTpnRule, RoutingTypeUsesShortestPaths(m_routingType), m_multiPathEnable, task.sourceNode,
             task.destNode, UINT32_MAX, UINT32_MAX, task.priority);
-        bool bindRst = ubTa->JettyBindTp(task.sourceNode, task.destNode, m_jettyNum, m_multiPathEnable, tpns);
+        bool bindRst = ubTa->JettyBindTp(task.sourceNode,
+                                         task.destNode,
+                                         m_jettyNum,
+                                         m_multiPathEnable,
+                                         tpns,
+                                         task.taskId);
         if (bindRst) {
             Ptr<UbJetty> curr_jetty = ubFunc->GetJetty(m_jettyNum);
             SetFinishCallback(MakeCallback(&UbApp::OnTaskCompleted, this), curr_jetty);

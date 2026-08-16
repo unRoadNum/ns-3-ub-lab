@@ -27,14 +27,15 @@ Re-approval triggers: Any required change to packet parsing order, Entity/VL key
 
 ## Current Diff Scope
 
-- Entity provisioning and input schema: `ub-controller.{h,cc}`, `ub-utils.{h,cc}`,
+- Entity registry and runner provisioning: `ub-controller.{h,cc}`, `ub-utils.{h,cc}`,
   `ub-traffic-gen.{h,cc}`, `ub-network-address.h`, `ub-app.h`, and `ub-case-runner.cc`.
 - Per-operation endpoint execution: `ub-app.cc`, `protocol/ub-ctp.{h,cc}`,
   `protocol/ub-routing-process.{h,cc}`, and `ub-switch.{h,cc}`.
 - Characterization and regressions: `src/unified-bus/test/ub-test.cc`.
 - Active cases: five migrated CTP `traffic.csv` inputs and the new
   `scratch/ctp-endpoint-ports` fixture. The `rtp-ctp-micro-ctp-entity-keys` case retains active
-  Entity/VL coverage with priorities 7 and 8.
+  Entity/VL coverage with priorities 7 and 8. Twelve CTP cases referenced by the routing-strategy
+  command manifests also pin the supported default EID 1.
 - User contract: `scratch/README.md`, `scratch/README_en.md`, `QUICK_START.md`, the two OpenUSim
   toolchain references, and ADR 0022.
 - Operational evidence: this task brief. Generated `runlog/` and `output/` artifacts remain ignored.
@@ -46,7 +47,7 @@ Re-approval triggers: Any required change to packet parsing order, Entity/VL key
   parsing reuse `/Users/ytxing/Documents/ns-3-ub-next-0803/.venv` without installation.
 - `ninja -C cmake-cache unified-bus-test test-runner` passed after the shared Entity validator and
   order-independent restricted-filter changes.
-- Focused suites passed: routing 2/2, CTP input 10/10, endpoint 16/16, transaction 19/19, and
+- Focused suites passed: routing 2/2, CTP input 8/8, endpoint 16/16, transaction 19/19, and
   lifecycle 13/13. Expected death-test abort diagnostics were emitted by child processes only.
 - The complete `unified-bus` suite passed with exit 0.
 - Python lifecycle tests passed 38/38 and OpenUSim skill-document tests passed 20/20.
@@ -80,16 +81,19 @@ Pre-refactor commit: 645a43136d142ad7161a4b7cca9c624b3da79329
 Semantic batch: Host-owned CTP Entity registry and pre-traffic provisioning
 Old active symbols: UbUtils topology setup, UbController ownership, ub-case-runner setup ordering
 Old call paths: case setup -> topology/ports/routes -> transport setup -> traffic registration
-Continuous code blocks reused: Existing NodeList host discovery, UbPort discovery and case CSV parsing
-Reuse mode: Add one controller-owned registry and a two-phase validate/install adapter at the case
-  setup boundary; reuse node and port identities without changing their lifecycle
+Continuous code blocks reused: Existing NodeList host discovery, UbPort discovery, and runner setup
+  sequencing
+Reuse mode: Add one controller-owned registry and a two-phase validate/install adapter at the
+  runner setup boundary; reuse node and port identities without changing their lifecycle
 Required lifecycle adaptations: Registry construction occurs after ports/routes and freezes before
   traffic; default mode creates EID 1 with all local encodable UB ports
 Preserved ordering and observable behavior: Node/device creation, route creation, RTP/LDST setup,
   runtime traffic scheduling and all packet algorithms
-Existing characterization: Controller Entity lifecycle plus public UbUtils case-input seam
-Explicit behavior changes: transport_entity.csv selects preconfigured mode; absence selects default
-  mode; all topology/config errors fail before any registry installation
+Existing characterization: Controller Entity lifecycle plus the internal UbUtils default-provisioning
+  seam
+Explicit behavior changes: the standard runner always provisions default EID 1; additional Entities
+  are programmatic controller/App configuration only; all topology/config errors fail before any
+  registry installation
 Excluded paths: Runtime Entity mutation/deletion, traffic-facing Entity selection and switch routing
 Focused validation: unified-bus-ctp-input
 Re-approval triggers: Runtime registry mutation, new packet fields, Node/UbPort identity changes or
@@ -171,7 +175,7 @@ Continuous code blocks reused: topology, routes, network attributes, task rows, 
 Reuse mode: remove only traffic-facing Entity/endpoint columns from legacy Entity cases; add a small
   two-host/two-port case using the existing CSV topology and CTP runner
 Required lifecycle adaptations: default provisioning supplies EID 1 on every UB_DEVICE host;
-  endpoint fixture must remain 11 columns and omit transport_entity.csv to exercise default mode
+  endpoint fixture remains 11 columns and exercises the runner's internal default provisioning
 Preserved ordering and observable behavior: all migrated task fields, task IDs, sizes, delays,
   phase dependencies, routing policy and transport state remain unchanged
 Existing characterization: legacy CTP runner cases and endpoint unit tests
@@ -245,8 +249,8 @@ Re-approval triggers: any need to change a task row beyond removing the disallow
 ## Preliminary Review Closeout
 
 - Standards and Spec reviews were run independently against `645a4313`.
-- The duplicated CSV/controller Entity validation now delegates to the controller-owned
-  side-effect-free validator before installation.
+- Default Entity provisioning delegates membership discovery and validation to the controller-owned
+  side-effect-free helpers before installation.
 - Restricted routing filtering no longer depends on a sorted caller allow-list; the routing suite
   includes an unsorted allow-list regression.
 - Public Entity registry, provisioning, and restricted-routing interfaces now carry Doxygen.
@@ -262,9 +266,9 @@ Re-approval triggers: any need to change a task row beyond removing the disallow
 ## Final Review Fixes and Revalidation
 
 - Standards follow-up: default Entity member discovery now belongs to
-  `UbController::CollectDefaultCtpEntityPorts()` and is shared by CSV preflight and
-  `CreateDefaultCtpEntity()`, removing the duplicated host-port enumeration without changing
-  validation or installation order.
+  `UbController::CollectDefaultCtpEntityPorts()` and is shared by the runner's preflight and
+  installation steps, removing duplicated host-port enumeration without changing validation or
+  installation order.
 - Spec follow-up: `UbCtpReadResponseReversesEndpointPortsTest` now covers an explicit Port-CNA
   request under `PER_PACKET_SHORTEST_PATHS` and asserts both reversed SCNA/DCNA values and inherited
   response routing type. Together with the existing explicit per-flow and wildcard per-packet
@@ -279,3 +283,34 @@ Re-approval triggers: any need to change a task row beyond removing the disallow
 - The migrated 32-host Clos CTP fixture passed 16/16 tasks with complete packet timestamps, exit 0,
   and `Simulation finished`, while provisioning default Entity 1 through the shared controller
   helper.
+
+## Internal Default Provisioning Follow-Up
+
+- The standard runner now calls `UbUtils::CreateDefaultCtpEntities()` without a filename. No Entity
+  CSV name, parser, schema, or case-file lookup remains in production source, active tests, or user
+  documentation.
+- The runner validates every Host's default EID 1 membership before installing any registry, then
+  installs and freezes the all-local-port Entity. Programmatic `UbController::CreateCtpEntity()` and
+  separate `UbApp`/Jetty Entity IDs retain complete multi-Entity and overlapping-port capability.
+- Repository searches found no legacy Entity-file API, filename, parser, or schema in active source,
+  tests, or documentation. Historical traffic records with Entity columns remain evidence inputs
+  and are rejected if passed to the current runner.
+- `ninja -C cmake-cache -j 8 scratch_ub-quick-example` and
+  `ninja -C cmake-cache -j 8 unified-bus-test test-runner` both passed on the final worktree.
+- Focused suites passed with exit 0: CTP input 8/8, CTP endpoint 16/16, and routing 2/2. The complete
+  `unified-bus` suite also passed with exit 0; abort output came only from expected death-test child
+  processes.
+- OpenUSim skill-document tests passed 20/20 and lifecycle Python tests passed 38/38 using the
+  existing main-worktree `.venv`; no environment was created or modified.
+- The endpoint fixture passed in local and two-thread MTP modes with 7/7 tasks, and the migrated
+  32-host Clos fixture passed 16/16. All three runs exited 0, printed `Simulation finished`, and
+  reported complete packet timestamps.
+- Independent review found twelve runnable routing-strategy CTP cases that still overrode the App's
+  Local and Peer Entity IDs to the now-reserved value 0. Their `network_attribute.txt` snapshots
+  were migrated to EID 1; immutable result/evidence copies were left unchanged.
+- All five routing-validation CTP smoke commands and all seven routing-suitability CTP transport
+  commands were rerun individually. Every run exited 0, completed its single task, printed
+  `Simulation finished`, and reported complete packet timestamps.
+- The current runtime attribute query reports both `UbApp::LocalEntityId` and
+  `UbApp::PeerEntityId` defaulting to 1, so regeneration through the runtime parameter catalog
+  preserves the migration.

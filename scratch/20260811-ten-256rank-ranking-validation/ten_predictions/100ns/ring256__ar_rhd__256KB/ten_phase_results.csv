@@ -1,0 +1,17 @@
+algorithm,domainId,phaseId,phaseKind,dependencies,readyTimeLayer,readyTimeNs,phaseTimeLayers,phaseTimeNs,finishTimeLayer,finishTimeNs,actionCount,chunkCount,logicalBytes,criticalResourceCount,status
+ar_rhd,0,d0:p0,ReduceScatter,,0,0.0,3456,345600.0,3456,345600.0,256,256,33554432,127,completed
+ar_rhd,0,d0:p1,ReduceScatter,d0:p0,3456,345600.0,896,89600.0,4352,435200.0,256,256,16777216,4,completed
+ar_rhd,0,d0:p10,AllGather,d0:p9,4666,466600.0,4,400.0,4670,467000.0,256,256,1048576,64,completed
+ar_rhd,0,d0:p11,AllGather,d0:p10,4670,467000.0,16,1600.0,4686,468600.0,256,256,2097152,32,completed
+ar_rhd,0,d0:p12,AllGather,d0:p11,4686,468600.0,64,6400.0,4750,475000.0,256,256,4194304,16,completed
+ar_rhd,0,d0:p13,AllGather,d0:p12,4750,475000.0,224,22400.0,4974,497400.0,256,256,8388608,8,completed
+ar_rhd,0,d0:p14,AllGather,d0:p13,4974,497400.0,896,89600.0,5870,587000.0,256,256,16777216,4,completed
+ar_rhd,0,d0:p15,AllGather,d0:p14,5870,587000.0,3456,345600.0,9326,932600.0,256,256,33554432,127,completed
+ar_rhd,0,d0:p2,ReduceScatter,d0:p1,4352,435200.0,224,22400.0,4576,457600.0,256,256,8388608,8,completed
+ar_rhd,0,d0:p3,ReduceScatter,d0:p2,4576,457600.0,64,6400.0,4640,464000.0,256,256,4194304,16,completed
+ar_rhd,0,d0:p4,ReduceScatter,d0:p3,4640,464000.0,16,1600.0,4656,465600.0,256,256,2097152,32,completed
+ar_rhd,0,d0:p5,ReduceScatter,d0:p4,4656,465600.0,4,400.0,4660,466000.0,256,256,1048576,64,completed
+ar_rhd,0,d0:p6,ReduceScatter,d0:p5,4660,466000.0,2,200.0,4662,466200.0,256,256,524288,128,completed
+ar_rhd,0,d0:p7,ReduceScatter,d0:p6,4662,466200.0,1,100.0,4663,466300.0,256,256,262144,256,completed
+ar_rhd,0,d0:p8,AllGather,d0:p7,4663,466300.0,1,100.0,4664,466400.0,256,256,262144,256,completed
+ar_rhd,0,d0:p9,AllGather,d0:p8,4664,466400.0,2,200.0,4666,466600.0,256,256,524288,128,completed

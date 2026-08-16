@@ -1,0 +1,4 @@
+block_id,time_quantum_ns,run_count,success_count,failed_count,total_wallclock_seconds,mean_wallclock_seconds,median_wallclock_seconds,min_wallclock_seconds,max_wallclock_seconds
+fullmesh256__4MB,1,5,5,0,37.334669513,7.4669339026,5.628777345,3.910712376,17.775747316
+fullmesh256__4MB,10,5,5,0,37.149688153,7.4299376306000005,3.856305749,3.743894262,18.08716008
+fullmesh256__4MB,100,5,5,0,36.756935012,7.3513870024,4.008679859,3.375114721,19.317520549

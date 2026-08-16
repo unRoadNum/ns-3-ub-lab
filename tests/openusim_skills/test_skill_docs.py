@@ -110,6 +110,7 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         capture_text = self.read_text(".codex/skills/openusim-capture-insights/SKILL.md")
         theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
         topology_text = self.read_text(".codex/skills/openusim-references/topology-options.md")
+        workload_text = self.read_text(".codex/skills/openusim-references/workload-options.md")
         spec_rules_text = self.read_text(".codex/skills/openusim-references/spec-rules.md")
 
         for text in (welcome_text, plan_text, run_text, analyze_text, capture_text, theory_text):
@@ -199,10 +200,11 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         self.assertIn("main-repo PR", capture_text)
         self.assertIn("Called by: `openusim-analyze-results`", capture_text)
         self.assertIn("theory_validate.py", theory_text)
-        self.assertIn("domain_experiment_matrix.py", plan_text)
+        self.assertNotIn("domain_experiment_matrix.py", plan_text)
         self.assertNotIn("domain_theory_sweep.py", theory_text)
         self.assertIn("formula-only", theory_text)
         self.assertIn("comm_domain_size", theory_text)
+        self.assertIn("--comm-domain-size", workload_text)
         self.assertIn("### `custom-graph`", topology_text)
         self.assertIn("## Routing Intent", spec_rules_text)
         self.assertIn("## Transport Channel Mode", spec_rules_text)
@@ -241,42 +243,27 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         self.assertIn("Do not read", theory_text)
         self.assertIn("routing_table.csv", theory_text)
 
-    def test_communication_domain_matrix_contract_is_documented(self):
+    def test_communication_domain_uses_the_single_case_workload_contract(self):
         plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
-        theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
-        bounds_text = self.read_text(
-            ".codex/skills/openusim-references/allreduce-theory-bounds.md"
+        workload_text = self.read_text(
+            ".codex/skills/openusim-references/workload-options.md"
         )
-        report_text = self.read_text(
-            ".codex/skills/openusim-references/theory-validation-report.md"
-        )
-        method_text = self.read_text(
-            ".codex/skills/openusim-references/controlled-experiment-method.md"
-        )
-        spec_text = self.read_text(".codex/skills/openusim-references/spec-rules.md")
 
-        combined = "\n".join((plan_text, theory_text, bounds_text, report_text))
+        for marker in (
+            "--comm-domain-size",
+            "host_count % comm_domain_size == 0",
+            "rank_mapping",
+            "linear",
+            "round-robin",
+        ):
+            self.assertIn(marker, workload_text, msg=marker)
+
         for marker in (
             "domain_experiment_matrix.py",
             "--comm-domain-sizes",
-            "--baseline-size",
-            "prepared case",
-            "comm_domain_size",
-            "independently",
+            "comm-domain-size-sweep",
         ):
-            self.assertIn(marker, combined, msg=marker)
-
-        for marker in ("absolute-sweep", "baseline", "role: sweep"):
-            self.assertTrue(marker in method_text or marker in spec_text, msg=marker)
-
-        for old_marker in (
-            "domain_theory_sweep.py",
-            "potentialSpeedup",
-            "domain_sweep_summary.csv",
-            "domain_resource_usage.csv",
-            "domain_sweep_report.md",
-        ):
-            self.assertNotIn(old_marker, combined, msg=old_marker)
+            self.assertNotIn(marker, plan_text, msg=marker)
 
     def test_automatic_formula_gap_contract_is_documented(self):
         theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")

@@ -1,0 +1,59 @@
+{
+  "case_count": 5,
+  "host_count": 288,
+  "l1_count": 112,
+  "l2_count": 56,
+  "l2_per_plane": 2,
+  "network_attribute_resolution": "full-catalog-snapshot",
+  "parallel_links_per_l1_l2": 36,
+  "physical_links": 16128,
+  "pod_count": 4,
+  "route_rows": 36456,
+  "topology": "a7_l1_in_rack_p4",
+  "topology_hashes": {
+    "generate_topology.py": "30642ee8d27fcfce697b40cce7a479909e3bb9fee7c9d68d77be1f8a52e11718",
+    "network_attribute.txt": "54ee749cbbbd2b0fbf1dc54e710b244adc3a79a9adcaae6a4c3e342ca0b8db3b",
+    "node.csv": "9896ce523e1da0ee4b22b741f8ae1a6fb1e3b961e7a11f3383eb74768740537b",
+    "routing_table.csv": "4f76d60a4a3cc1ed26891cfbfa854bffe8ec2b82b105e66e7c2f1547a0be057e",
+    "topology.csv": "1eec75cce985ac6b2964d33d19efff1a3f17e752f64b38a52f5c1ad95b8f4684"
+  },
+  "total_node_count": 456,
+  "traffic": {
+    "a7_l1_in_rack_p4__ar_fullmesh__64KB": {
+      "maximum_transfer_bytes": 228,
+      "participants": 288,
+      "phases": 2,
+      "rows": 165312,
+      "total_transfer_bytes": 37617664
+    },
+    "a7_l1_in_rack_p4__ar_nhr__64KB": {
+      "maximum_transfer_bytes": 36864,
+      "participants": 288,
+      "phases": 18,
+      "rows": 4848,
+      "total_transfer_bytes": 37617664
+    },
+    "a7_l1_in_rack_p4__ar_nhr_oneshot__64KB": {
+      "maximum_transfer_bytes": 65536,
+      "participants": 288,
+      "phases": 18,
+      "rows": 574,
+      "total_transfer_bytes": 37617664
+    },
+    "a7_l1_in_rack_p4__ar_rhd__64KB": {
+      "maximum_transfer_bytes": 65536,
+      "participants": 288,
+      "phases": 18,
+      "rows": 4160,
+      "total_transfer_bytes": 37617664
+    },
+    "a7_l1_in_rack_p4__ar_ring__64KB": {
+      "maximum_transfer_bytes": 256,
+      "participants": 288,
+      "phases": 574,
+      "rows": 146944,
+      "total_transfer_bytes": 37617664
+    }
+  },
+  "validated_route_lookups": 2362752
+}

@@ -1,0 +1,6 @@
+topology,status,node_count,link_count,host_count,host_degree_min,host_degree_max,switch_count,host_leaf_links,leaf_spine_links,leaf_count,spine_count,router_count,group_count,routers_per_group,hosts_per_router,host_router_links,local_links,global_links,global_degree_min,global_degree_max,group_pair_coverage,duplicate_router_endpoint_pair,canonical_dragonfly
+fullmesh256,pass,256,32640,256,255,255,0,,,,,,,,,,,,,,,False,
+ring256,pass,256,256,256,2,2,0,,,,,,,,,,,,,,,False,
+ndfm16x16,pass,256,3840,256,30,30,0,,,,,,,,,,,,,,,False,
+clos32l8s,pass,296,512,256,1,1,40,256,256,32,8,,,,,,,,,,,False,
+dragonfly256-custom,pass,320,480,256,1,1,64,,,,,64,16,4,4,256,96,128,4,4,120,False,False

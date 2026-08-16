@@ -1,0 +1,11 @@
+block_id,algorithm_a,algorithm_b,relation_1ns,relation_10ns,relation_100ns,all_three_stable,status
+ndfm16x16__4MB,ar_fullmesh,ar_ring,first_faster,first_faster,first_faster,true,success
+ndfm16x16__4MB,ar_fullmesh,ar_nhr,first_faster,first_faster,first_faster,true,success
+ndfm16x16__4MB,ar_fullmesh,ar_nhr_oneshot,first_faster,first_faster,first_faster,true,success
+ndfm16x16__4MB,ar_fullmesh,ar_rhd,first_faster,first_faster,first_faster,true,success
+ndfm16x16__4MB,ar_ring,ar_nhr,second_faster,second_faster,second_faster,true,success
+ndfm16x16__4MB,ar_ring,ar_nhr_oneshot,first_faster,first_faster,first_faster,true,success
+ndfm16x16__4MB,ar_ring,ar_rhd,second_faster,second_faster,second_faster,true,success
+ndfm16x16__4MB,ar_nhr,ar_nhr_oneshot,first_faster,first_faster,first_faster,true,success
+ndfm16x16__4MB,ar_nhr,ar_rhd,second_faster,second_faster,second_faster,true,success
+ndfm16x16__4MB,ar_nhr_oneshot,ar_rhd,second_faster,second_faster,second_faster,true,success

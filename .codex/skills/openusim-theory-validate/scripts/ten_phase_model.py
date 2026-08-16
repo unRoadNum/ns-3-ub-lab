@@ -10,6 +10,7 @@ traffic-maker algorithm sources as the plan authority.
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_right
 import csv
 import heapq
 import importlib
@@ -17,7 +18,7 @@ import json
 import math
 import re
 import sys
-from collections import defaultdict
+from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
@@ -197,47 +198,266 @@ class RouteRule:
         )
 
 
+@dataclass(frozen=True)
+class RouteCandidates:
+    """Metric-partitioned output ports compiled from routing_table.csv."""
+
+    shortest_ports: tuple[int, ...]
+    non_shortest_ports: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class CompiledRouteRanges:
+    """Destination ranges for one source/port lookup key."""
+
+    starts: tuple[int, ...]
+    entries: tuple[tuple[int, int, RouteCandidates], ...]
+
+    def lookup(self, destination: int) -> RouteCandidates | None:
+        index = bisect_right(self.starts, destination) - 1
+        if index < 0:
+            return None
+        start, end, candidates = self.entries[index]
+        return candidates if start <= destination <= end else None
+
+
 @dataclass
 class RoutePolicy:
     topology: TopologyModel
     rules: list[RouteRule] = field(default_factory=list)
-    cache: dict[tuple[int, int, int], tuple[tuple[PhysicalLink, ...], str]] = field(
+    fallback_on_route_miss: bool = False
+    cache: dict[tuple[int, int, int | None], tuple[tuple[PhysicalLink, ...], str]] = field(
         default_factory=dict
     )
+    exact_rule_index: dict[tuple[int, int, int], tuple[RouteRule, ...]] = field(
+        default_factory=dict, init=False, repr=False
+    )
+    exact_primary_index: dict[tuple[int, int], RouteCandidates] = field(
+        default_factory=dict, init=False, repr=False
+    )
+    exact_port_index: dict[tuple[int, int, int], RouteCandidates] = field(
+        default_factory=dict, init=False, repr=False
+    )
+    primary_range_index: dict[int, CompiledRouteRanges] = field(
+        default_factory=dict, init=False, repr=False
+    )
+    port_range_index: dict[tuple[int, int], CompiledRouteRanges] = field(
+        default_factory=dict, init=False, repr=False
+    )
+    route_stats: dict[str, int] = field(
+        default_factory=lambda: defaultdict(int), init=False, repr=False
+    )
 
-    def _matching_rules(self, source: int, destination: int, destination_port: int) -> list[RouteRule]:
-        matches = [
-            rule
-            for rule in self.rules
-            if rule.matches(source, destination, destination_port)
-        ]
-        exact = [rule for rule in matches if rule.exact]
-        return exact or matches
+    def __post_init__(self) -> None:
+        indexed: dict[tuple[int, int, int], list[RouteRule]] = defaultdict(list)
+        primary_exact_metrics: dict[
+            tuple[int, int], list[tuple[int, int]]
+        ] = defaultdict(list)
+        port_exact_metrics: dict[
+            tuple[int, int, int], list[tuple[int, int]]
+        ] = defaultdict(list)
+        primary_range_rows: dict[
+            int, list[tuple[int, int, RouteCandidates]]
+        ] = defaultdict(list)
+        port_range_rows: dict[
+            tuple[int, int], list[tuple[int, int, RouteCandidates]]
+        ] = defaultdict(list)
+
+        for rule in self.rules:
+            if rule.exact:
+                indexed[(rule.source_start, rule.destination_start, rule.destination_port_start)].append(
+                    rule
+                )
+            source_exact = rule.source_start == rule.source_end
+            destination_exact = rule.destination_start == rule.destination_end
+            if source_exact and destination_exact:
+                primary_key = (rule.source_start, rule.destination_start)
+                primary_exact_metrics[primary_key].extend(zip(rule.out_ports, rule.metrics))
+                for destination_port in range(
+                    rule.destination_port_start, rule.destination_port_end + 1
+                ):
+                    port_exact_metrics[
+                        (rule.source_start, rule.destination_start, destination_port)
+                    ].extend(
+                        zip(rule.out_ports, rule.metrics)
+                    )
+                continue
+
+            source_ids = (
+                node_id
+                for node_id in self.topology.nodes
+                if rule.source_start <= node_id <= rule.source_end
+            )
+            row_candidates = self._finalize_metric_pairs(zip(rule.out_ports, rule.metrics))
+            for source in source_ids:
+                entry = (
+                    rule.destination_start,
+                    rule.destination_end,
+                    row_candidates,
+                )
+                primary_range_rows[source].append(entry)
+                for destination_port in range(
+                    rule.destination_port_start, rule.destination_port_end + 1
+                ):
+                    port_range_rows[(source, destination_port)].append(entry)
+
+        self.exact_rule_index = {
+            key: tuple(value) for key, value in indexed.items()
+        }
+        self.exact_primary_index = {
+            key: self._finalize_metric_pairs(value)
+            for key, value in primary_exact_metrics.items()
+        }
+        self.exact_port_index = {
+            key: self._finalize_metric_pairs(value)
+            for key, value in port_exact_metrics.items()
+        }
+        self.primary_range_index = self._compile_ranges(
+            primary_range_rows, reject_conflicts=False
+        )
+        self.port_range_index = self._compile_ranges(
+            port_range_rows, reject_conflicts=True
+        )
+
+    @staticmethod
+    def _finalize_metric_pairs(metrics: Iterable[tuple[int, int]]) -> RouteCandidates:
+        metric_groups: dict[int, set[int]] = defaultdict(set)
+        for out_port, metric in metrics:
+            metric_groups[metric].add(out_port)
+        if not metric_groups:
+            return RouteCandidates((), ())
+        minimum = min(metric_groups)
+        shortest = tuple(sorted(metric_groups[minimum]))
+        non_shortest = tuple(
+            sorted(
+                {
+                    port
+                    for metric, ports in metric_groups.items()
+                    if metric != minimum
+                    for port in ports
+                }
+            )
+        )
+        return RouteCandidates(shortest, non_shortest)
+
+    @classmethod
+    def _compile_ranges(
+        cls,
+        raw_ranges: dict[Any, list[tuple[int, int, RouteCandidates]]],
+        reject_conflicts: bool,
+    ) -> dict[Any, CompiledRouteRanges]:
+        compiled: dict[Any, CompiledRouteRanges] = {}
+        for key, rows in raw_ranges.items():
+            if reject_conflicts:
+                sorted_rows = sorted(rows, key=lambda row: (row[0], row[1]))
+                for index, (start, end, candidates) in enumerate(sorted_rows):
+                    for other_start, other_end, other_candidates in sorted_rows[index + 1 :]:
+                        if other_start > end:
+                            break
+                        if candidates != other_candidates:
+                            raise ValueError(
+                                "routing_table.csv contains conflicting overlapping route ranges "
+                                f"for {key}: {start}..{end} and {other_start}..{other_end}"
+                            )
+
+            boundaries = sorted(
+                {boundary for start, end, _ in rows for boundary in (start, end + 1)}
+            )
+            entries_list: list[tuple[int, int, RouteCandidates]] = []
+            for index in range(len(boundaries) - 1):
+                start = boundaries[index]
+                end = boundaries[index + 1] - 1
+                active = [
+                    candidates
+                    for row_start, row_end, candidates in rows
+                    if row_start <= start <= row_end
+                ]
+                if not active:
+                    continue
+                candidates = RouteCandidates(
+                    shortest_ports=tuple(
+                        sorted({port for item in active for port in item.shortest_ports})
+                    ),
+                    non_shortest_ports=tuple(
+                        sorted({port for item in active for port in item.non_shortest_ports})
+                    ),
+                )
+                if entries_list and entries_list[-1][1] + 1 == start and entries_list[-1][2] == candidates:
+                    previous_start, _, previous_candidates = entries_list[-1]
+                    entries_list[-1] = (previous_start, end, previous_candidates)
+                else:
+                    entries_list.append((start, end, candidates))
+            entries = tuple(entries_list)
+            compiled[key] = CompiledRouteRanges(
+                starts=tuple(start for start, _, _ in entries),
+                entries=entries,
+            )
+        return compiled
+
+    def _lookup_primary(
+        self, source: int, destination: int
+    ) -> RouteCandidates | None:
+        candidates = self.exact_primary_index.get((source, destination))
+        if candidates is not None:
+            self.route_stats["primary_exact_hits"] += 1
+            return candidates
+        ranges = self.primary_range_index.get(source)
+        candidates = ranges.lookup(destination) if ranges is not None else None
+        if candidates is not None:
+            self.route_stats["primary_range_hits"] += 1
+        return candidates
+
+    def _lookup_explicit_port(
+        self, source: int, destination: int, destination_port: int
+    ) -> RouteCandidates | None:
+        candidates = self.exact_port_index.get((source, destination, destination_port))
+        if candidates is not None:
+            self.route_stats["port_exact_hits"] += 1
+            return candidates
+        ranges = self.port_range_index.get((source, destination_port))
+        candidates = ranges.lookup(destination) if ranges is not None else None
+        if candidates is not None:
+            self.route_stats["port_range_hits"] += 1
+        return candidates
+
+    def _lookup_candidates(
+        self, source: int, destination: int, destination_port: int | None
+    ) -> RouteCandidates | None:
+        if destination_port is None:
+            return self._lookup_primary(source, destination)
+        candidates = self._lookup_explicit_port(source, destination, destination_port)
+        if candidates is not None:
+            return candidates
+        self.route_stats["explicit_port_primary_fallbacks"] += 1
+        return self._lookup_primary(source, destination)
 
     def _allowed_out_ports(
-        self, node_id: int, destination: int, destination_port: int
+        self, node_id: int, destination: int, destination_port: int | None
     ) -> tuple[int, ...] | None:
-        matches = self._matching_rules(node_id, destination, destination_port)
-        if not matches:
+        candidates = self._lookup_candidates(node_id, destination, destination_port)
+        if candidates is None:
+            self.route_stats["route_lookup_misses"] += 1
             return None
-        port_metrics: dict[int, int] = {}
-        for rule in matches:
-            for out_port, metric in zip(rule.out_ports, rule.metrics):
-                previous = port_metrics.get(out_port)
-                if previous is None or metric < previous:
-                    port_metrics[out_port] = metric
-        if not port_metrics:
-            return None
-        minimum = min(port_metrics.values())
-        return tuple(sorted(port for port, metric in port_metrics.items() if metric == minimum))
+        return candidates.shortest_ports
 
     def _explicit_path(
-        self, source: int, destination: int, destination_port: int
+        self, source: int, destination: int, destination_port: int | None
     ) -> tuple[PhysicalLink, ...] | None:
         if not self.rules:
             return None
-        if self._allowed_out_ports(source, destination, destination_port) is None:
+        ports = self._allowed_out_ports(source, destination, destination_port)
+        if ports is None:
             return None
+
+        direct_links = [
+            link
+            for port in ports
+            if (link := self.topology.port_links.get((source, port))) is not None
+            and link.dst_node == destination
+        ]
+        if direct_links:
+            self.route_stats["direct_path_hits"] += 1
+            return (min(direct_links, key=lambda link: link.link_id),)
 
         queue: list[tuple[int, tuple[str, ...], int, tuple[int, ...], tuple[str, ...]]] = [
             (0, (), source, (source,), ())
@@ -274,44 +494,81 @@ class RoutePolicy:
         )
 
     def _shortest_path(self, source: int, destination: int) -> tuple[PhysicalLink, ...]:
-        queue: list[tuple[int, tuple[str, ...], int, tuple[int, ...], tuple[str, ...]]] = [
-            (0, (), source, (source,), ())
-        ]
+        queue: deque[int] = deque([source])
+        previous_node: dict[int, int | None] = {source: None}
+        previous_link: dict[int, PhysicalLink] = {}
         while queue:
-            hops, link_key, current, visited, link_ids = heapq.heappop(queue)
+            current = queue.popleft()
             if current == destination:
-                return tuple(self.topology.links[link_id] for link_id in link_ids)
+                break
             for link in sorted(self.topology.adjacency.get(current, []), key=lambda item: item.link_id):
-                if link.dst_node in visited:
+                if link.dst_node in previous_node:
                     continue
-                next_ids = link_ids + (link.link_id,)
-                heapq.heappush(
-                    queue,
-                    (
-                        hops + 1,
-                        link_key + (link.link_id,),
-                        link.dst_node,
-                        visited + (link.dst_node,),
-                        next_ids,
-                    ),
-                )
+                previous_node[link.dst_node] = current
+                previous_link[link.dst_node] = link
+                queue.append(link.dst_node)
+        if destination in previous_node:
+            path: list[PhysicalLink] = []
+            current = destination
+            while previous_node[current] is not None:
+                path.append(previous_link[current])
+                current = previous_node[current]  # type: ignore[assignment]
+            path.reverse()
+            return tuple(path)
         raise ValueError(f"no physical path from {source} to {destination}")
 
     def resolve(
-        self, source: int, destination: int, destination_port: int = 0
+        self, source: int, destination: int, destination_port: int | None = None
     ) -> tuple[tuple[PhysicalLink, ...], str]:
+        self.route_stats["resolve_calls"] += 1
         if source == destination:
             return (), "local"
         key = (source, destination, destination_port)
         if key in self.cache:
+            self.route_stats["cache_hits"] += 1
             return self.cache[key]
         explicit = self._explicit_path(source, destination, destination_port)
         if explicit is not None:
             result = (explicit, "routing_table")
         else:
+            self.route_stats["routing_table_misses"] += 1
+            if self.rules and not self.fallback_on_route_miss:
+                raise ValueError(
+                    "routing_table.csv has no route from "
+                    f"{source} to {destination} for destination_port={destination_port}"
+                )
+            self.route_stats["shortest_path_fallbacks"] += 1
             result = (self._shortest_path(source, destination), "min-hop")
         self.cache[key] = result
         return result
+
+    def statistics(self) -> dict[str, int]:
+        counter_names = (
+            "resolve_calls",
+            "cache_hits",
+            "primary_exact_hits",
+            "primary_range_hits",
+            "port_exact_hits",
+            "port_range_hits",
+            "explicit_port_primary_fallbacks",
+            "route_lookup_misses",
+            "direct_path_hits",
+            "routing_table_misses",
+            "shortest_path_fallbacks",
+        )
+        return {
+            **{name: self.route_stats.get(name, 0) for name in counter_names},
+            "route_rule_count": len(self.rules),
+            "exact_primary_index_size": len(self.exact_primary_index),
+            "exact_port_index_size": len(self.exact_port_index),
+            "primary_range_index_size": sum(
+                len(ranges.entries) for ranges in self.primary_range_index.values()
+            ),
+            "port_range_index_size": sum(
+                len(ranges.entries) for ranges in self.port_range_index.values()
+            ),
+            "path_cache_size": len(self.cache),
+        }
 
 
 def load_topology(case_dir: Path, default_capacity_slots: int = 1) -> TopologyModel:
@@ -478,30 +735,41 @@ def load_algorithm_api() -> Any:
     return importlib.import_module("algorithms.algos")
 
 
-def algorithm_source_files(algorithm: str, root: Path) -> list[Path]:
+def algorithm_source_files(algorithm: str, root: Path) -> dict[str, list[Path]]:
     base = root / "scratch/ns-3-ub-tools/traffic_maker/algorithms"
-    files = [base / "algos.py", base / "schedule.py"]
+    common_runtime = [base / "algos.py", base / "schedule.py"]
+    dependencies: list[Path] = []
     if algorithm == "ar_fullmesh":
-        files.append(base / "all_reduce/fullmesh.py")
+        implementation = [base / "all_reduce/fullmesh.py"]
     elif algorithm == "ar_ring":
-        files.extend([base / "all_reduce/ring.py", base / "all_reduce/nhr.py"])
+        implementation = [base / "all_reduce/ring.py"]
+        dependencies.append(base / "all_reduce/nhr.py")
     elif algorithm == "ar_nhr":
-        files.append(base / "all_reduce/nhr.py")
+        implementation = [base / "all_reduce/nhr.py"]
     elif algorithm == "ar_nhr_oneshot":
-        files.extend([base / "all_reduce/nhr_oneshot.py", base / "all_reduce/nhr.py"])
+        implementation = [base / "all_reduce/nhr_oneshot.py"]
+        dependencies.append(base / "all_reduce/nhr.py")
     elif algorithm == "ar_rhd":
-        files.extend([base / "all_reduce/recursive_hd.py", base / "all_reduce/nhr.py"])
+        implementation = [base / "all_reduce/recursive_hd.py"]
+        dependencies.append(base / "all_reduce/nhr.py")
     else:
         raise ValueError(f"unsupported algorithm: {algorithm}")
-    return files
+    return {
+        "implementation": implementation,
+        "common_runtime": common_runtime,
+        "dependencies": dependencies,
+    }
 
 
-def source_file_manifest(algorithm: str, root: Path) -> list[str]:
-    result: list[str] = []
-    for path in algorithm_source_files(algorithm, root):
-        if not path.is_file():
-            raise FileNotFoundError(f"algorithm source missing: {path}")
-        result.append(str(path.relative_to(root)).replace("\\", "/"))
+def source_file_manifest(algorithm: str, root: Path) -> dict[str, list[str]]:
+    result: dict[str, list[str]] = {}
+    for role, paths in algorithm_source_files(algorithm, root).items():
+        role_files: list[str] = []
+        for path in paths:
+            if not path.is_file():
+                raise FileNotFoundError(f"algorithm source missing: {path}")
+            role_files.append(str(path.relative_to(root)).replace("\\", "/"))
+        result[role] = role_files
     return result
 
 
@@ -683,30 +951,38 @@ def build_collective_plan(algorithm: str, rank_count: int, payload_bytes: int) -
         payload_bytes_per_rank=payload_bytes,
         chunks=chunks,
         phases=tuple(phases),
-        source_files=tuple(str(path) for path in algorithm_source_files(algorithm, repo_root_from_script())),
+        source_files=tuple(
+            str(path)
+            for paths in algorithm_source_files(algorithm, repo_root_from_script()).values()
+            for path in paths
+        ),
     )
     validate_collective_plan(plan)
     return plan
 
 
-def clone_state(state: dict[int, dict[str, set[int]]]) -> dict[int, dict[str, set[int]]]:
+ContributorState = dict[int, dict[str, int]]
+
+
+def clone_state(state: ContributorState) -> ContributorState:
     return {
-        rank: {chunk_id: set(contributors) for chunk_id, contributors in chunks.items()}
+        rank: chunks.copy()
         for rank, chunks in state.items()
     }
 
 
-def initial_state(plan: CollectivePlan) -> dict[int, dict[str, set[int]]]:
+def initial_state(plan: CollectivePlan) -> ContributorState:
     return {
-        rank: {chunk.chunk_id: {rank} for chunk in plan.chunks}
+        rank: {chunk.chunk_id: 1 << rank for chunk in plan.chunks}
         for rank in range(plan.rank_count)
     }
 
 
 def apply_phase_state(
-    state: dict[int, dict[str, set[int]]], phase: PhasePlan
-) -> dict[int, dict[str, set[int]]]:
-    before = clone_state(state)
+    state: ContributorState, phase: PhasePlan
+) -> ContributorState:
+    # Phase actions read the pre-phase state, while only the result needs a copy.
+    before = state
     after = clone_state(state)
     for action in phase.actions:
         if action.source_rank not in before or action.destination_rank not in after:
@@ -714,9 +990,7 @@ def apply_phase_state(
         for chunk_id in action.chunk_ids:
             if chunk_id not in before[action.source_rank]:
                 raise ValueError(f"{action.action_id}: source does not hold {chunk_id}")
-            after[action.destination_rank][chunk_id].update(
-                before[action.source_rank][chunk_id]
-            )
+            after[action.destination_rank][chunk_id] |= before[action.source_rank][chunk_id]
     return after
 
 
@@ -747,13 +1021,13 @@ def validate_collective_plan(plan: CollectivePlan) -> None:
     for phase in plan.phases:
         expected = apply_phase_state(state, phase)
         state = expected
-    all_ranks = set(range(plan.rank_count))
+    all_ranks = (1 << plan.rank_count) - 1
     for rank in range(plan.rank_count):
         for chunk in plan.chunks:
             if state[rank][chunk.chunk_id] != all_ranks:
                 raise ValueError(
                     f"{plan.algorithm_id}: final condition is unreachable for rank {rank}, "
-                    f"chunk {chunk.chunk_id}: {sorted(state[rank][chunk.chunk_id])}"
+                    f"chunk {chunk.chunk_id}: {state[rank][chunk.chunk_id]:b}"
                 )
 
 
@@ -878,7 +1152,7 @@ class ActionRuntime:
     phase_id: str
     path: tuple[PhysicalLink, ...]
     path_nodes: tuple[int, ...]
-    payload: dict[str, frozenset[int]]
+    payload: dict[str, int]
     raw_link_durations_ns: tuple[float, ...]
     ten_steps: tuple[int, ...]
     modeled_link_durations_ns: tuple[float, ...]
@@ -909,9 +1183,9 @@ class PhaseRuntime:
     dependencies: tuple[str, ...]
     start_layer: int = 0
     finish_layer: int | None = None
-    state_before: dict[int, dict[str, set[int]]] | None = None
-    expected_state: dict[int, dict[str, set[int]]] | None = None
-    actual_state: dict[int, dict[str, set[int]]] | None = None
+    state_before: ContributorState | None = None
+    expected_state: ContributorState | None = None
+    actual_state: ContributorState | None = None
     actions: list[ActionRuntime] = field(default_factory=list)
     active: bool = False
     completed_actions: int = 0
@@ -942,7 +1216,14 @@ class TenEvaluator:
             for link_id, link in topology.links.items()
         }
         self.events: list[tuple[int, int, ActionRuntime, int, int, LinkMatch]] = []
+        self.pending_ready_actions: list[tuple[int, int, ActionRuntime]] = []
+        self.ready_actions_by_link: dict[
+            str, list[tuple[tuple[Any, ...], int, ActionRuntime, int]]
+        ] = defaultdict(list)
+        self.ready_link_heads: list[tuple[tuple[Any, ...], int, str]] = []
+        self.published_link_heads: dict[str, tuple[tuple[Any, ...], int]] = {}
         self.event_sequence = 0
+        self.ready_sequence = 0
         self.matches: list[LinkMatch] = []
         self.actions: list[ActionRuntime] = []
         self.current_layer = 0
@@ -965,7 +1246,9 @@ class TenEvaluator:
                 for action in phase.actions:
                     source = mapping[action.source_rank]
                     destination = mapping[action.destination_rank]
-                    path, _ = self.route_policy.resolve(source, destination, 0)
+                    # traffic.csv carries node destinations without an explicit
+                    # destination-port hint, matching the UB primary address.
+                    path, _ = self.route_policy.resolve(source, destination, None)
                     path_nodes = (source,) + tuple(link.dst_node for link in path)
                     raw_durations = tuple(
                         link.latency_ns
@@ -1033,17 +1316,19 @@ class TenEvaluator:
                     action = action_runtime.action
                     source_state = phase_runtime.state_before[action.source_rank]
                     action_runtime.payload = {
-                        chunk_id: frozenset(source_state[chunk_id])
+                        chunk_id: source_state[chunk_id]
                         for chunk_id in action.chunk_ids
                     }
                     action_runtime.unlock_score = sum(
-                        len(
+                        (
                             action_runtime.payload[chunk_id]
-                            - phase_runtime.state_before[action.destination_rank][chunk_id]
-                        )
+                            & ~phase_runtime.state_before[action.destination_rank][chunk_id]
+                        ).bit_count()
                         for chunk_id in action.chunk_ids
                     )
                     action_runtime.ready_layer = phase_runtime.start_layer
+                    self._queue_pending_action(action_runtime)
+                phase_runtime.state_before = None
                 phase_runtime.active = True
                 activated = True
                 changed = True
@@ -1062,7 +1347,13 @@ class TenEvaluator:
             raise ValueError(f"phase postcondition failed: {phase_runtime.qualified_id}")
         phase_runtime.finish_layer = finish_layer
         phase_runtime.active = False
-        self.domain_states[phase_runtime.domain_id] = clone_state(phase_runtime.actual_state)
+        # The completed phase no longer needs its state snapshots. Keep its
+        # actual state as the domain state and release the two validation-only
+        # copies before the next phase is activated.
+        self.domain_states[phase_runtime.domain_id] = phase_runtime.actual_state
+        phase_runtime.state_before = None
+        phase_runtime.expected_state = None
+        phase_runtime.actual_state = None
 
     def _complete_action(self, action_runtime: ActionRuntime, finish_layer: int) -> None:
         if action_runtime.finish_layer is not None:
@@ -1073,7 +1364,8 @@ class TenEvaluator:
             raise RuntimeError(f"phase state is missing: {phase_runtime.qualified_id}")
         destination = action_runtime.action.destination_rank
         for chunk_id, contributors in action_runtime.payload.items():
-            phase_runtime.actual_state[destination][chunk_id].update(contributors)
+            phase_runtime.actual_state[destination][chunk_id] |= contributors
+        action_runtime.payload = {}
         phase_runtime.completed_actions += 1
         if phase_runtime.completed_actions == len(phase_runtime.actions):
             self._complete_phase(phase_runtime, finish_layer)
@@ -1092,6 +1384,8 @@ class TenEvaluator:
                 action_runtime.ready_layer = self.current_layer + action_runtime.forward_steps[
                     action_runtime.hop_index
                 ]
+                self._queue_pending_action(action_runtime)
+            self._publish_ready_link(match.link.link_id)
 
     def _candidate_key(self, action_runtime: ActionRuntime) -> tuple[Any, ...]:
         return (
@@ -1101,91 +1395,152 @@ class TenEvaluator:
             action_runtime.action.action_id,
         )
 
+    def _queue_pending_action(self, action_runtime: ActionRuntime) -> None:
+        self.ready_sequence += 1
+        heapq.heappush(
+            self.pending_ready_actions,
+            (action_runtime.ready_layer, self.ready_sequence, action_runtime),
+        )
+
+    def _promote_ready_actions(self) -> None:
+        while (
+            self.pending_ready_actions
+            and self.pending_ready_actions[0][0] <= self.current_layer
+        ):
+            ready_layer, sequence, action_runtime = heapq.heappop(
+                self.pending_ready_actions
+            )
+            if (
+                action_runtime.finish_layer is not None
+                or action_runtime.in_flight
+                or action_runtime.ready_layer != ready_layer
+                or action_runtime.hop_index >= len(action_runtime.path)
+            ):
+                continue
+            link = action_runtime.path[action_runtime.hop_index]
+            heapq.heappush(
+                self.ready_actions_by_link[link.link_id],
+                (
+                    self._candidate_key(action_runtime),
+                    sequence,
+                    action_runtime,
+                    action_runtime.hop_index,
+                ),
+            )
+            self._publish_ready_link(link.link_id)
+
+    def _publish_ready_link(self, link_id: str) -> None:
+        candidates = self.ready_actions_by_link.get(link_id)
+        if not candidates:
+            return
+        candidate_key, sequence, _, _ = candidates[0]
+        head = (candidate_key, sequence)
+        if self.published_link_heads.get(link_id) == head:
+            return
+        self.published_link_heads[link_id] = head
+        heapq.heappush(self.ready_link_heads, (candidate_key, sequence, link_id))
+
+    def _start_ready_hop(self, action_runtime: ActionRuntime) -> bool:
+        """Start one ready hop using the same deterministic lane policy."""
+        link = action_runtime.path[action_runtime.hop_index]
+        lanes = self.link_free_layers[link.link_id]
+        available = [lane for lane, free in enumerate(lanes) if free <= self.current_layer]
+        if not available:
+            return False
+        lane = min(available)
+        start_layer = self.current_layer
+        end_layer = start_layer + action_runtime.ten_steps[action_runtime.hop_index]
+        lanes[lane] = end_layer
+        raw_duration = action_runtime.raw_link_durations_ns[action_runtime.hop_index]
+        modeled_duration = action_runtime.modeled_link_durations_ns[action_runtime.hop_index]
+        forward_steps = (
+            action_runtime.forward_steps[action_runtime.hop_index]
+            if action_runtime.hop_index > 0
+            else 0
+        )
+        forward_delay = (
+            action_runtime.forward_delays_ns[action_runtime.hop_index]
+            if action_runtime.hop_index > 0
+            else 0.0
+        )
+        match = LinkMatch(
+            algorithm=self.plan.algorithm_id,
+            domain_id=action_runtime.domain_id,
+            phase_id=action_runtime.phase_id,
+            action_id=action_runtime.action.action_id,
+            chunk_ids=action_runtime.action.chunk_ids,
+            link=link,
+            lane=lane,
+            start_layer=start_layer,
+            end_layer=end_layer,
+            raw_link_duration_ns=raw_duration,
+            modeled_duration_ns=modeled_duration,
+            forward_delay_ns=forward_delay,
+            forward_steps=forward_steps,
+        )
+        action_runtime.matches.append(match)
+        self.matches.append(match)
+        action_runtime.in_flight = True
+        if action_runtime.start_layer is None:
+            action_runtime.start_layer = start_layer
+        self.event_sequence += 1
+        heapq.heappush(
+            self.events,
+            (
+                end_layer,
+                self.event_sequence,
+                action_runtime,
+                action_runtime.hop_index,
+                lane,
+                match,
+            ),
+        )
+        return True
+
     def _schedule_ready_hops(self) -> bool:
+        self._promote_ready_actions()
         started = False
-        while True:
-            candidates = [
-                action_runtime
-                for action_runtime in self.actions
-                if action_runtime.finish_layer is None
-                and not action_runtime.in_flight
-                and self.phase_runtimes[action_runtime.phase_id].active
-                and action_runtime.ready_layer <= self.current_layer
-                and action_runtime.hop_index < len(action_runtime.path)
-            ]
-            candidates.sort(key=self._candidate_key)
-            selected = False
-            for action_runtime in candidates:
-                link = action_runtime.path[action_runtime.hop_index]
-                lanes = self.link_free_layers[link.link_id]
-                available = [lane for lane, free in enumerate(lanes) if free <= self.current_layer]
-                if not available:
-                    continue
-                lane = min(available)
-                start_layer = self.current_layer
-                end_layer = start_layer + action_runtime.ten_steps[action_runtime.hop_index]
-                lanes[lane] = end_layer
-                raw_duration = action_runtime.raw_link_durations_ns[action_runtime.hop_index]
-                modeled_duration = action_runtime.modeled_link_durations_ns[action_runtime.hop_index]
-                forward_steps = (
-                    action_runtime.forward_steps[action_runtime.hop_index]
-                    if action_runtime.hop_index > 0
-                    else 0
-                )
-                forward_delay = (
-                    action_runtime.forward_delays_ns[action_runtime.hop_index]
-                    if action_runtime.hop_index > 0
-                    else 0.0
-                )
-                match = LinkMatch(
-                    algorithm=self.plan.algorithm_id,
-                    domain_id=action_runtime.domain_id,
-                    phase_id=action_runtime.phase_id,
-                    action_id=action_runtime.action.action_id,
-                    chunk_ids=action_runtime.action.chunk_ids,
-                    link=link,
-                    lane=lane,
-                    start_layer=start_layer,
-                    end_layer=end_layer,
-                    raw_link_duration_ns=raw_duration,
-                    modeled_duration_ns=modeled_duration,
-                    forward_delay_ns=forward_delay,
-                    forward_steps=forward_steps,
-                )
-                action_runtime.matches.append(match)
-                self.matches.append(match)
-                action_runtime.in_flight = True
-                if action_runtime.start_layer is None:
-                    action_runtime.start_layer = start_layer
-                self.event_sequence += 1
-                heapq.heappush(
-                    self.events,
-                    (
-                        end_layer,
-                        self.event_sequence,
-                        action_runtime,
-                        action_runtime.hop_index,
-                        lane,
-                        match,
-                    ),
-                )
-                action_runtime.hop_index += 0
-                selected = True
-                started = True
-                break
-            if not selected:
-                break
+        while self.ready_link_heads:
+            candidate_key, sequence, link_id = heapq.heappop(self.ready_link_heads)
+            head = (candidate_key, sequence)
+            if self.published_link_heads.get(link_id) != head:
+                continue
+            del self.published_link_heads[link_id]
+            lanes = self.link_free_layers[link_id]
+            candidates = self.ready_actions_by_link[link_id]
+            if not candidates:
+                continue
+            head_key, head_sequence, _, _ = candidates[0]
+            if (head_key, head_sequence) != head:
+                self._publish_ready_link(link_id)
+                continue
+            available = sum(free <= self.current_layer for free in lanes)
+            if not available:
+                continue
+            _, _, action_runtime, hop_index = heapq.heappop(candidates)
+            if (
+                action_runtime.finish_layer is not None
+                or action_runtime.in_flight
+                or action_runtime.hop_index != hop_index
+                or action_runtime.ready_layer > self.current_layer
+            ):
+                self._publish_ready_link(link_id)
+                continue
+            if not self._start_ready_hop(action_runtime):
+                self._publish_ready_link(link_id)
+                continue
+            self._publish_ready_link(link_id)
+            started = True
         return started
 
     def _next_layer(self) -> int:
         candidates: list[int] = []
         if self.events:
             candidates.append(self.events[0][0])
-        candidates.extend(
-            action.ready_layer
-            for action in self.actions
-            if action.finish_layer is None and action.ready_layer > self.current_layer
-        )
+        if self.pending_ready_actions:
+            next_ready_layer = self.pending_ready_actions[0][0]
+            if next_ready_layer > self.current_layer:
+                candidates.append(next_ready_layer)
         if not candidates:
             pending = [
                 phase.qualified_id
@@ -1524,7 +1879,7 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
         algorithm: source_file_manifest(algorithm, root) for algorithm in algorithms
     }
     manifest = {
-        "schema_version": 2,
+        "schema_version": 3,
         "model": "paper-ten-phase-dag",
         "algorithms": algorithms,
         "algorithm_source_files": source_manifest,
@@ -1542,11 +1897,13 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
         "rank_mapping_source": mapping_source,
         "rank_mapping_id": mapping_id,
         "route_policy": {
-            "mode": "explicit-path-first-otherwise-min-hop",
+            "mode": "compiled-routing-table-primary-first-otherwise-min-hop",
+            "primary_destination": "destination_port=None",
             "equal_cost_tiebreak": "lexicographic-link-id-sequence",
             "multipath": False,
             "hash_or_packet_spray": False,
         },
+        "route_statistics": route_policy.statistics(),
         "time_quantum_ns": args.time_quantum_ns,
         "capacity_slots_default": args.capacity_slots,
         "forward_delay_scope": "intermediate-forwarding-nodes-only",
@@ -1582,6 +1939,7 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
         "completed_algorithm_count": sum(result["status"] == "completed" for result in results),
         "failed_algorithm_count": len(failures),
         "time_quantum_ns": args.time_quantum_ns,
+        "route_statistics": route_policy.statistics(),
         "capacity_slots_default": args.capacity_slots,
         "results": [
             {

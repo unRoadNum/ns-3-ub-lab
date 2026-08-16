@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "comparison_target": "relative algorithm ordering",
+  "ten_metric": "total_time_ns from paper-ten-phase-dag at TEN=1ns",
+  "ub_metric": "max(taskCompletesTime(us)) from complete task_statistics.csv",
+  "tie_policy": "exact equality; ties are not broken",
+  "ten_ranking": "ar_nhr_oneshot < ar_nhr < ar_ring < ar_rhd < ar_fullmesh",
+  "ub_completed_only_ranking": "ar_rhd < ar_nhr < ar_nhr_oneshot < ar_ring",
+  "total_algorithm_count": 5,
+  "total_pair_count": 10,
+  "comparable_pair_count": 6,
+  "matched_pair_count": 2,
+  "mismatched_pair_count": 4,
+  "inconclusive_pair_count": 4,
+  "comparable_pair_accuracy": 0.3333333333333333,
+  "strict_five_algorithm_accuracy": null,
+  "full_matrix_accuracy_lower_bound": 0.2,
+  "full_matrix_accuracy_upper_bound": 0.6,
+  "ten_values_ns": {
+    "ar_fullmesh": 4874460.0,
+    "ar_ring": 195160.0,
+    "ar_nhr": 84535.0,
+    "ar_nhr_oneshot": 74220.0,
+    "ar_rhd": 220782.0
+  },
+  "ub_observations": {
+    "ar_fullmesh": {
+      "time_us": null,
+      "status": "memory_guard",
+      "reason": "task_statistics.csv is missing",
+      "completed_tasks": 0
+    },
+    "ar_ring": {
+      "time_us": 389.05228,
+      "status": "complete",
+      "reason": "",
+      "completed_tasks": 146944
+    },
+    "ar_nhr": {
+      "time_us": 16.546264,
+      "status": "complete",
+      "reason": "",
+      "completed_tasks": 4848
+    },
+    "ar_nhr_oneshot": {
+      "time_us": 32.729805,
+      "status": "complete",
+      "reason": "",
+      "completed_tasks": 574
+    },
+    "ar_rhd": {
+      "time_us": 15.873564,
+      "status": "complete",
+      "reason": "",
+      "completed_tasks": 4160
+    }
+  },
+  "pairwise_artifact": "scratch/a7_l1_in_rack/p4_64KB_oom_canary/analysis/ten_vs_ub_pairwise.csv"
+}

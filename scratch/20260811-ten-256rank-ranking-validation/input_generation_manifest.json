@@ -1,0 +1,3417 @@
+{
+  "schema_version": 1,
+  "status": "generated_and_validated",
+  "started_at_utc": "2026-08-11T08:28:38+00:00",
+  "finished_at_utc": "2026-08-11T08:31:36+00:00",
+  "elapsed_seconds": 178.37820946099964,
+  "input_generator_version": "input-generation-v1",
+  "topology_script_version": "deterministic-topology-generator-v2",
+  "case_count": 100,
+  "matrix_hash": "b5a14494e8c4a5c3da42ea1cd2fad9c0011af78c9f29446ed1fe5e4ac835abc7",
+  "command_manifest_hash": "3ef07cc1343b0dc911e1c8056a7fbf6dd44e85b8a3b681f22b103a5c8fa8661a",
+  "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+  "ub_simulation_executed": false,
+  "ten_prediction_executed": false,
+  "cases": [
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_fullmesh__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:28:38+00:00",
+      "finished_at_utc": "2026-08-11T08:28:44+00:00",
+      "elapsed_seconds": 5.631442915000662,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "direct",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "73cb0ee6e46377960f7d05cb1b062c294828db518a3ded79d57d6e143bc858c6",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_ring__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:28:44+00:00",
+      "finished_at_utc": "2026-08-11T08:28:46+00:00",
+      "elapsed_seconds": 2.0247613270003058,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "7071e6976e1e462b69b0de0a507f0d4b0c81c44678cf1ea44cd0aadd0102fa30",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_nhr__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:28:46+00:00",
+      "finished_at_utc": "2026-08-11T08:28:48+00:00",
+      "elapsed_seconds": 2.4780662989978737,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "1068654e20ac468c5e52d93da7d9dd4c2104db2a9a2fd45d468c5c0e562dc159",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_nhr_oneshot__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:28:49+00:00",
+      "finished_at_utc": "2026-08-11T08:28:51+00:00",
+      "elapsed_seconds": 1.95488316400224,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "81e79aac754bcb604d045581a37efaa17b4ce856a7167ecf531b54f8d731ff8c",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_rhd__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:28:51+00:00",
+      "finished_at_utc": "2026-08-11T08:28:52+00:00",
+      "elapsed_seconds": 1.272761107000406,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "78ed8f167edbe3841ef0af3cd0f0c4e3e5fc416c4812e0370c6c9dfef15400b0",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_fullmesh__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:28:52+00:00",
+      "finished_at_utc": "2026-08-11T08:28:58+00:00",
+      "elapsed_seconds": 5.677138605002256,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "direct",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "73cb0ee6e46377960f7d05cb1b062c294828db518a3ded79d57d6e143bc858c6",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_ring__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:28:58+00:00",
+      "finished_at_utc": "2026-08-11T08:29:01+00:00",
+      "elapsed_seconds": 3.7362676249977085,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "7071e6976e1e462b69b0de0a507f0d4b0c81c44678cf1ea44cd0aadd0102fa30",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_nhr__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:02+00:00",
+      "finished_at_utc": "2026-08-11T08:29:03+00:00",
+      "elapsed_seconds": 1.0832544340009918,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "1068654e20ac468c5e52d93da7d9dd4c2104db2a9a2fd45d468c5c0e562dc159",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_nhr_oneshot__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:03+00:00",
+      "finished_at_utc": "2026-08-11T08:29:04+00:00",
+      "elapsed_seconds": 1.1495581199997105,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "81e79aac754bcb604d045581a37efaa17b4ce856a7167ecf531b54f8d731ff8c",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_rhd__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:04+00:00",
+      "finished_at_utc": "2026-08-11T08:29:05+00:00",
+      "elapsed_seconds": 1.0561070650001056,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "78ed8f167edbe3841ef0af3cd0f0c4e3e5fc416c4812e0370c6c9dfef15400b0",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_fullmesh__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:05+00:00",
+      "finished_at_utc": "2026-08-11T08:29:08+00:00",
+      "elapsed_seconds": 3.242303423998237,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "direct",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "73cb0ee6e46377960f7d05cb1b062c294828db518a3ded79d57d6e143bc858c6",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_ring__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:08+00:00",
+      "finished_at_utc": "2026-08-11T08:29:11+00:00",
+      "elapsed_seconds": 2.4221597050018318,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "7071e6976e1e462b69b0de0a507f0d4b0c81c44678cf1ea44cd0aadd0102fa30",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_nhr__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:11+00:00",
+      "finished_at_utc": "2026-08-11T08:29:12+00:00",
+      "elapsed_seconds": 1.1546183089994884,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "1068654e20ac468c5e52d93da7d9dd4c2104db2a9a2fd45d468c5c0e562dc159",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_nhr_oneshot__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:12+00:00",
+      "finished_at_utc": "2026-08-11T08:29:13+00:00",
+      "elapsed_seconds": 0.7935519220009155,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "81e79aac754bcb604d045581a37efaa17b4ce856a7167ecf531b54f8d731ff8c",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_rhd__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:13+00:00",
+      "finished_at_utc": "2026-08-11T08:29:14+00:00",
+      "elapsed_seconds": 0.7560680230017169,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "78ed8f167edbe3841ef0af3cd0f0c4e3e5fc416c4812e0370c6c9dfef15400b0",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_fullmesh__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:14+00:00",
+      "finished_at_utc": "2026-08-11T08:29:16+00:00",
+      "elapsed_seconds": 2.5532868890004465,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "direct",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "73cb0ee6e46377960f7d05cb1b062c294828db518a3ded79d57d6e143bc858c6",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_ring__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:17+00:00",
+      "finished_at_utc": "2026-08-11T08:29:21+00:00",
+      "elapsed_seconds": 4.251266372997634,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "7071e6976e1e462b69b0de0a507f0d4b0c81c44678cf1ea44cd0aadd0102fa30",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_nhr__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:21+00:00",
+      "finished_at_utc": "2026-08-11T08:29:22+00:00",
+      "elapsed_seconds": 1.0631350180010486,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "1068654e20ac468c5e52d93da7d9dd4c2104db2a9a2fd45d468c5c0e562dc159",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_nhr_oneshot__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:22+00:00",
+      "finished_at_utc": "2026-08-11T08:29:23+00:00",
+      "elapsed_seconds": 0.8597285489995556,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "81e79aac754bcb604d045581a37efaa17b4ce856a7167ecf531b54f8d731ff8c",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_rhd__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:23+00:00",
+      "finished_at_utc": "2026-08-11T08:29:24+00:00",
+      "elapsed_seconds": 0.9466308539995225,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "78ed8f167edbe3841ef0af3cd0f0c4e3e5fc416c4812e0370c6c9dfef15400b0",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_fullmesh__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:24+00:00",
+      "finished_at_utc": "2026-08-11T08:29:27+00:00",
+      "elapsed_seconds": 3.1308475049991102,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "direct",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "73cb0ee6e46377960f7d05cb1b062c294828db518a3ded79d57d6e143bc858c6",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_ring__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:28+00:00",
+      "finished_at_utc": "2026-08-11T08:29:31+00:00",
+      "elapsed_seconds": 3.4281351899990113,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "7071e6976e1e462b69b0de0a507f0d4b0c81c44678cf1ea44cd0aadd0102fa30",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_nhr__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:31+00:00",
+      "finished_at_utc": "2026-08-11T08:29:32+00:00",
+      "elapsed_seconds": 0.8107826899977226,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "1068654e20ac468c5e52d93da7d9dd4c2104db2a9a2fd45d468c5c0e562dc159",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_nhr_oneshot__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:32+00:00",
+      "finished_at_utc": "2026-08-11T08:29:33+00:00",
+      "elapsed_seconds": 0.6185256429998844,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "81e79aac754bcb604d045581a37efaa17b4ce856a7167ecf531b54f8d731ff8c",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_rhd__64KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:33+00:00",
+      "finished_at_utc": "2026-08-11T08:29:33+00:00",
+      "elapsed_seconds": 0.8298710529998061,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "78ed8f167edbe3841ef0af3cd0f0c4e3e5fc416c4812e0370c6c9dfef15400b0",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_fullmesh__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:34+00:00",
+      "finished_at_utc": "2026-08-11T08:29:35+00:00",
+      "elapsed_seconds": 1.4948928929989052,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "d51f432099f094add3954ef82595e7d69f5328cefc0516fcb4c1f05c166cf0d0",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_ring__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:35+00:00",
+      "finished_at_utc": "2026-08-11T08:29:38+00:00",
+      "elapsed_seconds": 2.6481325999993715,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "c7b74efd309f0885bc2e6654f77c63b98c93fd72ce3336f4e501c08793e4a49c",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_nhr__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:38+00:00",
+      "finished_at_utc": "2026-08-11T08:29:40+00:00",
+      "elapsed_seconds": 1.9938433809984417,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "5044bda87d2c7b63c0c6d4a4031104f6363a61ef0df6824b767b4f2bde9e5d1e",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_nhr_oneshot__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:40+00:00",
+      "finished_at_utc": "2026-08-11T08:29:41+00:00",
+      "elapsed_seconds": 0.9315087979994132,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "eb52d5614fb099198e0e50e05421f56d20a695f15baaeacf859a8344b447aa95",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_rhd__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:41+00:00",
+      "finished_at_utc": "2026-08-11T08:29:42+00:00",
+      "elapsed_seconds": 0.89660159900086,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "26279bdf8c1f3be174650cc2b0de0f848c4e582a480c05d5c4ea0c4dfcff04ef",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_fullmesh__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:42+00:00",
+      "finished_at_utc": "2026-08-11T08:29:44+00:00",
+      "elapsed_seconds": 1.5791103730007308,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "d51f432099f094add3954ef82595e7d69f5328cefc0516fcb4c1f05c166cf0d0",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_ring__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:44+00:00",
+      "finished_at_utc": "2026-08-11T08:29:46+00:00",
+      "elapsed_seconds": 2.1718881279994093,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "c7b74efd309f0885bc2e6654f77c63b98c93fd72ce3336f4e501c08793e4a49c",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_nhr__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:46+00:00",
+      "finished_at_utc": "2026-08-11T08:29:48+00:00",
+      "elapsed_seconds": 1.9109850120003102,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "5044bda87d2c7b63c0c6d4a4031104f6363a61ef0df6824b767b4f2bde9e5d1e",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_nhr_oneshot__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:48+00:00",
+      "finished_at_utc": "2026-08-11T08:29:50+00:00",
+      "elapsed_seconds": 2.161464716999035,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "eb52d5614fb099198e0e50e05421f56d20a695f15baaeacf859a8344b447aa95",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_rhd__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:50+00:00",
+      "finished_at_utc": "2026-08-11T08:29:51+00:00",
+      "elapsed_seconds": 0.9552186799992342,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "26279bdf8c1f3be174650cc2b0de0f848c4e582a480c05d5c4ea0c4dfcff04ef",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_fullmesh__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:51+00:00",
+      "finished_at_utc": "2026-08-11T08:29:53+00:00",
+      "elapsed_seconds": 1.3913996960000077,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "d51f432099f094add3954ef82595e7d69f5328cefc0516fcb4c1f05c166cf0d0",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_ring__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:53+00:00",
+      "finished_at_utc": "2026-08-11T08:29:54+00:00",
+      "elapsed_seconds": 1.744161538001208,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "c7b74efd309f0885bc2e6654f77c63b98c93fd72ce3336f4e501c08793e4a49c",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_nhr__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:54+00:00",
+      "finished_at_utc": "2026-08-11T08:29:55+00:00",
+      "elapsed_seconds": 0.8806581310018373,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "5044bda87d2c7b63c0c6d4a4031104f6363a61ef0df6824b767b4f2bde9e5d1e",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_nhr_oneshot__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:56+00:00",
+      "finished_at_utc": "2026-08-11T08:29:57+00:00",
+      "elapsed_seconds": 1.656928191998304,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "eb52d5614fb099198e0e50e05421f56d20a695f15baaeacf859a8344b447aa95",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_rhd__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:57+00:00",
+      "finished_at_utc": "2026-08-11T08:29:58+00:00",
+      "elapsed_seconds": 1.1515980410003976,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "26279bdf8c1f3be174650cc2b0de0f848c4e582a480c05d5c4ea0c4dfcff04ef",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_fullmesh__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:29:58+00:00",
+      "finished_at_utc": "2026-08-11T08:30:01+00:00",
+      "elapsed_seconds": 2.1932980150013464,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "d51f432099f094add3954ef82595e7d69f5328cefc0516fcb4c1f05c166cf0d0",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_ring__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:01+00:00",
+      "finished_at_utc": "2026-08-11T08:30:02+00:00",
+      "elapsed_seconds": 1.7774353530003282,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "c7b74efd309f0885bc2e6654f77c63b98c93fd72ce3336f4e501c08793e4a49c",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_nhr__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:03+00:00",
+      "finished_at_utc": "2026-08-11T08:30:04+00:00",
+      "elapsed_seconds": 1.1520792730007088,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "5044bda87d2c7b63c0c6d4a4031104f6363a61ef0df6824b767b4f2bde9e5d1e",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_nhr_oneshot__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:04+00:00",
+      "finished_at_utc": "2026-08-11T08:30:05+00:00",
+      "elapsed_seconds": 1.4145722250032122,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "eb52d5614fb099198e0e50e05421f56d20a695f15baaeacf859a8344b447aa95",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_rhd__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:05+00:00",
+      "finished_at_utc": "2026-08-11T08:30:06+00:00",
+      "elapsed_seconds": 0.7406241139979102,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "26279bdf8c1f3be174650cc2b0de0f848c4e582a480c05d5c4ea0c4dfcff04ef",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_fullmesh__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:06+00:00",
+      "finished_at_utc": "2026-08-11T08:30:10+00:00",
+      "elapsed_seconds": 3.69867852400057,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "d51f432099f094add3954ef82595e7d69f5328cefc0516fcb4c1f05c166cf0d0",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_ring__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:10+00:00",
+      "finished_at_utc": "2026-08-11T08:30:12+00:00",
+      "elapsed_seconds": 1.8655215040016628,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "c7b74efd309f0885bc2e6654f77c63b98c93fd72ce3336f4e501c08793e4a49c",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_nhr__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:12+00:00",
+      "finished_at_utc": "2026-08-11T08:30:13+00:00",
+      "elapsed_seconds": 0.7079150149984343,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "5044bda87d2c7b63c0c6d4a4031104f6363a61ef0df6824b767b4f2bde9e5d1e",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_nhr_oneshot__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:13+00:00",
+      "finished_at_utc": "2026-08-11T08:30:15+00:00",
+      "elapsed_seconds": 1.7382198029990832,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "eb52d5614fb099198e0e50e05421f56d20a695f15baaeacf859a8344b447aa95",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_rhd__256KB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:15+00:00",
+      "finished_at_utc": "2026-08-11T08:30:16+00:00",
+      "elapsed_seconds": 1.0588535349997983,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "26279bdf8c1f3be174650cc2b0de0f848c4e582a480c05d5c4ea0c4dfcff04ef",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_fullmesh__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:16+00:00",
+      "finished_at_utc": "2026-08-11T08:30:19+00:00",
+      "elapsed_seconds": 3.306367514000158,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "6f608ee311bc263aab41f7f75ef9a2e25df3173130650d6bdf501704cc0256c8",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_ring__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:19+00:00",
+      "finished_at_utc": "2026-08-11T08:30:22+00:00",
+      "elapsed_seconds": 2.5475411980005447,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "eabb4df1e1c5a52382a8faaaaa028c23556fa1660bf2c50e80ec8b99e6285407",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_nhr__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:22+00:00",
+      "finished_at_utc": "2026-08-11T08:30:23+00:00",
+      "elapsed_seconds": 1.0342129050004587,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "6dc996078d50437966dca79fea41abd85f958d3d3dcd815a6e73abbc40d48619",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_nhr_oneshot__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:23+00:00",
+      "finished_at_utc": "2026-08-11T08:30:24+00:00",
+      "elapsed_seconds": 0.9454026919993339,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "984db16d3af30e13a3ca482f34a08bfe724747d46f3beb40ace32cbb66a3a25b",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_rhd__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:24+00:00",
+      "finished_at_utc": "2026-08-11T08:30:25+00:00",
+      "elapsed_seconds": 0.9714212520011642,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "72d3c4c7660169334715d83791aa9d1632eba8f7fb223f01d22543852285a540",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_fullmesh__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:25+00:00",
+      "finished_at_utc": "2026-08-11T08:30:28+00:00",
+      "elapsed_seconds": 2.6906591410006513,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "6f608ee311bc263aab41f7f75ef9a2e25df3173130650d6bdf501704cc0256c8",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_ring__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:28+00:00",
+      "finished_at_utc": "2026-08-11T08:30:31+00:00",
+      "elapsed_seconds": 2.8032710459992813,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "eabb4df1e1c5a52382a8faaaaa028c23556fa1660bf2c50e80ec8b99e6285407",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_nhr__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:31+00:00",
+      "finished_at_utc": "2026-08-11T08:30:32+00:00",
+      "elapsed_seconds": 0.8824304439986008,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "6dc996078d50437966dca79fea41abd85f958d3d3dcd815a6e73abbc40d48619",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_nhr_oneshot__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:32+00:00",
+      "finished_at_utc": "2026-08-11T08:30:33+00:00",
+      "elapsed_seconds": 0.8566056119998393,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "984db16d3af30e13a3ca482f34a08bfe724747d46f3beb40ace32cbb66a3a25b",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_rhd__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:33+00:00",
+      "finished_at_utc": "2026-08-11T08:30:34+00:00",
+      "elapsed_seconds": 0.9551731440005824,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "72d3c4c7660169334715d83791aa9d1632eba8f7fb223f01d22543852285a540",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_fullmesh__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:34+00:00",
+      "finished_at_utc": "2026-08-11T08:30:35+00:00",
+      "elapsed_seconds": 1.4069093430007342,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "6f608ee311bc263aab41f7f75ef9a2e25df3173130650d6bdf501704cc0256c8",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_ring__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:35+00:00",
+      "finished_at_utc": "2026-08-11T08:30:38+00:00",
+      "elapsed_seconds": 2.6038662960017973,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "eabb4df1e1c5a52382a8faaaaa028c23556fa1660bf2c50e80ec8b99e6285407",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_nhr__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:38+00:00",
+      "finished_at_utc": "2026-08-11T08:30:40+00:00",
+      "elapsed_seconds": 1.8174454789987067,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "6dc996078d50437966dca79fea41abd85f958d3d3dcd815a6e73abbc40d48619",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_nhr_oneshot__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:40+00:00",
+      "finished_at_utc": "2026-08-11T08:30:41+00:00",
+      "elapsed_seconds": 0.7576379910024116,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "984db16d3af30e13a3ca482f34a08bfe724747d46f3beb40ace32cbb66a3a25b",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_rhd__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:41+00:00",
+      "finished_at_utc": "2026-08-11T08:30:42+00:00",
+      "elapsed_seconds": 0.7595066309986578,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "72d3c4c7660169334715d83791aa9d1632eba8f7fb223f01d22543852285a540",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_fullmesh__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:42+00:00",
+      "finished_at_utc": "2026-08-11T08:30:43+00:00",
+      "elapsed_seconds": 1.3811898630010546,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "6f608ee311bc263aab41f7f75ef9a2e25df3173130650d6bdf501704cc0256c8",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_ring__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:43+00:00",
+      "finished_at_utc": "2026-08-11T08:30:45+00:00",
+      "elapsed_seconds": 1.765937888998451,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "eabb4df1e1c5a52382a8faaaaa028c23556fa1660bf2c50e80ec8b99e6285407",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_nhr__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:45+00:00",
+      "finished_at_utc": "2026-08-11T08:30:46+00:00",
+      "elapsed_seconds": 0.8641621209972072,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "6dc996078d50437966dca79fea41abd85f958d3d3dcd815a6e73abbc40d48619",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_nhr_oneshot__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:46+00:00",
+      "finished_at_utc": "2026-08-11T08:30:47+00:00",
+      "elapsed_seconds": 0.7857216779993905,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "984db16d3af30e13a3ca482f34a08bfe724747d46f3beb40ace32cbb66a3a25b",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_rhd__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:47+00:00",
+      "finished_at_utc": "2026-08-11T08:30:49+00:00",
+      "elapsed_seconds": 2.1321984579990385,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "72d3c4c7660169334715d83791aa9d1632eba8f7fb223f01d22543852285a540",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_fullmesh__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:49+00:00",
+      "finished_at_utc": "2026-08-11T08:30:51+00:00",
+      "elapsed_seconds": 1.8046535260000383,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "6f608ee311bc263aab41f7f75ef9a2e25df3173130650d6bdf501704cc0256c8",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_ring__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:51+00:00",
+      "finished_at_utc": "2026-08-11T08:30:53+00:00",
+      "elapsed_seconds": 1.860829786000977,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "eabb4df1e1c5a52382a8faaaaa028c23556fa1660bf2c50e80ec8b99e6285407",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_nhr__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:53+00:00",
+      "finished_at_utc": "2026-08-11T08:30:53+00:00",
+      "elapsed_seconds": 0.711681391003367,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "6dc996078d50437966dca79fea41abd85f958d3d3dcd815a6e73abbc40d48619",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_nhr_oneshot__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:54+00:00",
+      "finished_at_utc": "2026-08-11T08:30:54+00:00",
+      "elapsed_seconds": 0.6491001740032516,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "984db16d3af30e13a3ca482f34a08bfe724747d46f3beb40ace32cbb66a3a25b",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_rhd__4MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:54+00:00",
+      "finished_at_utc": "2026-08-11T08:30:55+00:00",
+      "elapsed_seconds": 0.9068139659975714,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "72d3c4c7660169334715d83791aa9d1632eba8f7fb223f01d22543852285a540",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_fullmesh__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:55+00:00",
+      "finished_at_utc": "2026-08-11T08:30:58+00:00",
+      "elapsed_seconds": 2.5044851700004074,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "d361cbe112a114f75ae6a073060c5669d87b1cac9110644f0122aa13fb6ab1d9",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_ring__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:30:58+00:00",
+      "finished_at_utc": "2026-08-11T08:31:01+00:00",
+      "elapsed_seconds": 3.0550198329983687,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "509f4ba6e1753569b034c10083ec95ba3b65dcb1b3f0eb20ccf2e705af6c2375",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_nhr__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:01+00:00",
+      "finished_at_utc": "2026-08-11T08:31:02+00:00",
+      "elapsed_seconds": 0.9646255839979858,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "33e7ea565dbe381d28d615d8ec2d3d9c153939676757f8695b9e868a38e011e4",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_nhr_oneshot__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:02+00:00",
+      "finished_at_utc": "2026-08-11T08:31:03+00:00",
+      "elapsed_seconds": 0.9845701390004251,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "bb20f9f3f585c5a259113b3cc89a44321c00bba864a094fa903b6ba8969ed779",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "fullmesh256__ar_rhd__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:03+00:00",
+      "finished_at_utc": "2026-08-11T08:31:04+00:00",
+      "elapsed_seconds": 0.948212257000705,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "565d36a07a231ac04e9682185d3fe2bbd74e931fa020ca55922660a580754274",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "fullmesh256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "54375e3b8b70c1fd71340b6ca5af49e183cfb6f0385fb9c23211cc4825545c5b",
+      "traffic_hash": "8b0ce48f821c80769bd68247aae0fd2a9d8c37639b07f68ea78b2709a71f07f5",
+      "routing_hash": "989ff55670bb6a162c762641f2db0dad18e7fd2dcf0d3ece9988c3393c9dcf0b",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_fullmesh__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:04+00:00",
+      "finished_at_utc": "2026-08-11T08:31:07+00:00",
+      "elapsed_seconds": 2.1636413659980462,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "d361cbe112a114f75ae6a073060c5669d87b1cac9110644f0122aa13fb6ab1d9",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_ring__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:07+00:00",
+      "finished_at_utc": "2026-08-11T08:31:10+00:00",
+      "elapsed_seconds": 3.2852294759977667,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "509f4ba6e1753569b034c10083ec95ba3b65dcb1b3f0eb20ccf2e705af6c2375",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_nhr__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:10+00:00",
+      "finished_at_utc": "2026-08-11T08:31:11+00:00",
+      "elapsed_seconds": 1.0149932029999036,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "33e7ea565dbe381d28d615d8ec2d3d9c153939676757f8695b9e868a38e011e4",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_nhr_oneshot__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:11+00:00",
+      "finished_at_utc": "2026-08-11T08:31:12+00:00",
+      "elapsed_seconds": 0.9863809210000909,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "bb20f9f3f585c5a259113b3cc89a44321c00bba864a094fa903b6ba8969ed779",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ring256__ar_rhd__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:12+00:00",
+      "finished_at_utc": "2026-08-11T08:31:13+00:00",
+      "elapsed_seconds": 1.1472209789972112,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "27a3ff53a242fec7fbee6e63b35bb6099d1bd5fc6f7a6a1a73edc8ac9bc2c721",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ring256__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "2d7df295385c87c9e0123e20ca1ba4c97b2c602a5480ad31444bf21bd0198501",
+      "traffic_hash": "8b0ce48f821c80769bd68247aae0fd2a9d8c37639b07f68ea78b2709a71f07f5",
+      "routing_hash": "67a4398e1e638c7930181c34f5ac63438b6a59b996e33dcb75a863a3976d2d4e",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_fullmesh__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:13+00:00",
+      "finished_at_utc": "2026-08-11T08:31:15+00:00",
+      "elapsed_seconds": 1.494426047000161,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "d361cbe112a114f75ae6a073060c5669d87b1cac9110644f0122aa13fb6ab1d9",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_ring__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:15+00:00",
+      "finished_at_utc": "2026-08-11T08:31:18+00:00",
+      "elapsed_seconds": 2.780920042001526,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "509f4ba6e1753569b034c10083ec95ba3b65dcb1b3f0eb20ccf2e705af6c2375",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_nhr__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:18+00:00",
+      "finished_at_utc": "2026-08-11T08:31:20+00:00",
+      "elapsed_seconds": 2.065214604001085,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "33e7ea565dbe381d28d615d8ec2d3d9c153939676757f8695b9e868a38e011e4",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_nhr_oneshot__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:20+00:00",
+      "finished_at_utc": "2026-08-11T08:31:21+00:00",
+      "elapsed_seconds": 0.7470758140007092,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "bb20f9f3f585c5a259113b3cc89a44321c00bba864a094fa903b6ba8969ed779",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "ndfm16x16__ar_rhd__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:21+00:00",
+      "finished_at_utc": "2026-08-11T08:31:22+00:00",
+      "elapsed_seconds": 1.2765033020004921,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "2644b363350dd3964f47ebc4f882a871f2654524637470c4f2bfb5f63ab1176c",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "ndfm16x16__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "bfcbced55dfe0befc1eaa252f29c137913e86f9a02c2dfcc721a9af285c50e4c",
+      "traffic_hash": "8b0ce48f821c80769bd68247aae0fd2a9d8c37639b07f68ea78b2709a71f07f5",
+      "routing_hash": "fb6c22c308a7415c8343a1feda8ab6bcf231ceca0035bcdd68210c8ffb260ff1",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_fullmesh__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:23+00:00",
+      "finished_at_utc": "2026-08-11T08:31:24+00:00",
+      "elapsed_seconds": 1.3904911530007666,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "d361cbe112a114f75ae6a073060c5669d87b1cac9110644f0122aa13fb6ab1d9",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_ring__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:24+00:00",
+      "finished_at_utc": "2026-08-11T08:31:26+00:00",
+      "elapsed_seconds": 1.694603901996743,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "509f4ba6e1753569b034c10083ec95ba3b65dcb1b3f0eb20ccf2e705af6c2375",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_nhr__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:26+00:00",
+      "finished_at_utc": "2026-08-11T08:31:27+00:00",
+      "elapsed_seconds": 0.7347976689998177,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "33e7ea565dbe381d28d615d8ec2d3d9c153939676757f8695b9e868a38e011e4",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_nhr_oneshot__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:27+00:00",
+      "finished_at_utc": "2026-08-11T08:31:29+00:00",
+      "elapsed_seconds": 2.085416988000361,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "bb20f9f3f585c5a259113b3cc89a44321c00bba864a094fa903b6ba8969ed779",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "clos32l8s__ar_rhd__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:29+00:00",
+      "finished_at_utc": "2026-08-11T08:31:30+00:00",
+      "elapsed_seconds": 1.4639204300001438,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "61d3f4c9443bef80e285968955b412780d4d6f023446c2f00282dc19cb9a4bed",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "clos32l8s__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "ee17f9af3272a5b8a36494bd4cba4901d8060fabc6d5d6c5547f8153d0e2099b",
+      "traffic_hash": "8b0ce48f821c80769bd68247aae0fd2a9d8c37639b07f68ea78b2709a71f07f5",
+      "routing_hash": "d974953d64b7f3bad225386e25e9d5a64970a1e66cc772d3df13ae5d7076fbc4",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_fullmesh__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:30+00:00",
+      "finished_at_utc": "2026-08-11T08:31:32+00:00",
+      "elapsed_seconds": 1.249460661001649,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "d361cbe112a114f75ae6a073060c5669d87b1cac9110644f0122aa13fb6ab1d9",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_ring__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:32+00:00",
+      "finished_at_utc": "2026-08-11T08:31:34+00:00",
+      "elapsed_seconds": 1.7227448429985088,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "509f4ba6e1753569b034c10083ec95ba3b65dcb1b3f0eb20ccf2e705af6c2375",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_nhr__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:34+00:00",
+      "finished_at_utc": "2026-08-11T08:31:34+00:00",
+      "elapsed_seconds": 0.7517289639981755,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "33e7ea565dbe381d28d615d8ec2d3d9c153939676757f8695b9e868a38e011e4",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_nhr_oneshot__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:34+00:00",
+      "finished_at_utc": "2026-08-11T08:31:35+00:00",
+      "elapsed_seconds": 0.9021982490012306,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "bb20f9f3f585c5a259113b3cc89a44321c00bba864a094fa903b6ba8969ed779",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    },
+    {
+      "schema_version": 1,
+      "case_id": "dragonfly256-custom__ar_rhd__16MB",
+      "status": "generated_and_validated",
+      "started_at_utc": "2026-08-11T08:31:35+00:00",
+      "finished_at_utc": "2026-08-11T08:31:36+00:00",
+      "elapsed_seconds": 0.8336905509968346,
+      "input_generator_version": "input-generation-v1",
+      "topology_script_version": "deterministic-topology-generator-v2",
+      "topology_script_sha256": "37069cbe916c09c7d8473239e686d1eba38126e9a415df7f826f2fbda2a31c89",
+      "topology_generation_mode": "template-copy",
+      "topology_template_source_case": "dragonfly256-custom__ar_fullmesh__64KB",
+      "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+      "network_attribute_hash": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
+      "topology_hash": "b247cfa0a035d4f06e5550f4990fec23263e9b1170737e74237b0d388ae86a74",
+      "traffic_hash": "8b0ce48f821c80769bd68247aae0fd2a9d8c37639b07f68ea78b2709a71f07f5",
+      "routing_hash": "d703b95b5c24c22985a853aa9195d014f41f416003e865f9f0f8dacd79f7ee56",
+      "transport_channel_mode": "on-demand",
+      "trace_policy": "TaskTrace-only",
+      "retained_traces": [
+        "TaskTrace"
+      ],
+      "retained_summaries": [
+        "task_statistics.csv",
+        "throughput.csv"
+      ],
+      "discarded_final_traces": [
+        "PortTrace",
+        "PacketTrace",
+        "all_other_optional_traces"
+      ],
+      "ub_simulation_executed": false,
+      "ten_prediction_executed": false
+    }
+  ]
+}

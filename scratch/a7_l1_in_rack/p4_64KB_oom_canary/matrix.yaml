@@ -1,0 +1,79 @@
+comparison_mode: absolute-sweep
+baseline_size: null
+changed_variable: allreduce_algorithm
+cases:
+  - case_id: a7_l1_in_rack_p4__ar_fullmesh__64KB
+    display_name: A7 four-Pod FullMesh AllReduce, 64KB
+    topology_summary: 4 pods, 288 NPUs, 28 planes, 112 L1, 56 L2
+    block_id: p4-64kb-oom-canary
+    role: sweep
+    case_dir: scratch/a7_l1_in_rack/p4_64KB_oom_canary/cases/a7_l1_in_rack_p4__ar_fullmesh__64KB
+    changed_variable: ar_fullmesh
+    fixed_controls: {ranks: 288, comm_domain_size: 288, data_size: 64KB, routing: HASH-shortest, transport_channel_mode: on-demand, observability: tasktrace-only}
+    prediction: highest schedule-object pressure
+    reason: two ordered all-to-all phases
+    falsification_signal: peak RSS is not among the highest
+    metric_checks: [exit_code, peak_rss_kib, oom_evidence, task_progress]
+    expected_artifacts: [node.csv, topology.csv, routing_table.csv, traffic.csv, network_attribute.txt]
+    parallel_group: serial-only
+    checkpoint_ids: [after-each-case]
+  - case_id: a7_l1_in_rack_p4__ar_ring__64KB
+    display_name: A7 four-Pod Ring AllReduce, 64KB
+    topology_summary: 4 pods, 288 NPUs, 28 planes, 112 L1, 56 L2
+    block_id: p4-64kb-oom-canary
+    role: sweep
+    case_dir: scratch/a7_l1_in_rack/p4_64KB_oom_canary/cases/a7_l1_in_rack_p4__ar_ring__64KB
+    changed_variable: ar_ring
+    fixed_controls: {ranks: 288, comm_domain_size: 288, data_size: 64KB, routing: HASH-shortest, transport_channel_mode: on-demand, observability: tasktrace-only}
+    prediction: moderate schedule pressure with many sequential phases
+    reason: ring steps serialize phase progression
+    falsification_signal: peak RSS exceeds FullMesh despite fewer active schedule objects
+    metric_checks: [exit_code, peak_rss_kib, oom_evidence, task_progress]
+    expected_artifacts: [node.csv, topology.csv, routing_table.csv, traffic.csv, network_attribute.txt]
+    parallel_group: serial-only
+    checkpoint_ids: [after-each-case]
+  - case_id: a7_l1_in_rack_p4__ar_nhr__64KB
+    display_name: A7 four-Pod NHR AllReduce, 64KB
+    topology_summary: 4 pods, 288 NPUs, 28 planes, 112 L1, 56 L2
+    block_id: p4-64kb-oom-canary
+    role: sweep
+    case_dir: scratch/a7_l1_in_rack/p4_64KB_oom_canary/cases/a7_l1_in_rack_p4__ar_nhr__64KB
+    changed_variable: ar_nhr
+    fixed_controls: {ranks: 288, comm_domain_size: 288, data_size: 64KB, routing: HASH-shortest, transport_channel_mode: on-demand, observability: tasktrace-only}
+    prediction: lower schedule pressure than FullMesh
+    reason: logarithmic phase count with bounded partners per phase
+    falsification_signal: peak RSS or OOM is worse than FullMesh
+    metric_checks: [exit_code, peak_rss_kib, oom_evidence, task_progress]
+    expected_artifacts: [node.csv, topology.csv, routing_table.csv, traffic.csv, network_attribute.txt]
+    parallel_group: serial-only
+    checkpoint_ids: [after-each-case]
+  - case_id: a7_l1_in_rack_p4__ar_nhr_oneshot__64KB
+    display_name: A7 four-Pod NHR Oneshot AllReduce, 64KB
+    topology_summary: 4 pods, 288 NPUs, 28 planes, 112 L1, 56 L2
+    block_id: p4-64kb-oom-canary
+    role: sweep
+    case_dir: scratch/a7_l1_in_rack/p4_64KB_oom_canary/cases/a7_l1_in_rack_p4__ar_nhr_oneshot__64KB
+    changed_variable: ar_nhr_oneshot
+    fixed_controls: {ranks: 288, comm_domain_size: 288, data_size: 64KB, routing: HASH-shortest, transport_channel_mode: on-demand, observability: tasktrace-only}
+    prediction: lowest traffic-row pressure
+    reason: reduce and broadcast trees emit two transfers per tree edge in total
+    falsification_signal: full-buffer transfers produce unexpectedly high peak RSS
+    metric_checks: [exit_code, peak_rss_kib, oom_evidence, task_progress]
+    expected_artifacts: [node.csv, topology.csv, routing_table.csv, traffic.csv, network_attribute.txt]
+    parallel_group: serial-only
+    checkpoint_ids: [after-each-case]
+  - case_id: a7_l1_in_rack_p4__ar_rhd__64KB
+    display_name: A7 four-Pod RHD AllReduce, 64KB
+    topology_summary: 4 pods, 288 NPUs, 28 planes, 112 L1, 56 L2
+    block_id: p4-64kb-oom-canary
+    role: sweep
+    case_dir: scratch/a7_l1_in_rack/p4_64KB_oom_canary/cases/a7_l1_in_rack_p4__ar_rhd__64KB
+    changed_variable: ar_rhd
+    fixed_controls: {ranks: 288, comm_domain_size: 288, data_size: 64KB, routing: HASH-shortest, transport_channel_mode: on-demand, observability: tasktrace-only}
+    prediction: lower schedule pressure than FullMesh
+    reason: recursive halving/doubling uses bounded partners across logarithmic stages
+    falsification_signal: peak RSS or OOM is worse than FullMesh
+    metric_checks: [exit_code, peak_rss_kib, oom_evidence, task_progress]
+    expected_artifacts: [node.csv, topology.csv, routing_table.csv, traffic.csv, network_attribute.txt]
+    parallel_group: serial-only
+    checkpoint_ids: [after-each-case]

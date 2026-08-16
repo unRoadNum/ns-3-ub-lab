@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "topology": "a7_l1_in_rack_p2",
+  "case_count": 20,
+  "algorithms": [
+    "ar_fullmesh",
+    "ar_ring",
+    "ar_nhr",
+    "ar_nhr_oneshot",
+    "ar_rhd"
+  ],
+  "payloads": [
+    {
+      "name": "64KB",
+      "bytes": 65536
+    },
+    {
+      "name": "256KB",
+      "bytes": 262144
+    },
+    {
+      "name": "4MB",
+      "bytes": 4194304
+    },
+    {
+      "name": "16MB",
+      "bytes": 16777216
+    }
+  ],
+  "case_order_policy": "matrix order with predicted timeout candidates moved to the end",
+  "predicted_timeout_cases": [
+    "a7_l1_in_rack_p2__ar_fullmesh__16MB",
+    "a7_l1_in_rack_p2__ar_fullmesh__4MB",
+    "a7_l1_in_rack_p2__ar_nhr__16MB"
+  ],
+  "predicted_timeout_basis": "Current p2 TEN=1ns predictions and the existing ring256 UB reference timeout for ar_nhr/16MB indicate a conservative high-risk tail. The three cases are moved last; this is an execution-order hint, not a guarantee that they will time out.",
+  "mtp_threads": 1,
+  "dependency_visibility_delay": "0ns",
+  "rng_run": 10,
+  "timeout_seconds": 7200,
+  "execution_mode": "serial",
+  "command_runner": "scratch/a7_l1_in_rack/run_ub_serial.py",
+  "simulation_executed": true,
+  "created_at_utc": "2026-08-15T07:51:38.075+00:00",
+  "cases": [
+    "a7_l1_in_rack_p2__ar_fullmesh__64KB",
+    "a7_l1_in_rack_p2__ar_fullmesh__256KB",
+    "a7_l1_in_rack_p2__ar_ring__64KB",
+    "a7_l1_in_rack_p2__ar_ring__256KB",
+    "a7_l1_in_rack_p2__ar_ring__4MB",
+    "a7_l1_in_rack_p2__ar_ring__16MB",
+    "a7_l1_in_rack_p2__ar_nhr__64KB",
+    "a7_l1_in_rack_p2__ar_nhr__256KB",
+    "a7_l1_in_rack_p2__ar_nhr__4MB",
+    "a7_l1_in_rack_p2__ar_nhr_oneshot__64KB",
+    "a7_l1_in_rack_p2__ar_nhr_oneshot__256KB",
+    "a7_l1_in_rack_p2__ar_nhr_oneshot__4MB",
+    "a7_l1_in_rack_p2__ar_nhr_oneshot__16MB",
+    "a7_l1_in_rack_p2__ar_rhd__64KB",
+    "a7_l1_in_rack_p2__ar_rhd__256KB",
+    "a7_l1_in_rack_p2__ar_rhd__4MB",
+    "a7_l1_in_rack_p2__ar_rhd__16MB",
+    "a7_l1_in_rack_p2__ar_fullmesh__16MB",
+    "a7_l1_in_rack_p2__ar_fullmesh__4MB",
+    "a7_l1_in_rack_p2__ar_nhr__16MB"
+  ],
+  "matrix_cases": [
+    "a7_l1_in_rack_p2__ar_fullmesh__64KB",
+    "a7_l1_in_rack_p2__ar_fullmesh__256KB",
+    "a7_l1_in_rack_p2__ar_fullmesh__4MB",
+    "a7_l1_in_rack_p2__ar_fullmesh__16MB",
+    "a7_l1_in_rack_p2__ar_ring__64KB",
+    "a7_l1_in_rack_p2__ar_ring__256KB",
+    "a7_l1_in_rack_p2__ar_ring__4MB",
+    "a7_l1_in_rack_p2__ar_ring__16MB",
+    "a7_l1_in_rack_p2__ar_nhr__64KB",
+    "a7_l1_in_rack_p2__ar_nhr__256KB",
+    "a7_l1_in_rack_p2__ar_nhr__4MB",
+    "a7_l1_in_rack_p2__ar_nhr__16MB",
+    "a7_l1_in_rack_p2__ar_nhr_oneshot__64KB",
+    "a7_l1_in_rack_p2__ar_nhr_oneshot__256KB",
+    "a7_l1_in_rack_p2__ar_nhr_oneshot__4MB",
+    "a7_l1_in_rack_p2__ar_nhr_oneshot__16MB",
+    "a7_l1_in_rack_p2__ar_rhd__64KB",
+    "a7_l1_in_rack_p2__ar_rhd__256KB",
+    "a7_l1_in_rack_p2__ar_rhd__4MB",
+    "a7_l1_in_rack_p2__ar_rhd__16MB"
+  ],
+  "finished_at_utc": "2026-08-15T08:01:54.712+00:00"
+}

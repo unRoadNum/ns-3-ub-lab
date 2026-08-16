@@ -1,0 +1,1 @@
+/usr/bin/python3.12 /mnt/d/Project/ns-3-ub/ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/a7_l1_in_rack/cases/a7_l1_in_rack_p2__ar_nhr_oneshot__16MB --mtp-threads=1 --dependency-visibility-delay=0ns --RngRun=10'

@@ -1,0 +1,12 @@
+{
+  "type_id_query": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/2nodes_single-tp --PrintTypeIds'",
+  "component_attribute_query": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/2nodes_single-tp --ClassName=<type_id>'",
+  "unified_bus_global_query": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/2nodes_single-tp --PrintUbGlobals'",
+  "parser": "openusim_run_experiment.network_attribute_writer",
+  "extractor_version": "runtime-query-v1",
+  "type_id_count": 21,
+  "catalog_entry_count": 116,
+  "add_attribute_count": 95,
+  "global_value_count": 21,
+  "query_mode": "WSL metadata-only no-build"
+}

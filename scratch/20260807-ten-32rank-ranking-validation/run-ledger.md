@@ -13,6 +13,7 @@
 - rerun decision: the user-approved rerun was manually stopped; its live log was deleted on request. Attempt-01 safety evidence remains under `execution-attempts/ring32__ar_fullmesh__4MB/attempt-01/`
 - execution summary: `99` cases completed, `1` case skipped, `0` later cases pending; see `execution-records/` and `execution-summary-081-099.json`
 - ranking analysis: `5` blocks matched, `14` mismatched, `1` inconclusive; see `analysis/ranking_report.md`
+- wall-clock supplement: TEN-only timing completed for `20` topology x payload blocks at `1ns` and `0.5ns` (`40/40` successful, no ns-3 invocation); the exploratory `1ns`/`10ns`/`100ns` run is retained under `analysis/ten-wallclock-legacy-1ns-10ns-100ns/`, and the original `1ns`/`0.5ns` run under `analysis/ten-wallclock-legacy-1ns-0_5ns/`; an isolated `attempt-02` repaired the invalid historical run value for `ndfm4x8__ar_nhr__64KB`, so `99/99` completed cases now have valid run-only wallclock, while case-total records remain under `execution-records/`; see `analysis/ten-wallclock/`
 
 ## Preparation evidence
 

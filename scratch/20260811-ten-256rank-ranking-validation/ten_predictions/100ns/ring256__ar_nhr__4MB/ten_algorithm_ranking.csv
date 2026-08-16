@@ -1,0 +1,2 @@
+topologyId,rankCount,payloadBytesPerRank,algorithm,totalTime,criticalPhasePath,rank,status,error
+ring256__ar_nhr__4MB,256,4194304,ar_nhr,704800.0,d0:p0 d0:p1 d0:p2 d0:p3 d0:p4 d0:p5 d0:p6 d0:p7 d0:p8 d0:p9 d0:p10 d0:p11 d0:p12 d0:p13 d0:p14 d0:p15,1,completed,

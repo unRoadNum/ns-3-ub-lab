@@ -1,0 +1,6 @@
+block_id,time_quantum_ns,rank,order,algorithm,predicted_completion_time_ns,tie_group,status
+ring256__4MB,1,1,1,ar_ring,172380.0,1,success
+ring256__4MB,1,2,2,ar_nhr,676396.0,2,success
+ring256__4MB,1,3,3,ar_fullmesh,5581056.0,3,success
+ring256__4MB,1,4,4,ar_rhd,14321780.0,4,success
+ring256__4MB,1,5,5,ar_nhr_oneshot,42787470.0,5,success

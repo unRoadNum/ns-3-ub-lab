@@ -167,23 +167,6 @@ Return to `openusim-welcome` when:
   - `../openusim-references/spec-to-toolchain.md`
   - `../openusim-references/controlled-experiment-method.md`
 
-## Communication-Domain Matrix Entry
-
-Use `scripts/domain_experiment_matrix.py` after the physical base case and sweep inputs are approved. It generates one complete runnable case per communication-domain size. Every case contains all equal-sized, non-overlapping domains over the host set; it never creates one case per individual domain.
-
-`--rank-mapping`, algorithm, data size, phase delay, topology, routes, attributes, transport mode, and observability remain fixed. `--baseline-size` is optional and user-selected. When omitted, the matrix uses `comparison_mode: absolute-sweep` and `role: sweep`; when supplied, it uses `comparison_mode: baseline` with `control` and `treatment` roles.
-
-```bash
-python .codex/skills/openusim-plan-experiment/scripts/domain_experiment_matrix.py \
-  --base-case scratch/clos_32hosts-4leafs-8spines_pod2pod \
-  --package-dir scratch/20260720-clos-domain-size-sweep \
-  --host-count 32 \
-  --comm-domain-sizes 4 8 16 32 \
-  --rank-mapping linear \
-  --algo ar_ring \
-  --data-size 1GB
-```
-
 ## Common Mistakes
 
 - Ignoring already-provided facts and falling back to a generic intake.
@@ -194,8 +177,6 @@ python .codex/skills/openusim-plan-experiment/scripts/domain_experiment_matrix.p
 - Prompting the user to configure `transport_channel.csv` even though the default path should stay `on-demand` unless they explicitly want precomputed TP mappings.
 - Treating runtime switches such as `--mtp-threads` as core experiment-definition slots.
 - Treating a comparison as a single case and losing the control/treatment relationship.
-- Selecting the first or smallest communication-domain size as a baseline without user input.
-- Treating one individual communication domain as a complete domain-size sweep case.
 - Letting run-stage invent `matrix.yaml`, predictions, commands, or output directories.
 - Adding predictions after seeing results.
 - Starting generation or backend inspection before the planning gate is satisfied.

@@ -1,0 +1,6 @@
+block_id,time_quantum_ns,rank,order,algorithm,predicted_completion_time_ns,tie_group,status
+clos32l8s__256KB,10,1,1,ar_nhr,69240.0,1,success
+clos32l8s__256KB,10,2,2,ar_rhd,121520.0,2,success
+clos32l8s__256KB,10,3,3,ar_fullmesh,178640.0,3,success
+clos32l8s__256KB,10,4,4,ar_nhr_oneshot,280720.0,4,success
+clos32l8s__256KB,10,5,5,ar_ring,387600.0,5,success

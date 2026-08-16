@@ -1,0 +1,985 @@
+{
+  "schema_version": 1,
+  "status": "frozen",
+  "frozen_at_utc": "2026-08-12T08:39:25.002+00:00",
+  "execution_started_at_utc": "2026-08-12T07:38:36.229+00:00",
+  "execution_finished_at_utc": "2026-08-12T08:39:25.002+00:00",
+  "case_count": 100,
+  "ten_run_count": 300,
+  "expected_ten_run_count": 300,
+  "successful_run_count": 300,
+  "failed_run_count": 0,
+  "time_quantums_ns": [
+    1,
+    10,
+    100
+  ],
+  "algorithms": [
+    "ar_fullmesh",
+    "ar_ring",
+    "ar_nhr",
+    "ar_nhr_oneshot",
+    "ar_rhd"
+  ],
+  "runtime_snapshot_hash": "43f74021f585756f7e6dac79b310a84b02e6cddfe1a2f19b9f3143be9ee9f882",
+  "matrix_sha256": "b5a14494e8c4a5c3da42ea1cd2fad9c0011af78c9f29446ed1fe5e4ac835abc7",
+  "command_manifest_sha256": "3ef07cc1343b0dc911e1c8056a7fbf6dd44e85b8a3b681f22b103a5c8fa8661a",
+  "simulation_executed": false,
+  "ten_model_parameters": {
+    "capacity_slots": 1,
+    "forwarding_mode": "action-store-and-forward",
+    "intermediate_buffer_model": "unbounded",
+    "matching": "deterministic",
+    "critical_path": "phase-DAG",
+    "rank_mapping": "explicit linear rank i -> host i",
+    "routing": "explicit path first; otherwise min-hop; lexicographic physical link-ID sequence",
+    "excluded_ub_behaviors": [
+      "ACK",
+      "CNP",
+      "PFC",
+      "CBFC",
+      "retransmission",
+      "congestion control"
+    ]
+  },
+  "analysis": {
+    "block_count": 20,
+    "block_summaries": [
+      {
+        "block_id": "fullmesh256__64KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 9,
+        "potential_tie_pair_count": 1,
+        "wallclock": [
+          {
+            "block_id": "fullmesh256__64KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 29.816107155999998,
+            "mean_wallclock_seconds": 5.9632214312,
+            "median_wallclock_seconds": 2.436953861,
+            "min_wallclock_seconds": 1.878121847,
+            "max_wallclock_seconds": 17.101438089
+          },
+          {
+            "block_id": "fullmesh256__64KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 31.543801381,
+            "mean_wallclock_seconds": 6.3087602762,
+            "median_wallclock_seconds": 2.86822806,
+            "min_wallclock_seconds": 1.752249381,
+            "max_wallclock_seconds": 17.428066803
+          },
+          {
+            "block_id": "fullmesh256__64KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 33.670501042000005,
+            "mean_wallclock_seconds": 6.7341002084,
+            "median_wallclock_seconds": 3.486136045,
+            "min_wallclock_seconds": 1.951448136,
+            "max_wallclock_seconds": 18.16656405
+          }
+        ]
+      },
+      {
+        "block_id": "ring256__64KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 9,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "ring256__64KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 139.43033593,
+            "mean_wallclock_seconds": 27.886067186000002,
+            "median_wallclock_seconds": 3.039097685,
+            "min_wallclock_seconds": 1.72607067,
+            "max_wallclock_seconds": 115.303875051
+          },
+          {
+            "block_id": "ring256__64KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 137.353983793,
+            "mean_wallclock_seconds": 27.470796758600002,
+            "median_wallclock_seconds": 4.2673319,
+            "min_wallclock_seconds": 2.918175407,
+            "max_wallclock_seconds": 110.151895593
+          },
+          {
+            "block_id": "ring256__64KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 134.192041755,
+            "mean_wallclock_seconds": 26.838408350999998,
+            "median_wallclock_seconds": 6.280961104,
+            "min_wallclock_seconds": 1.379852245,
+            "max_wallclock_seconds": 107.348984382
+          }
+        ]
+      },
+      {
+        "block_id": "ndfm16x16__64KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 7,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "ndfm16x16__64KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 34.946059012,
+            "mean_wallclock_seconds": 6.9892118024,
+            "median_wallclock_seconds": 4.493061583,
+            "min_wallclock_seconds": 2.099123425,
+            "max_wallclock_seconds": 17.914298183
+          },
+          {
+            "block_id": "ndfm16x16__64KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 30.785118292,
+            "mean_wallclock_seconds": 6.1570236584,
+            "median_wallclock_seconds": 2.72437709,
+            "min_wallclock_seconds": 1.953916718,
+            "max_wallclock_seconds": 17.137141067
+          },
+          {
+            "block_id": "ndfm16x16__64KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 33.768309087,
+            "mean_wallclock_seconds": 6.7536618174,
+            "median_wallclock_seconds": 2.526737067,
+            "min_wallclock_seconds": 1.888714109,
+            "max_wallclock_seconds": 18.000168748
+          }
+        ]
+      },
+      {
+        "block_id": "clos32l8s__64KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 9,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "clos32l8s__64KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 44.947233145,
+            "mean_wallclock_seconds": 8.989446629,
+            "median_wallclock_seconds": 3.675106571,
+            "min_wallclock_seconds": 1.952357165,
+            "max_wallclock_seconds": 27.470591069
+          },
+          {
+            "block_id": "clos32l8s__64KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 44.846210733,
+            "mean_wallclock_seconds": 8.9692421466,
+            "median_wallclock_seconds": 2.672197025,
+            "min_wallclock_seconds": 2.106838674,
+            "max_wallclock_seconds": 28.287333891
+          },
+          {
+            "block_id": "clos32l8s__64KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 43.871746200000004,
+            "mean_wallclock_seconds": 8.77434924,
+            "median_wallclock_seconds": 3.812669081,
+            "min_wallclock_seconds": 1.563480173,
+            "max_wallclock_seconds": 26.290455877
+          }
+        ]
+      },
+      {
+        "block_id": "dragonfly256-custom__64KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 8,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "dragonfly256-custom__64KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 47.041163094,
+            "mean_wallclock_seconds": 9.4082326188,
+            "median_wallclock_seconds": 4.065344868,
+            "min_wallclock_seconds": 1.822944313,
+            "max_wallclock_seconds": 27.972049356
+          },
+          {
+            "block_id": "dragonfly256-custom__64KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 48.595130353,
+            "mean_wallclock_seconds": 9.7190260706,
+            "median_wallclock_seconds": 4.760445426,
+            "min_wallclock_seconds": 2.088213792,
+            "max_wallclock_seconds": 28.176799546
+          },
+          {
+            "block_id": "dragonfly256-custom__64KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 48.519207546,
+            "mean_wallclock_seconds": 9.7038415092,
+            "median_wallclock_seconds": 3.684643063,
+            "min_wallclock_seconds": 2.283058569,
+            "max_wallclock_seconds": 28.330734848
+          }
+        ]
+      },
+      {
+        "block_id": "fullmesh256__256KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 1,
+        "wallclock": [
+          {
+            "block_id": "fullmesh256__256KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 37.210619174,
+            "mean_wallclock_seconds": 7.442123834799999,
+            "median_wallclock_seconds": 4.209257617,
+            "min_wallclock_seconds": 3.674538305,
+            "max_wallclock_seconds": 18.397948211
+          },
+          {
+            "block_id": "fullmesh256__256KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 34.777104933000004,
+            "mean_wallclock_seconds": 6.9554209866,
+            "median_wallclock_seconds": 3.283258678,
+            "min_wallclock_seconds": 2.200615446,
+            "max_wallclock_seconds": 20.348330252
+          },
+          {
+            "block_id": "fullmesh256__256KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 31.876860212,
+            "mean_wallclock_seconds": 6.3753720423999996,
+            "median_wallclock_seconds": 2.791292351,
+            "min_wallclock_seconds": 2.008711902,
+            "max_wallclock_seconds": 17.800350018
+          }
+        ]
+      },
+      {
+        "block_id": "ring256__256KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 9,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "ring256__256KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 142.085117889,
+            "mean_wallclock_seconds": 28.4170235778,
+            "median_wallclock_seconds": 4.814060329,
+            "min_wallclock_seconds": 2.842338832,
+            "max_wallclock_seconds": 113.90158887
+          },
+          {
+            "block_id": "ring256__256KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 133.907254608,
+            "mean_wallclock_seconds": 26.781450921599998,
+            "median_wallclock_seconds": 3.897432954,
+            "min_wallclock_seconds": 1.436493779,
+            "max_wallclock_seconds": 108.39479732
+          },
+          {
+            "block_id": "ring256__256KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 130.595595865,
+            "mean_wallclock_seconds": 26.119119172999998,
+            "median_wallclock_seconds": 3.312491988,
+            "min_wallclock_seconds": 1.418436606,
+            "max_wallclock_seconds": 106.831056217
+          }
+        ]
+      },
+      {
+        "block_id": "ndfm16x16__256KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 9,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "ndfm16x16__256KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 30.545634299,
+            "mean_wallclock_seconds": 6.1091268598,
+            "median_wallclock_seconds": 2.39382879,
+            "min_wallclock_seconds": 1.711798511,
+            "max_wallclock_seconds": 17.453531194
+          },
+          {
+            "block_id": "ndfm16x16__256KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 29.994328237999998,
+            "mean_wallclock_seconds": 5.9988656476,
+            "median_wallclock_seconds": 2.326146207,
+            "min_wallclock_seconds": 1.615171411,
+            "max_wallclock_seconds": 16.827342432
+          },
+          {
+            "block_id": "ndfm16x16__256KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 29.174720791000002,
+            "mean_wallclock_seconds": 5.834944158200001,
+            "median_wallclock_seconds": 2.133654233,
+            "min_wallclock_seconds": 1.317388602,
+            "max_wallclock_seconds": 17.655822871
+          }
+        ]
+      },
+      {
+        "block_id": "clos32l8s__256KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 9,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "clos32l8s__256KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 44.897056065,
+            "mean_wallclock_seconds": 8.979411213,
+            "median_wallclock_seconds": 3.874059499,
+            "min_wallclock_seconds": 1.435960691,
+            "max_wallclock_seconds": 26.826009876
+          },
+          {
+            "block_id": "clos32l8s__256KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 44.87054608,
+            "mean_wallclock_seconds": 8.974109216,
+            "median_wallclock_seconds": 2.465908853,
+            "min_wallclock_seconds": 1.806862441,
+            "max_wallclock_seconds": 28.837491354
+          },
+          {
+            "block_id": "clos32l8s__256KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 43.200835999999995,
+            "mean_wallclock_seconds": 8.6401672,
+            "median_wallclock_seconds": 4.173825373,
+            "min_wallclock_seconds": 1.48698709,
+            "max_wallclock_seconds": 26.708741931
+          }
+        ]
+      },
+      {
+        "block_id": "dragonfly256-custom__256KB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 8,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "dragonfly256-custom__256KB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 44.951732081,
+            "mean_wallclock_seconds": 8.9903464162,
+            "median_wallclock_seconds": 2.825207565,
+            "min_wallclock_seconds": 2.003702328,
+            "max_wallclock_seconds": 26.777578075
+          },
+          {
+            "block_id": "dragonfly256-custom__256KB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 50.055994199000004,
+            "mean_wallclock_seconds": 10.0111988398,
+            "median_wallclock_seconds": 3.213083201,
+            "min_wallclock_seconds": 2.259319301,
+            "max_wallclock_seconds": 28.578295349
+          },
+          {
+            "block_id": "dragonfly256-custom__256KB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 47.587222568,
+            "mean_wallclock_seconds": 9.517444513600001,
+            "median_wallclock_seconds": 4.133233483,
+            "min_wallclock_seconds": 2.56927213,
+            "max_wallclock_seconds": 27.879123698
+          }
+        ]
+      },
+      {
+        "block_id": "fullmesh256__4MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 1,
+        "wallclock": [
+          {
+            "block_id": "fullmesh256__4MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 37.334669513,
+            "mean_wallclock_seconds": 7.4669339026,
+            "median_wallclock_seconds": 5.628777345,
+            "min_wallclock_seconds": 3.910712376,
+            "max_wallclock_seconds": 17.775747316
+          },
+          {
+            "block_id": "fullmesh256__4MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 37.149688153,
+            "mean_wallclock_seconds": 7.4299376306000005,
+            "median_wallclock_seconds": 3.856305749,
+            "min_wallclock_seconds": 3.743894262,
+            "max_wallclock_seconds": 18.08716008
+          },
+          {
+            "block_id": "fullmesh256__4MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 36.756935012,
+            "mean_wallclock_seconds": 7.3513870024,
+            "median_wallclock_seconds": 4.008679859,
+            "min_wallclock_seconds": 3.375114721,
+            "max_wallclock_seconds": 19.317520549
+          }
+        ]
+      },
+      {
+        "block_id": "ring256__4MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "ring256__4MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 148.61099962100002,
+            "mean_wallclock_seconds": 29.7221999242,
+            "median_wallclock_seconds": 3.724899368,
+            "min_wallclock_seconds": 1.400998152,
+            "max_wallclock_seconds": 121.776037998
+          },
+          {
+            "block_id": "ring256__4MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 138.733884355,
+            "mean_wallclock_seconds": 27.746776870999998,
+            "median_wallclock_seconds": 4.010332007,
+            "min_wallclock_seconds": 1.462359426,
+            "max_wallclock_seconds": 114.267035047
+          },
+          {
+            "block_id": "ring256__4MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 139.307340674,
+            "mean_wallclock_seconds": 27.8614681348,
+            "median_wallclock_seconds": 3.765960821,
+            "min_wallclock_seconds": 1.400610874,
+            "max_wallclock_seconds": 113.996176897
+          }
+        ]
+      },
+      {
+        "block_id": "ndfm16x16__4MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "ndfm16x16__4MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 33.167886763999995,
+            "mean_wallclock_seconds": 6.6335773528,
+            "median_wallclock_seconds": 1.745493192,
+            "min_wallclock_seconds": 1.601841378,
+            "max_wallclock_seconds": 18.381972826
+          },
+          {
+            "block_id": "ndfm16x16__4MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 31.277127203,
+            "mean_wallclock_seconds": 6.2554254406,
+            "median_wallclock_seconds": 3.473101332,
+            "min_wallclock_seconds": 1.720556506,
+            "max_wallclock_seconds": 16.170722574
+          },
+          {
+            "block_id": "ndfm16x16__4MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 32.686194693000004,
+            "mean_wallclock_seconds": 6.537238938600001,
+            "median_wallclock_seconds": 4.098607963,
+            "min_wallclock_seconds": 1.758201448,
+            "max_wallclock_seconds": 18.159119269
+          }
+        ]
+      },
+      {
+        "block_id": "clos32l8s__4MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "clos32l8s__4MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 46.114452194,
+            "mean_wallclock_seconds": 9.2228904388,
+            "median_wallclock_seconds": 3.018347034,
+            "min_wallclock_seconds": 2.107351882,
+            "max_wallclock_seconds": 26.706492283
+          },
+          {
+            "block_id": "clos32l8s__4MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 45.386478462,
+            "mean_wallclock_seconds": 9.0772956924,
+            "median_wallclock_seconds": 3.728770369,
+            "min_wallclock_seconds": 1.46274268,
+            "max_wallclock_seconds": 27.081080119
+          },
+          {
+            "block_id": "clos32l8s__4MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 41.814800529,
+            "mean_wallclock_seconds": 8.3629601058,
+            "median_wallclock_seconds": 2.444785951,
+            "min_wallclock_seconds": 1.595697973,
+            "max_wallclock_seconds": 26.114464997
+          }
+        ]
+      },
+      {
+        "block_id": "dragonfly256-custom__4MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 9,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "dragonfly256-custom__4MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 49.825516543999996,
+            "mean_wallclock_seconds": 9.9651033088,
+            "median_wallclock_seconds": 4.075804895,
+            "min_wallclock_seconds": 2.189007066,
+            "max_wallclock_seconds": 29.585981128
+          },
+          {
+            "block_id": "dragonfly256-custom__4MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 47.663414011,
+            "mean_wallclock_seconds": 9.5326828022,
+            "median_wallclock_seconds": 4.146129816,
+            "min_wallclock_seconds": 1.464947675,
+            "max_wallclock_seconds": 27.272238924
+          },
+          {
+            "block_id": "dragonfly256-custom__4MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 47.019261725,
+            "mean_wallclock_seconds": 9.403852345,
+            "median_wallclock_seconds": 2.280743348,
+            "min_wallclock_seconds": 1.545524987,
+            "max_wallclock_seconds": 29.332973468
+          }
+        ]
+      },
+      {
+        "block_id": "fullmesh256__16MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 1,
+        "wallclock": [
+          {
+            "block_id": "fullmesh256__16MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 30.009840467,
+            "mean_wallclock_seconds": 6.0019680934,
+            "median_wallclock_seconds": 2.839987737,
+            "min_wallclock_seconds": 1.797379635,
+            "max_wallclock_seconds": 16.462225947
+          },
+          {
+            "block_id": "fullmesh256__16MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 34.111568556,
+            "mean_wallclock_seconds": 6.8223137112,
+            "median_wallclock_seconds": 5.519855419,
+            "min_wallclock_seconds": 3.089311277,
+            "max_wallclock_seconds": 15.514570155
+          },
+          {
+            "block_id": "fullmesh256__16MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 36.570554228,
+            "mean_wallclock_seconds": 7.3141108456,
+            "median_wallclock_seconds": 5.708973577,
+            "min_wallclock_seconds": 2.058871688,
+            "max_wallclock_seconds": 18.61811807
+          }
+        ]
+      },
+      {
+        "block_id": "ring256__16MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "ring256__16MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 143.954345492,
+            "mean_wallclock_seconds": 28.790869098399998,
+            "median_wallclock_seconds": 5.043264375,
+            "min_wallclock_seconds": 1.335606328,
+            "max_wallclock_seconds": 115.95700244
+          },
+          {
+            "block_id": "ring256__16MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 139.545571685,
+            "mean_wallclock_seconds": 27.909114337,
+            "median_wallclock_seconds": 3.094220208,
+            "min_wallclock_seconds": 1.332217373,
+            "max_wallclock_seconds": 114.342587106
+          },
+          {
+            "block_id": "ring256__16MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 144.89853624,
+            "mean_wallclock_seconds": 28.979707248,
+            "median_wallclock_seconds": 5.070355109,
+            "min_wallclock_seconds": 1.356256995,
+            "max_wallclock_seconds": 118.880880354
+          }
+        ]
+      },
+      {
+        "block_id": "ndfm16x16__16MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "ndfm16x16__16MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 31.376495008000003,
+            "mean_wallclock_seconds": 6.2752990016000005,
+            "median_wallclock_seconds": 3.163038541,
+            "min_wallclock_seconds": 1.752649222,
+            "max_wallclock_seconds": 16.346859292
+          },
+          {
+            "block_id": "ndfm16x16__16MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 34.007746987,
+            "mean_wallclock_seconds": 6.8015493974000005,
+            "median_wallclock_seconds": 3.198515306,
+            "min_wallclock_seconds": 2.135103613,
+            "max_wallclock_seconds": 16.73118942
+          },
+          {
+            "block_id": "ndfm16x16__16MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 33.083901582,
+            "mean_wallclock_seconds": 6.6167803164,
+            "median_wallclock_seconds": 2.491817027,
+            "min_wallclock_seconds": 1.554013848,
+            "max_wallclock_seconds": 18.977352307
+          }
+        ]
+      },
+      {
+        "block_id": "clos32l8s__16MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "clos32l8s__16MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 48.082568228,
+            "mean_wallclock_seconds": 9.6165136456,
+            "median_wallclock_seconds": 4.026014783,
+            "min_wallclock_seconds": 3.477830635,
+            "max_wallclock_seconds": 28.001519563
+          },
+          {
+            "block_id": "clos32l8s__16MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 44.671521229,
+            "mean_wallclock_seconds": 8.9343042458,
+            "median_wallclock_seconds": 3.635744923,
+            "min_wallclock_seconds": 1.813189211,
+            "max_wallclock_seconds": 27.785156541
+          },
+          {
+            "block_id": "clos32l8s__16MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 46.437367242,
+            "mean_wallclock_seconds": 9.2874734484,
+            "median_wallclock_seconds": 3.389674329,
+            "min_wallclock_seconds": 2.171953125,
+            "max_wallclock_seconds": 28.704314622
+          }
+        ]
+      },
+      {
+        "block_id": "dragonfly256-custom__16MB",
+        "status": "success",
+        "pair_count": 10,
+        "valid_pair_count": 10,
+        "all_three_stable_pair_count": 10,
+        "potential_tie_pair_count": 0,
+        "wallclock": [
+          {
+            "block_id": "dragonfly256-custom__16MB",
+            "time_quantum_ns": 1,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 43.366343045,
+            "mean_wallclock_seconds": 8.673268609,
+            "median_wallclock_seconds": 2.521537857,
+            "min_wallclock_seconds": 1.6147749,
+            "max_wallclock_seconds": 26.911924653
+          },
+          {
+            "block_id": "dragonfly256-custom__16MB",
+            "time_quantum_ns": 10,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 47.691966318,
+            "mean_wallclock_seconds": 9.5383932636,
+            "median_wallclock_seconds": 3.685305099,
+            "min_wallclock_seconds": 1.571929622,
+            "max_wallclock_seconds": 28.99723088
+          },
+          {
+            "block_id": "dragonfly256-custom__16MB",
+            "time_quantum_ns": 100,
+            "run_count": 5,
+            "success_count": 5,
+            "failed_count": 0,
+            "total_wallclock_seconds": 46.962641199000004,
+            "mean_wallclock_seconds": 9.3925282398,
+            "median_wallclock_seconds": 3.580769262,
+            "min_wallclock_seconds": 1.837846601,
+            "max_wallclock_seconds": 27.969878237
+          }
+        ]
+      }
+    ],
+    "pairwise_row_count": 400,
+    "all_three_stability_row_count": 200,
+    "potential_tie_row_count": 4
+  },
+  "output_sha256": {
+    "ten_predictions_1ns.csv": "821c395b517be1a5623438575a4235e2ab6e616372fb0ab2ea509a7e99c26d78",
+    "ten_predictions_10ns.csv": "ba2e2662ba4ec8b811a5c2c014a8d6b97c94858d85efcd021231da8f0f05bf96",
+    "ten_predictions_100ns.csv": "26036ffdba1c1452ae560485e04f723edd09bc75509f35e6d5d85d49db95779b",
+    "ten_wallclock.csv": "5890187ef46a78fe03295aaf21ffd8111b086ecd15bf30d22428fd0e6b8f3f82",
+    "ten_prediction_status.csv": "61ab755ee0511dae80ad83dd05e3703b3264c4e4b425743cc5488a35c875339f",
+    "analysis/ten_block_summary.csv": "edf961efd25f397e6e5e9bf47458bb3e0478285e3d86ec3bce808fc7d20ecda2",
+    "analysis/ten_pairwise_agreement.csv": "fc784222b90f12baaa36aab6197303e99a0fbbf8f0a310f754cb38011e5d86e6",
+    "analysis/ten_all_three_stability.csv": "b4906dafa92a767e4627f58c66110205987ba8fba9bb120ba1dda78c1d77fa82",
+    "analysis/ten_potential_ties.csv": "c72958bd87691d01bff3b2c9461e16aa3190c211b3d996368ab2a3ed2b00067a",
+    "analysis/ten_wallclock_summary.csv": "a6e9817f4c3826dd79c168e2e1e8ac3aa28bce289fca964346fb3bbdd762072b"
+  }
+}

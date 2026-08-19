@@ -124,9 +124,9 @@
 | `dragonfly256-custom` | `pass` | 320 | 480 | 1..1 | 64 | 128 | 4..4 |
 
 ## Route Contract
-- every source-destination pair must expose exactly one route
-- routes are shortest-hop paths selected by lexicographically smallest physical link-ID sequence
-- ECMP, multipath, packet spray, and algorithm-specific route variants are rejected
+- every source-destination pair exposes all valid destination-port rows and equal-cost shortest outPorts
+- UB and TEN select one candidate per flow using deterministic HASH; packet spray remains disabled
+- non-shortest and algorithm-specific route variants are rejected
 - Dragonfly cross-group global-hop count is diagnostic only and is not a rejection condition
 
 ## Global-Hop Diagnostics
@@ -137,4 +137,4 @@
 | `ring256` | None | None | 0 | `{}` |
 | `ndfm16x16` | None | None | 0 | `{}` |
 | `clos32l8s` | None | None | 0 | `{}` |
-| `dragonfly256-custom` | 1 | 3 | 23072 | `{"1": 38368, "2": 21296, "3": 1776}` |
+| `dragonfly256-custom` | None | None | 0 | `{}` |

@@ -30,6 +30,21 @@ STDOUT_FILTER_PID=""
 STDOUT_FIFO=""
 STDOUT_FIFO_DIR=""
 
+# These high-risk ring cases are deliberately kept in the tail of the queue.
+# The matrix and command manifest remain in their scientific matrix order;
+# this is only an execution-order policy for the serial runner.  The MTP=1
+# wrapper reuses this runner, so the same tail applies to both UB profiles.
+DEFERRED_CASE_IDS=(
+    "ring256__ar_fullmesh__64KB"
+    "ring256__ar_fullmesh__256KB"
+    "ring256__ar_fullmesh__4MB"
+    "ring256__ar_fullmesh__16MB"
+    "ring256__ar_rhd__64KB"
+    "ring256__ar_rhd__256KB"
+    "ring256__ar_rhd__4MB"
+    "ring256__ar_rhd__16MB"
+)
+
 if [[ ! "$SIM_TIMEOUT_SECONDS" =~ ^[1-9][0-9]*$ ]]; then
     echo 'UB_SIM_TIMEOUT_SECONDS must be a positive integer number of seconds' >&2
     exit 2
@@ -209,6 +224,46 @@ for line in "${PREFLIGHT_LINES[@]:1}"; do
     CASE_RECORDS+=("$line")
 done
 
+is_deferred_case() {
+    local candidate="$1"
+    local deferred_id
+    for deferred_id in "${DEFERRED_CASE_IDS[@]}"; do
+        if [[ "$candidate" == "$deferred_id" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Keep the approved selection and matrix untouched, but execute the selected
+# records as: all ordinary cases in matrix order, then the deferred tail in
+# the explicit order above.  This also works for a subset selection: skipped
+# deferred cases simply do not appear in CASE_RECORDS.
+NORMAL_CASE_RECORDS=()
+DEFERRED_CASE_RECORDS=()
+for line in "${CASE_RECORDS[@]}"; do
+    IFS=$'\t' read -r tag case_id case_dir command_text <<< "$line"
+    if is_deferred_case "$case_id"; then
+        DEFERRED_CASE_RECORDS+=("$line")
+    else
+        NORMAL_CASE_RECORDS+=("$line")
+    fi
+done
+
+ORDERED_CASE_RECORDS=()
+ORDERED_CASE_RECORDS+=("${NORMAL_CASE_RECORDS[@]}")
+for deferred_id in "${DEFERRED_CASE_IDS[@]}"; do
+    for line in "${DEFERRED_CASE_RECORDS[@]}"; do
+        IFS=$'\t' read -r tag case_id case_dir command_text <<< "$line"
+        if [[ "$case_id" == "$deferred_id" ]]; then
+            ORDERED_CASE_RECORDS+=("$line")
+            break
+        fi
+    done
+done
+CASE_RECORDS=("${ORDERED_CASE_RECORDS[@]}")
+DEFERRED_CASE_COUNT="${#DEFERRED_CASE_RECORDS[@]}"
+
 if [[ -n "$ONE_CASE" ]]; then
     [[ -z "$AFTER_CASE" ]] || { echo '--run-one and --after-case are mutually exclusive' >&2; exit 2; }
     FOUND=0
@@ -258,12 +313,24 @@ if [[ "$MODE" == 'dry-run' ]]; then
     echo "selected_case_count=$SELECTED_COUNT"
     echo "skipped_case_count=$SKIPPED_COUNT"
     echo "dry_run_case_count=${#CASE_RECORDS[@]}"
+    echo "deferred_tail_case_count=$DEFERRED_CASE_COUNT"
+    for deferred_id in "${DEFERRED_CASE_IDS[@]}"; do
+        for line in "${DEFERRED_CASE_RECORDS[@]}"; do
+            IFS=$'\t' read -r tag case_id case_dir command_text <<< "$line"
+            if [[ "$case_id" == "$deferred_id" ]]; then
+                echo "deferred_tail_case_id=$case_id"
+                break
+            fi
+        done
+    done
     for line in "${CASE_RECORDS[@]}"; do
         IFS=$'\t' read -r tag case_id case_dir command_text <<< "$line"
         echo "$command_text"
     done
     exit 0
 fi
+
+echo "[order] deferred_tail_case_count=$DEFERRED_CASE_COUNT"
 
 if [[ "$AUTHORIZED" != 'true' ]]; then
     echo 'execution-selection.yaml has ub_simulation_authorized: false; no simulation started' >&2

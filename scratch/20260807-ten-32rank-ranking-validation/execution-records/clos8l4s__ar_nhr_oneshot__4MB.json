@@ -5,17 +5,24 @@
     "expected_task_row_count": 62,
     "incomplete_task_count": 0,
     "issues": [],
-    "runlog_file_count": 233,
+    "runlog_file_count": 264,
     "status": "completed",
     "task_row_count": 62,
-    "throughput_row_count": 160
+    "throughput_row_count": 188
   },
   "case_id": "clos8l4s__ar_nhr_oneshot__4MB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/clos8l4s__ar_nhr_oneshot__4MB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 20.4,
-  "finished_utc": "2026-08-07T08:48:22+00:00",
+  "elapsed_seconds": 16.2,
+  "finished_utc": "2026-08-18T06:01:52+00:00",
   "log_path": "execution-logs/clos8l4s__ar_nhr_oneshot__4MB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:48:02+00:00",
-  "status": "completed"
+  "started_utc": "2026-08-18T06:01:36+00:00",
+  "status": "completed",
+  "ub_case_total_wallclock_seconds": 16.2,
+  "ub_config_wallclock_seconds": 0.00263,
+  "ub_program_total_wallclock_seconds": 14.475575,
+  "ub_run_wallclock_seconds": 10.268409,
+  "ub_trace_wallclock_seconds": 2.68713,
+  "ub_wallclock_scope": "ub-summary-fields; run excludes trace parsing"
 }

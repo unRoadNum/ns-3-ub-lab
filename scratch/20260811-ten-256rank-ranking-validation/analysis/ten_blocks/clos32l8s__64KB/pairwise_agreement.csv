@@ -1,12 +1,12 @@
 block_id,algorithm_a,algorithm_b,comparison,relation_first,relation_second,agreement,status
 clos32l8s__64KB,ar_fullmesh,ar_ring,1ns_vs_10ns,first_faster,first_faster,true,success
 clos32l8s__64KB,ar_fullmesh,ar_ring,1ns_vs_100ns,first_faster,first_faster,true,success
-clos32l8s__64KB,ar_fullmesh,ar_nhr,1ns_vs_10ns,second_faster,second_faster,true,success
-clos32l8s__64KB,ar_fullmesh,ar_nhr,1ns_vs_100ns,second_faster,second_faster,true,success
-clos32l8s__64KB,ar_fullmesh,ar_nhr_oneshot,1ns_vs_10ns,first_faster,second_faster,false,success
+clos32l8s__64KB,ar_fullmesh,ar_nhr,1ns_vs_10ns,first_faster,first_faster,true,success
+clos32l8s__64KB,ar_fullmesh,ar_nhr,1ns_vs_100ns,first_faster,second_faster,false,success
+clos32l8s__64KB,ar_fullmesh,ar_nhr_oneshot,1ns_vs_10ns,first_faster,first_faster,true,success
 clos32l8s__64KB,ar_fullmesh,ar_nhr_oneshot,1ns_vs_100ns,first_faster,second_faster,false,success
-clos32l8s__64KB,ar_fullmesh,ar_rhd,1ns_vs_10ns,second_faster,second_faster,true,success
-clos32l8s__64KB,ar_fullmesh,ar_rhd,1ns_vs_100ns,second_faster,second_faster,true,success
+clos32l8s__64KB,ar_fullmesh,ar_rhd,1ns_vs_10ns,first_faster,first_faster,true,success
+clos32l8s__64KB,ar_fullmesh,ar_rhd,1ns_vs_100ns,first_faster,second_faster,false,success
 clos32l8s__64KB,ar_ring,ar_nhr,1ns_vs_10ns,second_faster,second_faster,true,success
 clos32l8s__64KB,ar_ring,ar_nhr,1ns_vs_100ns,second_faster,second_faster,true,success
 clos32l8s__64KB,ar_ring,ar_nhr_oneshot,1ns_vs_10ns,second_faster,second_faster,true,success

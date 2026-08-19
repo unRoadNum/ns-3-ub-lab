@@ -5,17 +5,18 @@
     "expected_task_row_count": 1984,
     "incomplete_task_count": 0,
     "issues": [],
-    "runlog_file_count": 233,
+    "runlog_file_count": 296,
     "status": "completed",
     "task_row_count": 1984,
-    "throughput_row_count": 160
+    "throughput_row_count": 190
   },
   "case_id": "clos8l4s__ar_ring__64KB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/clos8l4s__ar_ring__64KB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 8.2,
-  "finished_utc": "2026-08-07T08:14:35+00:00",
+  "elapsed_seconds": 10.0,
+  "finished_utc": "2026-08-18T04:12:15+00:00",
   "log_path": "execution-logs/clos8l4s__ar_ring__64KB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:14:27+00:00",
+  "started_utc": "2026-08-18T04:12:05+00:00",
   "status": "completed"
 }

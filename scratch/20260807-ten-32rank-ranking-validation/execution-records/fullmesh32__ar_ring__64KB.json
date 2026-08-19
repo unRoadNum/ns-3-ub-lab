@@ -12,10 +12,11 @@
   },
   "case_id": "fullmesh32__ar_ring__64KB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/fullmesh32__ar_ring__64KB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 6.0,
-  "finished_utc": "2026-08-07T08:12:24+00:00",
+  "elapsed_seconds": 4.0,
+  "finished_utc": "2026-08-18T04:05:57+00:00",
   "log_path": "execution-logs/fullmesh32__ar_ring__64KB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:12:21+00:00",
+  "started_utc": "2026-08-18T04:05:53+00:00",
   "status": "completed"
 }

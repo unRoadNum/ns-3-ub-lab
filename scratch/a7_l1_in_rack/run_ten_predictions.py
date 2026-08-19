@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -44,6 +45,8 @@ TIME_QUANTUM = "1ns"
 CAPACITY_SLOTS = 1
 RANK_MAPPING = "round-robin"
 CASE_TIMEOUT_SECONDS = 2 * 60 * 60
+OUTPUT_PROFILES = ("summary", "debug")
+OUTPUT_PROFILE = os.environ.get("TEN_OUTPUT_PROFILE", "summary")
 
 RUN_FIELDS = [
     "run_index",
@@ -51,17 +54,11 @@ RUN_FIELDS = [
     "algorithm",
     "payload_label",
     "payload_bytes",
-    "rank_count",
-    "time_quantum_ns",
-    "predicted_completion_time_ns",
+    "predicted_time_ns",
     "wallclock_seconds",
-    "start_timestamp_utc",
-    "end_timestamp_utc",
     "status",
     "error_message",
     "return_code",
-    "output_dir",
-    "resolved_command",
 ]
 
 
@@ -73,7 +70,21 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     with path.open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=RUN_FIELDS)
         writer.writeheader()
-        writer.writerows(rows)
+        for row in rows:
+            writer.writerow(
+                {
+                    "run_index": row["run_index"],
+                    "case_id": row["case_id"],
+                    "algorithm": row["algorithm"],
+                    "payload_label": row["payload_label"],
+                    "payload_bytes": row["payload_bytes"],
+                    "predicted_time_ns": row["predicted_completion_time_ns"],
+                    "wallclock_seconds": row["wallclock_seconds"],
+                    "status": row["status"],
+                    "error_message": row["error_message"],
+                    "return_code": row["return_code"],
+                }
+            )
 
 
 def case_id(algorithm: str, payload_label: str) -> str:
@@ -132,6 +143,8 @@ def run_case(
         str(CAPACITY_SLOTS),
         "--rank-mapping",
         RANK_MAPPING,
+        "--output-profile",
+        OUTPUT_PROFILE,
         "--output-dir",
         str(output_dir),
     ]
@@ -187,6 +200,7 @@ def run_case(
         "return_code": completed.returncode if completed is not None else None,
         "output_dir": str(output_dir),
         "resolved_command": resolved_command,
+        "output_profile": OUTPUT_PROFILE,
     }
     (output_dir / "ten_run_record.json").write_text(
         json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -197,6 +211,11 @@ def run_case(
 def main() -> int:
     if not TEN_SCRIPT.is_file():
         raise FileNotFoundError(f"TEN script not found: {TEN_SCRIPT}")
+    if OUTPUT_PROFILE not in OUTPUT_PROFILES:
+        raise ValueError(
+            f"TEN_OUTPUT_PROFILE must be one of {', '.join(OUTPUT_PROFILES)}; "
+            f"got {OUTPUT_PROFILE!r}"
+        )
 
     records: list[dict[str, Any]] = []
     run_index = 0
@@ -225,6 +244,7 @@ def main() -> int:
                     "return_code": None,
                     "output_dir": str(CASES_ROOT / current_case_id / "output"),
                     "resolved_command": "",
+                    "output_profile": OUTPUT_PROFILE,
                 }
             records.append(record)
             write_csv(PACKAGE_ROOT / "ten_wallclock.csv", records)

@@ -168,6 +168,37 @@ def live_safety_reason(log_path: Path, no_task_warning_threshold: int = 3) -> st
     return None
 
 
+def parse_ub_wallclock(log_path: Path) -> dict[str, float | str | None]:
+    """Read UB's internal config/run/trace/total wallclock summary from a log."""
+    try:
+        text = log_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+
+    def value(label: str) -> float | None:
+        match = re.search(
+            rf"\[summary\]\s+{re.escape(label)}\s+:\s+([0-9.]+)\s+(us|ms|s)",
+            text,
+        )
+        if not match:
+            return None
+        seconds = float(match.group(1))
+        unit = match.group(2)
+        if unit == "ms":
+            seconds /= 1_000.0
+        elif unit == "us":
+            seconds /= 1_000_000.0
+        return seconds
+
+    return {
+        "ub_config_wallclock_seconds": value("config"),
+        "ub_run_wallclock_seconds": value("run"),
+        "ub_trace_wallclock_seconds": value("trace"),
+        "ub_program_total_wallclock_seconds": value("total"),
+        "ub_wallclock_scope": "ub-summary-fields; run excludes trace parsing",
+    }
+
+
 def execute_case(row: dict, timeout_seconds: int, no_task_warning_threshold: int = 3) -> dict:
     case_id = row["case_id"]
     case_dir = REPO_ROOT / row["case_dir"]
@@ -286,6 +317,8 @@ def execute_case(row: dict, timeout_seconds: int, no_task_warning_threshold: int
             "no_task_warning_threshold": no_task_warning_threshold,
         }
         update_ledger_status(case_id, inspection["status"])
+    result.update(parse_ub_wallclock(log_path))
+    result["ub_case_total_wallclock_seconds"] = round(elapsed, 1)
     record_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"DONE {case_id} status={result['status']} elapsed={result['elapsed_seconds']:.1f}s", flush=True)
     return result
@@ -297,6 +330,11 @@ def main() -> int:
     parser.add_argument("--end-index", type=int, default=None)
     parser.add_argument("--timeout-seconds", type=int, default=1800)
     parser.add_argument("--no-task-warning-threshold", type=int, default=3)
+    parser.add_argument(
+        "--continue-on-timeout",
+        action="store_true",
+        help="record a timed-out case and continue with the next selected case",
+    )
     args = parser.parse_args()
     rows, run_ids, _skip_ids = load_package()
     rows_by_id = {row["case_id"]: row for row in rows}
@@ -315,6 +353,9 @@ def main() -> int:
             return 2
         results.append(result)
         if result["status"] != "completed":
+            if result["status"] == "timeout" and args.continue_on_timeout:
+                print(f"CONTINUE after timeout {case_id}", flush=True)
+                continue
             print(f"SAFETY STOP after {case_id}: {result.get('artifacts', result.get('issues'))}", flush=True)
             return 2
     summary = {
@@ -322,6 +363,8 @@ def main() -> int:
         "end_index": args.start_index + len(results),
         "case_count": len(results),
         "completed": sum(result["status"] == "completed" for result in results),
+        "timeouts": sum(result["status"] == "timeout" for result in results),
+        "failed_or_incomplete": sum(result["status"] not in {"completed", "timeout"} for result in results),
         "results": results,
         "finished_utc": now_utc(),
     }

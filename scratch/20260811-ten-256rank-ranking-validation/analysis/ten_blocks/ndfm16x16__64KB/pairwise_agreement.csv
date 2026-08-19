@@ -2,7 +2,7 @@ block_id,algorithm_a,algorithm_b,comparison,relation_first,relation_second,agree
 ndfm16x16__64KB,ar_fullmesh,ar_ring,1ns_vs_10ns,first_faster,first_faster,true,success
 ndfm16x16__64KB,ar_fullmesh,ar_ring,1ns_vs_100ns,first_faster,first_faster,true,success
 ndfm16x16__64KB,ar_fullmesh,ar_nhr,1ns_vs_10ns,first_faster,first_faster,true,success
-ndfm16x16__64KB,ar_fullmesh,ar_nhr,1ns_vs_100ns,first_faster,second_faster,false,success
+ndfm16x16__64KB,ar_fullmesh,ar_nhr,1ns_vs_100ns,first_faster,first_faster,true,success
 ndfm16x16__64KB,ar_fullmesh,ar_nhr_oneshot,1ns_vs_10ns,first_faster,first_faster,true,success
 ndfm16x16__64KB,ar_fullmesh,ar_nhr_oneshot,1ns_vs_100ns,first_faster,first_faster,true,success
 ndfm16x16__64KB,ar_fullmesh,ar_rhd,1ns_vs_10ns,first_faster,first_faster,true,success

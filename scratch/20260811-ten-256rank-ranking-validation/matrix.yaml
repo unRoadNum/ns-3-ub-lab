@@ -28,7 +28,6 @@ fixed_controls:
   allocation_delay: 0ns
   edge_count: 1
   phase_delay: 0ns
-  mtp_dependency_visibility_delay: 10ns
   priority: 7
   op_type: URMA_WRITE
   transport_channel_mode: on-demand
@@ -38,7 +37,7 @@ fixed_controls:
   use_shortest_paths: true
   use_packet_spray: false
   enable_retrans: false
-  observability: TaskTrace-only
+  observability: balanced
   trace_policy: &id001
     retained_traces:
     - TaskTrace
@@ -52,7 +51,7 @@ fixed_controls:
   ten_intermediate_buffer_model: unbounded
   ten_matching: deterministic
   ten_critical_path: phase-DAG
-  ten_routing: deterministic single path
+  ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
   ten_excluded_ub_behaviors: &id002
   - ACK
   - CNP
@@ -198,14 +197,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 64KB
@@ -269,14 +268,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 64KB
@@ -340,14 +339,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 64KB
@@ -411,14 +410,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 64KB
@@ -482,14 +481,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 64KB
@@ -553,14 +552,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 64KB
@@ -624,14 +623,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 64KB
@@ -695,14 +694,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 64KB
@@ -766,14 +765,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 64KB
@@ -837,14 +836,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 64KB
@@ -908,14 +907,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 64KB
@@ -979,14 +978,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 64KB
@@ -1050,14 +1049,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 64KB
@@ -1121,14 +1120,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 64KB
@@ -1192,14 +1191,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 64KB
@@ -1263,14 +1262,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 64KB
@@ -1334,14 +1333,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 64KB
@@ -1405,14 +1404,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 64KB
@@ -1476,14 +1475,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 64KB
@@ -1547,14 +1546,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 64KB
@@ -1619,14 +1618,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 64KB
@@ -1691,14 +1690,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 64KB
@@ -1763,14 +1762,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 64KB
@@ -1835,14 +1834,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 64KB
@@ -1907,14 +1906,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 64KB
@@ -1978,14 +1977,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 256KB
@@ -2049,14 +2048,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 256KB
@@ -2120,14 +2119,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 256KB
@@ -2191,14 +2190,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 256KB
@@ -2262,14 +2261,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 256KB
@@ -2333,14 +2332,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 256KB
@@ -2404,14 +2403,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 256KB
@@ -2475,14 +2474,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 256KB
@@ -2546,14 +2545,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 256KB
@@ -2617,14 +2616,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 256KB
@@ -2688,14 +2687,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 256KB
@@ -2759,14 +2758,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 256KB
@@ -2830,14 +2829,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 256KB
@@ -2901,14 +2900,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 256KB
@@ -2972,14 +2971,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 256KB
@@ -3043,14 +3042,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 256KB
@@ -3114,14 +3113,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 256KB
@@ -3185,14 +3184,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 256KB
@@ -3256,14 +3255,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 256KB
@@ -3327,14 +3326,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 256KB
@@ -3399,14 +3398,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 256KB
@@ -3471,14 +3470,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 256KB
@@ -3543,14 +3542,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 256KB
@@ -3615,14 +3614,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 256KB
@@ -3687,14 +3686,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 256KB
@@ -3758,14 +3757,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 4MB
@@ -3829,14 +3828,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 4MB
@@ -3900,14 +3899,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 4MB
@@ -3971,14 +3970,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 4MB
@@ -4042,14 +4041,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 4MB
@@ -4113,14 +4112,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 4MB
@@ -4184,14 +4183,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 4MB
@@ -4255,14 +4254,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 4MB
@@ -4326,14 +4325,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 4MB
@@ -4397,14 +4396,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 4MB
@@ -4468,14 +4467,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 4MB
@@ -4539,14 +4538,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 4MB
@@ -4610,14 +4609,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 4MB
@@ -4681,14 +4680,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 4MB
@@ -4752,14 +4751,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 4MB
@@ -4823,14 +4822,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 4MB
@@ -4894,14 +4893,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 4MB
@@ -4965,14 +4964,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 4MB
@@ -5036,14 +5035,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 4MB
@@ -5107,14 +5106,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 4MB
@@ -5179,14 +5178,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 4MB
@@ -5251,14 +5250,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 4MB
@@ -5323,14 +5322,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 4MB
@@ -5395,14 +5394,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 4MB
@@ -5467,14 +5466,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 4MB
@@ -5538,14 +5537,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 16MB
@@ -5609,14 +5608,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 16MB
@@ -5680,14 +5679,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 16MB
@@ -5751,14 +5750,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 16MB
@@ -5822,14 +5821,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: fullmesh256
     payload_label: 16MB
@@ -5893,14 +5892,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 16MB
@@ -5964,14 +5963,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 16MB
@@ -6035,14 +6034,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 16MB
@@ -6106,14 +6105,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 16MB
@@ -6177,14 +6176,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ring256
     payload_label: 16MB
@@ -6248,14 +6247,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 16MB
@@ -6319,14 +6318,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 16MB
@@ -6390,14 +6389,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 16MB
@@ -6461,14 +6460,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 16MB
@@ -6532,14 +6531,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: ndfm16x16
     payload_label: 16MB
@@ -6603,14 +6602,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 16MB
@@ -6674,14 +6673,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 16MB
@@ -6745,14 +6744,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 16MB
@@ -6816,14 +6815,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 16MB
@@ -6887,14 +6886,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: clos32l8s
     payload_label: 16MB
@@ -6959,14 +6958,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 16MB
@@ -7031,14 +7030,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 16MB
@@ -7103,14 +7102,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 16MB
@@ -7175,14 +7174,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 16MB
@@ -7247,14 +7246,14 @@ cases:
     use_shortest_paths: true
     use_packet_spray: false
     enable_retrans: false
-    observability: TaskTrace-only
+    observability: balanced
     trace_policy: *id001
     ten_capacity_slots: 1
     ten_forwarding_mode: action-store-and-forward
     ten_intermediate_buffer_model: unbounded
     ten_matching: deterministic
     ten_critical_path: phase-DAG
-    ten_routing: deterministic single path
+    ten_routing: deterministic per-flow HASH over equal-cost shortest candidates
     ten_excluded_ub_behaviors: *id002
     topology: dragonfly256-custom
     payload_label: 16MB

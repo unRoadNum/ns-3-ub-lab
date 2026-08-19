@@ -12,10 +12,17 @@
   },
   "case_id": "ring32__ar_nhr_oneshot__4MB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/ring32__ar_nhr_oneshot__4MB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 18.9,
-  "finished_utc": "2026-08-07T08:43:22+00:00",
+  "elapsed_seconds": 18.1,
+  "finished_utc": "2026-08-18T05:08:37+00:00",
   "log_path": "execution-logs/ring32__ar_nhr_oneshot__4MB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:43:05+00:00",
-  "status": "completed"
+  "started_utc": "2026-08-18T05:08:19+00:00",
+  "status": "completed",
+  "ub_case_total_wallclock_seconds": 18.1,
+  "ub_config_wallclock_seconds": 0.000625,
+  "ub_program_total_wallclock_seconds": 17.37062,
+  "ub_run_wallclock_seconds": 10.808195,
+  "ub_trace_wallclock_seconds": 5.605853,
+  "ub_wallclock_scope": "ub-summary-fields; run excludes trace parsing"
 }

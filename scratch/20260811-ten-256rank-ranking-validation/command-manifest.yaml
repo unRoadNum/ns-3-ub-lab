@@ -1,12 +1,11 @@
-﻿schema_version: 1
+schema_version: 1
 planning_mode: experiment-group
 package_root: scratch/20260811-ten-256rank-ranking-validation
 matrix_authority: matrix.yaml
 command_count: 100
 ten_prediction_command_count: 300
 ub_simulation_command_count: 100
-mtp_dependency_visibility_delay: 10ns
-execution_mode: not executed; requires stage 3 approval
+execution_mode: not executed; requires stage 4 approval
 trace_policy:
   retained_traces:
   - TaskTrace
@@ -35,19 +34,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_fullmesh__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_fullmesh__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_fullmesh__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_fullmesh__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_fullmesh__64KB/output
@@ -82,19 +81,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_ring__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_ring__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_ring__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_ring__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_ring__64KB/output
@@ -129,19 +128,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_nhr__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_nhr__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_nhr__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_nhr__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_nhr__64KB/output
@@ -176,19 +175,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_nhr_oneshot__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_nhr_oneshot__64KB/output
@@ -223,19 +222,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_rhd__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_rhd__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_rhd__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_rhd__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_rhd__64KB/output
@@ -270,19 +269,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_fullmesh__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_fullmesh__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_fullmesh__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_fullmesh__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_fullmesh__64KB/output
@@ -317,19 +316,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_ring__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_ring__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_ring__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_ring__64KB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_ring__64KB/output
@@ -364,19 +363,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_nhr__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_nhr__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_nhr__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_nhr__64KB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_nhr__64KB/output
@@ -411,19 +410,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_nhr_oneshot__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_nhr_oneshot__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/ring256__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_nhr_oneshot__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/ring256__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_nhr_oneshot__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_nhr_oneshot__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_nhr_oneshot__64KB/output
@@ -458,19 +457,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_rhd__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_rhd__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_rhd__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_rhd__64KB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_rhd__64KB/output
@@ -505,19 +504,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_fullmesh__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_fullmesh__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_fullmesh__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_fullmesh__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_fullmesh__64KB/output
@@ -552,19 +551,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_ring__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_ring__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_ring__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_ring__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_ring__64KB/output
@@ -599,19 +598,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_nhr__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_nhr__64KB/output
@@ -646,19 +645,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_nhr_oneshot__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_nhr_oneshot__64KB/output
@@ -693,19 +692,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_rhd__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_rhd__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_rhd__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_rhd__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_rhd__64KB/output
@@ -740,19 +739,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_fullmesh__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_fullmesh__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_fullmesh__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_fullmesh__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_fullmesh__64KB/output
@@ -787,19 +786,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_ring__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_ring__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_ring__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_ring__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_ring__64KB/output
@@ -834,19 +833,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_nhr__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_nhr__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_nhr__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_nhr__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_nhr__64KB/output
@@ -881,19 +880,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_nhr_oneshot__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_nhr_oneshot__64KB/output
@@ -928,19 +927,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_rhd__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_rhd__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_rhd__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_rhd__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_rhd__64KB/output
@@ -975,19 +974,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__64KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_fullmesh__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_fullmesh__64KB/output
@@ -1022,19 +1021,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_ring__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_ring__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_ring__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__64KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_ring__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_ring__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_ring__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_ring__64KB/output
@@ -1069,19 +1068,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_nhr__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__64KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_nhr__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_nhr__64KB/output
@@ -1116,19 +1115,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__64KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__64KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_nhr_oneshot__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_nhr_oneshot__64KB/output
@@ -1163,19 +1162,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_rhd__64KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_rhd__64KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_rhd__64KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__64KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 65536 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_rhd__64KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_rhd__64KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_rhd__64KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_rhd__64KB/output
@@ -1210,19 +1209,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_fullmesh__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_fullmesh__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_fullmesh__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_fullmesh__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_fullmesh__256KB/output
@@ -1257,19 +1256,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_ring__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_ring__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_ring__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_ring__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_ring__256KB/output
@@ -1304,19 +1303,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_nhr__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_nhr__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_nhr__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_nhr__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_nhr__256KB/output
@@ -1351,19 +1350,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__256KB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_nhr_oneshot__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_nhr_oneshot__256KB/output
@@ -1398,19 +1397,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_rhd__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_rhd__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_rhd__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_rhd__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_rhd__256KB/output
@@ -1445,19 +1444,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_fullmesh__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_fullmesh__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_fullmesh__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_fullmesh__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_fullmesh__256KB/output
@@ -1492,19 +1491,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_ring__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_ring__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_ring__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_ring__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_ring__256KB/output
@@ -1539,19 +1538,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_nhr__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_nhr__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_nhr__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_nhr__256KB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_nhr__256KB/output
@@ -1586,19 +1585,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/ring256__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_nhr_oneshot__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/ring256__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_nhr_oneshot__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/ring256__ar_nhr_oneshot__256KB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_nhr_oneshot__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_nhr_oneshot__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_nhr_oneshot__256KB/output
@@ -1633,19 +1632,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_rhd__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_rhd__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_rhd__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_rhd__256KB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_rhd__256KB/output
@@ -1680,19 +1679,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_fullmesh__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_fullmesh__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_fullmesh__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_fullmesh__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_fullmesh__256KB/output
@@ -1727,19 +1726,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_ring__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_ring__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_ring__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_ring__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_ring__256KB/output
@@ -1774,19 +1773,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_nhr__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_nhr__256KB/output
@@ -1821,19 +1820,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__256KB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_nhr_oneshot__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_nhr_oneshot__256KB/output
@@ -1868,19 +1867,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_rhd__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_rhd__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_rhd__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_rhd__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_rhd__256KB/output
@@ -1915,19 +1914,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_fullmesh__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_fullmesh__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_fullmesh__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_fullmesh__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_fullmesh__256KB/output
@@ -1962,19 +1961,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_ring__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_ring__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_ring__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_ring__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_ring__256KB/output
@@ -2009,19 +2008,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_nhr__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_nhr__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_nhr__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_nhr__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_nhr__256KB/output
@@ -2056,19 +2055,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__256KB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_nhr_oneshot__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_nhr_oneshot__256KB/output
@@ -2103,19 +2102,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_rhd__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_rhd__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_rhd__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_rhd__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_rhd__256KB/output
@@ -2150,19 +2149,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__256KB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_fullmesh__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_fullmesh__256KB/output
@@ -2197,19 +2196,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_ring__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_ring__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_ring__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__256KB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_ring__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_ring__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_ring__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_ring__256KB/output
@@ -2244,19 +2243,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_nhr__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__256KB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_nhr__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_nhr__256KB/output
@@ -2291,19 +2290,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__256KB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__256KB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__256KB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_nhr_oneshot__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_nhr_oneshot__256KB/output
@@ -2338,19 +2337,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_rhd__256KB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_rhd__256KB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_rhd__256KB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__256KB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 262144 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_rhd__256KB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_rhd__256KB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_rhd__256KB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_rhd__256KB/output
@@ -2385,19 +2384,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_fullmesh__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_fullmesh__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/fullmesh256__ar_fullmesh__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_fullmesh__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_fullmesh__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_fullmesh__4MB/output
@@ -2432,19 +2431,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_ring__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_ring__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_ring__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_ring__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_ring__4MB/output
@@ -2479,19 +2478,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_nhr__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_nhr__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_nhr__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_nhr__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_nhr__4MB/output
@@ -2526,19 +2525,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_nhr_oneshot__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_nhr_oneshot__4MB/output
@@ -2573,19 +2572,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_rhd__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_rhd__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_rhd__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_rhd__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_rhd__4MB/output
@@ -2620,19 +2619,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_fullmesh__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_fullmesh__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/ring256__ar_fullmesh__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_fullmesh__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_fullmesh__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_fullmesh__4MB/output
@@ -2667,19 +2666,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_ring__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_ring__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_ring__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_ring__4MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_ring__4MB/output
@@ -2714,19 +2713,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_nhr__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_nhr__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_nhr__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_nhr__4MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_nhr__4MB/output
@@ -2761,19 +2760,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/ring256__ar_nhr_oneshot__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_nhr_oneshot__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/ring256__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_nhr_oneshot__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/ring256__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_nhr_oneshot__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_nhr_oneshot__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_nhr_oneshot__4MB/output
@@ -2808,19 +2807,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_rhd__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_rhd__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_rhd__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_rhd__4MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_rhd__4MB/output
@@ -2855,19 +2854,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_fullmesh__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_fullmesh__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/ndfm16x16__ar_fullmesh__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_fullmesh__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_fullmesh__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_fullmesh__4MB/output
@@ -2902,19 +2901,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_ring__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_ring__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_ring__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_ring__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_ring__4MB/output
@@ -2949,19 +2948,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_nhr__4MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_nhr__4MB/output
@@ -2996,19 +2995,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_nhr_oneshot__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_nhr_oneshot__4MB/output
@@ -3043,19 +3042,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_rhd__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_rhd__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_rhd__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_rhd__4MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_rhd__4MB/output
@@ -3090,19 +3089,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_fullmesh__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_fullmesh__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/clos32l8s__ar_fullmesh__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_fullmesh__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_fullmesh__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_fullmesh__4MB/output
@@ -3137,19 +3136,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_ring__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_ring__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_ring__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_ring__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_ring__4MB/output
@@ -3184,19 +3183,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_nhr__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_nhr__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_nhr__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_nhr__4MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_nhr__4MB/output
@@ -3231,19 +3230,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_nhr_oneshot__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_nhr_oneshot__4MB/output
@@ -3278,19 +3277,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_rhd__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_rhd__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_rhd__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_rhd__4MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_rhd__4MB/output
@@ -3325,19 +3324,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__4MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_fullmesh__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_fullmesh__4MB/output
@@ -3372,19 +3371,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_ring__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_ring__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_ring__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__4MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_ring__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_ring__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_ring__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_ring__4MB/output
@@ -3419,19 +3418,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_nhr__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__4MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_nhr__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_nhr__4MB/output
@@ -3466,19 +3465,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__4MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__4MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__4MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_nhr_oneshot__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_nhr_oneshot__4MB/output
@@ -3513,19 +3512,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_rhd__4MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_rhd__4MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_rhd__4MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__4MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 4194304 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_rhd__4MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_rhd__4MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_rhd__4MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_rhd__4MB/output
@@ -3560,19 +3559,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_fullmesh__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_fullmesh__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/fullmesh256__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_fullmesh__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/fullmesh256__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_fullmesh__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_fullmesh__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_fullmesh__16MB/output
@@ -3607,19 +3606,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_ring__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_ring__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_ring__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_ring__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_ring__16MB/output
@@ -3654,19 +3653,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_nhr__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_nhr__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_nhr__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_nhr__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_nhr__16MB/output
@@ -3701,19 +3700,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_nhr_oneshot__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_nhr_oneshot__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_nhr_oneshot__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_nhr_oneshot__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_nhr_oneshot__16MB/output
@@ -3748,19 +3747,19 @@ commands:
     output_dir: ten_predictions/1ns/fullmesh256__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/fullmesh256__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/fullmesh256__ar_rhd__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/fullmesh256__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/fullmesh256__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/fullmesh256__ar_rhd__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/fullmesh256__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/fullmesh256__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/fullmesh256__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/fullmesh256__ar_rhd__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/fullmesh256__ar_rhd__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/fullmesh256__ar_rhd__16MB/output
@@ -3795,19 +3794,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_fullmesh__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_fullmesh__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/ring256__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_fullmesh__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/ring256__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_fullmesh__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_fullmesh__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_fullmesh__16MB/output
@@ -3842,19 +3841,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_ring__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_ring__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_ring__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_ring__16MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_ring__16MB/output
@@ -3889,19 +3888,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_nhr__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_nhr__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_nhr__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_nhr__16MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_nhr__16MB/output
@@ -3936,19 +3935,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/1ns/ring256__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_nhr_oneshot__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/ring256__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_nhr_oneshot__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/ring256__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_nhr_oneshot__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_nhr_oneshot__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_nhr_oneshot__16MB/output
@@ -3983,19 +3982,19 @@ commands:
     output_dir: ten_predictions/1ns/ring256__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ring256__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ring256__ar_rhd__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ring256__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ring256__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ring256__ar_rhd__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ring256__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ring256__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ring256__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ring256__ar_rhd__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ring256__ar_rhd__16MB --RngRun=10
     --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ring256__ar_rhd__16MB/output
@@ -4030,19 +4029,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_fullmesh__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_fullmesh__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/ndfm16x16__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_fullmesh__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/ndfm16x16__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_fullmesh__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_fullmesh__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_fullmesh__16MB/output
@@ -4077,19 +4076,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_ring__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_ring__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_ring__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_ring__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_ring__16MB/output
@@ -4124,19 +4123,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_nhr__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_nhr__16MB/output
@@ -4171,19 +4170,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_nhr_oneshot__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_nhr_oneshot__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_nhr_oneshot__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_nhr_oneshot__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_nhr_oneshot__16MB/output
@@ -4218,19 +4217,19 @@ commands:
     output_dir: ten_predictions/1ns/ndfm16x16__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/ndfm16x16__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/ndfm16x16__ar_rhd__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/ndfm16x16__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/ndfm16x16__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/ndfm16x16__ar_rhd__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/ndfm16x16__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/ndfm16x16__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/ndfm16x16__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/ndfm16x16__ar_rhd__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/ndfm16x16__ar_rhd__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/ndfm16x16__ar_rhd__16MB/output
@@ -4265,19 +4264,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_fullmesh__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_fullmesh__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/clos32l8s__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_fullmesh__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/clos32l8s__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_fullmesh__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_fullmesh__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_fullmesh__16MB/output
@@ -4312,19 +4311,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_ring__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_ring__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_ring__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_ring__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_ring__16MB/output
@@ -4359,19 +4358,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_nhr__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_nhr__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_nhr__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_nhr__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_nhr__16MB/output
@@ -4406,19 +4405,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_nhr_oneshot__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_nhr_oneshot__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_nhr_oneshot__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_nhr_oneshot__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_nhr_oneshot__16MB/output
@@ -4453,19 +4452,19 @@ commands:
     output_dir: ten_predictions/1ns/clos32l8s__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/clos32l8s__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/clos32l8s__ar_rhd__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/clos32l8s__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/clos32l8s__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/clos32l8s__ar_rhd__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/clos32l8s__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/clos32l8s__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/clos32l8s__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/clos32l8s__ar_rhd__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/clos32l8s__ar_rhd__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/clos32l8s__ar_rhd__16MB/output
@@ -4500,19 +4499,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_fullmesh__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_fullmesh__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_fullmesh__16MB
       --mode phase-dag --algorithm ar_fullmesh --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1
-      --rank-mapping linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__16MB
+      --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_fullmesh__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_fullmesh__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_fullmesh__16MB/output
@@ -4547,19 +4546,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_ring__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_ring__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_ring__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_ring__16MB
       --mode phase-dag --algorithm ar_ring --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_ring__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_ring__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_ring__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_ring__16MB/output
@@ -4594,19 +4593,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_nhr__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr__16MB
       --mode phase-dag --algorithm ar_nhr --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_nhr__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_nhr__16MB/output
@@ -4641,19 +4640,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_nhr_oneshot__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_nhr_oneshot__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_nhr_oneshot__16MB
       --mode phase-dag --algorithm ar_nhr_oneshot --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots
-      1 --rank-mapping linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__16MB
+      1 --rank-mapping linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_nhr_oneshot__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_nhr_oneshot__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_nhr_oneshot__16MB/output
@@ -4688,19 +4687,19 @@ commands:
     output_dir: ten_predictions/1ns/dragonfly256-custom__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 1 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/1ns/dragonfly256-custom__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/1ns/dragonfly256-custom__ar_rhd__16MB
   - quantum_ns: 10
     role: sensitivity
     output_dir: ten_predictions/10ns/dragonfly256-custom__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 10 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/10ns/dragonfly256-custom__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/10ns/dragonfly256-custom__ar_rhd__16MB
   - quantum_ns: 100
     role: sensitivity
     output_dir: ten_predictions/100ns/dragonfly256-custom__ar_rhd__16MB
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir cases/dragonfly256-custom__ar_rhd__16MB
       --mode phase-dag --algorithm ar_rhd --ranks 256 --bytes-per-rank 16777216 --time-quantum 100 --capacity-slots 1 --rank-mapping
-      linear --output-dir ten_predictions/100ns/dragonfly256-custom__ar_rhd__16MB
+      linear --output-profile summary --output-dir ten_predictions/100ns/dragonfly256-custom__ar_rhd__16MB
   simulation_command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=cases/dragonfly256-custom__ar_rhd__16MB
     --RngRun=10 --dependency-visibility-delay=10ns'
   simulation_output_dir: cases/dragonfly256-custom__ar_rhd__16MB/output

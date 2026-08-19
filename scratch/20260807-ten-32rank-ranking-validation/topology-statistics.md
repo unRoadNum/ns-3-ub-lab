@@ -5,8 +5,8 @@ These are observed from the generated CSV inputs and compared with the exact req
 | topology | nodes | links | host degree | route rows | counts_match | canonical_dragonfly |
 |---|---:|---:|---:|---:|:---:|:---:|
 | `fullmesh32` | 32 | 496 | 31..31 | 992 | yes | n/a |
-| `ring32` | 32 | 32 | 2..2 | 992 | yes | n/a |
-| `ndfm4x8` | 32 | 160 | 10..10 | 992 | yes | n/a |
+| `ring32` | 32 | 32 | 2..2 | 1024 | yes | n/a |
+| `ndfm4x8` | 32 | 160 | 10..10 | 1664 | yes | n/a |
 | `clos8l4s` | 44 | 64 | 1..1 | 1376 | yes | n/a |
 | `dragonfly32` | 64 | 112 | 1..1 | 2016 | yes | false |
 

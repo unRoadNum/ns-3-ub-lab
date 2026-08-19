@@ -12,10 +12,17 @@
   },
   "case_id": "fullmesh32__ar_fullmesh__1MB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/fullmesh32__ar_fullmesh__1MB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 20.6,
-  "finished_utc": "2026-08-07T08:24:01+00:00",
+  "elapsed_seconds": 20.2,
+  "finished_utc": "2026-08-18T04:48:31+00:00",
   "log_path": "execution-logs/fullmesh32__ar_fullmesh__1MB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:23:40+00:00",
-  "status": "completed"
+  "started_utc": "2026-08-18T04:48:11+00:00",
+  "status": "completed",
+  "ub_case_total_wallclock_seconds": 20.2,
+  "ub_config_wallclock_seconds": 0.004662,
+  "ub_program_total_wallclock_seconds": 17.002778,
+  "ub_run_wallclock_seconds": 5.993473,
+  "ub_trace_wallclock_seconds": 6.947936,
+  "ub_wallclock_scope": "ub-summary-fields; run excludes trace parsing"
 }

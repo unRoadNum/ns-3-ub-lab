@@ -161,7 +161,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 12.63746,
+        "metric": 12.329,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -194,7 +194,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 29.723,
+        "metric": 23.71054,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -306,7 +306,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 1.0351,
+        "metric": 1.23164,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -317,7 +317,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 5.23358,
+        "metric": 5.23234,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -350,7 +350,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 8.10092,
+        "metric": 8.0786,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -442,7 +442,7 @@
   {
     "actual_metric": "max taskCompletesTime(us)",
     "actual_metric_unit": "us",
-    "actual_order": "ar_fullmesh < ar_nhr < ar_rhd < ar_nhr_oneshot < ar_ring",
+    "actual_order": "ar_fullmesh < ar_rhd < ar_nhr < ar_nhr_oneshot < ar_ring",
     "actual_tie_groups": [],
     "block_id": "clos8l4s__64KB",
     "cases": {
@@ -451,7 +451,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 12.62418,
+        "metric": 6.48612,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -462,7 +462,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 20.16956,
+        "metric": 19.333,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -484,7 +484,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 20.86592,
+        "metric": 17.192,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -503,8 +503,8 @@
       }
     },
     "comparable_pairs": 10,
-    "matched_pairs": 10,
-    "mismatched_pairs": 0,
+    "matched_pairs": 9,
+    "mismatched_pairs": 1,
     "pairwise": [
       {
         "actual_relation": -1,
@@ -563,9 +563,9 @@
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": -1,
+        "actual_relation": 1,
         "left": "ar_nhr",
-        "match": true,
+        "match": false,
         "right": "ar_rhd",
         "ten_relation_1ns": -1
       },
@@ -579,7 +579,7 @@
     ],
     "payload_bytes": 65536,
     "payload_label": "64KB",
-    "status": "matched",
+    "status": "mismatched",
     "ten_order_1ns": "ar_fullmesh < ar_nhr < ar_rhd < ar_nhr_oneshot < ar_ring",
     "ten_tie_groups": [],
     "topology": "clos8l4s"
@@ -596,7 +596,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 7.22512,
+        "metric": 7.02256,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -607,7 +607,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 24.57518,
+        "metric": 24.04716,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -891,7 +891,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 46.82722,
+        "metric": 45.6459,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -902,7 +902,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 27.6792,
+        "metric": 26.2378,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -924,7 +924,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 116.50552,
+        "metric": 91.78454,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1036,7 +1036,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 3.12478,
+        "metric": 4.32774,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1080,7 +1080,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 22.91228,
+        "metric": 22.2798,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1172,7 +1172,7 @@
   {
     "actual_metric": "max taskCompletesTime(us)",
     "actual_metric_unit": "us",
-    "actual_order": "ar_nhr < ar_fullmesh < ar_rhd < ar_nhr_oneshot < ar_ring",
+    "actual_order": "ar_fullmesh < ar_nhr < ar_rhd < ar_nhr_oneshot < ar_ring",
     "actual_tie_groups": [],
     "block_id": "clos8l4s__256KB",
     "cases": {
@@ -1181,7 +1181,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 41.56212,
+        "metric": 16.84412,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1192,7 +1192,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 35.54036,
+        "metric": 32.20656,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1214,7 +1214,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 49.81404,
+        "metric": 35.18564,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1225,7 +1225,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 105.78636,
+        "metric": 105.78556,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1233,8 +1233,8 @@
       }
     },
     "comparable_pairs": 10,
-    "matched_pairs": 8,
-    "mismatched_pairs": 2,
+    "matched_pairs": 9,
+    "mismatched_pairs": 1,
     "pairwise": [
       {
         "actual_relation": -1,
@@ -1244,9 +1244,9 @@
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": 1,
+        "actual_relation": -1,
         "left": "ar_fullmesh",
-        "match": false,
+        "match": true,
         "right": "ar_nhr",
         "ten_relation_1ns": -1
       },
@@ -1326,7 +1326,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 16.28216,
+        "metric": 15.73446,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1337,7 +1337,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 42.14248,
+        "metric": 39.83424,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1359,7 +1359,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 51.3582,
+        "metric": 51.43796,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1621,7 +1621,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 185.05896,
+        "metric": 180.27532,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1632,7 +1632,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 108.096,
+        "metric": 101.85832,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1654,7 +1654,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 463.91752,
+        "metric": 365.12992,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1766,7 +1766,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 11.3458,
+        "metric": 16.49148,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1810,7 +1810,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 85.0206,
+        "metric": 80.38516,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1902,7 +1902,7 @@
   {
     "actual_metric": "max taskCompletesTime(us)",
     "actual_metric_unit": "us",
-    "actual_order": "ar_nhr < ar_ring < ar_fullmesh < ar_rhd < ar_nhr_oneshot",
+    "actual_order": "ar_fullmesh < ar_nhr < ar_rhd < ar_ring < ar_nhr_oneshot",
     "actual_tie_groups": [],
     "block_id": "clos8l4s__1MB",
     "cases": {
@@ -1911,7 +1911,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 155.164,
+        "metric": 56.54148,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1922,7 +1922,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 96.20302,
+        "metric": 82.79848,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1944,7 +1944,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 165.49036,
+        "metric": 107.29236,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -1963,20 +1963,20 @@
       }
     },
     "comparable_pairs": 10,
-    "matched_pairs": 7,
-    "mismatched_pairs": 3,
+    "matched_pairs": 9,
+    "mismatched_pairs": 1,
     "pairwise": [
       {
-        "actual_relation": 1,
+        "actual_relation": -1,
         "left": "ar_fullmesh",
-        "match": false,
+        "match": true,
         "right": "ar_ring",
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": 1,
+        "actual_relation": -1,
         "left": "ar_fullmesh",
-        "match": false,
+        "match": true,
         "right": "ar_nhr",
         "ten_relation_1ns": -1
       },
@@ -1997,9 +1997,9 @@
       {
         "actual_relation": 1,
         "left": "ar_ring",
-        "match": false,
+        "match": true,
         "right": "ar_nhr",
-        "ten_relation_1ns": -1
+        "ten_relation_1ns": 1
       },
       {
         "actual_relation": -1,
@@ -2009,9 +2009,9 @@
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": -1,
+        "actual_relation": 1,
         "left": "ar_ring",
-        "match": true,
+        "match": false,
         "right": "ar_rhd",
         "ten_relation_1ns": -1
       },
@@ -2040,7 +2040,7 @@
     "payload_bytes": 1048576,
     "payload_label": "1MB",
     "status": "mismatched",
-    "ten_order_1ns": "ar_fullmesh < ar_ring < ar_nhr < ar_rhd < ar_nhr_oneshot",
+    "ten_order_1ns": "ar_fullmesh < ar_nhr < ar_ring < ar_rhd < ar_nhr_oneshot",
     "ten_tie_groups": [],
     "topology": "clos8l4s"
   },
@@ -2056,7 +2056,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 49.67794,
+        "metric": 48.7668,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2067,7 +2067,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 114.06146,
+        "metric": 105.91554,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2089,7 +2089,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 163.01056,
+        "metric": 163.63738,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2100,7 +2100,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 191.36256,
+        "metric": 168.6928,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2349,7 +2349,7 @@
       "ar_fullmesh": {
         "case_id": "ring32__ar_fullmesh__4MB",
         "complete": false,
-        "execution_status": "skipped",
+        "execution_status": "timeout",
         "expected_task_count": 1984,
         "metric": null,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
@@ -2362,7 +2362,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 429.92784,
+        "metric": 404.94,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2381,14 +2381,14 @@
       },
       "ar_rhd": {
         "case_id": "ring32__ar_rhd__4MB",
-        "complete": true,
-        "execution_status": "completed",
+        "complete": false,
+        "execution_status": "timeout",
         "expected_task_count": 320,
-        "metric": 1853.80848,
+        "metric": null,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
-        "reason": null,
-        "task_count": 320
+        "reason": "simulation result unavailable for this case",
+        "task_count": null
       },
       "ar_ring": {
         "case_id": "ring32__ar_ring__4MB",
@@ -2402,9 +2402,9 @@
         "task_count": 1984
       }
     },
-    "comparable_pairs": 6,
-    "matched_pairs": 5,
-    "mismatched_pairs": 1,
+    "comparable_pairs": 3,
+    "matched_pairs": 3,
+    "mismatched_pairs": 0,
     "pairwise": [
       {
         "actual_relation": null,
@@ -2449,9 +2449,9 @@
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": -1,
+        "actual_relation": null,
         "left": "ar_ring",
-        "match": true,
+        "match": null,
         "right": "ar_rhd",
         "ten_relation_1ns": -1
       },
@@ -2463,16 +2463,16 @@
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": -1,
+        "actual_relation": null,
         "left": "ar_nhr",
-        "match": true,
+        "match": null,
         "right": "ar_rhd",
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": -1,
+        "actual_relation": null,
         "left": "ar_nhr_oneshot",
-        "match": false,
+        "match": null,
         "right": "ar_rhd",
         "ten_relation_1ns": 1
       }
@@ -2487,7 +2487,7 @@
   {
     "actual_metric": "max taskCompletesTime(us)",
     "actual_metric_unit": "us",
-    "actual_order": "ar_fullmesh < ar_rhd < ar_nhr < ar_ring < ar_nhr_oneshot",
+    "actual_order": "ar_fullmesh < ar_rhd < ar_ring < ar_nhr < ar_nhr_oneshot",
     "actual_tie_groups": [],
     "block_id": "ndfm4x8__4MB",
     "cases": {
@@ -2496,7 +2496,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 43.9886,
+        "metric": 65.18368,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2540,7 +2540,152 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 333.53396,
+        "metric": 312.86876,
+        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
+        "metric_unit": "us",
+        "reason": null,
+        "task_count": 1984
+      }
+    },
+    "comparable_pairs": 10,
+    "matched_pairs": 9,
+    "mismatched_pairs": 1,
+    "pairwise": [
+      {
+        "actual_relation": -1,
+        "left": "ar_fullmesh",
+        "match": true,
+        "right": "ar_ring",
+        "ten_relation_1ns": -1
+      },
+      {
+        "actual_relation": -1,
+        "left": "ar_fullmesh",
+        "match": true,
+        "right": "ar_nhr",
+        "ten_relation_1ns": -1
+      },
+      {
+        "actual_relation": -1,
+        "left": "ar_fullmesh",
+        "match": true,
+        "right": "ar_nhr_oneshot",
+        "ten_relation_1ns": -1
+      },
+      {
+        "actual_relation": -1,
+        "left": "ar_fullmesh",
+        "match": true,
+        "right": "ar_rhd",
+        "ten_relation_1ns": -1
+      },
+      {
+        "actual_relation": -1,
+        "left": "ar_ring",
+        "match": false,
+        "right": "ar_nhr",
+        "ten_relation_1ns": 1
+      },
+      {
+        "actual_relation": -1,
+        "left": "ar_ring",
+        "match": true,
+        "right": "ar_nhr_oneshot",
+        "ten_relation_1ns": -1
+      },
+      {
+        "actual_relation": 1,
+        "left": "ar_ring",
+        "match": true,
+        "right": "ar_rhd",
+        "ten_relation_1ns": 1
+      },
+      {
+        "actual_relation": -1,
+        "left": "ar_nhr",
+        "match": true,
+        "right": "ar_nhr_oneshot",
+        "ten_relation_1ns": -1
+      },
+      {
+        "actual_relation": 1,
+        "left": "ar_nhr",
+        "match": true,
+        "right": "ar_rhd",
+        "ten_relation_1ns": 1
+      },
+      {
+        "actual_relation": 1,
+        "left": "ar_nhr_oneshot",
+        "match": true,
+        "right": "ar_rhd",
+        "ten_relation_1ns": 1
+      }
+    ],
+    "payload_bytes": 4194304,
+    "payload_label": "4MB",
+    "status": "mismatched",
+    "ten_order_1ns": "ar_fullmesh < ar_rhd < ar_nhr < ar_ring < ar_nhr_oneshot",
+    "ten_tie_groups": [],
+    "topology": "ndfm4x8"
+  },
+  {
+    "actual_metric": "max taskCompletesTime(us)",
+    "actual_metric_unit": "us",
+    "actual_order": "ar_fullmesh < ar_ring < ar_nhr < ar_rhd < ar_nhr_oneshot",
+    "actual_tie_groups": [],
+    "block_id": "clos8l4s__4MB",
+    "cases": {
+      "ar_fullmesh": {
+        "case_id": "clos8l4s__ar_fullmesh__4MB",
+        "complete": true,
+        "execution_status": "completed",
+        "expected_task_count": 1984,
+        "metric": 215.38644,
+        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
+        "metric_unit": "us",
+        "reason": null,
+        "task_count": 1984
+      },
+      "ar_nhr": {
+        "case_id": "clos8l4s__ar_nhr__4MB",
+        "complete": true,
+        "execution_status": "completed",
+        "expected_task_count": 320,
+        "metric": 285.25138,
+        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
+        "metric_unit": "us",
+        "reason": null,
+        "task_count": 320
+      },
+      "ar_nhr_oneshot": {
+        "case_id": "clos8l4s__ar_nhr_oneshot__4MB",
+        "complete": true,
+        "execution_status": "completed",
+        "expected_task_count": 62,
+        "metric": 866.95344,
+        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
+        "metric_unit": "us",
+        "reason": null,
+        "task_count": 62
+      },
+      "ar_rhd": {
+        "case_id": "clos8l4s__ar_rhd__4MB",
+        "complete": true,
+        "execution_status": "completed",
+        "expected_task_count": 320,
+        "metric": 396.24058,
+        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
+        "metric_unit": "us",
+        "reason": null,
+        "task_count": 320
+      },
+      "ar_ring": {
+        "case_id": "clos8l4s__ar_ring__4MB",
+        "complete": true,
+        "execution_status": "completed",
+        "expected_task_count": 1984,
+        "metric": 263.47528,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2580,11 +2725,11 @@
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": 1,
+        "actual_relation": -1,
         "left": "ar_ring",
         "match": true,
         "right": "ar_nhr",
-        "ten_relation_1ns": 1
+        "ten_relation_1ns": -1
       },
       {
         "actual_relation": -1,
@@ -2594,11 +2739,11 @@
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": 1,
+        "actual_relation": -1,
         "left": "ar_ring",
         "match": true,
         "right": "ar_rhd",
-        "ten_relation_1ns": 1
+        "ten_relation_1ns": -1
       },
       {
         "actual_relation": -1,
@@ -2608,11 +2753,11 @@
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": 1,
+        "actual_relation": -1,
         "left": "ar_nhr",
         "match": true,
         "right": "ar_rhd",
-        "ten_relation_1ns": 1
+        "ten_relation_1ns": -1
       },
       {
         "actual_relation": 1,
@@ -2625,159 +2770,14 @@
     "payload_bytes": 4194304,
     "payload_label": "4MB",
     "status": "matched",
-    "ten_order_1ns": "ar_fullmesh < ar_rhd < ar_nhr < ar_ring < ar_nhr_oneshot",
-    "ten_tie_groups": [],
-    "topology": "ndfm4x8"
-  },
-  {
-    "actual_metric": "max taskCompletesTime(us)",
-    "actual_metric_unit": "us",
-    "actual_order": "ar_ring < ar_nhr < ar_fullmesh < ar_rhd < ar_nhr_oneshot",
-    "actual_tie_groups": [],
-    "block_id": "clos8l4s__4MB",
-    "cases": {
-      "ar_fullmesh": {
-        "case_id": "clos8l4s__ar_fullmesh__4MB",
-        "complete": true,
-        "execution_status": "completed",
-        "expected_task_count": 1984,
-        "metric": 621.09988,
-        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
-        "metric_unit": "us",
-        "reason": null,
-        "task_count": 1984
-      },
-      "ar_nhr": {
-        "case_id": "clos8l4s__ar_nhr__4MB",
-        "complete": true,
-        "execution_status": "completed",
-        "expected_task_count": 320,
-        "metric": 339.06384,
-        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
-        "metric_unit": "us",
-        "reason": null,
-        "task_count": 320
-      },
-      "ar_nhr_oneshot": {
-        "case_id": "clos8l4s__ar_nhr_oneshot__4MB",
-        "complete": true,
-        "execution_status": "completed",
-        "expected_task_count": 62,
-        "metric": 866.95344,
-        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
-        "metric_unit": "us",
-        "reason": null,
-        "task_count": 62
-      },
-      "ar_rhd": {
-        "case_id": "clos8l4s__ar_rhd__4MB",
-        "complete": true,
-        "execution_status": "completed",
-        "expected_task_count": 320,
-        "metric": 631.87788,
-        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
-        "metric_unit": "us",
-        "reason": null,
-        "task_count": 320
-      },
-      "ar_ring": {
-        "case_id": "clos8l4s__ar_ring__4MB",
-        "complete": true,
-        "execution_status": "completed",
-        "expected_task_count": 1984,
-        "metric": 263.47528,
-        "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
-        "metric_unit": "us",
-        "reason": null,
-        "task_count": 1984
-      }
-    },
-    "comparable_pairs": 10,
-    "matched_pairs": 9,
-    "mismatched_pairs": 1,
-    "pairwise": [
-      {
-        "actual_relation": 1,
-        "left": "ar_fullmesh",
-        "match": true,
-        "right": "ar_ring",
-        "ten_relation_1ns": 1
-      },
-      {
-        "actual_relation": 1,
-        "left": "ar_fullmesh",
-        "match": false,
-        "right": "ar_nhr",
-        "ten_relation_1ns": -1
-      },
-      {
-        "actual_relation": -1,
-        "left": "ar_fullmesh",
-        "match": true,
-        "right": "ar_nhr_oneshot",
-        "ten_relation_1ns": -1
-      },
-      {
-        "actual_relation": -1,
-        "left": "ar_fullmesh",
-        "match": true,
-        "right": "ar_rhd",
-        "ten_relation_1ns": -1
-      },
-      {
-        "actual_relation": -1,
-        "left": "ar_ring",
-        "match": true,
-        "right": "ar_nhr",
-        "ten_relation_1ns": -1
-      },
-      {
-        "actual_relation": -1,
-        "left": "ar_ring",
-        "match": true,
-        "right": "ar_nhr_oneshot",
-        "ten_relation_1ns": -1
-      },
-      {
-        "actual_relation": -1,
-        "left": "ar_ring",
-        "match": true,
-        "right": "ar_rhd",
-        "ten_relation_1ns": -1
-      },
-      {
-        "actual_relation": -1,
-        "left": "ar_nhr",
-        "match": true,
-        "right": "ar_nhr_oneshot",
-        "ten_relation_1ns": -1
-      },
-      {
-        "actual_relation": -1,
-        "left": "ar_nhr",
-        "match": true,
-        "right": "ar_rhd",
-        "ten_relation_1ns": -1
-      },
-      {
-        "actual_relation": 1,
-        "left": "ar_nhr_oneshot",
-        "match": true,
-        "right": "ar_rhd",
-        "ten_relation_1ns": 1
-      }
-    ],
-    "payload_bytes": 4194304,
-    "payload_label": "4MB",
-    "status": "mismatched",
-    "ten_order_1ns": "ar_ring < ar_fullmesh < ar_nhr < ar_rhd < ar_nhr_oneshot",
+    "ten_order_1ns": "ar_fullmesh < ar_ring < ar_nhr < ar_rhd < ar_nhr_oneshot",
     "ten_tie_groups": [],
     "topology": "clos8l4s"
   },
   {
     "actual_metric": "max taskCompletesTime(us)",
     "actual_metric_unit": "us",
-    "actual_order": "ar_fullmesh < ar_nhr < ar_ring < ar_rhd < ar_nhr_oneshot",
+    "actual_order": "ar_fullmesh < ar_ring < ar_nhr < ar_rhd < ar_nhr_oneshot",
     "actual_tie_groups": [],
     "block_id": "dragonfly32__4MB",
     "cases": {
@@ -2786,7 +2786,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 180.42196,
+        "metric": 178.468,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2797,7 +2797,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 403.13854,
+        "metric": 371.39848,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2819,7 +2819,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 320,
-        "metric": 612.53352,
+        "metric": 613.78376,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2830,7 +2830,7 @@
         "complete": true,
         "execution_status": "completed",
         "expected_task_count": 1984,
-        "metric": 439.87512,
+        "metric": 294.71992,
         "metric_source": "task_statistics.csv:max(taskCompletesTime(us))",
         "metric_unit": "us",
         "reason": null,
@@ -2838,8 +2838,8 @@
       }
     },
     "comparable_pairs": 10,
-    "matched_pairs": 9,
-    "mismatched_pairs": 1,
+    "matched_pairs": 10,
+    "mismatched_pairs": 0,
     "pairwise": [
       {
         "actual_relation": -1,
@@ -2870,9 +2870,9 @@
         "ten_relation_1ns": -1
       },
       {
-        "actual_relation": 1,
+        "actual_relation": -1,
         "left": "ar_ring",
-        "match": false,
+        "match": true,
         "right": "ar_nhr",
         "ten_relation_1ns": -1
       },
@@ -2914,7 +2914,7 @@
     ],
     "payload_bytes": 4194304,
     "payload_label": "4MB",
-    "status": "mismatched",
+    "status": "matched",
     "ten_order_1ns": "ar_fullmesh < ar_ring < ar_nhr < ar_rhd < ar_nhr_oneshot",
     "ten_tie_groups": [],
     "topology": "dragonfly32"

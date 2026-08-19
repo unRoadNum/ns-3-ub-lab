@@ -1,12 +1,7 @@
 schema_version: 1
 package_root: scratch/20260811-ten-256rank-ranking-validation
-selection_mode: single_thread_residual_timeout_retry
+selection_mode: single_thread_full_matrix
 run_case_ids:
-- ring256__ar_fullmesh__4MB
-- ring256__ar_fullmesh__16MB
-- ring256__ar_nhr__16MB
-- dragonfly256-custom__ar_fullmesh__16MB
-skip_case_ids:
 - fullmesh256__ar_fullmesh__64KB
 - fullmesh256__ar_ring__64KB
 - fullmesh256__ar_nhr__64KB
@@ -62,6 +57,7 @@ skip_case_ids:
 - fullmesh256__ar_nhr__4MB
 - fullmesh256__ar_nhr_oneshot__4MB
 - fullmesh256__ar_rhd__4MB
+- ring256__ar_fullmesh__4MB
 - ring256__ar_ring__4MB
 - ring256__ar_nhr__4MB
 - ring256__ar_nhr_oneshot__4MB
@@ -86,7 +82,9 @@ skip_case_ids:
 - fullmesh256__ar_nhr__16MB
 - fullmesh256__ar_nhr_oneshot__16MB
 - fullmesh256__ar_rhd__16MB
+- ring256__ar_fullmesh__16MB
 - ring256__ar_ring__16MB
+- ring256__ar_nhr__16MB
 - ring256__ar_nhr_oneshot__16MB
 - ring256__ar_rhd__16MB
 - ndfm16x16__ar_fullmesh__16MB
@@ -99,12 +97,14 @@ skip_case_ids:
 - clos32l8s__ar_nhr__16MB
 - clos32l8s__ar_nhr_oneshot__16MB
 - clos32l8s__ar_rhd__16MB
+- dragonfly256-custom__ar_fullmesh__16MB
 - dragonfly256-custom__ar_ring__16MB
 - dragonfly256-custom__ar_nhr__16MB
 - dragonfly256-custom__ar_nhr_oneshot__16MB
 - dragonfly256-custom__ar_rhd__16MB
-run_case_count: 4
-skip_case_count: 96
+skip_case_ids: []
+run_case_count: 100
+skip_case_count: 0
 ten_time_quantums_ns:
 - 1
 - 10
@@ -112,5 +112,5 @@ ten_time_quantums_ns:
 mtp_dependency_visibility_delay: 0ns
 ub_mtp_threads: 1
 ub_simulation_authorized: true
-created_at_utc: '2026-08-13T13:40:40+00:00'
+created_at_utc: '2026-08-18T00:00:00+00:00'
 retry_watchdog_seconds: 1800

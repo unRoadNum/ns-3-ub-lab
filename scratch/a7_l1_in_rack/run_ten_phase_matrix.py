@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -30,28 +31,20 @@ TEN_SCRIPT = REPO_ROOT / ".codex" / "skills" / "openusim-theory-validate" / "scr
 WALLCLOCK_PATH = SCRIPT_DIR / "ten_wallclock.csv"
 TIME_QUANTUM = "1ns"
 CAPACITY_SLOTS = 1
+POLL_INTERVAL_SECONDS = 0.05
+OUTPUT_PROFILES = ("summary", "debug")
+OUTPUT_PROFILE = os.environ.get("TEN_OUTPUT_PROFILE", "summary")
 FIELDS = [
-    "run_index",
     "matrix_order",
     "case_id",
-    "block_id",
-    "topology",
     "algorithm",
     "payload_bytes",
-    "time_quantum_ns",
-    "ten_predicted_completion_time_ns",
-    "ten_wallclock_seconds",
+    "predicted_time_ns",
+    "wallclock_seconds",
     "start_timestamp_utc",
     "end_timestamp_utc",
     "status",
     "error_message",
-    "input_snapshot_hash",
-    "topology_hash",
-    "route_hash",
-    "traffic_hash",
-    "output_dir",
-    "manifest_command",
-    "resolved_command",
     "return_code",
 ]
 
@@ -95,7 +88,22 @@ def write_records(records: list[dict[str, object]]) -> None:
     with WALLCLOCK_PATH.open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=FIELDS)
         writer.writeheader()
-        writer.writerows(records)
+        for record in records:
+            writer.writerow(
+                {
+                    "matrix_order": record["matrix_order"],
+                    "case_id": record["case_id"],
+                    "algorithm": record["algorithm"],
+                    "payload_bytes": record["payload_bytes"],
+                    "predicted_time_ns": record["ten_predicted_completion_time_ns"],
+                    "wallclock_seconds": record["ten_wallclock_seconds"],
+                    "start_timestamp_utc": record["start_timestamp_utc"],
+                    "end_timestamp_utc": record["end_timestamp_utc"],
+                    "status": record["status"],
+                    "error_message": record["error_message"],
+                    "return_code": record["return_code"],
+                }
+            )
 
 
 def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: str, payload_bytes: int) -> dict[str, object]:
@@ -124,6 +132,8 @@ def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: st
         str(CAPACITY_SLOTS),
         "--rank-mapping",
         RANK_MAPPING,
+        "--output-profile",
+        OUTPUT_PROFILE,
     ]
     manifest_command = "python " + shlex.join([relative_script, *args])
     command = [sys.executable, str(TEN_SCRIPT), *args]
@@ -158,7 +168,7 @@ def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: st
                         f"wallclock={elapsed:.1f}s"
                     )
                     last_notice_ns = now_ns
-                time.sleep(5)
+                time.sleep(POLL_INTERVAL_SECONDS)
 
         if return_code == 0:
             summary_path = output_dir / "ten_theory_summary.json"
@@ -211,6 +221,7 @@ def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: st
         "manifest_command": manifest_command,
         "resolved_command": resolved_command,
         "return_code": return_code,
+        "output_profile": OUTPUT_PROFILE,
     }
     (output_dir / "ten_run_record.json").write_text(
         json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -223,6 +234,11 @@ def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: st
 
 
 def main() -> int:
+    if OUTPUT_PROFILE not in OUTPUT_PROFILES:
+        raise ValueError(
+            f"TEN_OUTPUT_PROFILE must be one of {', '.join(OUTPUT_PROFILES)}; "
+            f"got {OUTPUT_PROFILE!r}"
+        )
     records: list[dict[str, object]] = []
     matrix_order = 0
     started_at = utc_now()

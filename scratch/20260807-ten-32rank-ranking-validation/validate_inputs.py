@@ -255,48 +255,73 @@ def check_topology(case_dir: Path, topology: str) -> dict:
 def check_routes(case_dir: Path, topology: str) -> dict:
     graph, port_neighbor, _ = topology_graph(case_dir)
     rows = read_csv(case_dir / "routing_table.csv")
+    all_distances = {
+        node: nx.single_source_shortest_path_length(graph, node)
+        for node in graph.nodes
+    }
     by_key: dict[tuple[int, int, int], dict[str, str]] = {}
+    candidate_counts: list[int] = []
     for row in rows:
-        outports = row["outPorts"].split()
-        metrics = row["metrics"].split()
-        if len(outports) != 1 or len(metrics) != 1:
-            raise ValueError("route exposes multiple outports/metrics")
-        key = (int(row["nodeId"]), int(row["dstNodeId"]), int(row["dstPortId"]))
+        source = int(row["nodeId"])
+        target = int(row["dstNodeId"])
+        target_port = int(row["dstPortId"])
+        outports = [int(value) for value in row["outPorts"].split()]
+        metrics = [int(value) for value in row["metrics"].split()]
+        if not outports or len(outports) != len(metrics):
+            raise ValueError(f"invalid outPorts/metrics list for {source}->{target}:{target_port}")
+        key = (source, target, target_port)
         if key in by_key:
             raise ValueError(f"duplicate route rule {key}")
+        if not (0 <= target < HOST_COUNT) or source == target:
+            raise ValueError(f"invalid route destination {source}->{target}")
+        distance = all_distances[source][target]
+        target_neighbor = port_neighbor.get((target, target_port))
+        if target_neighbor is None:
+            raise ValueError(f"missing physical destination port {target}:{target_port}")
+        if all_distances[source].get(target_neighbor) != distance - 1:
+            raise ValueError(f"destination port is not on a shortest path {source}->{target}:{target_port}")
+        if any(metric != distance for metric in metrics):
+            raise ValueError(f"non-shortest metric for {source}->{target}:{target_port}")
+        for out_port in outports:
+            next_hop = port_neighbor.get((source, out_port))
+            if next_hop is None:
+                raise ValueError(f"missing physical outport {source}:{out_port}")
+            if all_distances[next_hop].get(target) != distance - 1:
+                raise ValueError(f"outport is not a shortest next hop {source}:{out_port}->{target}")
+            if distance == 1:
+                if next_hop != target or target_neighbor != source:
+                    raise ValueError(f"direct route candidate mismatch for {source}->{target}:{target_port}")
+            elif all_distances[next_hop].get(target_neighbor) != distance - 2:
+                raise ValueError(f"outport cannot reach destination port on a shortest path {source}->{target}:{target_port}")
+        candidate_counts.append(len(outports))
         by_key[key] = row
-    expected_rules = 0
-    for target in range(32):
-        for current in graph.nodes:
-            if current == target:
+
+    expected_keys: set[tuple[int, int, int]] = set()
+    for target in range(HOST_COUNT):
+        for source in graph.nodes:
+            if source == target:
                 continue
-            path = deterministic_path(graph, current, target)
-            target_ports = [port for (node, port), neighbor in port_neighbor.items() if node == target and neighbor == path[-2]]
-            if len(target_ports) != 1:
-                raise ValueError(f"cannot resolve target port for {current}->{target}")
-            target_port = target_ports[0]
-            candidates = [
-                row for key, row in by_key.items()
-                if key[0] == current and key[1] == target and key[2] == target_port
-            ]
-            if len(candidates) != 1:
-                raise ValueError(f"expected one route rule for {current}->{target}, got {len(candidates)}")
-            row = candidates[0]
-            expected_outport = next(
-                port for (node, port), neighbor in port_neighbor.items()
-                if node == current and neighbor == path[1]
-            )
-            if int(row["outPorts"]) != expected_outport or int(row["metrics"]) != len(path) - 1:
-                raise ValueError(f"route mismatch for {current}->{target}: {row}, path={path}")
-            expected_rules += 1
-    if len(rows) != expected_rules:
-        raise ValueError(f"route row count mismatch: {len(rows)} != {expected_rules}")
+            distance = all_distances[source][target]
+            for (node, port), predecessor in port_neighbor.items():
+                if node == target and all_distances[source].get(predecessor) == distance - 1:
+                    expected_keys.add((source, target, port))
+    if set(by_key) != expected_keys:
+        missing = sorted(expected_keys - set(by_key))[:4]
+        extra = sorted(set(by_key) - expected_keys)[:4]
+        raise ValueError(f"route coverage mismatch: missing={missing}, extra={extra}")
+
+    multi_rows = sum(count > 1 for count in candidate_counts)
     return {
         "route_rows": len(rows),
-        "single_path": True,
+        "route_pair_count": len({(int(row["nodeId"]), int(row["dstNodeId"])) for row in rows}),
+        "single_path": False,
+        "equal_cost_shortest_candidates": True,
+        "route_selection": "ub_hash_per_flow",
+        "packet_spray": False,
         "shortest_hop": True,
-        "link_id_lexicographic_tiebreak": True,
-        "ecmp_or_multipath": False,
+        "link_id_lexicographic_tiebreak": False,
+        "multi_outport_row_count": multi_rows,
+        "max_outports_per_row": max(candidate_counts, default=0),
     }
 
 
@@ -424,7 +449,7 @@ def check_case(row: dict) -> dict:
     if not checks["host_rank_32"]:
         errors.append("host/rank count is not 32")
     topo_result = run("topology_type_links_and_delays", lambda: check_topology(case_dir, row["topology"]))
-    route_result = run("deterministic_single_shortest_route", lambda: check_routes(case_dir, row["topology"]))
+    route_result = run("deterministic_shortest_route_candidates", lambda: check_routes(case_dir, row["topology"]))
     traffic_result = run("algorithm_and_payload_traffic", lambda: check_traffic(case_dir, row["algorithm"], row["payload_label"]))
 
     values = {}

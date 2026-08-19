@@ -1,36 +1,28 @@
 {
-  "approved_rerun_case_ids": [
-    "ndfm4x8__ar_nhr__64KB"
-  ],
-  "approved_rerun_count": 1,
+  "approved_rerun_case_ids": [],
+  "approved_rerun_count": 0,
   "block_count": 20,
+  "case_count": 100,
+  "case_records_csv": "analysis/ten-wallclock/ten_case_wallclock_records.csv",
   "elapsed_seconds": {
-    "maximum": 0.5801,
-    "mean": 0.442607,
-    "minimum": 0.316398,
-    "total": 17.704296
+    "maximum": 0.437383,
+    "mean": 0.2148,
+    "minimum": 0.144317,
+    "total": 42.959973
   },
-  "frozen_prediction_check": {
-    "checked_quantum_labels": [
-      "1ns",
-      "0.5ns"
-    ],
-    "unfrozen_quantum_labels": []
-  },
-  "frozen_prediction_source": "ten-predictions/ten_block_algorithm_rankings.csv",
   "logs_directory": "analysis/ten-wallclock/logs",
   "measurement": "TEN program wall-clock only",
-  "measurement_scope": "one invocation per topology x payload block and time quantum",
-  "note": "These are host execution times for the TEN evaluator, not TEN total_time_ns and not UB task completion time. The 32-rank primary quantum is 1ns and the 0.5ns run is the convergence wall-clock check; both are present in the frozen prediction CSV.",
+  "measurement_scope": "one independent invocation per algorithm case and time quantum",
+  "note": "These are host execution times for the TEN evaluator, not TEN total_time_ns and not UB task completion time. The 32-rank primary quantum is 1ns and the 0.5ns run is the convergence wall-clock check. Each record is one independent case invocation and includes process startup, input loading, route construction, and that case's single algorithm evaluation.",
   "quantum_labels": [
     "1ns",
     "0.5ns"
   ],
-  "record_count": 40,
+  "record_count": 200,
   "records_csv": "analysis/ten-wallclock/ten_wallclock_records.csv",
-  "schema_version": 1,
+  "schema_version": 2,
   "simulation_invoked": false,
   "status_counts": {
-    "completed": 40
+    "success": 200
   }
 }

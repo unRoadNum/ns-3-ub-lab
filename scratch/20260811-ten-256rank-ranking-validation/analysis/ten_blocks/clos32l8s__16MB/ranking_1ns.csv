@@ -1,6 +1,6 @@
 block_id,time_quantum_ns,rank,order,algorithm,predicted_completion_time_ns,tie_group,status
-clos32l8s__16MB,1,1,1,ar_ring,3000840.0,1,success
-clos32l8s__16MB,1,2,2,ar_nhr,3673238.0,2,success
-clos32l8s__16MB,1,3,3,ar_fullmesh,5861156.0,3,success
-clos32l8s__16MB,1,4,4,ar_rhd,7196488.0,4,success
+clos32l8s__16MB,1,1,1,ar_fullmesh,1388250.0,1,success
+clos32l8s__16MB,1,2,2,ar_ring,3000840.0,2,success
+clos32l8s__16MB,1,3,3,ar_nhr,3308464.0,3,success
+clos32l8s__16MB,1,4,4,ar_rhd,4616584.0,4,success
 clos32l8s__16MB,1,5,5,ar_nhr_oneshot,17456060.0,5,success

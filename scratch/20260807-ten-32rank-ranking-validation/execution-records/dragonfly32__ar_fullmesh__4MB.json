@@ -12,10 +12,17 @@
   },
   "case_id": "dragonfly32__ar_fullmesh__4MB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/dragonfly32__ar_fullmesh__4MB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 40.6,
-  "finished_utc": "2026-08-07T08:49:41+00:00",
+  "elapsed_seconds": 48.2,
+  "finished_utc": "2026-08-18T06:03:29+00:00",
   "log_path": "execution-logs/dragonfly32__ar_fullmesh__4MB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:49:02+00:00",
-  "status": "completed"
+  "started_utc": "2026-08-18T06:02:43+00:00",
+  "status": "completed",
+  "ub_case_total_wallclock_seconds": 48.2,
+  "ub_config_wallclock_seconds": 0.000821,
+  "ub_program_total_wallclock_seconds": 46.06017,
+  "ub_run_wallclock_seconds": 33.363548,
+  "ub_trace_wallclock_seconds": 9.08447,
+  "ub_wallclock_scope": "ub-summary-fields; run excludes trace parsing"
 }

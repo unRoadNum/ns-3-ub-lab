@@ -9,6 +9,7 @@
   "block_count": 20,
   "case_count": 100,
   "convergence_quantum_ns": 0.5,
+  "evaluation_scope": "one independent TEN process per case and quantum",
   "fallback_quantum_ns": 0.25,
   "frozen_before_simulation": true,
   "main_quantum_ns": 1,

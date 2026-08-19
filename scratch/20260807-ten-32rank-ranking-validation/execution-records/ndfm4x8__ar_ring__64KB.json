@@ -5,17 +5,18 @@
     "expected_task_row_count": 1984,
     "incomplete_task_count": 0,
     "issues": [],
-    "runlog_file_count": 204,
+    "runlog_file_count": 224,
     "status": "completed",
     "task_row_count": 1984,
-    "throughput_row_count": 140
+    "throughput_row_count": 160
   },
   "case_id": "ndfm4x8__ar_ring__64KB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/ndfm4x8__ar_ring__64KB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 6.1,
-  "finished_utc": "2026-08-07T08:13:56+00:00",
+  "elapsed_seconds": 6.0,
+  "finished_utc": "2026-08-18T04:11:14+00:00",
   "log_path": "execution-logs/ndfm4x8__ar_ring__64KB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:13:50+00:00",
+  "started_utc": "2026-08-18T04:11:08+00:00",
   "status": "completed"
 }

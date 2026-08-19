@@ -7,20 +7,22 @@
     "case_directory_exists": true,
     "case_identity": true,
     "csv_size_unit_bytes": true,
-    "deterministic_single_shortest_route": true,
+    "deterministic_shortest_route_candidates": true,
     "host_rank_32": true,
     "host_rank_and_forward_delay": true,
     "no_transport_channel_for_on_demand": true,
     "payload_bytes": true,
     "required_input_files": true,
-    "simulation_not_executed_for_case": true,
+    "simulation_not_executed_for_case": false,
     "spec_identity": true,
     "topology_allowed": true,
     "topology_type_links_and_delays": true,
     "transport_mode": true,
     "unified_parameter_values": true
   },
-  "errors": [],
+  "errors": [
+    "simulation output detected in prepared case"
+  ],
   "network_attribute_sha256": "8faa67c4fa3b3c4370b22222570f5dafed43f856a81af1e20ccdf5cc0af8bf0f",
   "node_check": {
     "forward_delay_ok": true,
@@ -32,13 +34,18 @@
   "payload_bytes": 65536,
   "payload_label": "64KB",
   "routing_check": {
-    "ecmp_or_multipath": false,
-    "link_id_lexicographic_tiebreak": true,
-    "route_rows": 992,
+    "equal_cost_shortest_candidates": true,
+    "link_id_lexicographic_tiebreak": false,
+    "max_outports_per_row": 1,
+    "multi_outport_row_count": 0,
+    "packet_spray": false,
+    "route_pair_count": 992,
+    "route_rows": 1664,
+    "route_selection": "ub_hash_per_flow",
     "shortest_hop": true,
-    "single_path": true
+    "single_path": false
   },
-  "status": "PASS",
+  "status": "FAIL",
   "topology": "ndfm4x8",
   "topology_check": {
     "forward_delay_source": "node.csv",

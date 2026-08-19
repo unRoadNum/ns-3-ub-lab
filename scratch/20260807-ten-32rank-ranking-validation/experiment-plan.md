@@ -32,7 +32,7 @@
 - 400Gbps links, 10ns propagation, 0ns host forward/allocation, 200ns switch/router forward, edge_count=1.
 - phase_delay=0ns, priority=7, URMA_WRITE, transport channel mode=on-demand.
 - FlowControl=CBFC, VlScheduler=SP, RoutingAlgorithm=HASH, UseShortestPaths=true, UsePacketSpray=false, EnableRetrans=false.
-- topology files expose one deterministic shortest path per source-destination; no ECMP, multipath, spray, or algorithm-specific route optimization.
+- topology files expose all equal-cost shortest candidates per destination port; UB/TEN use per-flow HASH, with no packet spray or algorithm-specific route optimization.
 - CBFC prevents avoidable synchronized-burst loss in UB; TEN excludes ACK/CNP/PFC/CBFC/retransmission/congestion behavior and this is a declared model boundary.
 - all remaining attributes are resolved from the current runtime catalog snapshot, shared by every case.
 
@@ -45,16 +45,15 @@
 
 ## Checkpoint
 
-The first 25 cases are the complete 64KB canary (five algorithms on each topology). After TEN and preparation checks, execution pauses for output/completion/log safety review. A TEN-vs-simulation ordering mismatch alone does not stop the matrix; repeated buffer-full, Potential Deadlock, incomplete tasks, output collision, or another safety issue stops execution and is reported.
+The first 25 cases are the complete 64KB canary (five algorithms on each topology). After TEN and preparation checks, simulation pauses for explicit review of input completeness, TEN stability, drops and retransmissions. The remaining 75 cases are not executed until the checkpoint is approved.
 
 ## Artifact contract
 
 - package files: `experiment-plan.md`, `matrix.yaml`, `command-manifest.yaml`, `run-ledger.md`, `execution-selection.yaml`.
 - per case: `experiment-spec.md`, `generate_topology.py`, `node.csv`, `topology.csv`, `routing_table.csv`, `traffic.csv`, `network_attribute.txt`, TEN directories, simulation directory, analysis directory.
-- prepare-only validation: `input-validation-report.md`, `input-validation/input-validation-report.json`, and `input-validation/cases/<case-id>.json`.
-- prediction-vs-actual analysis: `analysis/ranking_report.md`, `analysis/ranking_comparison.csv`, `analysis/ranking_comparison.json`, and per-case `output/analysis/ranking_metrics.json`.
+- package TEN wall-clock evidence: `analysis/ten-wallclock/ten_wallclock_records.csv`, `ten_case_wallclock_records.csv`, `ten_wallclock_manifest.json`, `wallclock_comparison.csv`; these are independent case-invocation process wall-clock measurements, not modeled completion time.
 - `transport_channel.csv` is intentionally absent because the fixed transport channel mode is on-demand.
-- simulation execution used the approved `execution-selection.yaml`; 99 cases completed and `ring32__ar_fullmesh__4MB` remains explicitly skipped after its safety stop.
+- simulation is pending a separate explicit approval; generation and TEN prediction do not invoke `./ns3 run`.
 
 ## Scientific boundary
 

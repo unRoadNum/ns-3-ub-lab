@@ -110,5 +110,5 @@ ten_time_quantums_ns:
 - 10
 - 100
 mtp_dependency_visibility_delay: 10ns
-ub_simulation_authorized: true
+ub_simulation_authorized: false
 created_at_utc: '2026-08-11T09:32:24.559+00:00'

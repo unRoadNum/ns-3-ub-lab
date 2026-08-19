@@ -1,6 +1,6 @@
 block_id,time_quantum_ns,rank,order,algorithm,predicted_completion_time_ns,tie_group,status
-dragonfly256-custom__256KB,1,1,1,ar_fullmesh,69242.0,1,success
-dragonfly256-custom__256KB,1,2,2,ar_nhr,92600.0,2,success
-dragonfly256-custom__256KB,1,3,3,ar_rhd,138646.0,3,success
-dragonfly256-custom__256KB,1,4,4,ar_nhr_oneshot,322780.0,4,success
+dragonfly256-custom__256KB,1,1,1,ar_fullmesh,37126.0,1,success
+dragonfly256-custom__256KB,1,2,2,ar_nhr,87112.0,2,success
+dragonfly256-custom__256KB,1,3,3,ar_rhd,110580.0,3,success
+dragonfly256-custom__256KB,1,4,4,ar_nhr_oneshot,291262.0,4,success
 dragonfly256-custom__256KB,1,5,5,ar_ring,487050.0,5,success

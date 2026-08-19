@@ -1,7 +1,10 @@
 import importlib.util
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 def load_ten_phase_model_module():
@@ -68,6 +71,42 @@ class TenPhaseModelRankingTest(unittest.TestCase):
         )
         self.assertNotIn("ar_nhr_oneshot", ranks)
 
+    def test_output_profiles_default_to_summary_and_keep_debug_only(self):
+        module = self.module
+        self.assertEqual(module.OUTPUT_PROFILES, ("summary", "debug"))
+        self.assertEqual(module.DEFAULT_OUTPUT_PROFILE, "summary")
+
+        with mock.patch.object(sys, "argv", ["ten_phase_model.py", "--mode", "phase-dag"]):
+            self.assertEqual(module.parse_args().output_profile, "summary")
+        with mock.patch.object(
+            sys,
+            "argv",
+            ["ten_phase_model.py", "--mode", "phase-dag", "--output-profile", "debug"],
+        ):
+            self.assertEqual(module.parse_args().output_profile, "debug")
+        with mock.patch.object(
+            sys,
+            "argv",
+            ["ten_phase_model.py", "--mode", "phase-dag", "--output-profile", "legacy"],
+        ):
+            with self.assertRaises(SystemExit):
+                module.parse_args()
+
+    def test_compact_routing_context_avoids_duplicate_task_count(self):
+        compact = self.module.compact_routing_context(self.make_hash_context())
+        self.assertNotIn("traffic_task_count", compact)
+        self.assertEqual(compact["routing_algorithm"], "HASH")
+
+    def test_debug_artifact_is_plain_json(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "debug" / "ten_diagnostics.json"
+            self.module.write_debug_json(path, {"artifact": "ten_diagnostics", "count": 1})
+
+            self.assertEqual(
+                json.loads(path.read_text(encoding="utf-8")),
+                {"artifact": "ten_diagnostics", "count": 1},
+            )
+
     def test_contributor_state_bitmask_preserves_phase_union(self):
         module = self.module
         chunk = module.Chunk("test:b0", 1)
@@ -101,6 +140,112 @@ class TenPhaseModelRankingTest(unittest.TestCase):
         state = module.apply_phase_state(state, phase_two)
         self.assertEqual(state[0]["test:b0"], 0b11)
         self.assertEqual(state[1]["test:b0"], 0b11)
+
+    def test_ns3_hash64_and_ub_key_match_known_vectors(self):
+        module = self.module
+        self.assertEqual(
+            module.ns3_hash64(b"The quick brown fox jumped over the lazy dogs."),
+            0xA750412079D53E04,
+        )
+        serialized = module.serialize_ub_hash_key(
+            module.node_id_to_ip(0),
+            module.node_id_to_ip(1),
+            7,
+            module.node_id_to_ip(16),
+        )
+        self.assertEqual(len(serialized), 17)
+        self.assertEqual(serialized.hex(), "0a0000000a00010000000000070a001000")
+        self.assertEqual(module.ub_flow_hash64(0, 1, 7, 16), 0x4BE1A5BE4E54423D)
+
+    def write_routing_case(
+        self,
+        case_dir,
+        *,
+        transport_mode="RTP",
+        app_shortest="true",
+        channel_shortest="true",
+        app_spray="false",
+        channel_spray="false",
+        priorities=(7, 7),
+    ):
+        attributes = f'''\
+default ns3::UbRoutingProcess::RoutingAlgorithm "HASH"
+default ns3::UbApp::TransportMode "{transport_mode}"
+default ns3::UbApp::UseShortestPaths "{app_shortest}"
+default ns3::UbApp::UsePacketSpray "{app_spray}"
+default ns3::UbTransportChannel::UseShortestPaths "{channel_shortest}"
+default ns3::UbTransportChannel::UsePacketSpray "{channel_spray}"
+'''
+        (case_dir / "network_attribute.txt").write_text(attributes, encoding="utf-8")
+        rows = [
+            "taskId,sourceNodeId,destNodeId,dataSize(Byte),opType,priority,delay,phaseId,dependOnPhases"
+        ]
+        rows.extend(
+            f"{index},0,1,64,URMA_WRITE,{priority},0ns,0,"
+            for index, priority in enumerate(priorities)
+        )
+        (case_dir / "traffic.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+    def test_case_routing_context_is_resolved_from_case_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            case_dir = Path(directory)
+            self.write_routing_case(case_dir)
+
+            context = self.module.resolve_case_routing_context(case_dir)
+
+            self.assertEqual(context.routing_mode, "ub_hash_per_flow")
+            self.assertEqual(context.routing_algorithm, "HASH")
+            self.assertEqual(context.transport_mode, "RTP")
+            self.assertEqual(context.priority, 7)
+            self.assertTrue(context.use_shortest_paths)
+            self.assertFalse(context.use_packet_spray)
+            self.assertFalse(context.transport_port_dependent)
+            self.assertEqual(context.workload_op_types, ("URMA_WRITE",))
+            self.assertEqual(context.traffic_task_count, 2)
+
+    def test_case_routing_context_rejects_unsupported_or_conflicting_inputs(self):
+        scenarios = (
+            (
+                {"transport_mode": "CTP"},
+                "transport-port-dependent HASH is unsupported",
+            ),
+            (
+                {"channel_spray": "true"},
+                "conflicting UsePacketSpray",
+            ),
+            (
+                {"app_shortest": "false"},
+                "conflicting UseShortestPaths",
+            ),
+            (
+                {"priorities": (7, 3)},
+                "mixed priorities are unsupported",
+            ),
+        )
+        for options, message in scenarios:
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as directory:
+                case_dir = Path(directory)
+                self.write_routing_case(case_dir, **options)
+                with self.assertRaisesRegex(ValueError, message):
+                    self.module.resolve_case_routing_context(case_dir)
+
+    def test_case_routing_context_validates_cli_overrides(self):
+        with tempfile.TemporaryDirectory() as directory:
+            case_dir = Path(directory)
+            self.write_routing_case(case_dir)
+
+            context = self.module.resolve_case_routing_context(
+                case_dir,
+                routing_mode_override="ub_hash_per_flow",
+                priority_override="7",
+            )
+            self.assertEqual(context.routing_mode_override, "ub_hash_per_flow")
+            self.assertEqual(context.priority_override, 7)
+            with self.assertRaisesRegex(ValueError, "conflicts with traffic.csv priority"):
+                self.module.resolve_case_routing_context(
+                    case_dir,
+                    priority_override="6",
+                )
 
     def make_line_topology(self):
         module = self.module
@@ -136,6 +281,91 @@ class TenPhaseModelRankingTest(unittest.TestCase):
         for node_links in adjacency.values():
             node_links.sort(key=lambda link: link.link_id)
         return module.TopologyModel(nodes, links, adjacency, port_links)
+
+    def make_hash_topology(self):
+        module = self.module
+        nodes = {
+            0: module.NodeModel(0, "DEVICE", 2, 0.0),
+            1: module.NodeModel(1, "SWITCH", 2, 0.0),
+            2: module.NodeModel(2, "SWITCH", 2, 0.0),
+            3: module.NodeModel(3, "DEVICE", 2, 0.0),
+        }
+        links = {}
+        adjacency = {node_id: [] for node_id in nodes}
+        port_links = {}
+
+        def add_link(link_id, src, src_port, dst, dst_port):
+            link = module.PhysicalLink(
+                link_id=link_id,
+                src_node=src,
+                src_port=src_port,
+                dst_node=dst,
+                dst_port=dst_port,
+                bandwidth_bytes_per_second=50e9,
+                bandwidth_bits_per_second=400e9,
+                latency_ns=10.0,
+                capacity_slots=1,
+            )
+            links[link_id] = link
+            adjacency[src].append(link)
+            port_links[(src, src_port)] = link
+
+        add_link("0-1", 0, 0, 1, 0)
+        add_link("1-0", 1, 0, 0, 0)
+        add_link("0-2", 0, 1, 2, 0)
+        add_link("2-0", 2, 0, 0, 1)
+        add_link("1-3", 1, 1, 3, 0)
+        add_link("3-1", 3, 0, 1, 1)
+        add_link("2-3", 2, 1, 3, 1)
+        add_link("3-2", 3, 1, 2, 1)
+        for node_links in adjacency.values():
+            node_links.sort(key=lambda link: link.link_id)
+        return module.TopologyModel(nodes, links, adjacency, port_links)
+
+    def make_hash_context(self, priority=7):
+        return self.module.CaseRoutingContext(
+            routing_mode="ub_hash_per_flow",
+            routing_mode_source="network_attribute.txt",
+            priority=priority,
+            priority_source="traffic.csv",
+            routing_algorithm="HASH",
+            use_shortest_paths=True,
+            use_packet_spray=False,
+            transport_mode="RTP",
+            transport_port_dependent=False,
+            workload_op_types=("URMA_WRITE",),
+            traffic_task_count=1,
+            shortest_path_sources=("ns3::UbTransportChannel::UseShortestPaths",),
+            packet_spray_sources=("ns3::UbTransportChannel::UsePacketSpray",),
+        )
+
+    def test_hash_route_is_per_hop_filters_in_port_and_caches_complete_path(self):
+        module = self.module
+        topology = self.make_hash_topology()
+        rules = [
+            module.RouteRule(0, 0, 3, 3, 0, 0, (1, 0, 1), (1, 1, 1), 2),
+            module.RouteRule(1, 1, 3, 3, 0, 0, (0, 1), (1, 1), 3),
+            module.RouteRule(2, 2, 3, 3, 0, 0, (0, 1), (1, 1), 4),
+        ]
+        context = self.make_hash_context()
+        policy = module.RoutePolicy(topology, rules, context)
+
+        path, mode = policy.resolve(0, 3, None)
+        first_port = module.ub_flow_hash64(0, 3, context.priority, 0) % 2
+        expected = ["0-1", "1-3"] if first_port == 0 else ["0-2", "2-3"]
+
+        self.assertEqual(mode, "ub_hash_per_flow")
+        self.assertEqual([link.link_id for link in path], expected)
+        self.assertEqual(policy.route_stats["hash_path_builds"], 1)
+        self.assertEqual(policy.route_stats["hash_hop_decisions"], 2)
+        self.assertEqual(len(policy.cache), 1)
+        self.assertEqual(len(next(iter(policy.cache))), 7)
+
+        cached_path, cached_mode = policy.resolve(0, 3, None)
+        self.assertEqual(cached_mode, "ub_hash_per_flow")
+        self.assertEqual(cached_path, path)
+        self.assertEqual(policy.route_stats["cache_hits"], 1)
+        self.assertEqual(policy.route_stats["hash_hop_decisions"], 2)
 
     def test_route_policy_compiles_primary_and_explicit_port_routes(self):
         module = self.module

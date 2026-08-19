@@ -15,6 +15,7 @@ import itertools
 import json
 import math
 import shlex
+import shutil
 import statistics
 import subprocess
 import sys
@@ -47,6 +48,7 @@ REQUIRED_TEN_ARTIFACTS = (
     "ten_phase_results.csv",
     "ten_algorithm_ranking.csv",
 )
+TEN_OUTPUT_ROOT = PACKAGE_ROOT / "ten_predictions"
 
 RUN_FIELDS = [
     "run_index",
@@ -189,7 +191,10 @@ def load_input_hashes(case_dir: Path, expected_snapshot_hash: str) -> dict[str, 
 
 
 def validate_preflight(
-    matrix: dict[str, Any], manifest: dict[str, Any], selection: dict[str, Any]
+    matrix: dict[str, Any],
+    manifest: dict[str, Any],
+    selection: dict[str, Any],
+    allow_overwrite: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], str]:
     rows = matrix["cases"]
     manifest_commands = manifest.get("commands")
@@ -233,7 +238,11 @@ def validate_preflight(
             if output_dir in output_paths:
                 raise ValueError(f"duplicate TEN output directory: {output_dir}")
             output_paths.add(output_dir)
-            if output_dir.exists() and any(output_dir.iterdir()):
+            try:
+                output_dir.resolve().relative_to(TEN_OUTPUT_ROOT.resolve())
+            except ValueError as error:
+                raise ValueError(f"TEN output is outside the package TEN root: {output_dir}") from error
+            if output_dir.exists() and any(output_dir.iterdir()) and not allow_overwrite:
                 raise ValueError(f"refusing to overwrite non-empty TEN output: {output_dir}")
         if seen_quantums != list(QUANTA_NS):
             raise ValueError(f"{case_id}: TEN quantum order must be 1, 10, 100")
@@ -286,7 +295,10 @@ def read_prediction(output_dir: Path, algorithm: str, quantum: int) -> tuple[flo
     if not summary_path.is_file():
         return None, "failed", "missing ten_theory_summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    if float(summary.get("time_quantum_ns", -1)) != float(quantum):
+    summary_quantum = summary.get("time_quantum_ns")
+    if summary_quantum is None:
+        summary_quantum = (summary.get("model_parameters") or {}).get("time_quantum_ns")
+    if float(summary_quantum if summary_quantum is not None else -1) != float(quantum):
         return None, "failed", "TEN summary quantum does not match manifest"
     results = summary.get("results") or []
     matching = [result for result in results if result.get("algorithm") == algorithm]
@@ -379,12 +391,19 @@ def run_one(
     command_entry: dict[str, Any],
     ten_command: dict[str, Any],
     expected_snapshot_hash: str,
+    rerun: bool = False,
 ) -> dict[str, Any]:
     record = manifest_record(
         run_index, matrix_row, command_entry, ten_command, expected_snapshot_hash
     )
     case_dir = PACKAGE_ROOT / str(command_entry["case_dir"])
     output_dir = PACKAGE_ROOT / str(ten_command["output_dir"])
+    if rerun and output_dir.exists():
+        try:
+            output_dir.resolve().relative_to(TEN_OUTPUT_ROOT.resolve())
+        except ValueError as error:
+            raise ValueError(f"refusing to clear TEN output outside package root: {output_dir}") from error
+        shutil.rmtree(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     command = resolve_manifest_command(str(ten_command["command"]), case_dir, output_dir)
     record["resolved_command"] = shlex.join(command)
@@ -857,29 +876,31 @@ def update_run_ledger(records: list[dict[str, Any]], started_at: str, finished_a
                 parts[10] = f" {by_case_quantum.get((case_id, 100), 'inconclusive')} "
                 line = "|".join(parts)
         updated.append(line)
-    if not any(line == "## TEN Prediction Execution" for line in updated):
-        failed = [record for record in records if record["status"] != "success"]
-        updated.extend(
-            [
-                "",
-                "## TEN Prediction Execution",
-                "",
-                f"- started_at_utc: `{started_at}`",
-                f"- finished_at_utc: `{finished_at}`",
-                f"- attempted runs: {len(records)} / 300",
-                f"- successful runs: {sum(record['status'] == 'success' for record in records)}",
-                f"- failed runs: {len(failed)}",
-                "- TEN results are frozen before any UB simulation; no `./ns3 run` command was executed",
-                "- output records: `ten_predictions_1ns.csv`, `ten_predictions_10ns.csv`, `ten_predictions_100ns.csv`, `ten_wallclock.csv`, `ten_prediction_status.csv`",
-            ]
-        )
-        if failed:
-            updated.extend(["", "### TEN Failures", ""])
-            for record in failed:
-                updated.append(
-                    f"- `{record['case_id']}` / {record['time_quantum_ns']}ns: "
-                    f"{record['error_message'] or record['status']}"
-                )
+    failed = [record for record in records if record["status"] != "success"]
+    execution_section = [
+        "## TEN Prediction Execution",
+        "",
+        f"- started_at_utc: `{started_at}`",
+        f"- finished_at_utc: `{finished_at}`",
+        f"- attempted runs: {len(records)} / 300",
+        f"- successful runs: {sum(record['status'] == 'success' for record in records)}",
+        f"- failed runs: {len(failed)}",
+        "- TEN results are frozen before any UB simulation; no `./ns3 run` command was executed",
+        "- output records: `ten_predictions_1ns.csv`, `ten_predictions_10ns.csv`, `ten_predictions_100ns.csv`, `ten_wallclock.csv`, `ten_prediction_status.csv`",
+    ]
+    if failed:
+        execution_section.extend(["", "### TEN Failures", ""])
+        for record in failed:
+            execution_section.append(
+                f"- `{record['case_id']}` / {record['time_quantum_ns']}ns: "
+                f"{record['error_message'] or record['status']}"
+            )
+    try:
+        execution_index = updated.index("## TEN Prediction Execution")
+    except ValueError:
+        updated.extend(["", *execution_section])
+    else:
+        updated = updated[:execution_index] + execution_section
     ledger_path.write_text("\n".join(updated) + "\n", encoding="utf-8")
 
 
@@ -946,6 +967,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="validate the matrix, manifest, selection, and empty output targets without running TEN",
     )
+    parser.add_argument(
+        "--rerun",
+        action="store_true",
+        help="clear each manifest TEN output directory immediately before its per-case run",
+    )
     return parser.parse_args()
 
 
@@ -955,7 +981,9 @@ def main() -> int:
     manifest = load_yaml(MANIFEST_PATH)
     case_ids = case_ids_in_matrix(matrix)
     selection = ensure_execution_selection(case_ids)
-    rows, command_by_id, expected_snapshot_hash = validate_preflight(matrix, manifest, selection)
+    rows, command_by_id, expected_snapshot_hash = validate_preflight(
+        matrix, manifest, selection, allow_overwrite=args.rerun
+    )
     print("TEN preflight passed: 100 cases, 300 commands, 300 unique output directories", flush=True)
     if args.dry_run:
         return 0
@@ -975,6 +1003,7 @@ def main() -> int:
                     command_entry,
                     ten_command,
                     expected_snapshot_hash,
+                    rerun=args.rerun,
                 )
                 records.append(record)
                 write_aggregate_files(records)

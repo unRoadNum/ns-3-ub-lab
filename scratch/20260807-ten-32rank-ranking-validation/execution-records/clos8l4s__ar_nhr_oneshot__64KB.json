@@ -5,17 +5,18 @@
     "expected_task_row_count": 62,
     "incomplete_task_count": 0,
     "issues": [],
-    "runlog_file_count": 233,
+    "runlog_file_count": 264,
     "status": "completed",
     "task_row_count": 62,
-    "throughput_row_count": 160
+    "throughput_row_count": 178
   },
   "case_id": "clos8l4s__ar_nhr_oneshot__64KB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/clos8l4s__ar_nhr_oneshot__64KB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 4.2,
-  "finished_utc": "2026-08-07T08:14:50+00:00",
+  "elapsed_seconds": 6.1,
+  "finished_utc": "2026-08-18T04:12:41+00:00",
   "log_path": "execution-logs/clos8l4s__ar_nhr_oneshot__64KB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:14:46+00:00",
+  "started_utc": "2026-08-18T04:12:35+00:00",
   "status": "completed"
 }

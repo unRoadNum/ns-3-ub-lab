@@ -1,7 +1,7 @@
 snapshot_schema_version: 1
 source: .openusim/project/parameter-catalog.json
 source_sha256: c26c843d007ea159d110d008d2cfe033c009f7c9a0a1b0ed8d6bde985d7025d4
-captured_at_utc: '2026-08-07T07:46:20+00:00'
+captured_at_utc: '2026-08-18T08:27:51+00:00'
 entry_count: 116
 extractor_version: runtime-query-v1
 shared_by_all_cases: true

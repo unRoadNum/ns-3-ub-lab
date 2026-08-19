@@ -1,7 +1,7 @@
 schema_version: 1
-source: user-approved-rerun-after-safety-stop
-selection_status: approved-rerun
-checkpoint_policy: inspect_after_64KB_then_continue_unless_safety_stop
+source: planned-complete-partition
+selection_status: pending-separate-simulation-approval
+checkpoint_policy: pause_after_64KB_canary
 run_case_ids:
 - fullmesh32__ar_fullmesh__64KB
 - fullmesh32__ar_ring__64KB

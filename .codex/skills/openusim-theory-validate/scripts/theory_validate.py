@@ -1,6 +1,3 @@
-#!/usr/bin/env python3
-"""Formula-only AllReduce theory bounds and simulation comparison."""
-
 from __future__ import annotations
 
 import argparse

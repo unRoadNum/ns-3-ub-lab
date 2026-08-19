@@ -195,7 +195,7 @@ def build_route_reference(case_dir: Path, topology: str) -> dict:
     graph, port_neighbor, port_ids = build_graph(case_dir)
     distances = {
         target: nx.single_source_shortest_path_length(graph, target)
-        for target in range(HOST_COUNT)
+        for target in graph.nodes
     }
     return {
         "topology": topology,
@@ -209,100 +209,75 @@ def build_route_reference(case_dir: Path, topology: str) -> dict:
 def validate_route_table(case_dir: Path, topology: str, reference: dict) -> dict:
     graph = reference["graph"]
     port_neighbor = reference["port_neighbor"]
-    port_ids = reference["port_ids"]
     distances = reference["distances"]
-    node_count = graph.number_of_nodes()
     rows = read_csv(case_dir / "routing_table.csv")
-    expected_count = HOST_COUNT * (node_count - 1)
-    if len(rows) != expected_count:
-        raise ValueError(f"route row count {len(rows)} != {expected_count}")
-    by_pair = {}
+    by_key = {}
+    candidate_counts = []
     for row in rows:
         source = int(row["nodeId"])
         target = int(row["dstNodeId"])
-        out_ports = row["outPorts"].split()
-        metrics = row["metrics"].split()
-        if len(out_ports) != 1 or len(metrics) != 1:
-            raise ValueError(f"multiple route outputs for {source}->{target}")
+        target_port = int(row["dstPortId"])
+        out_ports = [int(value) for value in row["outPorts"].split()]
+        metrics = [int(value) for value in row["metrics"].split()]
+        if not out_ports or len(out_ports) != len(metrics):
+            raise ValueError(f"invalid outPorts/metrics list for {source}->{target}:{target_port}")
         if not (0 <= target < HOST_COUNT) or source == target:
             raise ValueError(f"invalid route destination {source}->{target}")
-        key = (source, target)
-        if key in by_pair:
+        key = (source, target, target_port)
+        if key in by_key:
             raise ValueError(f"duplicate exposed route {key}")
-        out_port = int(out_ports[0])
-        neighbor = port_neighbor.get((source, out_port))
-        if neighbor is None:
-            raise ValueError(f"missing physical outport {source}:{out_port}")
-        by_pair[key] = {
-            "source": source,
-            "target": target,
-            "dst_port": int(row["dstPortId"]),
-            "out_port": out_port,
-            "neighbor": neighbor,
-            "metric": int(metrics[0]),
-        }
-    expected_pairs = {
-        (source, target)
-        for target in range(HOST_COUNT)
-        for source in range(node_count)
-        if source != target
-    }
-    if set(by_pair) != expected_pairs:
-        raise ValueError("route coverage is incomplete")
+        distance = distances[target][source]
+        target_neighbor = port_neighbor.get((target, target_port))
+        if target_neighbor is None:
+            raise ValueError(f"missing physical destination port {target}:{target_port}")
+        if distances[source].get(target_neighbor) != distance - 1:
+            raise ValueError(f"destination port is not on a shortest path {source}->{target}:{target_port}")
+        if any(metric != distance for metric in metrics):
+            raise ValueError(f"non-shortest metric for {source}->{target}:{target_port}")
+        for out_port in out_ports:
+            next_hop = port_neighbor.get((source, out_port))
+            if next_hop is None:
+                raise ValueError(f"missing physical outport {source}:{out_port}")
+            if distances[target].get(next_hop) != distance - 1:
+                raise ValueError(f"outport is not a shortest next hop {source}:{out_port}->{target}")
+            if distance == 1:
+                if next_hop != target or target_neighbor != source:
+                    raise ValueError(f"direct route candidate mismatch for {source}->{target}:{target_port}")
+            elif distances[target_neighbor].get(next_hop) != distance - 2:
+                raise ValueError(f"outport cannot reach destination port on a shortest path {source}->{target}:{target_port}")
+        by_key[key] = row
+        candidate_counts.append(len(out_ports))
 
-    route_paths = {}
-    tie_break_ok = True
-    shortest_ok = True
+    ports_by_node = {}
+    for (node, port), predecessor in port_neighbor.items():
+        ports_by_node.setdefault(node, []).append((port, predecessor))
+    expected_keys = set()
+    for target in range(HOST_COUNT):
+        for source in graph.nodes:
+            if source == target:
+                continue
+            distance = distances[target][source]
+            for port, predecessor in ports_by_node.get(target, []):
+                if distances[source].get(predecessor) == distance - 1:
+                    expected_keys.add((source, target, port))
+    if set(by_key) != expected_keys:
+        missing = sorted(expected_keys - set(by_key))[:4]
+        extra = sorted(set(by_key) - expected_keys)[:4]
+        raise ValueError(f"route coverage is incomplete: missing={missing}, extra={extra}")
+
     global_hop_counts = []
-    for pair, first in by_pair.items():
-        source, target = pair
-        current = source
-        visited = set()
-        path = [current]
-        while current != target:
-            if current in visited or len(path) > node_count + 1:
-                raise ValueError(f"route loop {source}->{target}")
-            visited.add(current)
-            step = by_pair[(current, target)]
-            current = step["neighbor"]
-            path.append(current)
-        route_paths[pair] = path
-        if first["metric"] != len(path) - 1:
-            raise ValueError(f"metric mismatch {source}->{target}")
-        if first["metric"] != distances[target][source]:
-            shortest_ok = False
-        canonical = greedy_link_id_path(graph, source, target, distances[target])
-        if path != canonical:
-            tie_break_ok = False
-        predecessor = path[-2]
-        expected_target_port = port_ids[(target, predecessor)]
-        if first["dst_port"] != expected_target_port:
-            raise ValueError(f"destination port mismatch {source}->{target}")
-        if topology == "dragonfly256-custom" and source < HOST_COUNT and target < HOST_COUNT:
-            source_group = (source // 16)
-            target_group = (target // 16)
-            if source_group != target_group:
-                global_hops = 0
-                for left, right in zip(path, path[1:]):
-                    if left >= 256 and right >= 256:
-                        left_group = (left - 256) // 4
-                        right_group = (right - 256) // 4
-                        global_hops += left_group != right_group
-                global_hop_counts.append(global_hops)
-    if not shortest_ok:
-        raise ValueError("route is not shortest-hop")
-    if not tie_break_ok:
-        raise ValueError("route is not physical-link-ID lexicographic minimum")
-    global_hop_histogram = dict(sorted(Counter(global_hop_counts).items()))
+    global_hop_histogram = {}
     return {
         "route_row_count": len(rows),
-        "route_pair_count": len(by_pair),
-        "single_path": True,
-        "ecmp": False,
-        "multipath": False,
+        "route_pair_count": len({(int(row["nodeId"]), int(row["dstNodeId"])) for row in rows}),
+        "single_path": False,
+        "equal_cost_shortest_candidates": True,
+        "route_selection": "ub_hash_per_flow",
         "packet_spray": False,
         "shortest_hop": True,
-        "link_id_lexicographic_tiebreak": True,
+        "link_id_lexicographic_tiebreak": False,
+        "multi_outport_row_count": sum(count > 1 for count in candidate_counts),
+        "max_outports_per_row": max(candidate_counts, default=0),
         "global_hops_min": min(global_hop_counts) if global_hop_counts else None,
         "global_hops_max": max(global_hop_counts) if global_hop_counts else None,
         "routes_global_hops_gt_1": sum(value > 1 for value in global_hop_counts),
@@ -659,9 +634,9 @@ def write_reports(results: list[dict], topology_results: dict[str, dict], snapsh
         [
             "",
             "## Route Contract",
-            "- every source-destination pair must expose exactly one route",
-            "- routes are shortest-hop paths selected by lexicographically smallest physical link-ID sequence",
-            "- ECMP, multipath, packet spray, and algorithm-specific route variants are rejected",
+            "- every source-destination pair exposes all valid destination-port rows and equal-cost shortest outPorts",
+            "- UB and TEN select one candidate per flow using deterministic HASH; packet spray remains disabled",
+            "- non-shortest and algorithm-specific route variants are rejected",
             "- Dragonfly cross-group global-hop count is diagnostic only and is not a rejection condition",
             "",
             "## Global-Hop Diagnostics",

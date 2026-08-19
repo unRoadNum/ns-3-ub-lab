@@ -32,6 +32,7 @@ MATRIX_PATH = PACKAGE_ROOT / "matrix.yaml"
 MANIFEST_PATH = PACKAGE_ROOT / "command-manifest.yaml"
 SNAPSHOT_DIR = PACKAGE_ROOT / "runtime_catalog_snapshot"
 TRAFFIC_TOOL = REPO_ROOT / "scratch/ns-3-ub-tools/traffic_maker/build_traffic.py"
+TRAFFIC_CACHE_DIR = PACKAGE_ROOT / ".traffic-cache"
 RUNNER_SCRIPTS = REPO_ROOT / ".codex/skills/openusim-run-experiment/scripts"
 if str(RUNNER_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(RUNNER_SCRIPTS))
@@ -206,60 +207,80 @@ def build_graph():
     return graph
 
 
-def choose_single_shortest_path(graph, source, target, distances, link_id_by_edge):
-    if source == target:
-        return [source]
-    if source not in distances:
-        raise nx.NetworkXNoPath(f"no path from {source} to {target}")
-    path = [source]
-    current = source
-    while current != target:
-        candidates = [
-            neighbor
-            for neighbor in graph.neighbors(current)
-            if distances.get(neighbor) == distances[current] - 1
-        ]
-        if not candidates:
-            raise nx.NetworkXNoPath(f"no shortest-path next hop from {source} to {target}")
-        next_hop = min(
-            candidates,
-            key=lambda neighbor: link_id_by_edge[
-                tuple(sorted((current, neighbor)))
-            ],
-        )
-        path.append(next_hop)
-        current = next_hop
-    return path
-
-
-def write_single_path_routes(graph):
-    rows = []
-    host_ids = list(range(HOST_NUM))
-    link_id_by_edge = {
-        tuple(sorted((link.left_node, link.right_node))): link.link_id
-        for link in graph.physical_topology.links
+def write_shortest_candidate_routes(graph):
+    # Distance maps expose every first-hop candidate that can reach each
+    # destination port on a shortest path without enumerating all paths.
+    all_distances = {
+        node: nx.single_source_shortest_path_length(graph, node)
+        for node in graph.nodes
     }
-    for target in host_ids:
-        distances = nx.single_source_shortest_path_length(graph, target)
+    rows = []
+    for target in range(HOST_NUM):
+        target_distances = all_distances[target]
         for current in sorted(graph.nodes):
             if current == target:
                 continue
-            path = choose_single_shortest_path(
-                graph, current, target, distances, link_id_by_edge
-            )
-            target_port = graph.get_link_ports(target, path[-2])[0]
-            out_port = graph.get_link_ports(current, path[1])[0]
-            rows.append((current, target, target_port, out_port, len(path) - 1))
+            distance = target_distances[current]
+            source_distances = all_distances[current]
+            if distance == 1:
+                out_ports = sorted(graph.get_link_ports(current, target))
+                for target_port in sorted(graph.get_link_ports(target, current)):
+                    rows.append(
+                        (
+                            current,
+                            target,
+                            target_port,
+                            " ".join(str(port) for port in out_ports),
+                            " ".join(str(distance) for _ in out_ports),
+                        )
+                    )
+                continue
+
+            target_predecessors = []
+            for predecessor in graph.neighbors(target):
+                if source_distances.get(predecessor) != distance - 1:
+                    continue
+                for target_port in graph.get_link_ports(target, predecessor):
+                    target_predecessors.append((predecessor, target_port))
+            first_hops = [
+                (next_hop, out_port)
+                for next_hop in graph.neighbors(current)
+                if target_distances.get(next_hop) == distance - 1
+                for out_port in graph.get_link_ports(current, next_hop)
+            ]
+            for predecessor, target_port in sorted(target_predecessors, key=lambda item: item[1]):
+                out_ports = sorted(
+                    out_port
+                    for next_hop, out_port in first_hops
+                    if all_distances[next_hop].get(predecessor) == distance - 2
+                )
+                if not out_ports:
+                    raise ValueError(
+                        f"no shortest candidate for {current}->{target} via dstPortId {target_port}"
+                    )
+                rows.append(
+                    (
+                        current,
+                        target,
+                        target_port,
+                        " ".join(str(port) for port in out_ports),
+                        " ".join(str(distance) for _ in out_ports),
+                    )
+                )
 
     with (CASE_DIR / "routing_table.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["nodeId", "dstNodeId", "dstPortId", "outPorts", "metrics"])
         writer.writerows(rows)
 
-    expected = HOST_NUM * (len(graph.nodes) - 1)
-    if len(rows) != expected:
-        raise ValueError(f"expected {expected} route rows, got {len(rows)}")
-    if len({(source, target) for source, target, *_ in rows}) != expected:
+    seen = set()
+    for source, target, target_port, _, _ in rows:
+        key = (source, target, target_port)
+        if key in seen:
+            raise ValueError(f"duplicate route rule {key}")
+        seen.add(key)
+    expected_pairs = HOST_NUM * (len(graph.nodes) - 1)
+    if len({(source, target) for source, target, *_ in rows}) != expected_pairs:
         raise ValueError("routing table does not cover every ordered source-destination pair")
 
 
@@ -267,12 +288,12 @@ def main():
     graph = build_graph()
     graph.output_dir = str(CASE_DIR) + "/"
     graph.build_graph_config()
-    write_single_path_routes(graph)
+    write_shortest_candidate_routes(graph)
     graph.write_config(include_transport=False)
     print(f"topology={TOPOLOGY_ID}")
     print(f"nodes={len(graph.nodes)}")
     print(f"links={len(graph.physical_topology.links)}")
-    print("route_policy=deterministic-shortest-link-id-lexicographic")
+    print("route_policy=all-equal-cost-shortest-candidates; ub_hash_per_flow")
     print("transport_channel_mode=on-demand")
 
 
@@ -470,12 +491,12 @@ def validate_nodes_and_topology(case_dir: Path, topology_id: str) -> dict:
             "from final topology.csv zero-based row order"
         ),
         "route_policy": {
-            "single_path": True,
-            "ecmp": False,
-            "multipath": False,
+            "single_path": False,
+            "equal_cost_shortest_candidates": True,
+            "route_selection": "ub_hash_per_flow",
             "packet_spray": False,
             "shortest_path": True,
-            "tie_break": "lexicographically smallest physical link-ID sequence",
+            "tie_break": "UB normalized port order followed by deterministic per-flow HASH",
             "algorithm_independent": True,
             "dragonfly_route_mode": "deterministic minimal route",
         },
@@ -528,7 +549,6 @@ def validate_nodes_and_topology(case_dir: Path, topology_id: str) -> dict:
 def validate_routes(case_dir: Path, topology_id: str, node_count: int) -> dict:
     topology_rows = read_csv(case_dir / "topology.csv")
     port_neighbor = {}
-    link_id_by_edge = {}
     graph = nx.Graph()
     for link_id, row in enumerate(topology_rows):
         left = int(row["nodeId1"])
@@ -537,68 +557,79 @@ def validate_routes(case_dir: Path, topology_id: str, node_count: int) -> dict:
         right_port = int(row["portId2"])
         edge = (min(left, right), max(left, right))
         graph.add_edge(*edge, link_id=link_id)
-        link_id_by_edge[edge] = link_id
         port_neighbor[(left, left_port)] = right
         port_neighbor[(right, right_port)] = left
 
     route_rows = read_csv(case_dir / "routing_table.csv")
-    expected_count = HOST_COUNT * (node_count - 1)
-    if len(route_rows) != expected_count:
-        raise ValueError(f"route row count mismatch for {topology_id}: {len(route_rows)} != {expected_count}")
-    by_pair = {}
+    all_distances = {
+        node: nx.single_source_shortest_path_length(graph, node)
+        for node in graph.nodes
+    }
+    by_key = {}
+    candidate_counts = []
     for row in route_rows:
         source = int(row["nodeId"])
         target = int(row["dstNodeId"])
-        out_ports = row["outPorts"].split()
-        metrics = row["metrics"].split()
-        if len(out_ports) != 1 or len(metrics) != 1:
-            raise ValueError(f"route is not single-path for {source}->{target}")
+        target_port = int(row["dstPortId"])
+        out_ports = [int(value) for value in row["outPorts"].split()]
+        metrics = [int(value) for value in row["metrics"].split()]
+        if not out_ports or len(out_ports) != len(metrics):
+            raise ValueError(f"invalid outPorts/metrics list for {source}->{target}:{target_port}")
         if not (0 <= target < HOST_COUNT) or source == target:
             raise ValueError(f"invalid route pair {source}->{target}")
-        key = (source, target)
-        if key in by_pair:
-            raise ValueError(f"duplicate route pair {key}")
-        out_port = int(out_ports[0])
-        neighbor = port_neighbor.get((source, out_port))
-        if neighbor is None:
-            raise ValueError(f"route outport has no physical neighbor: {source}:{out_port}")
-        by_pair[key] = {
-            "source": source,
-            "target": target,
-            "dst_port": int(row["dstPortId"]),
-            "out_port": out_port,
-            "neighbor": neighbor,
-            "metric": int(metrics[0]),
-        }
-    expected_pairs = {(source, target) for target in range(HOST_COUNT) for source in range(node_count) if source != target}
-    if set(by_pair) != expected_pairs:
-        raise ValueError(f"route coverage mismatch for {topology_id}")
+        key = (source, target, target_port)
+        if key in by_key:
+            raise ValueError(f"duplicate route rule {key}")
+        distance = all_distances[source][target]
+        target_neighbor = port_neighbor.get((target, target_port))
+        if target_neighbor is None:
+            raise ValueError(f"missing physical destination port {target}:{target_port}")
+        if all_distances[source].get(target_neighbor) != distance - 1:
+            raise ValueError(f"destination port is not on a shortest path {source}->{target}:{target_port}")
+        if any(metric != distance for metric in metrics):
+            raise ValueError(f"non-shortest metric for {source}->{target}:{target_port}")
+        for out_port in out_ports:
+            next_hop = port_neighbor.get((source, out_port))
+            if next_hop is None:
+                raise ValueError(f"route outport has no physical neighbor: {source}:{out_port}")
+            if all_distances[next_hop].get(target) != distance - 1:
+                raise ValueError(f"outport is not a shortest next hop {source}:{out_port}->{target}")
+            if distance == 1:
+                if next_hop != target or target_neighbor != source:
+                    raise ValueError(f"direct route candidate mismatch for {source}->{target}:{target_port}")
+            elif all_distances[next_hop].get(target_neighbor) != distance - 2:
+                raise ValueError(f"outport cannot reach destination port on a shortest path {source}->{target}:{target_port}")
+        by_key[key] = row
+        candidate_counts.append(len(out_ports))
 
-    # Follow every route through the single-output table. This validates that
-    # the stored next hops terminate at the requested host without a loop.
-    for pair, route in by_pair.items():
-        source, target = pair
-        current = source
-        visited = set()
-        hops = 0
-        while current != target:
-            if current in visited or hops > node_count:
-                raise ValueError(f"route loop for {source}->{target}")
-            visited.add(current)
-            step = by_pair.get((current, target))
-            if step is None:
-                raise ValueError(f"route chain missing step for {source}->{target} at {current}")
-            current = step["neighbor"]
-            hops += 1
-        if hops != route["metric"]:
-            raise ValueError(f"route metric mismatch for {source}->{target}")
+    ports_by_node = {}
+    for (node, port), predecessor in port_neighbor.items():
+        ports_by_node.setdefault(node, []).append((port, predecessor))
+    expected_keys = set()
+    for target in range(HOST_COUNT):
+        for source in graph.nodes:
+            if source == target:
+                continue
+            distance = all_distances[source][target]
+            for port, predecessor in ports_by_node.get(target, []):
+                if all_distances[source].get(predecessor) == distance - 1:
+                    expected_keys.add((source, target, port))
+    if set(by_key) != expected_keys:
+        missing = sorted(expected_keys - set(by_key))[:4]
+        extra = sorted(set(by_key) - expected_keys)[:4]
+        raise ValueError(f"route coverage mismatch for {topology_id}: missing={missing}, extra={extra}")
 
     return {
         "route_row_count": len(route_rows),
-        "route_pair_count": len(by_pair),
-        "single_outport": True,
+        "route_pair_count": len({(int(row["nodeId"]), int(row["dstNodeId"])) for row in route_rows}),
+        "single_path": False,
+        "equal_cost_shortest_candidates": True,
+        "route_selection": "ub_hash_per_flow",
+        "packet_spray": False,
         "route_coverage": "all physical nodes to all distinct host destinations",
         "metric_validation": True,
+        "multi_outport_row_count": sum(count > 1 for count in candidate_counts),
+        "max_outports_per_row": max(candidate_counts, default=0),
         "route_hash": sha256_file(case_dir / "routing_table.csv"),
     }
 
@@ -687,6 +718,13 @@ def materialize_topology(case_dir: Path, source_case: Path | None) -> tuple[str,
 
 
 def generate_traffic(case_dir: Path, row: dict) -> list[str]:
+    cache_path = TRAFFIC_CACHE_DIR / f"{row['algorithm']}__{row['payload_label']}" / "traffic.csv"
+    if cache_path.is_file():
+        shutil.copy2(cache_path, case_dir / "traffic.csv")
+        return [
+            f"traffic_cache_hit={cache_path.relative_to(PACKAGE_ROOT).as_posix()}",
+            "traffic_generation_reused_across_topologies=true",
+        ]
     command = [
         sys.executable,
         str(TRAFFIC_TOOL),
@@ -714,6 +752,8 @@ def generate_traffic(case_dir: Path, row: dict) -> list[str]:
         if len(generated) != 1:
             raise RuntimeError(f"expected one generated traffic.csv, got {generated}")
         shutil.copy2(generated[0], case_dir / "traffic.csv")
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(generated[0], cache_path)
     return [
         f"traffic_command={' '.join(command)}",
         f"traffic_elapsed_seconds={elapsed:.6f}",
@@ -727,6 +767,18 @@ def generate_traffic(case_dir: Path, row: dict) -> list[str]:
 def update_spec(case_dir: Path, row: dict, record: dict) -> None:
     spec_path = case_dir / "experiment-spec.md"
     original = spec_path.read_text(encoding="utf-8")
+    original = original.replace(
+        "- route source: one explicit deterministic shortest-hop path per source-destination\n"
+        "- equal-hop tie: lexicographically smallest physical link-ID sequence\n"
+        "- no ECMP, multipath, packet spray, or algorithm-specific route optimization",
+        "- route source: all equal-cost shortest candidates are exposed per destination port\n"
+        "- route selection: deterministic per-flow HASH over the normalized shortest candidate set\n"
+        "- no packet spray, non-shortest routes, or algorithm-specific route optimization",
+    )
+    original = original.replace(
+        "- explicit rank mapping and deterministic single-path routing",
+        "- explicit rank mapping and per-flow HASH over equal-cost shortest route candidates",
+    )
     marker = "\n## Input Generation Record\n"
     if marker in original:
         original = original.split(marker, 1)[0].rstrip() + "\n"

@@ -5,17 +5,24 @@
     "expected_task_row_count": 1984,
     "incomplete_task_count": 0,
     "issues": [],
-    "runlog_file_count": 376,
+    "runlog_file_count": 408,
     "status": "completed",
     "task_row_count": 1984,
-    "throughput_row_count": 280
+    "throughput_row_count": 312
   },
   "case_id": "dragonfly32__ar_ring__4MB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/dragonfly32__ar_ring__4MB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 28.3,
-  "finished_utc": "2026-08-07T08:50:21+00:00",
+  "elapsed_seconds": 24.2,
+  "finished_utc": "2026-08-18T06:04:03+00:00",
   "log_path": "execution-logs/dragonfly32__ar_ring__4MB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:49:55+00:00",
-  "status": "completed"
+  "started_utc": "2026-08-18T06:03:39+00:00",
+  "status": "completed",
+  "ub_case_total_wallclock_seconds": 24.2,
+  "ub_config_wallclock_seconds": 0.000731,
+  "ub_program_total_wallclock_seconds": 22.880758,
+  "ub_run_wallclock_seconds": 14.555012,
+  "ub_trace_wallclock_seconds": 5.826675,
+  "ub_wallclock_scope": "ub-summary-fields; run excludes trace parsing"
 }

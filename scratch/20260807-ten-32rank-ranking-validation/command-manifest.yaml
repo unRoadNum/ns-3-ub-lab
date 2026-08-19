@@ -4,9 +4,9 @@ source_matrix: matrix.yaml
 selection_path: execution-selection.yaml
 parallelism: 1
 execution_order: payload-major-then-topology-then-algorithm
-prepare_only: false
-simulation_requires_separate_explicit_approval: false
-checkpoint_policy: inspect_after_first_25_64KB_then_continue_unless_safety_stop
+prepare_only: true
+simulation_requires_separate_explicit_approval: true
+checkpoint_policy: pause_for_user_after_first_25_64KB_cases
 command_templates:
   prepare_topology:
     phase: prepare-only
@@ -37,33 +37,32 @@ command_templates:
       checks
     expected:
     - status=ok
-  validate_package:
-    phase: prepare-only
-    command: python3.12 scratch/20260807-ten-32rank-ranking-validation/validate_inputs.py
-    expected:
-    - input-validation-report.md
-    - input-validation/input-validation-report.json
-    - input-validation/cases/<case-id>.json
-    forbidden:
-    - ./ns3 run
-    - simulation executable
   ten_main:
     phase: ten-pre
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag
-      --algorithms all --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 1 --capacity-slots 1 --rank-nodes 0,1,...,31
-      --output-dir {case_dir}/output/ten/1ns
+      --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 1 --capacity-slots 1 --rank-nodes
+      0,1,...,31 --output-dir {case_dir}/output/ten/1ns
     expected:
     - output/ten/1ns/ten_algorithm_ranking.csv
-    - output/ten/1ns/ten_pairwise_comparisons.csv
     frozen_before_simulation: true
+    scope: one independent evaluator process per algorithm case
   ten_convergence:
     phase: ten-pre
     command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag
-      --algorithms all --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 0.5 --capacity-slots 1 --rank-nodes 0,1,...,31
-      --output-dir {case_dir}/output/ten/0.5ns
+      --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 0.5 --capacity-slots 1 --rank-nodes
+      0,1,...,31 --output-dir {case_dir}/output/ten/0.5ns
     expected:
     - output/ten/0.5ns/ten_algorithm_ranking.csv
-    - output/ten/0.5ns/ten_pairwise_comparisons.csv
+    scope: one independent evaluator process per algorithm case
+  ten_wallclock:
+    phase: ten-pre
+    command: python3.12 scratch/20260807-ten-32rank-ranking-validation/measure_ten_wallclock.py
+    expected:
+    - analysis/ten-wallclock/ten_wallclock_records.csv
+    - analysis/ten-wallclock/ten_wallclock_manifest.json
+    - analysis/ten-wallclock/wallclock_comparison.csv
+    scope: one evaluator process invocation per algorithm case and quantum
+    simulation_invoked: false
   simulate:
     phase: run
     command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path={case_dir} --RngRun=10 --dependency-visibility-delay=0ns'
@@ -76,9 +75,7 @@ command_templates:
     phase: analysis
     command: analysis-stage after selected simulation cases complete
     expected:
-    - analysis/ranking_report.md
-    - analysis/ranking_comparison.csv
-    - output/analysis/ranking_metrics.json per case
+    - output/analysis/
 commands:
 - case_id: fullmesh32__ar_fullmesh__64KB
   canonical_order: 1

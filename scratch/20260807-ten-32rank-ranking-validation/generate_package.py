@@ -13,6 +13,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from itertools import combinations
@@ -27,6 +28,7 @@ REPO_ROOT = PACKAGE_ROOT.parents[1]
 TOOLS_DIR = REPO_ROOT / "scratch/ns-3-ub-tools"
 TRAFFIC_TOOL = TOOLS_DIR / "traffic_maker/build_traffic.py"
 TEN_TOOL = REPO_ROOT / ".codex/skills/openusim-theory-validate/scripts/ten_phase_model.py"
+TEN_WALLCLOCK_TOOL = PACKAGE_ROOT / "measure_ten_wallclock.py"
 ATTRIBUTE_SCRIPT_DIR = REPO_ROOT / ".codex/skills/openusim-run-experiment/scripts"
 
 if str(TOOLS_DIR) not in sys.path:
@@ -87,8 +89,8 @@ TEN_CONFIG = {
     "routing_policy": [
         "explicit path first",
         "shortest hop path otherwise",
-        "physical link-ID lexicographically smallest among equal-hop paths",
-        "single path only; no multipath, ECMP, hash choice, or packet spray",
+        "all equal-hop shortest candidates are exposed in routing_table.csv",
+        "per-flow HASH selects one candidate at each switch hop; no packet spray",
     ],
     "excluded_ub_behaviors": ["ACK", "CNP", "PFC", "CBFC", "retransmission", "congestion control"],
 }
@@ -261,37 +263,75 @@ TOPOLOGY_SCRIPT = dedent(
                     raise ValueError(f"Dragonfly router {router_id} must have six physical ports")
         return graph
 
-    def choose_single_shortest_path(graph, source, target):
-        if source == target:
-            return [source]
-        link_id_by_edge = {
-            tuple(sorted((link.left_node, link.right_node))): link.link_id
-            for link in graph.physical_topology.links
+    def write_shortest_candidate_routes(graph):
+        # Build the complete shortest-distance matrix once.  This exposes every
+        # first-hop candidate that can still reach the requested destination port
+        # on a shortest path, without enumerating exponentially many paths.
+        all_distances = {
+            node: nx.single_source_shortest_path_length(graph, node)
+            for node in graph.nodes
         }
-        candidates = list(nx.all_shortest_paths(graph, source, target))
-        if not candidates:
-            raise nx.NetworkXNoPath(f"no path from {source} to {target}")
-        def key(path):
-            link_ids = tuple(
-                link_id_by_edge[tuple(sorted((left, right)))]
-                for left, right in zip(path, path[1:])
-            )
-            return (link_ids, tuple(path))
-        return min(candidates, key=key)
-
-    def write_single_path_routes(graph):
         rows = []
         host_ids = list(range(HOST_NUM))
         for target in host_ids:
-            for current in graph.nodes:
+            target_distances = all_distances[target]
+            for current in sorted(graph.nodes):
                 if current == target:
                     continue
-                path = choose_single_shortest_path(graph, current, target)
-                target_port = graph.get_link_ports(target, path[-2])[0]
-                next_hop = path[1]
-                out_port = graph.get_link_ports(current, next_hop)[0]
-                metric = len(path) - 1
-                rows.append((current, target, target_port, out_port, metric))
+                distance = target_distances[current]
+                source_distances = all_distances[current]
+                if distance == 1:
+                    predecessor_ports = {
+                        port
+                        for port in graph.get_link_ports(target, current)
+                    }
+                    candidate_ports = sorted(
+                        port for port in graph.get_link_ports(current, target)
+                    )
+                    for target_port in sorted(predecessor_ports):
+                        rows.append(
+                            (
+                                current,
+                                target,
+                                target_port,
+                                " ".join(str(port) for port in candidate_ports),
+                                " ".join(str(distance) for _ in candidate_ports),
+                            )
+                        )
+                    continue
+
+                target_predecessors = []
+                for predecessor in graph.neighbors(target):
+                    if source_distances.get(predecessor) != distance - 1:
+                        continue
+                    for target_port in graph.get_link_ports(target, predecessor):
+                        target_predecessors.append((predecessor, target_port))
+
+                first_hops = [
+                    (next_hop, out_port)
+                    for next_hop in graph.neighbors(current)
+                    if target_distances.get(next_hop) == distance - 1
+                    for out_port in graph.get_link_ports(current, next_hop)
+                ]
+                for predecessor, target_port in sorted(target_predecessors, key=lambda item: item[1]):
+                    candidate_ports = sorted(
+                        out_port
+                        for next_hop, out_port in first_hops
+                        if all_distances[next_hop].get(predecessor) == distance - 2
+                    )
+                    if not candidate_ports:
+                        raise ValueError(
+                            f"no shortest candidate for {current}->{target} via dstPortId {target_port}"
+                        )
+                    rows.append(
+                        (
+                            current,
+                            target,
+                            target_port,
+                            " ".join(str(port) for port in candidate_ports),
+                            " ".join(str(distance) for _ in candidate_ports),
+                        )
+                    )
 
         with (CASE_DIR / "routing_table.csv").open("w", encoding="utf-8", newline="") as stream:
             writer = csv.writer(stream, lineterminator="\n")
@@ -299,20 +339,20 @@ TOPOLOGY_SCRIPT = dedent(
             writer.writerows(rows)
 
         seen = set()
-        for current, target, target_port, out_port, metric in rows:
+        for current, target, target_port, out_ports, metrics in rows:
             key = (current, target, target_port)
             if key in seen:
-                raise ValueError(f"multiple deterministic routes for {key}")
+                raise ValueError(f"duplicate route rule for {key}")
             seen.add(key)
-        expected = HOST_NUM * (HOST_NUM - 1)
-        if len({(source, target) for source, target, *_ in rows if source < HOST_NUM}) < expected:
+        expected = HOST_NUM * (len(graph.nodes) - 1)
+        if len({(source, target) for source, target, *_ in rows}) < expected:
             raise ValueError("routing table does not cover every ordered host pair")
 
     def main():
         graph = build_graph()
         graph.output_dir = str(CASE_DIR) + "/"
         graph.build_graph_config()
-        write_single_path_routes(graph)
+        write_shortest_candidate_routes(graph)
         graph.write_config(include_transport=False)
 
     if __name__ == "__main__":
@@ -443,7 +483,7 @@ completion times are diagnostic and are not the accuracy target.
 - expected host degree: `{meta['expected_host_degree']}`
 - switch/router forward delay: `{meta['expected_switch_forward_delay'] or 'none'}`
 - `canonical_dragonfly`: `{str(meta['canonical_dragonfly']).lower() if meta['canonical_dragonfly'] is not None else 'not_applicable'}`
-- route policy: one deterministic shortest-hop path per source-destination; equal-hop tie is physical link-ID lexicographic order
+- route policy: all equal-cost shortest candidates are exposed; UB/TEN use deterministic per-flow HASH selection without packet spray
 
 ## Unified Bus controls
 
@@ -452,7 +492,7 @@ completion times are diagnostic and are not the accuracy target.
 - `opType=URMA_WRITE`; transport channel mode: `on-demand` (no `transport_channel.csv`)
 - `FlowControl=CBFC`; `VlScheduler=SP`; `RoutingAlgorithm=HASH`
 - `UseShortestPaths=true`; `UsePacketSpray=false`; `EnableRetrans=false`
-- no ECMP, multipath, packet spray, or algorithm-specific route optimization
+- equal-cost shortest candidates are exposed for HASH; no packet spray, non-shortest routes, or algorithm-specific route optimization
 - CBFC is a simulator-only lossless backpressure choice; TEN does not model CBFC, ACK, CNP, PFC, retransmission, or congestion control.
 - all other runtime attributes come from the generated current runtime catalog snapshot.
 
@@ -461,7 +501,7 @@ completion times are diagnostic and are not the accuracy target.
 - main `time_quantum=1ns`; convergence check `0.5ns`; fallback `0.25ns` only if ordering changes
 - `capacity_slots=1`; forwarding `action-store-and-forward`; intermediate buffers `unbounded`
 - deterministic matching and phase-DAG critical-path calculation
-- algorithm-level chunk model; explicit rank mapping; deterministic single-path routing
+- algorithm-level chunk model; explicit rank mapping; per-flow HASH over equal-cost shortest candidates
 - predictions are frozen before any simulation; no fitting against simulator results
 
 ## Artifact contract
@@ -566,6 +606,7 @@ def experiment_plan_document(rows: list[dict]) -> dict:
             "traffic byte units and phase DAG inputs",
             "resolved runtime catalog snapshot shared by all cases",
             "TEN ranking and pairwise files at 1ns and convergence quantum",
+            "TEN evaluator process wall-clock records for every case and quantum",
             "Unified Bus task timing, throughput and runlog evidence",
         ],
         "simulation_approval": "pending separate explicit approval after TEN/preparation review",
@@ -623,14 +664,27 @@ def command_manifest(rows: list[dict]) -> dict:
             },
             "ten_main": {
                 "phase": "ten-pre",
-                "command": "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag --algorithms all --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 1 --capacity-slots 1 --rank-nodes 0,1,...,31 --output-dir {case_dir}/output/ten/1ns",
-                "expected": ["output/ten/1ns/ten_algorithm_ranking.csv", "output/ten/1ns/ten_pairwise_comparisons.csv"],
+                "command": "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 1 --capacity-slots 1 --rank-nodes 0,1,...,31 --output-dir {case_dir}/output/ten/1ns",
+                "expected": ["output/ten/1ns/ten_algorithm_ranking.csv"],
                 "frozen_before_simulation": True,
+                "scope": "one independent evaluator process per algorithm case",
             },
             "ten_convergence": {
                 "phase": "ten-pre",
-                "command": "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag --algorithms all --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 0.5 --capacity-slots 1 --rank-nodes 0,1,...,31 --output-dir {case_dir}/output/ten/0.5ns",
-                "expected": ["output/ten/0.5ns/ten_algorithm_ranking.csv", "output/ten/0.5ns/ten_pairwise_comparisons.csv"],
+                "command": "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 0.5 --capacity-slots 1 --rank-nodes 0,1,...,31 --output-dir {case_dir}/output/ten/0.5ns",
+                "expected": ["output/ten/0.5ns/ten_algorithm_ranking.csv"],
+                "scope": "one independent evaluator process per algorithm case",
+            },
+            "ten_wallclock": {
+                "phase": "ten-pre",
+                "command": "python3.12 scratch/20260807-ten-32rank-ranking-validation/measure_ten_wallclock.py",
+                "expected": [
+                    "analysis/ten-wallclock/ten_wallclock_records.csv",
+                    "analysis/ten-wallclock/ten_wallclock_manifest.json",
+                    "analysis/ten-wallclock/wallclock_comparison.csv",
+                ],
+                "scope": "one evaluator process invocation per algorithm case and quantum",
+                "simulation_invoked": False,
             },
             "simulate": {
                 "phase": "run",
@@ -710,7 +764,7 @@ def render_plan_markdown(plan: dict) -> str:
             "- 400Gbps links, 10ns propagation, 0ns host forward/allocation, 200ns switch/router forward, edge_count=1.",
             "- phase_delay=0ns, priority=7, URMA_WRITE, transport channel mode=on-demand.",
             "- FlowControl=CBFC, VlScheduler=SP, RoutingAlgorithm=HASH, UseShortestPaths=true, UsePacketSpray=false, EnableRetrans=false.",
-            "- topology files expose one deterministic shortest path per source-destination; no ECMP, multipath, spray, or algorithm-specific route optimization.",
+            "- topology files expose all equal-cost shortest candidates per destination port; UB/TEN use per-flow HASH, with no packet spray or algorithm-specific route optimization.",
             "- CBFC prevents avoidable synchronized-burst loss in UB; TEN excludes ACK/CNP/PFC/CBFC/retransmission/congestion behavior and this is a declared model boundary.",
             "- all remaining attributes are resolved from the current runtime catalog snapshot, shared by every case.",
             "",
@@ -729,6 +783,7 @@ def render_plan_markdown(plan: dict) -> str:
             "",
             "- package files: `experiment-plan.md`, `matrix.yaml`, `command-manifest.yaml`, `run-ledger.md`, `execution-selection.yaml`.",
             "- per case: `experiment-spec.md`, `generate_topology.py`, `node.csv`, `topology.csv`, `routing_table.csv`, `traffic.csv`, `network_attribute.txt`, TEN directories, simulation directory, analysis directory.",
+            "- package TEN wall-clock evidence: `analysis/ten-wallclock/ten_wallclock_records.csv`, `ten_case_wallclock_records.csv`, `ten_wallclock_manifest.json`, `wallclock_comparison.csv`; these are independent case-invocation process wall-clock measurements, not modeled completion time.",
             "- `transport_channel.csv` is intentionally absent because the fixed transport channel mode is on-demand.",
             "- simulation is pending a separate explicit approval; generation and TEN prediction do not invoke `./ns3 run`.",
             "",
@@ -750,6 +805,7 @@ def write_run_ledger(rows: list[dict], topology_stats: dict, ten_status: dict) -
         "- current stage: prepared inputs + TEN predictions; no Unified Bus simulation executed",
         "- selection status: planned for all cases, simulation approval still pending",
         "- checkpoint: pause after the first 25 canonical cases (64KB canary)",
+        "- TEN wall-clock policy: every TEN generation records 1ns and 0.5ns evaluator process time under `analysis/ten-wallclock/`; this measurement does not invoke Unified Bus.",
         "",
         "## Preparation evidence",
         "",
@@ -824,6 +880,24 @@ def write_topology_summary(stats_by_topology: dict[str, dict]) -> None:
         ]
     )
     write_text(PACKAGE_ROOT / "topology-statistics.md", "\n".join(lines))
+
+
+def run_ten_wallclock_measurement() -> None:
+    """Repeat the frozen TEN block calls and persist process wall-clock records."""
+    result = subprocess.run(
+        [sys.executable, str(TEN_WALLCLOCK_TOOL)],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        details = (result.stdout + "\n" + result.stderr).strip()
+        raise RuntimeError(
+            f"TEN wall-clock measurement failed (rc={result.returncode}): {details[-4000:]}"
+        )
+    if result.stdout:
+        print(result.stdout.rstrip(), flush=True)
 
 
 def write_runtime_catalog_snapshot() -> None:
@@ -923,8 +997,17 @@ def write_input_manifest(case_dir: Path, row: dict, stats: dict) -> dict:
 
 
 def run_ten(case_dir: Path, row: dict) -> dict[str, str]:
+    """Run the selected algorithm independently for each reporting quantum.
+
+    The case directory is the unit of execution and wall-clock measurement.  The
+    block-level ranking is reconstructed later by ``aggregate_ten`` from the five
+    independent case outputs.
+    """
     status: dict[str, str] = {}
     rank_nodes = ",".join(str(value) for value in range(RANK_COUNT))
+    ten_root = case_dir / "output/ten"
+    if ten_root.exists():
+        shutil.rmtree(ten_root)
     for quantum, label in ((1.0, "1ns"), (0.5, "0.5ns")):
         output_dir = case_dir / "output/ten" / label
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -933,7 +1016,7 @@ def run_ten(case_dir: Path, row: dict) -> dict[str, str]:
             str(TEN_TOOL),
             "--case-dir", str(case_dir),
             "--mode", "phase-dag",
-            "--algorithms", "all",
+            "--algorithm", row["algorithm"],
             "--ranks", str(RANK_COUNT),
             "--bytes-per-rank", str(row["payload_bytes"]),
             "--time-quantum", str(quantum),
@@ -942,59 +1025,44 @@ def run_ten(case_dir: Path, row: dict) -> dict[str, str]:
             "--rank-mapping", RANK_MAPPING,
             "--output-dir", str(output_dir),
         ]
+        started_utc = now_utc()
+        started = time.perf_counter()
         result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+        elapsed = time.perf_counter() - started
+        finished_utc = now_utc()
         (output_dir / "ten_command.stdout.log").write_text(result.stdout, encoding="utf-8")
         (output_dir / "ten_command.stderr.log").write_text(result.stderr, encoding="utf-8")
-        if result.returncode == 0 and (output_dir / "ten_algorithm_ranking.csv").is_file():
+        ranking_path = output_dir / "ten_algorithm_ranking.csv"
+        measured = read_ten_ranking(case_dir, label)
+        ranking_ok = set(measured) == {row["algorithm"]}
+        ranking_hash = sha256(ranking_path) if ranking_path.is_file() else ""
+        run_status = "success" if result.returncode == 0 and ranking_ok else f"failed(rc={result.returncode})"
+        record = {
+            "case_id": row["case_id"],
+            "block_id": row["block_id"],
+            "topology": row["topology"],
+            "algorithm": row["algorithm"],
+            "payload_label": row["payload_label"],
+            "payload_bytes": row["payload_bytes"],
+            "time_quantum_ns": quantum,
+            "time_quantum_label": label,
+            "evaluation_scope": "case-invocation-independent-algorithm",
+            "status": run_status,
+            "return_code": result.returncode,
+            "elapsed_seconds": round(elapsed, 6),
+            "started_utc": started_utc,
+            "finished_utc": finished_utc,
+            "ranking_sha256": ranking_hash,
+            "command": subprocess.list2cmdline(command),
+        }
+        (output_dir / "ten_wallclock_record.json").write_text(
+            json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        if result.returncode == 0 and ranking_ok:
             status[label] = "success"
         else:
-            status[label] = f"failed(rc={result.returncode})"
+            status[label] = run_status
     return status
-
-
-def ten_outputs_complete(case_dir: Path) -> bool:
-    return all(
-        (case_dir / "output/ten" / label / "ten_algorithm_ranking.csv").is_file()
-        for label in ("1ns", "0.5ns")
-    )
-
-
-def materialize_ten_from_source(source_dir: Path, target_dir: Path, source_case_id: str) -> None:
-    """Copy an identical topology x payload prediction into another algorithm case.
-
-    The output manifest is rewritten so copied artifacts remain traceable to their case and
-    explicitly retain the block-level source identity.
-    """
-    for label in ("1ns", "0.5ns"):
-        source_output = source_dir / "output/ten" / label
-        target_output = target_dir / "output/ten" / label
-        if target_output.exists():
-            shutil.rmtree(target_output)
-        shutil.copytree(source_output, target_output)
-        manifest_path = target_output / "ten_phase_model_manifest.json"
-        if manifest_path.is_file():
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            manifest["case_dir"] = str(target_dir)
-            manifest["prediction_source_case"] = source_case_id
-            manifest["prediction_source_policy"] = "same topology x payload block; no simulation feedback"
-            for key in ("node", "topology", "routing_table"):
-                if key in manifest.get("topology_files", {}) and manifest["topology_files"][key]:
-                    manifest["topology_files"][key] = str(target_dir / Path(manifest["topology_files"][key]).name)
-            manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    (target_dir / "output/ten/prediction_source.json").write_text(
-        json.dumps(
-            {
-                "source_case_id": source_case_id,
-                "source_case_dir": str(source_dir),
-                "policy": "one frozen TEN prediction per topology x payload block",
-                "simulation_feedback_used": False,
-            },
-            indent=2,
-            sort_keys=True,
-        )
-        + "\n",
-        encoding="utf-8",
-    )
 
 
 def read_ten_ranking(case_dir: Path, label: str) -> dict[str, float]:
@@ -1006,7 +1074,8 @@ def read_ten_ranking(case_dir: Path, label: str) -> dict[str, float]:
         for row in csv.DictReader(stream):
             if row.get("status") not in {"success", "completed"}:
                 continue
-            values[row["algorithm"]] = float(row["totalTime"])
+            time_field = "total_time_ns" if "total_time_ns" in row else "totalTime"
+            values[row["algorithm"]] = float(row[time_field])
     return values
 
 
@@ -1023,25 +1092,34 @@ def pair_relations(values: dict[str, float]) -> dict[tuple[str, str], str]:
 
 
 def aggregate_ten(rows: list[dict]) -> tuple[dict[str, dict], dict[str, dict]]:
-    block_rows = {}
-    case_status = {}
+    block_rows: dict[str, dict] = {}
+    case_status: dict[str, dict] = {}
     for row in rows:
         case_dir = REPO_ROOT / row["case_dir"]
-        status_1 = read_ten_ranking(case_dir, "1ns")
-        status_half = read_ten_ranking(case_dir, "0.5ns")
+        values_1ns = read_ten_ranking(case_dir, "1ns")
+        values_half = read_ten_ranking(case_dir, "0.5ns")
+        algorithm = row["algorithm"]
+        case_ok_1ns = set(values_1ns) == {algorithm}
+        case_ok_half = set(values_half) == {algorithm}
         case_status[row["case_id"]] = {
-            "1ns": "success" if len(status_1) == len(ALGORITHMS) else "failed",
-            "0.5ns": "success" if len(status_half) == len(ALGORITHMS) else "failed",
+            "1ns": "success" if case_ok_1ns else "failed",
+            "0.5ns": "success" if case_ok_half else "failed",
         }
         block_id = row["block_id"]
-        if block_id not in block_rows:
-            block_rows[block_id] = {
+        block = block_rows.setdefault(
+            block_id,
+            {
                 "topology": row["topology"],
                 "payload_label": row["payload_label"],
                 "payload_bytes": row["payload_bytes"],
-                "values_1ns": status_1,
-                "values_0_5ns": status_half,
-            }
+                "values_1ns": {},
+                "values_0_5ns": {},
+            },
+        )
+        if case_ok_1ns:
+            block["values_1ns"][algorithm] = values_1ns[algorithm]
+        if case_ok_half:
+            block["values_0_5ns"][algorithm] = values_half[algorithm]
 
     root = PACKAGE_ROOT / "ten-predictions"
     root.mkdir(parents=True, exist_ok=True)
@@ -1115,6 +1193,7 @@ def aggregate_ten(rows: list[dict]) -> tuple[dict[str, dict], dict[str, dict]]:
                 "main_quantum_ns": 1,
                 "convergence_quantum_ns": 0.5,
                 "fallback_quantum_ns": 0.25,
+                "evaluation_scope": "one independent TEN process per case and quantum",
                 "block_count": len(summary_rows),
                 "pair_count": len(pair_rows),
                 "case_count": len(rows),
@@ -1143,15 +1222,11 @@ def main() -> None:
             case_dir / name
             for name in ("generate_topology.py", "node.csv", "topology.csv", "routing_table.csv", "traffic.csv", "network_attribute.txt", "input-manifest.json")
         ]
-        ten_outputs = [
-            case_dir / "output/ten/1ns/ten_algorithm_ranking.csv",
-            case_dir / "output/ten/0.5ns/ten_algorithm_ranking.csv",
-        ]
-        if all(path.is_file() for path in required_inputs + ten_outputs):
+        if all(path.is_file() for path in required_inputs):
             stats = observed_topology_stats(case_dir, row["topology"])
             topology_stats.setdefault(row["topology"], stats)
-            ten_status[row["case_id"]] = {"1ns": "success", "0.5ns": "success"}
-            print(f"[{index:03d}/100] existing prepared/TEN case reused: {row['case_id']}", flush=True)
+            ten_status[row["case_id"]] = run_ten(case_dir, row)
+            print(f"[{index:03d}/100] existing inputs reused; TEN case evaluated: {row['case_id']}", flush=True)
             continue
         case_dir.mkdir(parents=True, exist_ok=True)
         (case_dir / "output/ten/1ns").mkdir(parents=True, exist_ok=True)
@@ -1182,30 +1257,18 @@ def main() -> None:
             final=True,
             input_hashes=hashes,
         )
-        block_source = None
-        for prior_row in rows[: index - 1]:
-            if prior_row["block_id"] != row["block_id"]:
-                continue
-            prior_dir = REPO_ROOT / prior_row["case_dir"]
-            if ten_outputs_complete(prior_dir):
-                block_source = (prior_row, prior_dir)
-                break
-        if block_source is not None and not ten_outputs_complete(case_dir):
-            source_row, source_dir = block_source
-            materialize_ten_from_source(source_dir, case_dir, source_row["case_id"])
-            ten_status[row["case_id"]] = {"1ns": "copied-from-block-source", "0.5ns": "copied-from-block-source"}
-        else:
-            ten_status[row["case_id"]] = run_ten(case_dir, row)
+        ten_status[row["case_id"]] = run_ten(case_dir, row)
         print(f"[{index:03d}/100] prepared and TEN evaluated: {row['case_id']}", flush=True)
 
     write_topology_summary(topology_stats)
     _, aggregate_case_status = aggregate_ten(rows)
+    run_ten_wallclock_measurement()
     write_selection(rows)
     write_run_ledger(rows, topology_stats, aggregate_case_status)
     write_text(PACKAGE_ROOT / "analysis/README.md", "Analysis outputs will be populated only after approved Unified Bus runs. Primary output is pairwise ordering agreement within each topology x payload block.\n")
     write_text(PACKAGE_ROOT / "simulation/README.md", "Simulation output root. Case runtime traces remain under cases/<case-id>/output/ and runlog/. Simulation is pending separate explicit approval.\n")
     print(f"Generated package: {PACKAGE_ROOT}")
-    print("Cases: 100; TEN predictions: 1ns + 0.5ns per case; ns-3 run: not invoked")
+    print("Cases: 100; TEN predictions: independent 1ns + 0.5ns invocation per case; ns-3 run: not invoked")
 
 
 if __name__ == "__main__":

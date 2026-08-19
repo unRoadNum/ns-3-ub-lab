@@ -17,6 +17,7 @@ import importlib
 import json
 import math
 import re
+import shlex
 import sys
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
@@ -31,6 +32,28 @@ SUPPORTED_ALGORITHMS = (
     "ar_nhr",
     "ar_nhr_oneshot",
 )
+
+OUTPUT_PROFILES = ("summary", "debug")
+DEFAULT_OUTPUT_PROFILE = "summary"
+
+SUPPORTED_ROUTING_MODES = ("ub_hash_per_flow",)
+
+ROUTING_ALGORITHM_KEY = "ns3::UbRoutingProcess::RoutingAlgorithm"
+TRANSPORT_MODE_KEY = "ns3::UbApp::TransportMode"
+RTP_SHORTEST_PATH_KEYS = (
+    "ns3::UbApp::UseShortestPaths",
+    "ns3::UbTransportChannel::UseShortestPaths",
+)
+RTP_PACKET_SPRAY_KEYS = (
+    "ns3::UbApp::UsePacketSpray",
+    "ns3::UbTransportChannel::UsePacketSpray",
+)
+LDST_SHORTEST_PATH_KEYS = ("ns3::UbLdstApi::UseShortestPaths",)
+LDST_PACKET_SPRAY_KEYS = ("ns3::UbLdstApi::UsePacketSpray",)
+URMA_OP_TYPES = {"URMA_WRITE", "URMA_READ", "URMA_WRITE_NOTIFY"}
+LDST_OP_TYPES = {"MEM_STORE", "MEM_LOAD"}
+UINT32_MASK = 0xFFFFFFFF
+NS3_MURMUR3_SEED = 0x8BADF00D
 
 BANDWIDTH_UNITS = {
     "bps": 1.0,
@@ -138,6 +161,395 @@ def parse_int_list(value: str) -> tuple[int, ...]:
 
 
 @dataclass(frozen=True)
+class TrafficRoutingFacts:
+    priority: int
+    op_types: tuple[str, ...]
+    task_count: int
+
+
+@dataclass(frozen=True)
+class CaseRoutingContext:
+    routing_mode: str
+    routing_mode_source: str
+    priority: int
+    priority_source: str
+    routing_algorithm: str
+    use_shortest_paths: bool
+    use_packet_spray: bool
+    transport_mode: str | None
+    transport_port_dependent: bool
+    workload_op_types: tuple[str, ...]
+    traffic_task_count: int
+    shortest_path_sources: tuple[str, ...]
+    packet_spray_sources: tuple[str, ...]
+    routing_mode_override: str | None = None
+    priority_override: int | None = None
+
+
+def parse_network_attributes(path: Path) -> dict[str, str]:
+    if not path.is_file():
+        raise FileNotFoundError(f"missing network_attribute.txt: {path}")
+    attributes: dict[str, str] = {}
+    with path.open(encoding="utf-8-sig") as file:
+        for row_number, raw_line in enumerate(file, start=1):
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            try:
+                tokens = shlex.split(line, comments=True, posix=True)
+            except ValueError as error:
+                raise ValueError(f"{path}:{row_number}: {error}") from error
+            if not tokens:
+                continue
+            if len(tokens) != 3 or tokens[0] not in {"default", "global"}:
+                raise ValueError(
+                    f"{path}:{row_number}: expected 'default/global <key> <value>'"
+                )
+            key, value = tokens[1], tokens[2]
+            previous = attributes.get(key)
+            if previous is not None and previous != value:
+                raise ValueError(
+                    f"{path}:{row_number}: conflicting values for {key}: "
+                    f"{previous!r} and {value!r}"
+                )
+            attributes[key] = value
+    return attributes
+
+
+def scan_traffic_routing_facts(path: Path) -> TrafficRoutingFacts:
+    if not path.is_file():
+        raise FileNotFoundError(f"missing traffic.csv: {path}")
+    priority: int | None = None
+    op_types: set[str] = set()
+    task_count = 0
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+        fieldnames = set(reader.fieldnames or ())
+        missing = {"priority", "opType"} - fieldnames
+        if missing:
+            raise ValueError(f"{path}: missing columns: {', '.join(sorted(missing))}")
+        for row_number, row in enumerate(reader, start=2):
+            if not any(str(value or "").strip() for value in row.values()):
+                continue
+            priority_text = str(row.get("priority") or "").strip()
+            op_type = str(row.get("opType") or "").strip().upper()
+            if not priority_text:
+                raise ValueError(f"{path}:{row_number}: priority is missing")
+            if not op_type:
+                raise ValueError(f"{path}:{row_number}: opType is missing")
+            try:
+                current_priority = int(priority_text)
+            except ValueError as error:
+                raise ValueError(
+                    f"{path}:{row_number}: invalid priority {priority_text!r}"
+                ) from error
+            if not 0 <= current_priority <= 0xFF:
+                raise ValueError(f"{path}:{row_number}: priority must be in 0..255")
+            if priority is None:
+                priority = current_priority
+            elif current_priority != priority:
+                raise ValueError(
+                    f"{path}:{row_number}: mixed priorities are unsupported: "
+                    f"{priority} and {current_priority}"
+                )
+            op_types.add(op_type)
+            task_count += 1
+    if priority is None or task_count == 0:
+        raise ValueError(f"{path}: no traffic tasks")
+    return TrafficRoutingFacts(priority, tuple(sorted(op_types)), task_count)
+
+
+def parse_boolean_attribute(value: str, key: str) -> bool:
+    normalized = value.strip().lower()
+    if normalized == "true":
+        return True
+    if normalized == "false":
+        return False
+    raise ValueError(f"{key} must be true or false, got {value!r}")
+
+
+def resolve_consistent_boolean(
+    attributes: dict[str, str], keys: Iterable[str], label: str
+) -> tuple[bool, tuple[str, ...]]:
+    resolved = [
+        (key, parse_boolean_attribute(attributes[key], key))
+        for key in dict.fromkeys(keys)
+        if key in attributes
+    ]
+    if not resolved:
+        raise ValueError(f"network_attribute.txt cannot resolve {label}")
+    values = {value for _, value in resolved}
+    if len(values) != 1:
+        details = ", ".join(f"{key}={str(value).lower()}" for key, value in resolved)
+        raise ValueError(f"network_attribute.txt has conflicting {label}: {details}")
+    return resolved[0][1], tuple(key for key, _ in resolved)
+
+
+def parse_priority_override(value: str | int | None) -> int | None:
+    if value is None or str(value).strip().lower() == "auto":
+        return None
+    try:
+        priority = int(str(value).strip())
+    except ValueError as error:
+        raise ValueError("--routing-priority must be auto or an integer in 0..255") from error
+    if not 0 <= priority <= 0xFF:
+        raise ValueError("--routing-priority must be auto or an integer in 0..255")
+    return priority
+
+
+def resolve_case_routing_context(
+    case_dir: Path,
+    routing_mode_override: str = "auto",
+    priority_override: str | int = "auto",
+) -> CaseRoutingContext:
+    attributes = parse_network_attributes(case_dir / "network_attribute.txt")
+    traffic = scan_traffic_routing_facts(case_dir / "traffic.csv")
+    routing_algorithm = attributes.get(ROUTING_ALGORITHM_KEY)
+    if routing_algorithm is None:
+        raise ValueError(f"network_attribute.txt is missing {ROUTING_ALGORITHM_KEY}")
+    routing_algorithm = routing_algorithm.strip().upper()
+    if routing_algorithm != "HASH":
+        raise ValueError(f"unsupported RoutingAlgorithm={routing_algorithm}; expected HASH")
+
+    unknown_op_types = set(traffic.op_types) - URMA_OP_TYPES - LDST_OP_TYPES
+    if unknown_op_types:
+        raise ValueError(
+            "cannot resolve routing component for traffic opType(s): "
+            + ", ".join(sorted(unknown_op_types))
+        )
+    uses_urma = bool(set(traffic.op_types) & URMA_OP_TYPES)
+    uses_ldst = bool(set(traffic.op_types) & LDST_OP_TYPES)
+    transport_mode = attributes.get(TRANSPORT_MODE_KEY)
+    if uses_urma:
+        if transport_mode is None:
+            raise ValueError(
+                "HASH transport-port dependency cannot be determined: "
+                f"network_attribute.txt is missing {TRANSPORT_MODE_KEY}"
+            )
+        transport_mode = transport_mode.strip().upper()
+        if transport_mode == "CTP":
+            raise ValueError("transport-port-dependent HASH is unsupported for TransportMode=CTP")
+        if transport_mode != "RTP":
+            raise ValueError(
+                "HASH transport-port dependency cannot be determined for "
+                f"TransportMode={transport_mode}"
+            )
+    elif transport_mode is not None:
+        transport_mode = transport_mode.strip().upper()
+
+    shortest_keys: list[str] = []
+    packet_spray_keys: list[str] = []
+    if uses_urma:
+        shortest_keys.extend(RTP_SHORTEST_PATH_KEYS)
+        packet_spray_keys.extend(RTP_PACKET_SPRAY_KEYS)
+    if uses_ldst:
+        shortest_keys.extend(LDST_SHORTEST_PATH_KEYS)
+        packet_spray_keys.extend(LDST_PACKET_SPRAY_KEYS)
+    use_shortest_paths, shortest_sources = resolve_consistent_boolean(
+        attributes, shortest_keys, "UseShortestPaths"
+    )
+    use_packet_spray, packet_spray_sources = resolve_consistent_boolean(
+        attributes, packet_spray_keys, "UsePacketSpray"
+    )
+    if not use_shortest_paths:
+        raise ValueError("UseShortestPaths=false is unsupported by ub_hash_per_flow")
+    if use_packet_spray:
+        raise ValueError("UsePacketSpray=true is unsupported by ub_hash_per_flow")
+
+    derived_mode = "ub_hash_per_flow"
+    normalized_override = routing_mode_override.strip().lower()
+    if normalized_override != "auto" and normalized_override not in SUPPORTED_ROUTING_MODES:
+        raise ValueError(
+            "--routing-mode must be auto or one of: "
+            + ", ".join(SUPPORTED_ROUTING_MODES)
+        )
+    if normalized_override != "auto" and normalized_override != derived_mode:
+        raise ValueError(
+            f"--routing-mode={normalized_override} conflicts with case-derived {derived_mode}"
+        )
+    resolved_priority_override = parse_priority_override(priority_override)
+    if (
+        resolved_priority_override is not None
+        and resolved_priority_override != traffic.priority
+    ):
+        raise ValueError(
+            f"--routing-priority={resolved_priority_override} conflicts with "
+            f"traffic.csv priority={traffic.priority}"
+        )
+
+    return CaseRoutingContext(
+        routing_mode=derived_mode,
+        routing_mode_source="network_attribute.txt",
+        priority=traffic.priority,
+        priority_source="traffic.csv",
+        routing_algorithm=routing_algorithm,
+        use_shortest_paths=use_shortest_paths,
+        use_packet_spray=use_packet_spray,
+        transport_mode=transport_mode,
+        transport_port_dependent=False,
+        workload_op_types=traffic.op_types,
+        traffic_task_count=traffic.task_count,
+        shortest_path_sources=shortest_sources,
+        packet_spray_sources=packet_spray_sources,
+        routing_mode_override=(
+            normalized_override if normalized_override != "auto" else None
+        ),
+        priority_override=resolved_priority_override,
+    )
+
+
+def rotate_left_32(value: int, shift: int) -> int:
+    value &= UINT32_MASK
+    return ((value << shift) | (value >> (32 - shift))) & UINT32_MASK
+
+
+def fmix_32(value: int) -> int:
+    value ^= value >> 16
+    value = (value * 0x85EBCA6B) & UINT32_MASK
+    value ^= value >> 13
+    value = (value * 0xC2B2AE35) & UINT32_MASK
+    value ^= value >> 16
+    return value & UINT32_MASK
+
+
+def ns3_hash64(data: bytes) -> int:
+    """Return ns-3's default one-shot Murmur3 x86_128 first 64 bits."""
+    h1 = h2 = h3 = h4 = NS3_MURMUR3_SEED
+    c1, c2, c3, c4 = 0x239B961B, 0xAB0E9789, 0x38B34AE5, 0xA1E38B93
+    block_count = len(data) // 16
+    for index in range(block_count):
+        block = data[index * 16 : (index + 1) * 16]
+        k1 = int.from_bytes(block[0:4], "little")
+        k2 = int.from_bytes(block[4:8], "little")
+        k3 = int.from_bytes(block[8:12], "little")
+        k4 = int.from_bytes(block[12:16], "little")
+
+        k1 = (k1 * c1) & UINT32_MASK
+        k1 = (rotate_left_32(k1, 15) * c2) & UINT32_MASK
+        h1 ^= k1
+        h1 = (rotate_left_32(h1, 19) + h2) & UINT32_MASK
+        h1 = (h1 * 5 + 0x561CCD1B) & UINT32_MASK
+
+        k2 = (k2 * c2) & UINT32_MASK
+        k2 = (rotate_left_32(k2, 16) * c3) & UINT32_MASK
+        h2 ^= k2
+        h2 = (rotate_left_32(h2, 17) + h3) & UINT32_MASK
+        h2 = (h2 * 5 + 0x0BCAA747) & UINT32_MASK
+
+        k3 = (k3 * c3) & UINT32_MASK
+        k3 = (rotate_left_32(k3, 17) * c4) & UINT32_MASK
+        h3 ^= k3
+        h3 = (rotate_left_32(h3, 15) + h4) & UINT32_MASK
+        h3 = (h3 * 5 + 0x96CD1C35) & UINT32_MASK
+
+        k4 = (k4 * c4) & UINT32_MASK
+        k4 = (rotate_left_32(k4, 18) * c1) & UINT32_MASK
+        h4 ^= k4
+        h4 = (rotate_left_32(h4, 13) + h1) & UINT32_MASK
+        h4 = (h4 * 5 + 0x32AC3B17) & UINT32_MASK
+
+    tail = data[block_count * 16 :]
+    tail_size = len(tail)
+    k1 = k2 = k3 = k4 = 0
+    if tail_size >= 15:
+        k4 ^= tail[14] << 16
+    if tail_size >= 14:
+        k4 ^= tail[13] << 8
+    if tail_size >= 13:
+        k4 ^= tail[12]
+        k4 = (k4 * c4) & UINT32_MASK
+        k4 = (rotate_left_32(k4, 18) * c1) & UINT32_MASK
+        h4 ^= k4
+    if tail_size >= 12:
+        k3 ^= tail[11] << 24
+    if tail_size >= 11:
+        k3 ^= tail[10] << 16
+    if tail_size >= 10:
+        k3 ^= tail[9] << 8
+    if tail_size >= 9:
+        k3 ^= tail[8]
+        k3 = (k3 * c3) & UINT32_MASK
+        k3 = (rotate_left_32(k3, 17) * c4) & UINT32_MASK
+        h3 ^= k3
+    if tail_size >= 8:
+        k2 ^= tail[7] << 24
+    if tail_size >= 7:
+        k2 ^= tail[6] << 16
+    if tail_size >= 6:
+        k2 ^= tail[5] << 8
+    if tail_size >= 5:
+        k2 ^= tail[4]
+        k2 = (k2 * c2) & UINT32_MASK
+        k2 = (rotate_left_32(k2, 16) * c3) & UINT32_MASK
+        h2 ^= k2
+    if tail_size >= 4:
+        k1 ^= tail[3] << 24
+    if tail_size >= 3:
+        k1 ^= tail[2] << 16
+    if tail_size >= 2:
+        k1 ^= tail[1] << 8
+    if tail_size >= 1:
+        k1 ^= tail[0]
+        k1 = (k1 * c1) & UINT32_MASK
+        k1 = (rotate_left_32(k1, 15) * c2) & UINT32_MASK
+        h1 ^= k1
+
+    length = len(data)
+    h1 = (h1 ^ length) & UINT32_MASK
+    h2 = (h2 ^ length) & UINT32_MASK
+    h3 = (h3 ^ length) & UINT32_MASK
+    h4 = (h4 ^ length) & UINT32_MASK
+    h1 = (h1 + h2 + h3 + h4) & UINT32_MASK
+    h2 = (h2 + h1) & UINT32_MASK
+    h3 = (h3 + h1) & UINT32_MASK
+    h4 = (h4 + h1) & UINT32_MASK
+    h1, h2, h3, h4 = (fmix_32(value) for value in (h1, h2, h3, h4))
+    h1 = (h1 + h2 + h3 + h4) & UINT32_MASK
+    h2 = (h2 + h1) & UINT32_MASK
+    h3 = (h3 + h1) & UINT32_MASK
+    h4 = (h4 + h1) & UINT32_MASK
+    return (h2 << 32) | h1
+
+
+def node_id_to_ip(node_id: int, port_id: int | None = None) -> int:
+    if node_id < 0:
+        raise ValueError("node ID must be non-negative")
+    address = (
+        0x0A000000
+        + (node_id // 256) * 0x00010000
+        + (node_id % 256) * 0x00000100
+    )
+    if port_id is not None:
+        if port_id < 0:
+            raise ValueError("port ID must be non-negative")
+        address += (port_id + 1) % 256
+    return address & UINT32_MASK
+
+
+def serialize_ub_hash_key(sip: int, dip: int, priority: int, salt: int) -> bytes:
+    if not 0 <= priority <= 0xFF:
+        raise ValueError("priority must be in 0..255")
+    return (
+        (sip & UINT32_MASK).to_bytes(4, "big")
+        + (dip & UINT32_MASK).to_bytes(4, "big")
+        + b"\x00\x00\x00\x00"
+        + priority.to_bytes(1, "big")
+        + (salt & UINT32_MASK).to_bytes(4, "big")
+    )
+
+
+def ub_flow_hash64(source_node: int, destination_node: int, priority: int, switch_node: int) -> int:
+    return ns3_hash64(
+        serialize_ub_hash_key(
+            node_id_to_ip(source_node),
+            node_id_to_ip(destination_node),
+            priority,
+            node_id_to_ip(switch_node),
+        )
+    )
+
+
+@dataclass(frozen=True)
 class NodeModel:
     node_id: int
     node_kind: str
@@ -225,8 +637,9 @@ class CompiledRouteRanges:
 class RoutePolicy:
     topology: TopologyModel
     rules: list[RouteRule] = field(default_factory=list)
+    routing_context: CaseRoutingContext | None = None
     fallback_on_route_miss: bool = False
-    cache: dict[tuple[int, int, int | None], tuple[tuple[PhysicalLink, ...], str]] = field(
+    cache: dict[tuple[Any, ...], tuple[tuple[PhysicalLink, ...], str]] = field(
         default_factory=dict
     )
     exact_rule_index: dict[tuple[int, int, int], tuple[RouteRule, ...]] = field(
@@ -517,28 +930,121 @@ class RoutePolicy:
             return tuple(path)
         raise ValueError(f"no physical path from {source} to {destination}")
 
+    def _cache_key(
+        self, source: int, destination: int, destination_port: int | None
+    ) -> tuple[Any, ...]:
+        if self.routing_context is None:
+            return (source, destination, destination_port)
+        return (
+            source,
+            destination,
+            destination_port,
+            self.routing_context.priority,
+            self.routing_context.routing_mode,
+            self.routing_context.use_shortest_paths,
+            self.routing_context.use_packet_spray,
+        )
+
+    def _hash_path(
+        self, source: int, destination: int, destination_port: int | None
+    ) -> tuple[PhysicalLink, ...]:
+        context = self.routing_context
+        if context is None or context.routing_mode != "ub_hash_per_flow":
+            raise RuntimeError("HASH path construction requires ub_hash_per_flow context")
+        if not self.rules:
+            raise ValueError("ub_hash_per_flow requires routing_table.csv")
+
+        current = source
+        in_port: int | None = None
+        visited = {source}
+        path: list[PhysicalLink] = []
+        while current != destination:
+            candidates = self._lookup_candidates(current, destination, destination_port)
+            if candidates is None:
+                self.route_stats["route_lookup_misses"] += 1
+                raise ValueError(
+                    "routing_table.csv has no route from "
+                    f"{current} to {destination} for destination_port={destination_port}"
+                )
+            ports = (
+                candidates.shortest_ports
+                if context.use_shortest_paths
+                else candidates.shortest_ports + candidates.non_shortest_ports
+            )
+            filtered_ports = tuple(
+                port for port in sorted(set(ports)) if in_port is None or port != in_port
+            )
+            if not filtered_ports:
+                raise ValueError(
+                    f"no candidate output port from node {current} to {destination} "
+                    f"after excluding in_port={in_port}"
+                )
+            missing_ports = [
+                port
+                for port in filtered_ports
+                if (current, port) not in self.topology.port_links
+            ]
+            if missing_ports:
+                raise ValueError(
+                    f"routing_table.csv maps node {current} to missing physical port(s): "
+                    + ", ".join(str(port) for port in missing_ports)
+                )
+
+            hash_value = ub_flow_hash64(
+                source, destination, context.priority, current
+            )
+            selected_port = filtered_ports[hash_value % len(filtered_ports)]
+            link = self.topology.port_links[(current, selected_port)]
+            self.route_stats["hash_hop_decisions"] += 1
+            self.route_stats["hash_candidate_ports_considered"] += len(filtered_ports)
+            if link.dst_node in visited:
+                raise ValueError(
+                    f"ub_hash_per_flow selected a routing loop at node {link.dst_node} "
+                    f"while routing {source}->{destination}"
+                )
+            path.append(link)
+            visited.add(link.dst_node)
+            current = link.dst_node
+            in_port = link.dst_port
+            if len(path) > len(self.topology.nodes):
+                raise ValueError(
+                    f"ub_hash_per_flow exceeded topology size while routing "
+                    f"{source}->{destination}"
+                )
+        self.route_stats["hash_path_builds"] += 1
+        return tuple(path)
+
     def resolve(
         self, source: int, destination: int, destination_port: int | None = None
     ) -> tuple[tuple[PhysicalLink, ...], str]:
         self.route_stats["resolve_calls"] += 1
         if source == destination:
             return (), "local"
-        key = (source, destination, destination_port)
+        key = self._cache_key(source, destination, destination_port)
         if key in self.cache:
             self.route_stats["cache_hits"] += 1
             return self.cache[key]
-        explicit = self._explicit_path(source, destination, destination_port)
-        if explicit is not None:
-            result = (explicit, "routing_table")
+        if (
+            self.routing_context is not None
+            and self.routing_context.routing_mode == "ub_hash_per_flow"
+        ):
+            result = (
+                self._hash_path(source, destination, destination_port),
+                "ub_hash_per_flow",
+            )
         else:
-            self.route_stats["routing_table_misses"] += 1
-            if self.rules and not self.fallback_on_route_miss:
-                raise ValueError(
-                    "routing_table.csv has no route from "
-                    f"{source} to {destination} for destination_port={destination_port}"
-                )
-            self.route_stats["shortest_path_fallbacks"] += 1
-            result = (self._shortest_path(source, destination), "min-hop")
+            explicit = self._explicit_path(source, destination, destination_port)
+            if explicit is not None:
+                result = (explicit, "routing_table")
+            else:
+                self.route_stats["routing_table_misses"] += 1
+                if self.rules and not self.fallback_on_route_miss:
+                    raise ValueError(
+                        "routing_table.csv has no route from "
+                        f"{source} to {destination} for destination_port={destination_port}"
+                    )
+                self.route_stats["shortest_path_fallbacks"] += 1
+                result = (self._shortest_path(source, destination), "min-hop")
         self.cache[key] = result
         return result
 
@@ -555,6 +1061,9 @@ class RoutePolicy:
             "direct_path_hits",
             "routing_table_misses",
             "shortest_path_fallbacks",
+            "hash_path_builds",
+            "hash_hop_decisions",
+            "hash_candidate_ports_considered",
         )
         return {
             **{name: self.route_stats.get(name, 0) for name in counter_names},
@@ -1582,7 +2091,11 @@ class TenEvaluator:
         while current is not None:
             critical_path.append(current.qualified_id)
             parents = [self.phase_runtimes[dependency] for dependency in current.dependencies]
-            current = max(parents, key=lambda phase: (phase.finish_layer or 0, phase.qualified_id)) if parents else None
+            current = (
+                max(parents, key=lambda phase: (phase.finish_layer or 0, phase.qualified_id))
+                if parents
+                else None
+            )
         critical_path.reverse()
         for phase_id in critical_path:
             for match in self.matches:
@@ -1712,7 +2225,9 @@ def aggregate_link_results(
     return rows
 
 
-def build_action_rows(result: dict[str, Any], plan: CollectivePlan, time_quantum_ns: float) -> list[dict[str, Any]]:
+def build_action_rows(
+    result: dict[str, Any], plan: CollectivePlan, time_quantum_ns: float
+) -> list[dict[str, Any]]:
     action_map = {action.action_id: action for action in plan.phases for action in action.actions}
     rows: list[dict[str, Any]] = []
     for runtime in sorted(result["actions"], key=lambda item: (item.domain_id, item.action.action_id)):
@@ -1735,6 +2250,8 @@ def build_action_rows(result: dict[str, Any], plan: CollectivePlan, time_quantum
                 "actionId": action.action_id,
                 "sourceRank": action.source_rank,
                 "destinationRank": action.destination_rank,
+                "sourceNode": runtime.path_nodes[0],
+                "destinationNode": runtime.path_nodes[-1],
                 "chunkIds": action.chunk_ids,
                 "transferBytes": action.transfer_bytes,
                 "operation": action.operation,
@@ -1753,42 +2270,197 @@ def build_action_rows(result: dict[str, Any], plan: CollectivePlan, time_quantum
     return rows
 
 
+def summarize_phase_metrics(result: dict[str, Any]) -> int:
+    """Add compact phase metrics without materializing action/link rows."""
+    phase_bytes: dict[str, int] = defaultdict(int)
+    phase_chunks: dict[str, set[str]] = defaultdict(set)
+    completed_action_count = 0
+    for runtime in result.get("actions", []):
+        if runtime.finish_layer is None or runtime.start_layer is None:
+            continue
+        completed_action_count += 1
+        phase_bytes[runtime.phase_id] += runtime.action.transfer_bytes
+        phase_chunks[runtime.phase_id].update(runtime.action.chunk_ids)
+
+    occupied_by_link: dict[tuple[str, str, int], int] = defaultdict(int)
+    for match in result.get("matches", []):
+        occupied_by_link[(match.phase_id, match.link.link_id, match.domain_id)] += (
+            match.end_layer - match.start_layer
+        )
+    maximum_by_phase: dict[str, int] = defaultdict(int)
+    for (phase_id, _, _), occupied_layers in occupied_by_link.items():
+        maximum_by_phase[phase_id] = max(maximum_by_phase[phase_id], occupied_layers)
+    bottleneck_count_by_phase: dict[str, int] = defaultdict(int)
+    for (phase_id, _, _), occupied_layers in occupied_by_link.items():
+        if occupied_layers == maximum_by_phase[phase_id]:
+            bottleneck_count_by_phase[phase_id] += 1
+
+    for phase_row in result["phase_results"]:
+        phase_id = phase_row["phaseId"]
+        phase_row["logicalBytes"] = phase_bytes[phase_id]
+        phase_row["chunkCount"] = len(phase_chunks[phase_id])
+        phase_row["criticalResourceCount"] = bottleneck_count_by_phase[phase_id]
+    return completed_action_count
+
+
+def compact_path_distribution(results: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    """Return path counts and byte-load statistics without retaining path lists."""
+    link_loads: dict[str, int] = defaultdict(int)
+    source_destination_pairs: set[tuple[int, int]] = set()
+    for result in results:
+        if result.get("status") != "completed":
+            continue
+        for runtime in result.get("actions", []):
+            if runtime.finish_layer is None or runtime.start_layer is None or not runtime.path:
+                continue
+            source_destination_pairs.add((runtime.path_nodes[0], runtime.path_nodes[-1]))
+            for link in runtime.path:
+                link_loads[link.link_id] += runtime.action.transfer_bytes
+
+    byte_loads = list(link_loads.values())
+    return {
+        "used_physical_link_count": len(link_loads),
+        "source_destination_pair_count": len(source_destination_pairs),
+        "logical_byte_load": {
+            "minimum": min(byte_loads, default=0),
+            "maximum": max(byte_loads, default=0),
+            "mean": sum(byte_loads) / len(byte_loads) if byte_loads else 0.0,
+        },
+    }
+
+
 def algorithm_result_payload(
     result: dict[str, Any],
     plan: CollectivePlan,
     time_quantum_ns: float,
-    route_policy: RoutePolicy,
-    topology: TopologyModel,
+    output_profile: str = DEFAULT_OUTPUT_PROFILE,
 ) -> dict[str, Any]:
-    action_rows = build_action_rows(result, plan, time_quantum_ns)
-    link_rows = aggregate_link_results(result, plan)
-    for phase_row in result["phase_results"]:
-        phase_actions = [
-            row for row in action_rows if row["phaseId"] == phase_row["phaseId"]
-        ]
-        phase_links = [
-            row for row in link_rows if row["phaseId"] == phase_row["phaseId"]
-        ]
-        phase_row["logicalBytes"] = sum(row["transferBytes"] for row in phase_actions)
-        phase_row["chunkCount"] = len(
-            {chunk_id for row in phase_actions for chunk_id in row["chunkIds"]}
-        )
-        phase_row["criticalResourceCount"] = sum(
-            bool(row["bottleneck"]) for row in phase_links
-        )
+    if output_profile not in OUTPUT_PROFILES:
+        raise ValueError(f"unsupported output profile: {output_profile}")
+    action_rows: list[dict[str, Any]] = []
+    link_rows: list[dict[str, Any]] = []
+    if output_profile == "debug":
+        action_rows = build_action_rows(result, plan, time_quantum_ns)
+        link_rows = aggregate_link_results(result, plan)
+    action_count = summarize_phase_metrics(result)
     return {
         "algorithm": result["algorithm"],
         "status": result["status"],
         "total_time_layers": result["total_time_layers"],
         "total_time_ns": result["total_time_ns"],
         "phase_count": len(result["phase_results"]),
-        "action_count": len(action_rows),
+        "action_count": action_count,
         "phase_results": result["phase_results"],
         "action_results": action_rows,
         "link_results": link_rows,
         "critical_phase_path": result["critical_phase_path"],
-        "route_cache_size": len(route_policy.cache),
-        "topology_link_count": len(topology.links),
+        "error": result.get("error"),
+    }
+
+
+def routing_context_manifest(context: CaseRoutingContext) -> dict[str, Any]:
+    return {
+        "mode": context.routing_mode,
+        "mode_source": context.routing_mode_source,
+        "routing_algorithm": context.routing_algorithm,
+        "priority": context.priority,
+        "priority_source": context.priority_source,
+        "use_shortest_paths": context.use_shortest_paths,
+        "use_shortest_paths_sources": context.shortest_path_sources,
+        "packet_spray": context.use_packet_spray,
+        "packet_spray_sources": context.packet_spray_sources,
+        "transport_mode": context.transport_mode,
+        "transport_port_dependent": context.transport_port_dependent,
+        "workload_op_types": context.workload_op_types,
+        "traffic_task_count": context.traffic_task_count,
+        "routing_mode_override": context.routing_mode_override,
+        "priority_override": context.priority_override,
+        "primary_destination": "destination_port=None",
+        "hash_algorithm": "ns3-compatible Hash64 (Murmur3 x86_128)",
+        "hash_key_fields": (
+            "sip",
+            "dip",
+            "priority",
+            "local_switch_salt",
+        ),
+        "hash_serialization": "ns3-compatible fixed-zero transport slots",
+        "candidate_order": "sorted_unique_shortest_ports",
+        "routing_decision_scope": "per-switch-hop",
+        "path_cache_scope": "complete-physical-path",
+        "multipath": False,
+        "hash_or_packet_spray": True,
+    }
+
+
+def compact_routing_context(context: CaseRoutingContext) -> dict[str, Any]:
+    return {
+        "mode": context.routing_mode,
+        "routing_algorithm": context.routing_algorithm,
+        "priority": context.priority,
+        "use_shortest_paths": context.use_shortest_paths,
+        "packet_spray": context.use_packet_spray,
+        "transport_mode": context.transport_mode,
+        "transport_port_dependent": context.transport_port_dependent,
+        "workload_op_types": context.workload_op_types,
+    }
+
+
+def compact_route_statistics(statistics: dict[str, int]) -> dict[str, int]:
+    keys = (
+        "resolve_calls",
+        "cache_hits",
+        "hash_path_builds",
+        "hash_hop_decisions",
+        "path_cache_size",
+    )
+    return {key: statistics.get(key, 0) for key in keys}
+
+
+def write_debug_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+
+def path_distribution_summary(results: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    link_loads: dict[str, dict[str, int]] = defaultdict(
+        lambda: {"action_count": 0, "logical_bytes": 0}
+    )
+    paths: dict[tuple[int, int], set[tuple[str, ...]]] = defaultdict(set)
+    for result in results:
+        if result.get("status") != "completed":
+            continue
+        for action in result.get("action_results", []):
+            route = tuple(action["routeLinkIds"])
+            paths[(action["sourceNode"], action["destinationNode"])].add(route)
+            for link_id in route:
+                link_loads[link_id]["action_count"] += 1
+                link_loads[link_id]["logical_bytes"] += int(action["transferBytes"])
+
+    byte_loads = [load["logical_bytes"] for load in link_loads.values()]
+    source_destination_paths = [
+        {
+            "source_node": source,
+            "destination_node": destination,
+            "route_link_ids": [list(route) for route in sorted(routes)],
+        }
+        for (source, destination), routes in sorted(paths.items())
+    ]
+    return {
+        "used_physical_link_count": len(link_loads),
+        "source_destination_pair_count": len(source_destination_paths),
+        "link_loads": [
+            {"link_id": link_id, **load}
+            for link_id, load in sorted(link_loads.items())
+        ],
+        "logical_byte_load": {
+            "minimum": min(byte_loads, default=0),
+            "maximum": max(byte_loads, default=0),
+            "mean": sum(byte_loads) / len(byte_loads) if byte_loads else 0.0,
+        },
+        "source_destination_paths": source_destination_paths,
     }
 
 
@@ -1809,6 +2481,8 @@ def resolve_algorithm_list(args: argparse.Namespace, spec_text: str) -> list[str
 def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
     if not args.case_dir:
         raise ValueError("--case-dir is required for phase-dag mode")
+    if args.output_profile not in OUTPUT_PROFILES:
+        raise ValueError(f"unsupported output profile: {args.output_profile}")
     case_dir = Path(args.case_dir).resolve()
     spec_path = case_dir / "experiment-spec.md"
     spec_text = spec_path.read_text(encoding="utf-8", errors="ignore") if spec_path.is_file() else ""
@@ -1820,8 +2494,17 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
         raise ValueError("time quantum must be greater than zero")
     if args.capacity_slots <= 0:
         raise ValueError("capacity_slots must be positive")
+    routing_context = resolve_case_routing_context(
+        case_dir,
+        routing_mode_override=args.routing_mode,
+        priority_override=args.routing_priority,
+    )
     topology = load_topology(case_dir, args.capacity_slots)
-    route_policy = RoutePolicy(topology, load_route_rules(case_dir))
+    route_policy = RoutePolicy(
+        topology,
+        load_route_rules(case_dir),
+        routing_context,
+    )
     rank_domains, mapping_source, mapping_id = resolve_rank_domains(
         topology,
         rank_count,
@@ -1831,13 +2514,12 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
     )
     algorithms = resolve_algorithm_list(args, spec_text)
     root = repo_root_from_script()
-    plans: dict[str, CollectivePlan] = {}
+    raw_results: list[dict[str, Any]] = []
     results: list[dict[str, Any]] = []
     failures: list[dict[str, str]] = []
     for algorithm in algorithms:
         try:
             plan = build_collective_plan(algorithm, rank_count, payload_bytes)
-            plans[algorithm] = plan
             evaluator = TenEvaluator(
                 plan,
                 topology,
@@ -1847,13 +2529,13 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
                 args.max_actions,
             )
             raw_result = evaluator.evaluate()
+            raw_results.append(raw_result)
             results.append(
                 algorithm_result_payload(
                     raw_result,
                     plan,
                     args.time_quantum_ns,
-                    route_policy,
-                    topology,
+                    args.output_profile,
                 )
             )
         except (FileNotFoundError, RuntimeError, ValueError, KeyError, ImportError) as error:
@@ -1875,78 +2557,162 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
             )
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    source_manifest = {
-        algorithm: source_file_manifest(algorithm, root) for algorithm in algorithms
-    }
+    route_statistics = route_policy.statistics()
+    compact_paths = compact_path_distribution(raw_results)
+    diagnostics_artifact = (
+        "debug/ten_diagnostics.json" if args.output_profile == "debug" else None
+    )
+    if args.output_profile == "summary":
+        stale_diagnostics = output_dir / "debug" / "ten_diagnostics.json"
+        if stale_diagnostics.is_file():
+            stale_diagnostics.unlink()
+        try:
+            (output_dir / "debug").rmdir()
+        except OSError:
+            pass
     manifest = {
-        "schema_version": 3,
-        "model": "paper-ten-phase-dag",
+        "schema_version": 4,
+        "artifact": "ten_phase_model_manifest",
+        "output_profile": args.output_profile,
+        "model": "ub-hash-aware-coarse-prediction",
+        "base_evaluator": "paper-ten-phase-dag",
         "algorithms": algorithms,
-        "algorithm_source_files": source_manifest,
         "case_dir": str(case_dir),
-        "topology_files": {
-            "node": str(case_dir / "node.csv"),
-            "topology": str(case_dir / "topology.csv"),
-            "routing_table": str(case_dir / "routing_table.csv")
-            if (case_dir / "routing_table.csv").is_file()
-            else None,
-        },
         "rank_count": rank_count,
         "payload_bytes_per_rank": payload_bytes,
-        "rank_domains": rank_domains,
         "rank_mapping_source": mapping_source,
         "rank_mapping_id": mapping_id,
-        "route_policy": {
-            "mode": "compiled-routing-table-primary-first-otherwise-min-hop",
-            "primary_destination": "destination_port=None",
-            "equal_cost_tiebreak": "lexicographic-link-id-sequence",
-            "multipath": False,
-            "hash_or_packet_spray": False,
-        },
-        "route_statistics": route_policy.statistics(),
+        "route_policy": compact_routing_context(routing_context),
+        "route_statistics": compact_route_statistics(route_statistics),
+        "path_distribution_summary": compact_paths,
         "time_quantum_ns": args.time_quantum_ns,
         "capacity_slots_default": args.capacity_slots,
-        "forward_delay_scope": "intermediate-forwarding-nodes-only",
-        "forward_delay_quantization": "ceil",
-        "forwarding_mode": "action-store-and-forward",
-        "intermediate_buffer_model": "unbounded",
-        "ten_rounding": "ceil",
-        "phase_schedule_policy": [
-            "max_remaining_postcondition_unlocks",
-            "shorter_estimated_completion",
-            "lower_physical_path_cost",
-            "stable_action_id",
-        ],
-        "excluded_costs": [
-            "UB ACK and transport completion",
-            "packetization and MTU",
-            "cut-through and byte-level pipeline",
-            "allocationDelay",
-            "traffic.csv delay unless an explicit release-offset model is added",
-        ],
+        "model_policy": {
+            "forward_delay_scope": "intermediate-forwarding-nodes-only",
+            "forward_delay_quantization": "ceil",
+            "forwarding_mode": "action-store-and-forward",
+            "intermediate_buffer_model": "unbounded",
+            "ten_rounding": "ceil",
+        },
+        "diagnostics_artifact": diagnostics_artifact,
     }
     (output_dir / "ten_phase_model_manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
+    if args.output_profile == "debug":
+        source_manifest = {
+            algorithm: source_file_manifest(algorithm, root) for algorithm in algorithms
+        }
+        detailed_path_distribution = path_distribution_summary(results)
+        detailed_manifest = {
+            "schema_version": 3,
+            "artifact": "ten_diagnostics_manifest",
+            "model": "ub-hash-aware-coarse-prediction",
+            "base_evaluator": "paper-ten-phase-dag",
+            "algorithms": algorithms,
+            "algorithm_source_files": source_manifest,
+            "case_dir": str(case_dir),
+            "topology_files": {
+                "node": str(case_dir / "node.csv"),
+                "topology": str(case_dir / "topology.csv"),
+                "routing_table": str(case_dir / "routing_table.csv")
+                if (case_dir / "routing_table.csv").is_file()
+                else None,
+                "network_attributes": str(case_dir / "network_attribute.txt"),
+                "traffic": str(case_dir / "traffic.csv"),
+            },
+            "rank_count": rank_count,
+            "payload_bytes_per_rank": payload_bytes,
+            "rank_domains": rank_domains,
+            "rank_mapping_source": mapping_source,
+            "rank_mapping_id": mapping_id,
+            "route_policy": routing_context_manifest(routing_context),
+            "route_statistics": route_statistics,
+            "path_distribution": detailed_path_distribution,
+            "time_quantum_ns": args.time_quantum_ns,
+            "capacity_slots_default": args.capacity_slots,
+            "forward_delay_scope": "intermediate-forwarding-nodes-only",
+            "forward_delay_quantization": "ceil",
+            "forwarding_mode": "action-store-and-forward",
+            "intermediate_buffer_model": "unbounded",
+            "ten_rounding": "ceil",
+            "phase_schedule_policy": [
+                "max_remaining_postcondition_unlocks",
+                "shorter_estimated_completion",
+                "lower_physical_path_cost",
+                "stable_action_id",
+            ],
+            "excluded_costs": [
+                "UB ACK and transport completion",
+                "packetization and MTU",
+                "cut-through and byte-level pipeline",
+                "allocationDelay",
+                "traffic.csv delay unless an explicit release-offset model is added",
+                "transport-port-dependent HASH",
+                "packet spray and adaptive routing",
+                "VOQ, flow control, switch arbitration, and dynamic queue feedback",
+            ],
+        }
+        write_debug_json(
+            output_dir / diagnostics_artifact,
+            {
+                "schema_version": 1,
+                "artifact": "ten_diagnostics",
+                "manifest": detailed_manifest,
+                "algorithm_results": [
+                    {
+                        "algorithm": result["algorithm"],
+                        "status": result["status"],
+                        "total_time_layers": result["total_time_layers"],
+                        "total_time_ns": result["total_time_ns"],
+                        "phase_results": result["phase_results"],
+                        "action_results": result["action_results"],
+                        "link_results": result["link_results"],
+                        "critical_phase_path": result["critical_phase_path"],
+                        "error": result.get("error"),
+                    }
+                    for result in results
+                ],
+            },
+        )
+
     summary = {
-        "schema_version": 1,
-        "model": "paper-ten-phase-dag",
-        "case_dir": str(case_dir),
-        "rank_count": rank_count,
-        "payload_bytes_per_rank": payload_bytes,
+        "schema_version": 4,
+        "artifact": "ten_theory_summary",
+        "output_profile": args.output_profile,
+        "model": "ub-hash-aware-coarse-prediction",
+        "base_evaluator": "paper-ten-phase-dag",
+        "case": {
+            "case_id": case_dir.name,
+            "topology_id": case_dir.name.split("__", 1)[0],
+            "rank_count": rank_count,
+            "payload_bytes": payload_bytes,
+        },
+        "model_parameters": {
+            "time_quantum_ns": args.time_quantum_ns,
+            "capacity_slots": args.capacity_slots,
+        },
+        "routing": compact_routing_context(routing_context),
+        "structure": {
+            "traffic_task_count": routing_context.traffic_task_count,
+            "used_physical_link_count": compact_paths["used_physical_link_count"],
+            "source_destination_pair_count": compact_paths["source_destination_pair_count"],
+            "logical_byte_load": compact_paths["logical_byte_load"],
+        },
+        "route_statistics": compact_route_statistics(route_statistics),
         "algorithm_count": len(algorithms),
         "completed_algorithm_count": sum(result["status"] == "completed" for result in results),
         "failed_algorithm_count": len(failures),
-        "time_quantum_ns": args.time_quantum_ns,
-        "route_statistics": route_policy.statistics(),
-        "capacity_slots_default": args.capacity_slots,
+        "diagnostics_artifact": diagnostics_artifact,
         "results": [
             {
                 "algorithm": result["algorithm"],
                 "status": result["status"],
                 "total_time_layers": result["total_time_layers"],
                 "total_time_ns": result["total_time_ns"],
+                "phase_count": result["phase_count"],
+                "action_count": result["action_count"],
                 "critical_phase_path": result["critical_phase_path"],
                 "error": result.get("error"),
             }
@@ -1959,11 +2725,28 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
     )
 
     phase_fields = [
-        "algorithm", "domainId", "phaseId", "phaseKind", "dependencies", "readyTimeLayer",
-        "readyTimeNs", "phaseTimeLayers", "phaseTimeNs", "finishTimeLayer", "finishTimeNs",
-        "actionCount", "chunkCount", "logicalBytes", "criticalResourceCount", "status",
+        "algorithm", "domain_id", "phase_id", "phase_kind", "dependencies",
+        "ready_time_ns", "phase_time_ns", "finish_time_ns", "action_count",
+        "chunk_count", "logical_bytes", "status",
     ]
-    phase_rows = [row for result in results for row in result.get("phase_results", [])]
+    phase_rows = [
+        {
+            "algorithm": row["algorithm"],
+            "domain_id": row["domainId"],
+            "phase_id": row["phaseId"],
+            "phase_kind": row["phaseKind"],
+            "dependencies": row["dependencies"],
+            "ready_time_ns": row["readyTimeNs"],
+            "phase_time_ns": row["phaseTimeNs"],
+            "finish_time_ns": row["finishTimeNs"],
+            "action_count": row["actionCount"],
+            "chunk_count": row.get("chunkCount", 0),
+            "logical_bytes": row.get("logicalBytes", 0),
+            "status": row["status"],
+        }
+        for result in results
+        for row in result.get("phase_results", [])
+    ]
     write_rows(output_dir / "ten_phase_results.csv", phase_fields, phase_rows)
 
     _, ranks = rank_completed_results(results)
@@ -1971,12 +2754,8 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
     for result in results:
         ranking_rows.append(
             {
-                "topologyId": case_dir.name,
-                "rankCount": rank_count,
-                "payloadBytesPerRank": payload_bytes,
                 "algorithm": result["algorithm"],
-                "totalTime": result["total_time_ns"],
-                "criticalPhasePath": result["critical_phase_path"],
+                "total_time_ns": result["total_time_ns"],
                 "rank": ranks.get(result["algorithm"], ""),
                 "status": result["status"],
                 "error": result.get("error", ""),
@@ -1984,10 +2763,7 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
         )
     write_rows(
         output_dir / "ten_algorithm_ranking.csv",
-        [
-            "topologyId", "rankCount", "payloadBytesPerRank", "algorithm", "totalTime",
-            "criticalPhasePath", "rank", "status", "error",
-        ],
+        ["algorithm", "total_time_ns", "rank", "status", "error"],
         ranking_rows,
     )
 
@@ -2027,10 +2803,27 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--rank-nodes", help="Explicit domains, e.g. 0,1,2,3;4,5,6,7")
     parser.add_argument("--rank-mapping", choices=("linear", "round-robin"))
     parser.add_argument(
+        "--routing-mode",
+        default="auto",
+        choices=("auto", *SUPPORTED_ROUTING_MODES),
+        help="Resolve routing from the case, or validate an explicit mode",
+    )
+    parser.add_argument(
+        "--routing-priority",
+        default="auto",
+        help="Resolve priority from traffic.csv, or validate an explicit 0..255 value",
+    )
+    parser.add_argument(
         "--max-actions",
         type=int,
         default=1_000_000,
         help="Fail explicitly when the unaggregated model exceeds this action count",
+    )
+    parser.add_argument(
+        "--output-profile",
+        choices=OUTPUT_PROFILES,
+        default=DEFAULT_OUTPUT_PROFILE,
+        help="Write compact summary output or full compressed diagnostics; default summary",
     )
     parser.add_argument("--output-dir", help="Output directory; defaults to case/output")
     return parser.parse_args()
@@ -2055,5 +2848,12 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (argparse.ArgumentTypeError, FileNotFoundError, ImportError, KeyError, RuntimeError, ValueError) as error:
+    except (
+        argparse.ArgumentTypeError,
+        FileNotFoundError,
+        ImportError,
+        KeyError,
+        RuntimeError,
+        ValueError,
+    ) as error:
         raise SystemExit(f"error: {error}") from error

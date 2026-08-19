@@ -133,7 +133,7 @@ clos8l4s__1MB,clos8l4s,1MB,1048576,ar_fullmesh,ar_ring,ar_fullmesh,ar_fullmesh,T
 clos8l4s__1MB,clos8l4s,1MB,1048576,ar_fullmesh,ar_nhr,ar_fullmesh,ar_fullmesh,True
 clos8l4s__1MB,clos8l4s,1MB,1048576,ar_fullmesh,ar_nhr_oneshot,ar_fullmesh,ar_fullmesh,True
 clos8l4s__1MB,clos8l4s,1MB,1048576,ar_fullmesh,ar_rhd,ar_fullmesh,ar_fullmesh,True
-clos8l4s__1MB,clos8l4s,1MB,1048576,ar_ring,ar_nhr,ar_ring,ar_ring,True
+clos8l4s__1MB,clos8l4s,1MB,1048576,ar_ring,ar_nhr,ar_nhr,ar_nhr,True
 clos8l4s__1MB,clos8l4s,1MB,1048576,ar_ring,ar_nhr_oneshot,ar_ring,ar_ring,True
 clos8l4s__1MB,clos8l4s,1MB,1048576,ar_ring,ar_rhd,ar_ring,ar_ring,True
 clos8l4s__1MB,clos8l4s,1MB,1048576,ar_nhr,ar_nhr_oneshot,ar_nhr,ar_nhr,True
@@ -179,7 +179,7 @@ ndfm4x8__4MB,ndfm4x8,4MB,4194304,ar_ring,ar_rhd,ar_rhd,ar_rhd,True
 ndfm4x8__4MB,ndfm4x8,4MB,4194304,ar_nhr,ar_nhr_oneshot,ar_nhr,ar_nhr,True
 ndfm4x8__4MB,ndfm4x8,4MB,4194304,ar_nhr,ar_rhd,ar_rhd,ar_rhd,True
 ndfm4x8__4MB,ndfm4x8,4MB,4194304,ar_nhr_oneshot,ar_rhd,ar_rhd,ar_rhd,True
-clos8l4s__4MB,clos8l4s,4MB,4194304,ar_fullmesh,ar_ring,ar_ring,ar_ring,True
+clos8l4s__4MB,clos8l4s,4MB,4194304,ar_fullmesh,ar_ring,ar_fullmesh,ar_fullmesh,True
 clos8l4s__4MB,clos8l4s,4MB,4194304,ar_fullmesh,ar_nhr,ar_fullmesh,ar_fullmesh,True
 clos8l4s__4MB,clos8l4s,4MB,4194304,ar_fullmesh,ar_nhr_oneshot,ar_fullmesh,ar_fullmesh,True
 clos8l4s__4MB,clos8l4s,4MB,4194304,ar_fullmesh,ar_rhd,ar_fullmesh,ar_fullmesh,True

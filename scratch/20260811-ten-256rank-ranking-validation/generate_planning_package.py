@@ -178,7 +178,7 @@ COMMON_FIXED_CONTROLS = {
     "ten_intermediate_buffer_model": "unbounded",
     "ten_matching": "deterministic",
     "ten_critical_path": "phase-DAG",
-    "ten_routing": "deterministic single path",
+    "ten_routing": "deterministic per-flow HASH over equal-cost shortest candidates",
     "ten_excluded_ub_behaviors": [
         "ACK",
         "CNP",
@@ -342,9 +342,9 @@ def render_case_spec(row: dict, snapshot_hash: str) -> str:
 ## Routing Intent
 - Unified Bus routing algorithm: `HASH`
 - `UseShortestPaths=true`; `UsePacketSpray=false`
-- route source: one explicit deterministic shortest-hop path per source-destination
-- equal-hop tie: lexicographically smallest physical link-ID sequence
-- no ECMP, multipath, packet spray, or algorithm-specific route optimization
+- route source: all equal-cost shortest candidates are exposed per destination port
+- route selection: deterministic per-flow HASH over the normalized shortest candidate set
+- no packet spray, non-shortest routes, or algorithm-specific route optimization
 
 ## Network Controls
 - bandwidth: `400Gbps`; link propagation: `10ns`
@@ -370,7 +370,7 @@ def render_case_spec(row: dict, snapshot_hash: str) -> str:
 - `capacity_slots=1`; forwarding=`action-store-and-forward`
 - intermediate buffer model=`unbounded`
 - deterministic matching and phase-DAG critical-path calculation
-- explicit rank mapping and deterministic single-path routing
+- explicit rank mapping and per-flow HASH over equal-cost shortest route candidates
 - algorithm-level chunk modeling
 - TEN excludes ACK, CNP, PFC, CBFC, retransmission, and congestion-control behavior
 
@@ -481,7 +481,7 @@ def build_manifest(rows: list[dict], snapshot_hash: str) -> dict:
                         "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py "
                         f"--case-dir {case_dir} --mode phase-dag --algorithm {row['algorithm']} "
                         f"--ranks 256 --bytes-per-rank {row['payload_bytes']} --time-quantum {quantum} "
-                        "--capacity-slots 1 --rank-mapping linear "
+                        "--capacity-slots 1 --rank-mapping linear --output-profile summary "
                         f"--output-dir ten_predictions/{label}/{row['case_id']}"
                     ),
                 }
@@ -601,11 +601,11 @@ The global graph uses one base link per group pair plus extra pairs `(0,1), (2,3
 - no baseline/treatment; no hidden matrix rows; no algorithm-specific route optimization
 
 ## Routing Contract
-- one deterministic shortest-hop path per source-destination
-- equal-hop tie is the lexicographically smallest physical link-ID sequence
-- no ECMP, multipath, packet spray, or hash choice among multiple exposed routes
+- all equal-cost shortest candidates are exposed per destination port
+- UB and TEN use deterministic per-flow HASH over the normalized shortest candidate set
+- no packet spray, non-shortest routes, or algorithm-specific route optimization
 - Dragonfly cross-group global-hop count is diagnostic only and is not a route rejection condition
-- topology files and TEN use the same explicit single-path route contract
+- topology files and TEN use the same multi-candidate shortest-route contract
 
 ## TEN Model
 - `capacity_slots=1`

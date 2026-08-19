@@ -12,10 +12,17 @@
   },
   "case_id": "ndfm4x8__ar_rhd__256KB",
   "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/ndfm4x8__ar_rhd__256KB --RngRun=10 --dependency-visibility-delay=0ns'",
-  "elapsed_seconds": 4.1,
-  "finished_utc": "2026-08-07T08:21:39+00:00",
+  "elapsed_seconds": 6.0,
+  "finished_utc": "2026-08-18T04:45:40+00:00",
   "log_path": "execution-logs/ndfm4x8__ar_rhd__256KB.log",
+  "no_task_warning_threshold": 3,
   "return_code": 0,
-  "started_utc": "2026-08-07T08:21:35+00:00",
-  "status": "completed"
+  "started_utc": "2026-08-18T04:45:34+00:00",
+  "status": "completed",
+  "ub_case_total_wallclock_seconds": 6.0,
+  "ub_config_wallclock_seconds": 0.000663,
+  "ub_program_total_wallclock_seconds": 4.59075,
+  "ub_run_wallclock_seconds": 1.014829,
+  "ub_trace_wallclock_seconds": 2.557584,
+  "ub_wallclock_scope": "ub-summary-fields; run excludes trace parsing"
 }

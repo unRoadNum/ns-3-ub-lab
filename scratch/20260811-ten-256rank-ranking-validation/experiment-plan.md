@@ -61,20 +61,17 @@ The global graph uses one base link per group pair plus extra pairs `(0,1), (2,3
 - host forwardDelay/allocationDelay=`0ns`
 - switch/router forwardDelay=`200ns`
 - allocationDelay=`0ns`; edge_count=`1`; phase_delay=`0ns`; priority=`7`
-- MTP dependency visibility delay=`10ns` for the parallel UB runner; this is a
-  runtime look-ahead control and is distinct from traffic `phase_delay` and link
-  propagation delay
 - traffic opType=`URMA_WRITE`; transport channel mode=`on-demand`
 - FlowControl=`CBFC`; VlScheduler=`SP`; RoutingAlgorithm=`HASH`
 - UseShortestPaths=`true`; UsePacketSpray=`false`; EnableRetrans=`false`
 - no baseline/treatment; no hidden matrix rows; no algorithm-specific route optimization
 
 ## Routing Contract
-- one deterministic shortest-hop path per source-destination
-- equal-hop tie is the lexicographically smallest physical link-ID sequence
-- no ECMP, multipath, packet spray, or hash choice among multiple exposed routes
+- all equal-cost shortest candidates are exposed per destination port
+- UB and TEN use deterministic per-flow HASH over the normalized shortest candidate set
+- no packet spray, non-shortest routes, or algorithm-specific route optimization
 - Dragonfly cross-group global-hop count is diagnostic only and is not a route rejection condition
-- topology files and TEN use the same explicit single-path route contract
+- topology files and TEN use the same multi-candidate shortest-route contract
 
 ## TEN Model
 - `capacity_slots=1`
@@ -98,13 +95,9 @@ trace_policy:
   temporary_trace_cleanup: true
 ```
 
-The selected observability policy is `TaskTrace-only`. `UB_TRACE_ENABLE` and
-`UB_TASK_TRACE_ENABLE` remain enabled; PacketTrace, PortTrace, QueueTrace, and
-packet recording are disabled. `UB_PARSE_TRACE_ENABLE` remains enabled so task
-summaries can be generated after each case. The final evidence set is
-`TaskTrace`, `task_statistics.csv`, `run.log`, `case_summary.json`, and
-`wallclock.json`; `throughput.csv` is retained as an empty compatibility
-summary when no PortTrace exists.
+The selected observability tier is `balanced`. Optional traces may be produced temporarily for parser support,
+then are removed before final retention. The final evidence set is `TaskTrace`, `task_statistics.csv`,
+`throughput.csv`, `run.log`, `case_summary.json`, and `wallclock.json`.
 
 ## Prediction And Falsification
 - prediction: within every topology x payload block, TEN and UB have the same pairwise relation for each algorithm pair; exact equality is a tie

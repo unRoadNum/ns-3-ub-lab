@@ -1,0 +1,17 @@
+case_id: traffic-alltoallv
+contract_point: 'AllToAllV traffic completion'
+must_observe:
+  - 'every nonzero matrix entry completes'
+  - 'completed bytes match each matrix entry'
+must_not_observe:
+  - 'transfer for a zero matrix entry'
+  - 'completed byte mismatch'
+evidence_contract:
+  - name: 'alltoallv-matrix.csv'
+    path: shared/workloads/alltoallv/alltoallv-matrix.csv
+  - name: 'traffic.csv'
+    path: cases/02-traffic/traffic-alltoallv/traffic.csv
+  - name: 'task_statistics.csv'
+    path: results/02-traffic/traffic-alltoallv/parsed/task_statistics.csv
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

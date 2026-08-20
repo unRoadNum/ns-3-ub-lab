@@ -1,0 +1,127 @@
+version: 1
+contract_items:
+  - contract_id: UB-CONTRACT-01
+    contract_point: 'FullMesh connectivity'
+    primary_case: topology-fullmesh
+    spec: cases/01-topology/topology-fullmesh/experiment-spec.md
+    expected_result: results/01-topology/topology-fullmesh/expected-result.yaml
+  - contract_id: UB-CONTRACT-02
+    contract_point: 'Clos connectivity'
+    primary_case: topology-clos
+    spec: cases/01-topology/topology-clos/experiment-spec.md
+    expected_result: results/01-topology/topology-clos/expected-result.yaml
+  - contract_id: UB-CONTRACT-03
+    contract_point: '3D Torus connectivity'
+    primary_case: topology-3dtorus
+    spec: cases/01-topology/topology-3dtorus/experiment-spec.md
+    expected_result: results/01-topology/topology-3dtorus/expected-result.yaml
+  - contract_id: UB-CONTRACT-04
+    contract_point: 'FullMesh plus Clos hybrid connectivity'
+    primary_case: topology-hybrid
+    spec: cases/01-topology/topology-hybrid/experiment-spec.md
+    expected_result: results/01-topology/topology-hybrid/expected-result.yaml
+  - contract_id: UB-CONTRACT-05
+    contract_point: 'AllReduce traffic completion'
+    primary_case: traffic-allreduce
+    spec: cases/02-traffic/traffic-allreduce/experiment-spec.md
+    expected_result: results/02-traffic/traffic-allreduce/expected-result.yaml
+  - contract_id: UB-CONTRACT-06
+    contract_point: 'AllGather traffic completion'
+    primary_case: traffic-allgather
+    spec: cases/02-traffic/traffic-allgather/experiment-spec.md
+    expected_result: results/02-traffic/traffic-allgather/expected-result.yaml
+  - contract_id: UB-CONTRACT-07
+    contract_point: 'ReduceScatter traffic completion'
+    primary_case: traffic-reducescatter
+    spec: cases/02-traffic/traffic-reducescatter/experiment-spec.md
+    expected_result: results/02-traffic/traffic-reducescatter/expected-result.yaml
+  - contract_id: UB-CONTRACT-08
+    contract_point: 'AllToAll traffic completion'
+    primary_case: traffic-alltoall
+    spec: cases/02-traffic/traffic-alltoall/experiment-spec.md
+    expected_result: results/02-traffic/traffic-alltoall/expected-result.yaml
+  - contract_id: UB-CONTRACT-09
+    contract_point: 'AllToAllV traffic completion'
+    primary_case: traffic-alltoallv
+    spec: cases/02-traffic/traffic-alltoallv/experiment-spec.md
+    expected_result: results/02-traffic/traffic-alltoallv/expected-result.yaml
+  - contract_id: UB-CONTRACT-10
+    contract_point: 'WRITE protocol behavior and encoded header stack'
+    primary_case: protocol-write
+    spec: cases/03-protocol/protocol-write/experiment-spec.md
+    expected_result: results/03-protocol/protocol-write/expected-result.yaml
+  - contract_id: UB-CONTRACT-11
+    contract_point: 'READ request/response behavior and encoded header stacks'
+    primary_case: protocol-read
+    spec: cases/03-protocol/protocol-read/experiment-spec.md
+    expected_result: results/03-protocol/protocol-read/expected-result.yaml
+  - contract_id: UB-CONTRACT-12
+    contract_point: 'LDST URMA_WRITE transaction semantics'
+    primary_case: transaction-ldst-write
+    spec: cases/04-network-algorithms/transaction-layer/transaction-ldst-write/experiment-spec.md
+    expected_result: results/04-network-algorithms/transaction-layer/transaction-ldst-write/expected-result.yaml
+  - contract_id: UB-CONTRACT-13
+    contract_point: 'LDST URMA_READ transaction semantics'
+    primary_case: transaction-ldst-read
+    spec: cases/04-network-algorithms/transaction-layer/transaction-ldst-read/experiment-spec.md
+    expected_result: results/04-network-algorithms/transaction-layer/transaction-ldst-read/expected-result.yaml
+  - contract_id: UB-CONTRACT-14
+    contract_point: 'DCQCN feedback loop'
+    primary_case: transport-dcqcn
+    spec: cases/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/experiment-spec.md
+    expected_result: results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/expected-result.yaml
+  - contract_id: UB-CONTRACT-15
+    contract_point: 'CAQM feedback loop'
+    primary_case: transport-caqm
+    spec: cases/04-network-algorithms/transport-layer/congestion-control/transport-caqm/experiment-spec.md
+    expected_result: results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/expected-result.yaml
+  - contract_id: UB-CONTRACT-16
+    contract_point: 'Per-packet round-robin load balancing'
+    primary_case: transport-packet-rr
+    spec: cases/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr/experiment-spec.md
+    expected_result: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr/expected-result.yaml
+  - contract_id: UB-CONTRACT-17
+    contract_point: 'Per-packet adaptive load balancing'
+    primary_case: transport-packet-ar
+    spec: cases/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/experiment-spec.md
+    expected_result: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/expected-result.yaml
+  - contract_id: UB-CONTRACT-18
+    contract_point: 'Per-packet ECMP over equal-cost shortest paths'
+    primary_case: transport-packet-ecmp
+    spec: cases/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp/experiment-spec.md
+    expected_result: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp/expected-result.yaml
+  - contract_id: UB-CONTRACT-19
+    contract_point: 'Per-flow ECMP over equal-cost shortest paths'
+    primary_case: transport-flow-ecmp
+    spec: cases/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp/experiment-spec.md
+    expected_result: results/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp/expected-result.yaml
+  - contract_id: UB-CONTRACT-20
+    contract_point: 'Network-layer per-packet routing behavior'
+    primary_case: network-per-packet
+    spec: cases/04-network-algorithms/network-layer/routing/network-per-packet/experiment-spec.md
+    expected_result: results/04-network-algorithms/network-layer/routing/network-per-packet/expected-result.yaml
+  - contract_id: UB-CONTRACT-21
+    contract_point: 'Network-layer per-flow routing behavior'
+    primary_case: network-per-flow
+    spec: cases/04-network-algorithms/network-layer/routing/network-per-flow/experiment-spec.md
+    expected_result: results/04-network-algorithms/network-layer/routing/network-per-flow/expected-result.yaml
+  - contract_id: UB-CONTRACT-22
+    contract_point: 'PFC pause and resume behavior'
+    primary_case: datalink-pfc
+    spec: cases/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/experiment-spec.md
+    expected_result: results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/expected-result.yaml
+  - contract_id: UB-CONTRACT-23
+    contract_point: 'CBFC credit consume, block, return, and resume behavior'
+    primary_case: datalink-cbfc
+    spec: cases/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/experiment-spec.md
+    expected_result: results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/expected-result.yaml
+  - contract_id: UB-CONTRACT-24
+    contract_point: 'Strict-priority VL arbitration'
+    primary_case: datalink-sp
+    spec: cases/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/experiment-spec.md
+    expected_result: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/expected-result.yaml
+  - contract_id: UB-CONTRACT-25
+    contract_point: 'DWRR weighted VL arbitration'
+    primary_case: datalink-dwrr
+    spec: cases/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/experiment-spec.md
+    expected_result: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/expected-result.yaml

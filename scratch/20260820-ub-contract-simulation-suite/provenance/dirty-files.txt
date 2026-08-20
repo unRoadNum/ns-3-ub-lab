@@ -1,0 +1,11 @@
+The checkout had these tracked files modified when the archive was prepared:
+
+.codex/skills/openusim-references/trace-observability.md
+.codex/skills/openusim-run-experiment/scripts/openusim_run_experiment/network_attribute_writer.py
+src/unified-bus/model/ub-traffic-gen.cc
+src/unified-bus/model/ub-traffic-gen.h
+src/unified-bus/model/ub-utils.cc
+tests/openusim_skills/test_run_scripts.py
+
+The current versions of these files are included in the overlay payload where they are part of the
+archive contract; the full ns-3 source tree remains excluded.

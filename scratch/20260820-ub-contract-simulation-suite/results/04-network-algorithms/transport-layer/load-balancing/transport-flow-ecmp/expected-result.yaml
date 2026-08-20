@@ -1,0 +1,16 @@
+case_id: transport-flow-ecmp
+contract_point: 'Per-flow ECMP over equal-cost shortest paths'
+must_observe:
+  - 'each flow keeps one spine path'
+  - 'the four flows collectively use at least two spine paths'
+  - 'all flows complete'
+must_not_observe:
+  - 'one flow changes spine path'
+  - 'non-shortest path selected'
+evidence_contract:
+  - name: 'branch-port packet trace keyed by flow'
+    path: results/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp/parsed/branch-port-packet-trace-keyed-by-flow.txt
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp/parsed/task_statistics.csv
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

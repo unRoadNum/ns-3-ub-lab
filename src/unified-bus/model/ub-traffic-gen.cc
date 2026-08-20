@@ -769,6 +769,37 @@ UbTrafficGen::GetTaskCleanupInfoById(uint32_t taskId)
     return info;
 }
 
+std::string
+UbTrafficGen::GetTaskOpType(uint32_t taskId) const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    const RuntimeTask* task = FindTaskLocked(taskId);
+    if (task == nullptr)
+    {
+        return "UNKNOWN";
+    }
+
+    switch (task->op)
+    {
+    case RuntimeTaskOp::URMA_WRITE:
+        return "URMA_WRITE";
+    case RuntimeTaskOp::URMA_READ:
+        return "URMA_READ";
+    case RuntimeTaskOp::MEM_STORE:
+        return "MEM_STORE";
+    case RuntimeTaskOp::MEM_LOAD:
+        return "MEM_LOAD";
+    case RuntimeTaskOp::COMPUTE:
+        return "COMPUTE";
+    case RuntimeTaskOp::LOCAL_READY:
+        return "LOCAL_READY";
+    case RuntimeTaskOp::UNKNOWN:
+        return "UNKNOWN";
+    }
+
+    return "UNKNOWN";
+}
+
 void UbTrafficGen::MarkTaskCompleted(uint32_t taskId)
 {
     SubmitTaskCompletion(taskId, std::nullopt);

@@ -1,0 +1,24 @@
+case_id: transport-dcqcn
+contract_point: 'DCQCN feedback loop'
+must_observe:
+  - 'at least one DCQCN MARK event occurs'
+  - 'at least one DCQCN CNP feedback event occurs after a MARK'
+  - 'at least one DCQCN SENDER rate-decrease event occurs after CNP feedback'
+  - 'at least one later DCQCN SENDER recovery or rate-increase event occurs'
+  - 'all four flows complete'
+must_not_observe:
+  - 'CNP without marking'
+  - 'flow remains incomplete'
+evidence_contract:
+  - name: 'DCQCN trace'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/parsed/dcqcn-trace.txt
+  - name: 'queue trace'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/parsed/queue-trace.txt
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/parsed/task_statistics.csv
+  - name: 'DCQCN evidence timeseries'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/derived/transport-dcqcn-timeseries.csv
+  - name: 'DCQCN evidence figure'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/figures/transport-dcqcn-evidence.pdf
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

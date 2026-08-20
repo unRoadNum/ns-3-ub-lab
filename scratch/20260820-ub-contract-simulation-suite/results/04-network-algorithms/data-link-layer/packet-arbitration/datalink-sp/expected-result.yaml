@@ -1,0 +1,17 @@
+case_id: datalink-sp
+contract_point: 'Strict-priority VL arbitration'
+must_observe:
+  - 'priority 7 is served before priority 8 under common backlog'
+  - 'priority 8 is served before priority 9'
+  - 'all four flows eventually complete'
+must_not_observe:
+  - 'lower-priority service while a higher-priority eligible queue is continuously backlogged'
+evidence_contract:
+  - name: 'per-VL dequeue trace'
+    path: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/parsed/per-vl-dequeue-trace.txt
+  - name: 'queue trace'
+    path: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/parsed/queue-trace.txt
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/parsed/task_statistics.csv
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

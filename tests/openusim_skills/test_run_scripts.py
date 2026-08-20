@@ -122,11 +122,33 @@ class OpenUSimRunScriptsTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "global query failed"):
                 network_attribute_writer._runtime_global_entries()
 
+    def test_runtime_global_query_preserves_entry_after_empty_default(self):
+        output = (
+            "Global: UB_LIFECYCLE_TRACE_LEVEL\n"
+            "Description: Lifecycle level\n"
+            "DataType: ns3::StringValue\n"
+            "Default: \n"
+            "Global: UB_PACKET_TRACE_ENABLE\n"
+            "Description: Packet traces\n"
+            "DataType: ns3::BooleanValue\n"
+            "Default: true\n"
+        )
+        with mock.patch.object(network_attribute_writer, "_run_query", return_value=output):
+            entries = network_attribute_writer._runtime_global_entries()
+
+        self.assertEqual(
+            [entry["parameter_key"] for entry in entries],
+            ["UB_LIFECYCLE_TRACE_LEVEL", "UB_PACKET_TRACE_ENABLE"],
+        )
+        self.assertEqual(entries[0]["default_value"], "")
+        self.assertEqual(entries[1]["default_value"], "true")
+
     def test_observability_preset_minimal_disables_heavy_traces(self):
         overrides = network_attribute_writer.observability_preset("minimal")
         self.assertEqual(overrides["UB_PACKET_TRACE_ENABLE"], "false")
         self.assertEqual(overrides["UB_PORT_TRACE_ENABLE"], "false")
         self.assertEqual(overrides["UB_QUEUE_TRACE_ENABLE"], "false")
+        self.assertEqual(overrides["UB_ROUTING_TRACE_ENABLE"], "false")
         self.assertEqual(overrides["UB_RECORD_PKT_TRACE"], "false")
 
     def test_observability_preset_balanced_enables_packet_and_port(self):
@@ -134,11 +156,13 @@ class OpenUSimRunScriptsTest(unittest.TestCase):
         self.assertEqual(overrides["UB_PACKET_TRACE_ENABLE"], "true")
         self.assertEqual(overrides["UB_PORT_TRACE_ENABLE"], "true")
         self.assertEqual(overrides["UB_QUEUE_TRACE_ENABLE"], "true")
+        self.assertEqual(overrides["UB_ROUTING_TRACE_ENABLE"], "true")
         self.assertEqual(overrides["UB_RECORD_PKT_TRACE"], "false")
 
     def test_observability_preset_detailed_enables_all(self):
         overrides = network_attribute_writer.observability_preset("detailed")
         self.assertEqual(overrides["UB_QUEUE_TRACE_ENABLE"], "true")
+        self.assertEqual(overrides["UB_ROUTING_TRACE_ENABLE"], "true")
         self.assertEqual(overrides["UB_RECORD_PKT_TRACE"], "true")
 
     def test_observability_preset_rejects_unknown_tier(self):

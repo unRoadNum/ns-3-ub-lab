@@ -1,0 +1,18 @@
+case_id: transaction-ldst-read
+contract_point: 'LDST URMA_READ transaction semantics'
+must_observe:
+  - 'the request reaches NPU 4'
+  - 'response data returns to NPU 0'
+  - 'the LDST read completes'
+must_not_observe:
+  - 'response without request'
+  - 'incomplete transaction'
+evidence_contract:
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/transaction-layer/transaction-ldst-read/parsed/task_statistics.csv
+  - name: 'transaction trace'
+    path: results/04-network-algorithms/transaction-layer/transaction-ldst-read/parsed/transaction-trace.txt
+  - name: 'lifecycle summary'
+    path: results/04-network-algorithms/transaction-layer/transaction-ldst-read/parsed/lifecycle-summary.txt
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

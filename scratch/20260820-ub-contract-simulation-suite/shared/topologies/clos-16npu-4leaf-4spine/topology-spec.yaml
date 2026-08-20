@@ -1,0 +1,10 @@
+name: clos-16npu-4leaf-4spine
+status: planned
+hosts: 0..15
+leaves: 16..19
+spines: 20..23
+host_leaf_rule: host i connects to leaf 16 + floor(i / 4)
+leaf_spine_rule: every leaf connects to every spine
+physical_link_count: 32
+same_leaf_route: host-leaf-host
+cross_leaf_route: host-source_leaf-one_spine-destination_leaf-host

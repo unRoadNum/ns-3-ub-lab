@@ -1,0 +1,18 @@
+case_id: traffic-allreduce
+contract_point: 'AllReduce traffic completion'
+must_observe:
+  - 'all planned phases complete'
+  - 'all generated transfers complete'
+  - 'phase dependencies are respected'
+must_not_observe:
+  - 'failed transfer'
+  - 'phase starts before its declared dependency'
+evidence_contract:
+  - name: 'traffic.csv'
+    path: cases/02-traffic/traffic-allreduce/traffic.csv
+  - name: 'task_statistics.csv'
+    path: results/02-traffic/traffic-allreduce/parsed/task_statistics.csv
+  - name: 'collective validator output'
+    path: results/02-traffic/traffic-allreduce/parsed/collective-validator-output.txt
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

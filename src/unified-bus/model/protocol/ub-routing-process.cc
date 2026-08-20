@@ -8,6 +8,11 @@
 #include "ns3/ub-next-hop-index.h"
 #include "ns3/ub-routing-policy.h"
 #include "ns3/ub-rule-routing.h"
+#include "ns3/ub-utils.h"
+#include "ns3/node-list.h"
+#include "ns3/ub-port.h"
+#include "ns3/ub-queue-manager.h"
+#include "ns3/ub-switch.h"
 #include "ns3/hash.h"
 
 #include <algorithm>
@@ -63,6 +68,21 @@ RetainAllowedPorts(const std::vector<uint16_t>& allowedPorts,
     nonShortestPorts.erase(
         std::remove_if(nonShortestPorts.begin(), nonShortestPorts.end(), isDisallowed),
         nonShortestPorts.end());
+}
+
+const char*
+SelectorName(MultipathSelector selector)
+{
+    switch (selector)
+    {
+    case MultipathSelector::HASH64: return "HASH64";
+    case MultipathSelector::CRC32: return "CRC32";
+    case MultipathSelector::TOEPLITZ: return "TOEPLITZ";
+    case MultipathSelector::ROUND_ROBIN: return "ROUND_ROBIN";
+    case MultipathSelector::ADAPTIVE: return "ADAPTIVE";
+    case MultipathSelector::INGRESS_PORT_STRIPE: return "INGRESS_PORT_STRIPE";
+    }
+    return "UNKNOWN";
 }
 } // namespace
 
@@ -621,18 +641,47 @@ UbRoutingProcess::SelectCandidate(RoutingKey& key,
                                   bool& selectedShortestPath,
                                   uint16_t inPort)
 {
-    if (m_multipathSelector == MultipathSelector::ADAPTIVE)
+    std::vector<std::pair<uint16_t, uint64_t>> candidateLoads;
+    if (UbUtils::IsRoutingTraceEnabled())
     {
-        const int outPort =
-            UbRoutingPolicy::SelectAdaptive(key, candidates, m_nodeId, selectedShortestPath);
-        NS_ASSERT_MSG(outPort != -1, "No available output port found");
-        return outPort;
+        Ptr<Node> node = NodeList::GetNode(m_nodeId);
+        Ptr<UbSwitch> sw = node->GetObject<UbSwitch>();
+        Ptr<UbQueueManager> queueManager = sw == nullptr ? nullptr : sw->GetQueueManager();
+        for (const auto& ports : {candidates.shortest, candidates.nonShortest})
+        {
+            for (uint16_t portId : ports)
+            {
+                if (portId == candidates.excludedPort)
+                {
+                    continue;
+                }
+                uint64_t load = 0;
+                if (queueManager != nullptr)
+                {
+                    load = queueManager->GetOutPortBufferUsed(portId, key.priority);
+                    Ptr<UbPort> port = DynamicCast<UbPort>(node->GetDevice(portId));
+                    if (port != nullptr)
+                    {
+                        load += port->GetUbQueue()->GetCurrentBytes();
+                    }
+                }
+                candidateLoads.emplace_back(portId, load);
+            }
+        }
     }
 
-    const size_t candidateCount = UbRoutingPolicy::Count(candidates);
-    size_t index = 0;
-    if (m_multipathSelector == MultipathSelector::ROUND_ROBIN)
+    int outPort = -1;
+    if (m_multipathSelector == MultipathSelector::ADAPTIVE)
     {
+        outPort = UbRoutingPolicy::SelectAdaptive(key, candidates, m_nodeId, selectedShortestPath);
+        NS_ASSERT_MSG(outPort != -1, "No available output port found");
+    }
+    else
+    {
+      const size_t candidateCount = UbRoutingPolicy::Count(candidates);
+      size_t index = 0;
+      if (m_multipathSelector == MultipathSelector::ROUND_ROBIN)
+      {
         std::vector<uint16_t> candidatePorts;
         candidatePorts.reserve(candidateCount);
         for (const auto& ports : {candidates.shortest, candidates.nonShortest})
@@ -659,14 +708,14 @@ UbRoutingProcess::SelectCandidate(RoutingKey& key,
             }
         }
         index = nextIndex++ % candidateCount;
-    }
-    else if (m_multipathSelector == MultipathSelector::INGRESS_PORT_STRIPE &&
+      }
+      else if (m_multipathSelector == MultipathSelector::INGRESS_PORT_STRIPE &&
              inPort != UINT16_MAX)
     {
         index = inPort % candidateCount;
     }
-    else
-    {
+      else
+      {
         const auto bytes = BuildHashBytes(key);
         uint64_t hash = 0;
         switch (m_multipathSelector)
@@ -685,11 +734,10 @@ UbRoutingProcess::SelectCandidate(RoutingKey& key,
             NS_ABORT_MSG("Unsupported multipath selector");
         }
         index = hash % candidateCount;
-    }
+      }
 
-    int outPort = -1;
-    for (const auto& ports : {candidates.shortest, candidates.nonShortest})
-    {
+      for (const auto& ports : {candidates.shortest, candidates.nonShortest})
+      {
         for (uint16_t port : ports)
         {
             if (port == candidates.excludedPort)
@@ -707,8 +755,34 @@ UbRoutingProcess::SelectCandidate(RoutingKey& key,
         {
             break;
         }
+      }
     }
     NS_ASSERT_MSG(outPort != -1, "No available output port found");
+
+    if (UbUtils::IsRoutingTraceEnabled())
+    {
+        std::ostringstream line;
+        const uint32_t salt = utils::NodeIdToIp(m_nodeId).Get();
+        const uint64_t hash = UbRoutingPolicy::CalcHash(
+            key.sip, key.dip, key.sport, key.dport, key.priority, salt);
+        line << "selector:" << SelectorName(m_multipathSelector)
+             << " node:" << m_nodeId << " inPort:" << inPort
+             << " routingType:" << RoutingTypeToString(key.routingType)
+             << " packetUid:" << key.packetUid << " taskId:" << key.taskId
+             << " opType:"
+             << (key.taskId == UINT32_MAX ? "UNKNOWN" : UbTrafficGen::Get()->GetTaskOpType(key.taskId))
+             << " sip:" << Ipv4Address(key.sip) << " dip:" << Ipv4Address(key.dip)
+             << " sport:" << key.sport << " dport:" << key.dport
+             << " priority:" << unsigned(key.priority) << " hash:" << hash
+             << " candidates:";
+        for (size_t i = 0; i < candidateLoads.size(); ++i)
+        {
+            if (i != 0) line << ',';
+            line << candidateLoads[i].first << '@' << candidateLoads[i].second;
+        }
+        line << " selectedPort:" << outPort;
+        UbUtils::RecordRoutingDecision(m_nodeId, line.str());
+    }
     return outPort;
 }
 

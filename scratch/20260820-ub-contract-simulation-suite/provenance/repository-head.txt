@@ -1,0 +1,4 @@
+branch=codex/ub-contract-simulation-suite-clean
+commit=e9a67cb7b7ff496fbd3e3944aca39596a6c2c7f0
+package_generated_at=2026-08-20T12:05:43+0800
+submodule_scratch/ns-3-ub-tools=5e4137f124100db4ed306286f8670ea09a309f5d

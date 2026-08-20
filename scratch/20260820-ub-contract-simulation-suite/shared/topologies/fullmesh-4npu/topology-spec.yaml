@@ -1,0 +1,6 @@
+name: fullmesh-4npu
+status: planned
+hosts: 0..3
+links: every unordered host pair
+physical_link_count: 6
+route_rule: direct host-to-host only

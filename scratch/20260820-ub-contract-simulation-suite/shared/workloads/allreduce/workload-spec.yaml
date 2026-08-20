@@ -1,0 +1,3 @@
+name: allreduce
+description: '16 ranks; 1MiB logical input per rank; recursive-halving-doubling.'
+status: planned

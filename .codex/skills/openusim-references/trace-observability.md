@@ -26,11 +26,16 @@ Do not hardcode switch names in experiment specs or agent logic.
   lifecycle output to `OFF`; lifecycle correctness accounting remains enabled.
 - `trace/debug` mode is an attribute overlay on `network_attribute.txt`, not a separate simulation result.
 - `UB_QUEUE_TRACE_ENABLE` gates queue trace files such as `QueueTrace_*` from queue events and periodic sampling.
+- `UB_ROUTING_TRACE_ENABLE` gates `RoutingDecisionTrace_node_*.tr`. Each decision records the
+  selector, source/destination addresses and ports, priority, hash, candidate output ports with
+  pre-selection load bytes, and selected output port.
 - `UB_PACKET_TRACE_ENABLE` gates packet timing files such as `PacketTrace_node_*.tr`,
   including CTP first-send and last-ACK rows.
+- Task-keyed `PacketTrace_*`, `TaskTrace_*`, and `AllPacketTrace_*` records include the
+  `opType:<traffic.csv value>` field when the task is present in `UbTrafficGen`.
 - `QueueTrace_*` can include ingress queue occupancy rows with the `ingress` marker when `UB_QUEUE_TRACE_ENABLE` is enabled.
 - `UB_FLOW_CONTROL_TRACE_ENABLE` gates algorithm-emitted flow-control trace files such as `PfcTrace_*`, `PfcDynamicTrace_*`, and `CbfcTrace_*`.
-- `UB_CONGESTION_CONTROL_TRACE_ENABLE` gates algorithm-emitted congestion-control trace files such as `DcqcnMarkTrace_*`, `DcqcnCnpTrace_*`, `DcqcnSenderTrace_*`, `CaqmAckTrace_*`, and `CaqmSenderTrace_*`.
+- `UB_CONGESTION_CONTROL_TRACE_ENABLE` gates algorithm-emitted congestion-control trace files such as `DcqcnMarkTrace_*`, `DcqcnCnpTrace_*`, `DcqcnSenderTrace_*`, `CaqmAckTrace_*`, `CaqmSenderTrace_*`, and the temporary detail stream `CongestionDebugTrace_*`.
 - `UB_LIFECYCLE_TRACE_LEVEL` selects `OFF`, `SUMMARY`, `EVENT`, or `DETAIL`. `SUMMARY` reads the
   always-on lifecycle ledger at teardown and does not maintain a second event-accounting plane.
 - Lifecycle `EVENT` and `DETAIL` write fixed numeric records plus `LifecycleTraceSchema.json`.

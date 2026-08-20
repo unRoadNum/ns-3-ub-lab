@@ -1,0 +1,5 @@
+size: 16
+diagonal: zero
+distribution: fixed-nonuniform
+values: alltoallv-matrix.csv
+off_diagonal_formula: '(((source * 16 + destination) mod 4) + 1) * 65536 bytes'

@@ -7,12 +7,14 @@
 #include "ns3/simulator.h"
 #include "ns3/uinteger.h"
 #include "ns3/data-rate.h"
+#include "ns3/ipv4-header.h"
 #include "ns3/node-list.h"
 #include "ns3/ub-port.h"
 #include "ns3/ub-controller.h"
 #include "ns3/ub-switch.h"
 #include "ns3/ub-transport.h"
 #include "ns3/ub-utils.h"
+#include "ns3/udp-header.h"
 
 namespace ns3 {
 
@@ -736,7 +738,7 @@ UbSwitchDcqcn::GetOutPortBacklogBytes(uint32_t outPort) const
 }
 
 void
-UbSwitchDcqcn::MaybeMarkPacket(uint32_t outPort, Ptr<Packet> p)
+UbSwitchDcqcn::MaybeMarkPacket(uint32_t inPort, uint32_t outPort, Ptr<Packet> p)
 {
     if (!m_congestionCtrlEnabled || p == nullptr)
     {
@@ -760,7 +762,10 @@ UbSwitchDcqcn::MaybeMarkPacket(uint32_t outPort, Ptr<Packet> p)
         p->AddHeader(dlPacketHeader);
     };
 
-    if (networkHeader.GetMode() == DCQCN_FECN_MODE && networkHeader.GetFecn() != 0)
+    const uint8_t modeBefore = networkHeader.GetMode();
+    const uint8_t fecnBefore = networkHeader.GetFecn();
+    const bool locationBefore = networkHeader.GetLocation();
+    if (modeBefore == DCQCN_FECN_MODE && fecnBefore != 0)
     {
         restoreHeaders();
         return;
@@ -793,6 +798,22 @@ UbSwitchDcqcn::MaybeMarkPacket(uint32_t outPort, Ptr<Packet> p)
 
     restoreHeaders();
 
+    std::ostringstream details;
+    details << "packetUid: " << p->GetUid()
+            << " modeBefore: " << static_cast<uint32_t>(modeBefore)
+            << " fecnBefore: " << static_cast<uint32_t>(fecnBefore)
+            << " locationBefore: " << static_cast<uint32_t>(locationBefore)
+            << " modeAfter: " << static_cast<uint32_t>(networkHeader.GetMode())
+            << " fecnAfter: " << static_cast<uint32_t>(networkHeader.GetFecn())
+            << " locationAfter: " << static_cast<uint32_t>(networkHeader.GetLocation())
+            << " totalQueueBytes: " << totalQueueOccupancy
+            << " markProbability: " << markProbability;
+    utils::UbUtils::CongestionDebugNotify(m_switch->GetObject<Node>()->GetId(),
+                                          inPort,
+                                          outPort,
+                                          "DCQCN_MARK",
+                                          details.str());
+
     utils::UbUtils::DcqcnMarkNotify(m_switch->GetObject<Node>()->GetId(),
                                     outPort,
                                     totalQueueOccupancy,
@@ -808,16 +829,50 @@ UbSwitchDcqcn::MaybeMarkPacket(uint32_t outPort, Ptr<Packet> p)
 void
 UbSwitchDcqcn::OnSwitchPostEnqueue(uint32_t inPort, uint32_t outPort, Ptr<Packet> p)
 {
-    (void)inPort;
-    MaybeMarkPacket(outPort, p);
+    MaybeMarkPacket(inPort, outPort, p);
 }
 
 void
 UbSwitchDcqcn::OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Packet> p)
 {
-    (void)inPort;
-    (void)outPort;
-    (void)p;
+    if (!m_congestionCtrlEnabled || p == nullptr)
+    {
+        return;
+    }
+
+    Ptr<Packet> inspect = p->Copy();
+    UbDatalinkPacketHeader dlPacketHeader;
+    UbIpBasedNetworkHeader networkHeader;
+    Ipv4Header ipv4Header;
+    UdpHeader udpHeader;
+    UbTransportHeader transportHeader;
+    if (inspect->RemoveHeader(dlPacketHeader) == 0 || inspect->RemoveHeader(networkHeader) == 0 ||
+        inspect->RemoveHeader(ipv4Header) == 0 || inspect->RemoveHeader(udpHeader) == 0 ||
+        inspect->RemoveHeader(transportHeader) == 0 ||
+        transportHeader.GetTPOpcode() != static_cast<uint8_t>(TpOpcode::TP_OPCODE_CNP))
+    {
+        return;
+    }
+
+    UbCnpExtTph cnpHeader;
+    if (inspect->RemoveHeader(cnpHeader) == 0)
+    {
+        return;
+    }
+
+    std::ostringstream details;
+    details << "packetUid: " << p->GetUid()
+            << " tpn: " << transportHeader.GetSrcTpn()
+            << " dstTpn: " << transportHeader.GetDestTpn()
+            << " ecn: " << static_cast<uint32_t>(cnpHeader.GetEcn())
+            << " location: " << static_cast<uint32_t>(cnpHeader.GetLocation())
+            << " srcIp: " << ipv4Header.GetSource()
+            << " dstIp: " << ipv4Header.GetDestination();
+    utils::UbUtils::CongestionDebugNotify(m_switch->GetObject<Node>()->GetId(),
+                                          inPort,
+                                          outPort,
+                                          "DCQCN_CNP_PATH",
+                                          details.str());
 }
 
 } // namespace ns3

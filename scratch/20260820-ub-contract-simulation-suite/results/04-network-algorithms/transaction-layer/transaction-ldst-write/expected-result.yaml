@@ -1,0 +1,17 @@
+case_id: transaction-ldst-write
+contract_point: 'LDST URMA_WRITE transaction semantics'
+must_observe:
+  - 'the LDST write transaction completes'
+  - 'the planned byte count reaches NPU 4'
+must_not_observe:
+  - 'unexpected response-data transaction'
+  - 'incomplete transaction'
+evidence_contract:
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/transaction-layer/transaction-ldst-write/parsed/task_statistics.csv
+  - name: 'transaction trace'
+    path: results/04-network-algorithms/transaction-layer/transaction-ldst-write/parsed/transaction-trace.txt
+  - name: 'lifecycle summary'
+    path: results/04-network-algorithms/transaction-layer/transaction-ldst-write/parsed/lifecycle-summary.txt
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

@@ -18,6 +18,28 @@ namespace ns3 {
 
 namespace {
 
+std::string
+GetTransportIdentity(Ptr<const Packet> packet)
+{
+    auto copy = packet->Copy();
+    UbDatalinkPacketHeader datalink;
+    if (copy->RemoveHeader(datalink) == 0 || datalink.GetConfig() != 0b0011) {
+        return " srcTpn=NA destTpn=NA";
+    }
+
+    UbIpBasedNetworkHeader network;
+    Ipv4Header ipv4;
+    UdpHeader udp;
+    UbTransportHeader transport;
+    if (copy->RemoveHeader(network) == 0 || copy->RemoveHeader(ipv4) == 0 ||
+        copy->RemoveHeader(udp) == 0 || copy->PeekHeader(transport) == 0) {
+        return " srcTpn=NA destTpn=NA";
+    }
+    std::ostringstream stream;
+    stream << " srcTpn=" << transport.GetSrcTpn() << " destTpn=" << transport.GetDestTpn();
+    return stream.str();
+}
+
 uint32_t
 ComputeInitialIngressPhase(uint32_t nodeId, uint32_t outPortId, size_t qSize)
 {
@@ -629,6 +651,12 @@ void UbRoundRobinAllocator::AllocateNextPacket(Ptr<UbPort> outPort)
         auto packet = ingressQueue->GetNextPacket();
         auto inPortId = ingressQueue->GetInPortId();
         auto priority = ingressQueue->GetIngressPriority();
+        NS_LOG_DEBUG("[UbSwitchAllocator DispatchPacket]"
+                     << " NodeId: " << m_nodeId
+                     << " OutPortId: " << outPortId
+                     << " VL: " << priority
+                     << " ingressQueueSlot: " << m_selectedIngressQueueSlot[outPortId]
+                     << GetTransportIdentity(packet));
         auto packetEntry = std::make_tuple(inPortId, priority, packet);
         auto context = MakeAllocatorFlowControlEventContext(packet,
                                                             ingressQueue,
@@ -723,10 +751,6 @@ Ptr<UbIngressQueue> UbRoundRobinAllocator::SelectNextIngressQueue(Ptr<UbPort> ou
         if (candidate.has_value()) {
             m_selectedIngressQueueSlot[outPortId] = candidate->ingressQueueSlot;
             m_rrIdx[outPortId][pi] = (candidate->ingressQueueSlot + 1) % ingressQueueSlotCount;
-            NS_LOG_DEBUG("[UbSwitchAllocator DispatchPacket] " << " NodeId: " << node->GetId()
-                                                              << " PortId: " << outPortId
-                                                              << " ingressQueueSlot: "
-                                                              << candidate->ingressQueueSlot);
             return candidate->queue;
         }
     }
@@ -942,6 +966,13 @@ void UbDwrrAllocator::AllocateNextPacket(Ptr<UbPort> outPort)
 
                 auto packet = q->GetNextPacket();
                 auto inPortId = q->GetInPortId();
+                NS_LOG_DEBUG("[UbSwitchAllocator DispatchPacket]"
+                             << " NodeId: " << m_nodeId
+                             << " OutPortId: " << outPortId
+                             << " VL: " << pi
+                             << " ingressQueueSlot: " << ingressQueueSlot
+                             << " deficitBefore: " << deficit
+                             << GetTransportIdentity(packet));
                 auto packetEntry = std::make_tuple(inPortId, priority, packet);
                 auto context = MakeAllocatorFlowControlEventContext(packet,
                                                                     q,

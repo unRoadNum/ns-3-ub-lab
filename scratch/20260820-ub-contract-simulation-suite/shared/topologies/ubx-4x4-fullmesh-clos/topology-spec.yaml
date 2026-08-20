@@ -1,0 +1,14 @@
+name: ubx-4x4-fullmesh-clos
+status: planned
+hosts: 0..15
+groups: 4
+hosts_per_group: 4
+l1_switches: 16..19
+same_group_links: complete graph within each consecutive four-host group
+host_l1_rule: every host connects to every L1 switch
+host_ports: local peers on 0..2, port 3 reserved, L1 planes on 4..7
+l1_port_rule: L1 port N connects to host N
+physical_link_count: 88
+same_group_route: direct host-to-host only
+cross_group_route: host-one_L1-host
+forbidden_transit: group-local host links cannot carry cross-group traffic

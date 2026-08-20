@@ -1,0 +1,19 @@
+case_id: protocol-write
+contract_point: 'WRITE protocol behavior and encoded header stack'
+must_observe:
+  - 'WRITE completes'
+  - 'runlog records opType:URMA_WRITE'
+  - 'captured packet headers decode at each implemented UB layer'
+  - 'header identities remain consistent'
+must_not_observe:
+  - 'header decode failure'
+  - 'request identity changes between layers'
+evidence_contract:
+  - name: 'packet/header trace'
+    path: results/03-protocol/protocol-write/parsed/packet-header-trace.txt
+  - name: 'task_statistics.csv'
+    path: results/03-protocol/protocol-write/parsed/task_statistics.csv
+  - name: 'protocol field summary'
+    path: results/03-protocol/protocol-write/parsed/protocol-field-summary.txt
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

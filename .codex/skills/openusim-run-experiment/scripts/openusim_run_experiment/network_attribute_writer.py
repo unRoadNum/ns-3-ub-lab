@@ -17,17 +17,17 @@ PROJECT_TRACE_PARSER_PATH = "scratch/ns-3-ub-tools/trace_analysis/parse_trace.py
 
 TYPE_ID_LINE_PATTERN = re.compile(r"^\s*(?P<type_id>ns3::(?:Ub\w+|TpConnectionManager))\s*$", re.MULTILINE)
 ATTRIBUTE_BLOCK_PATTERN = re.compile(
-    r"Attribute:\s*(?P<name>[^\n]+)\n"
-    r"Description:\s*(?P<description>[^\n]*)\n"
-    r"DataType:\s*(?P<value_type>[^\n]+)\n"
-    r"Default:\s*(?P<default_value>[^\n]*)",
+    r"Attribute:[^\S\r\n]*(?P<name>[^\n]+)\n"
+    r"Description:[^\S\r\n]*(?P<description>[^\n]*)\n"
+    r"DataType:[^\S\r\n]*(?P<value_type>[^\n]+)\n"
+    r"Default:[^\S\r\n]*(?P<default_value>[^\n]*)",
     re.MULTILINE,
 )
 GLOBAL_ENTRY_PATTERN = re.compile(
-    r"Global:\s*(?P<name>UB_[^\n]+)\n"
-    r"Description:\s*(?P<description>[^\n]*)\n"
-    r"DataType:\s*(?P<value_type>[^\n]+)\n"
-    r"Default:\s*(?P<default_value>[^\n]*)",
+    r"Global:[^\S\r\n]*(?P<name>UB_[^\n]+)\n"
+    r"Description:[^\S\r\n]*(?P<description>[^\n]*)\n"
+    r"DataType:[^\S\r\n]*(?P<value_type>[^\n]+)\n"
+    r"Default:[^\S\r\n]*(?P<default_value>[^\n]*)",
     re.MULTILINE,
 )
 
@@ -172,6 +172,7 @@ _OBSERVABILITY_PRESETS = {
         "UB_PACKET_TRACE_ENABLE": "false",
         "UB_PORT_TRACE_ENABLE": "false",
         "UB_QUEUE_TRACE_ENABLE": "false",
+        "UB_ROUTING_TRACE_ENABLE": "false",
         "UB_RECORD_PKT_TRACE": "false",
         "UB_PARSE_TRACE_ENABLE": "true",
     },
@@ -183,6 +184,7 @@ _OBSERVABILITY_PRESETS = {
         "UB_PACKET_TRACE_ENABLE": "true",
         "UB_PORT_TRACE_ENABLE": "true",
         "UB_QUEUE_TRACE_ENABLE": "true",
+        "UB_ROUTING_TRACE_ENABLE": "true",
         "UB_RECORD_PKT_TRACE": "false",
         "UB_PARSE_TRACE_ENABLE": "true",
     },
@@ -194,6 +196,7 @@ _OBSERVABILITY_PRESETS = {
         "UB_PACKET_TRACE_ENABLE": "true",
         "UB_PORT_TRACE_ENABLE": "true",
         "UB_QUEUE_TRACE_ENABLE": "true",
+        "UB_ROUTING_TRACE_ENABLE": "true",
         "UB_RECORD_PKT_TRACE": "true",
         "UB_PARSE_TRACE_ENABLE": "true",
     },
@@ -210,6 +213,7 @@ _FALLBACK_UB_GLOBAL_KEYS = {
     "UB_PACKET_TRACE_ENABLE",
     "UB_PORT_TRACE_ENABLE",
     "UB_QUEUE_TRACE_ENABLE",
+    "UB_ROUTING_TRACE_ENABLE",
     "UB_PARSE_TRACE_ENABLE",
     "UB_RECORD_PKT_TRACE",
     "UB_TRACE_PRESET",

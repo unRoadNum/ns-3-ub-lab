@@ -1725,6 +1725,30 @@ UbUtils::IsQueueTraceEnabled()
     return enabled.Get();
 }
 
+bool
+UbUtils::IsRoutingTraceEnabled()
+{
+    if (!IsTraceEnabled())
+    {
+        return false;
+    }
+
+    BooleanValue enabled;
+    return GlobalValue::GetValueByNameFailSafe("UB_ROUTING_TRACE_ENABLE", enabled) &&
+           enabled.Get();
+}
+
+void
+UbUtils::RecordRoutingDecision(uint32_t nodeId, const std::string& info)
+{
+    if (!IsRoutingTraceEnabled())
+    {
+        return;
+    }
+    PrintTraceInfo(trace_path + "runlog/RoutingDecisionTrace_node_" + std::to_string(nodeId) + ".tr",
+                   info);
+}
+
 uint32_t
 UbUtils::ExtractMpiRank(uint32_t systemId)
 {
@@ -2141,7 +2165,8 @@ inline void UbUtils::TpFirstPacketSendsNotify(
 {
     // 使用 std::ostringstream 来减少字符串构造的次数
     std::ostringstream oss;
-    oss << "First Packet Sends, taskId: " << taskId << " srcTpn: " << tpn << " destTpn: " << dstTpn
+    oss << "First Packet Sends, taskId: " << taskId << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId)
+        << " srcTpn: " << tpn << " destTpn: " << dstTpn
         << " tpMsn: " << tpMsn << " psn: " << psnSndNxt << " portId: " << sPort << " lastPacket: 0";
     string info = oss.str();
     string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
@@ -2152,7 +2177,8 @@ inline void UbUtils::TpLastPacketSendsNotify(
     uint32_t nodeId, uint32_t taskId, uint32_t tpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psnSndNxt, uint32_t sPort)
 {
     std::ostringstream oss;
-    oss << "Last Packet Sends,taskId: " << taskId << " srcTpn: " << tpn << " destTpn: " << dstTpn << " tpMsn: " << tpMsn
+    oss << "Last Packet Sends,taskId: " << taskId << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId)
+        << " srcTpn: " << tpn << " destTpn: " << dstTpn << " tpMsn: " << tpMsn
         << " psn: " << psnSndNxt << " portId: " << sPort << " lastPacket: 1";
     string info = oss.str();
     string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
@@ -2163,7 +2189,8 @@ inline void UbUtils::TpLastPacketACKsNotify(
     uint32_t nodeId, uint32_t taskId, uint32_t tpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psn, uint32_t sPort)
 {
     std::ostringstream oss;
-    oss << "Last Packet ACKs,taskId: " << taskId << " srcTpn: " << tpn << " destTpn: " << dstTpn << " tpMsn: " << tpMsn
+    oss << "Last Packet ACKs,taskId: " << taskId << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId)
+        << " srcTpn: " << tpn << " destTpn: " << dstTpn << " tpMsn: " << tpMsn
         << " psn: " << psn << " portId: " << sPort << " lastPacket: 1";
     string info = oss.str();
     string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
@@ -2195,7 +2222,8 @@ UbUtils::CtpFirstPacketSendsNotify(uint32_t nodeId,
                                    uint32_t opcode)
 {
     std::ostringstream oss;
-    oss << "First Packet Sends, taskId: " << taskId << " transport: CTP"
+    oss << "First Packet Sends, taskId: " << taskId << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId)
+        << " transport: CTP"
         << " srcNode: " << srcNodeId << " dstNode: " << dstNodeId
         << " srcEntity: " << srcEntityId << " dstEntity: " << dstEntityId
         << " vl: " << vl << " taSsn: " << taSsn << " outPort: " << outPort
@@ -2219,7 +2247,8 @@ UbUtils::CtpLastPacketACKsNotify(uint32_t nodeId,
                                  uint32_t opcode)
 {
     std::ostringstream oss;
-    oss << "Last Packet ACKs, taskId: " << taskId << " transport: CTP"
+    oss << "Last Packet ACKs, taskId: " << taskId << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId)
+        << " transport: CTP"
         << " srcNode: " << srcNodeId << " dstNode: " << dstNodeId
         << " srcEntity: " << srcEntityId << " dstEntity: " << dstEntityId
         << " vl: " << vl << " taSsn: " << taSsn;
@@ -2236,7 +2265,8 @@ UbUtils::CtpLastPacketACKsNotify(uint32_t nodeId,
 inline void UbUtils::TpWqeSegmentSendsNotify(uint32_t nodeId, uint32_t taskId, uint32_t taSsn)
 {
     std::ostringstream oss;
-    oss << "WQE Segment Sends,taskId: " << taskId << " TASSN: " << taSsn;
+    oss << "WQE Segment Sends,taskId: " << taskId << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId)
+        << " TASSN: " << taSsn;
     string info = oss.str();
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
@@ -2245,7 +2275,8 @@ inline void UbUtils::TpWqeSegmentSendsNotify(uint32_t nodeId, uint32_t taskId, u
 inline void UbUtils::TpWqeSegmentCompletesNotify(uint32_t nodeId, uint32_t taskId, uint32_t taSsn)
 {
     std::ostringstream oss;
-    oss << "WQE Segment Completes,taskId: " << taskId << " TASSN: " << taSsn;
+    oss << "WQE Segment Completes,taskId: " << taskId << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId)
+        << " TASSN: " << taSsn;
     string info = oss.str();
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
@@ -2293,7 +2324,8 @@ void UbUtils::TpRecvNotify(uint32_t packetUid, uint32_t psn, uint32_t src, uint3
     if (!ackInfo.empty()) {
         oss << " AckInfo:" << ackInfo;
     }
-    oss << " Size:" << size << " TaskId:" << taskId << '\n';
+    oss << " Size:" << size << " TaskId:" << taskId
+        << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId) << '\n';
     for (uint32_t i = 0; i < traceTag.GetTraceLenth(); i++) {
         uint32_t node = traceTag.GetNodeTrace(i);
         PortTrace trace = traceTag.GetPortTrace(node);
@@ -2353,7 +2385,8 @@ void UbUtils::LdstRecvNotify(uint32_t packetUid, uint32_t src, uint32_t dst, Pac
 
     std::ostringstream oss;
     oss << "Uid:" << packetUid << " Src:" << src << " Dst:" << dst
-        << " Type:" << pktType << " Size:" << size << " TaskId:" << taskId << '\n';
+        << " Type:" << pktType << " Size:" << size << " TaskId:" << taskId
+        << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId) << '\n';
     for (uint32_t i = 0; i < traceTag.GetTraceLenth(); i++) {
         uint32_t node = traceTag.GetNodeTrace(i);
         PortTrace trace = traceTag.GetPortTrace(node);
@@ -2392,42 +2425,48 @@ void UbUtils::LdstRecvNotify(uint32_t packetUid, uint32_t src, uint32_t dst, Pac
 
 inline void UbUtils::LdstFirstPacketSendsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "First Packet Sends,taskId: " + std::to_string(taskId);
+    string info = "First Packet Sends,taskId: " + std::to_string(taskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(taskId);
     string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
 
 inline void UbUtils::DagMemTaskStartsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "MEM Task Starts, taskId: " + std::to_string(taskId);
+    string info = "MEM Task Starts, taskId: " + std::to_string(taskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(taskId);
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
 
 inline void UbUtils::DagMemTaskCompletesNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "MEM Task Completes, taskId: " + std::to_string(taskId);
+    string info = "MEM Task Completes, taskId: " + std::to_string(taskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(taskId);
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
 
 inline void UbUtils::DagComputeTaskQueuedNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "COMPUTE Task Queued, taskId: " + std::to_string(taskId);
+    string info = "COMPUTE Task Queued, taskId: " + std::to_string(taskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(taskId);
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
 
 inline void UbUtils::DagComputeTaskStartsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "COMPUTE Task Starts, taskId: " + std::to_string(taskId);
+    string info = "COMPUTE Task Starts, taskId: " + std::to_string(taskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(taskId);
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
 
 inline void UbUtils::DagComputeTaskCompletesNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "COMPUTE Task Completes, taskId: " + std::to_string(taskId);
+    string info = "COMPUTE Task Completes, taskId: " + std::to_string(taskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(taskId);
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
@@ -2435,7 +2474,8 @@ inline void UbUtils::DagComputeTaskCompletesNotify(uint32_t nodeId, uint32_t tas
 inline void UbUtils::DagWqeTaskStartsNotify(uint32_t nodeId, uint32_t jettyNum, uint32_t taskId)
 {
     std::ostringstream oss;
-    oss << "WQE Starts, jettyNum: " << jettyNum << " taskId: " << taskId;
+    oss << "WQE Starts, jettyNum: " << jettyNum << " taskId: " << taskId
+        << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId);
     string info = oss.str();
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
@@ -2444,7 +2484,8 @@ inline void UbUtils::DagWqeTaskStartsNotify(uint32_t nodeId, uint32_t jettyNum, 
 inline void UbUtils::DagWqeTaskCompletesNotify(uint32_t nodeId, uint32_t jettyNum, uint32_t taskId)
 {
     std::ostringstream oss;
-    oss << "WQE Completes, jettyNum: " << jettyNum << " taskId: " << taskId;
+    oss << "WQE Completes, jettyNum: " << jettyNum << " taskId: " << taskId
+        << " opType:" << UbTrafficGen::Get()->GetTaskOpType(taskId);
     string info = oss.str();
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
@@ -2678,6 +2719,34 @@ void UbUtils::DcqcnSenderStateNotify(uint32_t nodeId,
 }
 
 void
+UbUtils::CongestionDebugNotify(uint32_t nodeId,
+                               uint32_t inPort,
+                               uint32_t outPort,
+                               const std::string& event,
+                               const std::string& details)
+{
+    if (trace_path.empty() || !IsCongestionControlTraceEnabled())
+    {
+        return;
+    }
+
+    std::ostringstream oss;
+    oss << "CONGESTION_DEBUG event: " << event
+        << " node: " << nodeId
+        << " inPort: " << inPort
+        << " outPort: " << outPort;
+    if (!details.empty())
+    {
+        oss << " " << details;
+    }
+
+    const string fileName =
+        trace_path + "runlog/CongestionDebugTrace_node_" + to_string(nodeId) + "_port_" +
+        to_string(outPort) + ".tr";
+    PrintTraceInfo(fileName, oss.str());
+}
+
+void
 UbUtils::CaqmAckNotify(uint32_t nodeId,
                        uint32_t tpn,
                        uint32_t psnStart,
@@ -2892,35 +2961,40 @@ inline void UbUtils::QueueEgressDequeueNotify(uint32_t nodeId,
 
 inline void UbUtils::LdstThreadMemTaskStartsNotify(uint32_t nodeId, uint32_t memTaskId)
 {
-    string info = "Mem Task Starts,taskId: " + std::to_string(memTaskId);
+    string info = "Mem Task Starts,taskId: " + std::to_string(memTaskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(memTaskId);
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
 
 inline void UbUtils::LdstMemTaskCompletesNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "Mem Task Completes,taskId: " + std::to_string(taskId);
+    string info = "Mem Task Completes,taskId: " + std::to_string(taskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(taskId);
     string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
 
 inline void UbUtils::LdstThreadFirstPacketSendsNotify(uint32_t nodeId, uint32_t memTaskId)
 {
-    string info = "First Packet Sends, taskId: " + std::to_string(memTaskId);
+    string info = "First Packet Sends, taskId: " + std::to_string(memTaskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(memTaskId);
     string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
 
 inline void UbUtils::LdstThreadLastPacketSendsNotify(uint32_t nodeId, uint32_t memTaskId)
 {
-    string info = "Last Packet Sends, taskId: " + std::to_string(memTaskId);
+    string info = "Last Packet Sends, taskId: " + std::to_string(memTaskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(memTaskId);
     string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }
 
 inline void UbUtils::LdstLastPacketACKsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string info = "Last Packet ACKs,taskId: " + std::to_string(taskId);
+    string info = "Last Packet ACKs,taskId: " + std::to_string(taskId) +
+                  " opType:" + UbTrafficGen::Get()->GetTaskOpType(taskId);
     string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".tr";
     PrintTraceInfo(fileName, info);
 }

@@ -1,0 +1,17 @@
+case_id: traffic-alltoall
+contract_point: 'AllToAll traffic completion'
+must_observe:
+  - 'all 240 remote directed rank pairs complete'
+  - 'completed bytes match generated traffic.csv'
+must_not_observe:
+  - 'missing remote rank pair'
+  - 'completed byte mismatch'
+evidence_contract:
+  - name: 'traffic.csv'
+    path: cases/02-traffic/traffic-alltoall/traffic.csv
+  - name: 'task_statistics.csv'
+    path: results/02-traffic/traffic-alltoall/parsed/task_statistics.csv
+  - name: 'collective validator output'
+    path: results/02-traffic/traffic-alltoall/parsed/collective-validator-output.txt
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

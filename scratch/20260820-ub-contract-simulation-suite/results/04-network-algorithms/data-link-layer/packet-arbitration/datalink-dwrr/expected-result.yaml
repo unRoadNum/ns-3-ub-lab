@@ -1,0 +1,18 @@
+case_id: datalink-dwrr
+contract_point: 'DWRR weighted VL arbitration'
+must_observe:
+  - 'VLs 7, 8, and 9 all make progress'
+  - 'from the first instant all three VLs are backlogged until the first becomes empty, normalized service ratios are within 20 percent of 1:2:4'
+  - 'both priority-9 flows complete'
+must_not_observe:
+  - 'eligible VL starvation'
+  - 'service order behaves as strict priority'
+evidence_contract:
+  - name: 'per-VL dequeue trace'
+    path: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/parsed/per-vl-dequeue-trace.txt
+  - name: 'queue trace'
+    path: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/parsed/queue-trace.txt
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/parsed/task_statistics.csv
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

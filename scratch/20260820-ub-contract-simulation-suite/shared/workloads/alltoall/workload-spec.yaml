@@ -1,0 +1,3 @@
+name: alltoall
+description: '16 ranks; 1MiB logical input per rank; pairwise schedule.'
+status: planned

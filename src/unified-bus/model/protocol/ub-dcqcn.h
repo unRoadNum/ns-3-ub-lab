@@ -134,7 +134,7 @@ public:
 
 private:
     uint64_t GetOutPortBacklogBytes(uint32_t outPort) const;
-    void MaybeMarkPacket(uint32_t outPort, Ptr<Packet> p);
+    void MaybeMarkPacket(uint32_t inPort, uint32_t outPort, Ptr<Packet> p);
 
     Ptr<UbSwitch> m_switch;
     Ptr<UniformRandomVariable> m_random;

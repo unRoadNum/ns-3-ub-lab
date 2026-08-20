@@ -19,6 +19,12 @@ struct UbRoutingCandidateView
 class UbRoutingPolicy
 {
   public:
+    static uint64_t CalcHash(uint32_t sip,
+                             uint32_t dip,
+                             uint16_t sport,
+                             uint16_t dport,
+                             uint8_t priority,
+                             uint32_t salt);
     static size_t Count(const UbRoutingCandidateView& candidates);
     static int SelectHash(const RoutingKey& key,
                           const UbRoutingCandidateView& candidates,
@@ -30,12 +36,6 @@ class UbRoutingPolicy
                               bool& selectedShortestPath);
 
   private:
-    static uint64_t CalcHash(uint32_t sip,
-                             uint32_t dip,
-                             uint16_t sport,
-                             uint16_t dport,
-                             uint8_t priority,
-                             uint32_t salt);
     static int CandidateAt(const UbRoutingCandidateView& candidates,
                            size_t index,
                            bool& selectedShortestPath);

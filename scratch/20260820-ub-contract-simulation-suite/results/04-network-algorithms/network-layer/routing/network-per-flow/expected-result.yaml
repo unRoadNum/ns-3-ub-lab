@@ -1,0 +1,18 @@
+case_id: network-per-flow
+contract_point: 'Network-layer per-flow routing behavior'
+must_observe:
+  - 'all packets in one flow keep the same next hop'
+  - 'every selected next hop belongs to the route candidate set'
+must_not_observe:
+  - 'one flow changes next hop'
+  - 'next hop outside the candidate set'
+evidence_contract:
+  - name: 'routing decision trace keyed by flow'
+    path: results/04-network-algorithms/network-layer/routing/network-per-flow/parsed/routing-decision-trace-keyed-by-flow.txt
+  - name: 'branch-port packet trace'
+    path: results/04-network-algorithms/network-layer/routing/network-per-flow/parsed/branch-port-packet-trace.txt
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: supported
+execution:
+  return_code: 0
+  observability: detailed

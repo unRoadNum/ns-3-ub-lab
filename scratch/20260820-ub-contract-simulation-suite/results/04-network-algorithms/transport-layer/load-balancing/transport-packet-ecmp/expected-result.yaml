@@ -1,0 +1,14 @@
+case_id: transport-packet-ecmp
+contract_point: 'Per-packet ECMP over equal-cost shortest paths'
+must_observe:
+  - 'one flow uses at least two equal-cost spine paths'
+  - 'flow completes'
+must_not_observe:
+  - 'non-shortest path selected'
+evidence_contract:
+  - name: 'branch-port packet trace'
+    path: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp/parsed/branch-port-packet-trace.txt
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp/parsed/task_statistics.csv
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: supported

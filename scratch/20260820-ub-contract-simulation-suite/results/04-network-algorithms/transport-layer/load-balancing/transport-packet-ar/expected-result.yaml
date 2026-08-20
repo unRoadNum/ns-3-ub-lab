@@ -1,0 +1,17 @@
+case_id: transport-packet-ar
+contract_point: 'Per-packet adaptive load balancing'
+must_observe:
+  - 'queue and port traces expose the 100Gbps Leaf 16 port 4 to Spine 20 bottleneck'
+  - 'Leaf 16 port 4 to Spine 20 carries fewer data packets or bytes than ports 5..7 after load forms'
+  - 'all flows complete'
+must_not_observe:
+  - 'non-candidate output port selected'
+evidence_contract:
+  - name: 'queue trace'
+    path: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/parsed/queue-trace.txt
+  - name: 'source packet trace'
+    path: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/parsed/AllPacketTrace_PKT_node_0.tr
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/parsed/task_statistics.csv
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: supported

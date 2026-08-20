@@ -25,6 +25,8 @@ struct RoutingKey
     uint16_t dport;
     uint8_t priority;
     RoutingType routingType{RoutingType::PER_FLOW_SHORTEST_PATHS};
+    uint64_t packetUid{0};
+    uint32_t taskId{UINT32_MAX};
 };
 
 class UbRoutingProcess : public Object

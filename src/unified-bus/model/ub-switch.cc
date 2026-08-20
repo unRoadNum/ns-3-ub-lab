@@ -44,6 +44,17 @@ Cna24ToRoutingPortId(uint32_t cna)
     return encodedPort == 0 ? 0 : static_cast<uint16_t>(encodedPort - 1);
 }
 
+void
+AttachRoutingTraceContext(Ptr<Packet> packet, RoutingKey& key)
+{
+    key.packetUid = packet->GetUid();
+    UbFlowTag flowTag;
+    if (packet->PeekPacketTag(flowTag))
+    {
+        key.taskId = flowTag.GetFlowId();
+    }
+}
+
 } // namespace
 
 
@@ -945,6 +956,7 @@ void UbSwitch::ForwardDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const Par
     // Get routing key from parsed headers
     RoutingKey rtKey;
     GetURMARoutingKey(headers, rtKey);
+    AttachRoutingTraceContext(packet, rtKey);
 
     // Route
     bool selectedShortestPath = false;
@@ -992,6 +1004,7 @@ void UbSwitch::ForwardDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const Par
     // Get routing key from parsed headers
     RoutingKey rtKey;
     GetLdstRoutingKey(headers, rtKey);
+    AttachRoutingTraceContext(packet, rtKey);
 
     // Route
     bool selectedShortestPath = false;
@@ -1039,6 +1052,7 @@ void UbSwitch::ForwardDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const Par
 {
     RoutingKey rtKey;
     GetCtpRoutingKey(headers, rtKey);
+    AttachRoutingTraceContext(packet, rtKey);
 
     bool selectedShortestPath = false;
     const bool hasExplicitDestinationPort = headers.isCna24

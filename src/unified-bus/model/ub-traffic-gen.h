@@ -129,6 +129,9 @@ public:
 
     TaskCleanupInfo GetTaskCleanupInfoById(uint32_t taskId);
 
+    // Returns the traffic.csv operation type for trace records keyed by task id.
+    std::string GetTaskOpType(uint32_t taskId) const;
+
     void MarkTaskCompleted(uint32_t taskId);
 
     void SetDependencyVisibilityDelay(Time delay);

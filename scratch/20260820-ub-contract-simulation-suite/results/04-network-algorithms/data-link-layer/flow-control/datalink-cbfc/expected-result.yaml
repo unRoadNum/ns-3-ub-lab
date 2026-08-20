@@ -1,0 +1,23 @@
+case_id: datalink-cbfc
+contract_point: 'CBFC credit consume, block, return, and resume behavior'
+must_observe:
+  - 'credit is consumed'
+  - 'sending blocks when credit is insufficient'
+  - 'credit returns'
+  - 'sending resumes and all flows complete'
+must_not_observe:
+  - 'credit becomes negative'
+  - 'send proceeds without sufficient credit'
+evidence_contract:
+  - name: 'flow-control trace'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/parsed/flow-control-trace.txt
+  - name: 'queue trace'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/parsed/queue-trace.txt
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/parsed/task_statistics.csv
+  - name: 'CBFC evidence timeseries'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/derived/datalink-cbfc-timeseries.csv
+  - name: 'CBFC evidence figure'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/figures/datalink-cbfc-evidence.pdf
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

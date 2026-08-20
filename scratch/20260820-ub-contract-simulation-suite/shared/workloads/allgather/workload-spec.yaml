@@ -1,0 +1,3 @@
+name: allgather
+description: '16 ranks; 1MiB logical input per rank; recursive-doubling.'
+status: planned

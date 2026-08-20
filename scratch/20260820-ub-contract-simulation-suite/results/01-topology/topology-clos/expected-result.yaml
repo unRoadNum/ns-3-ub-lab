@@ -1,0 +1,17 @@
+case_id: topology-clos
+contract_point: 'Clos connectivity'
+must_observe:
+  - 'all 240 directed host pairs complete'
+  - 'cross-leaf traffic traverses leaf-spine-leaf'
+must_not_observe:
+  - 'unreachable host pair'
+  - 'traffic completion failure'
+evidence_contract:
+  - name: 'task_statistics.csv'
+    path: results/01-topology/topology-clos/parsed/task_statistics.csv
+  - name: 'port trace'
+    path: results/01-topology/topology-clos/parsed/port-trace.txt
+  - name: 'case topology inventory'
+    path: results/01-topology/topology-clos/parsed/case-topology-inventory.txt
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

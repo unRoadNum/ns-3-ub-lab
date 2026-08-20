@@ -1,0 +1,23 @@
+case_id: datalink-pfc
+contract_point: 'PFC pause and resume behavior'
+must_observe:
+  - 'PAUSE is emitted after the configured threshold'
+  - 'affected transmission pauses'
+  - 'RESUME is emitted after recovery'
+  - 'all flows complete'
+must_not_observe:
+  - 'RESUME before PAUSE'
+  - 'unrelated priority paused'
+evidence_contract:
+  - name: 'flow-control trace'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/parsed/flow-control-trace.txt
+  - name: 'queue trace'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/parsed/queue-trace.txt
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/parsed/task_statistics.csv
+  - name: 'PFC evidence timeseries'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/derived/datalink-pfc-timeseries.csv
+  - name: 'PFC evidence figure'
+    path: results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/figures/datalink-pfc-evidence.pdf
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

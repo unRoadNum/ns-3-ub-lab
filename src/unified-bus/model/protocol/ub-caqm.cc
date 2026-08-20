@@ -12,6 +12,8 @@
 #include "ns3/ub-caqm.h"
 #include "ns3/ub-utils.h"
 
+#include <sstream>
+
 namespace ns3 {
 
 static uint32_t GetRealHint(const uint32_t hint, const uint32_t ccUnit)
@@ -212,6 +214,26 @@ void UbHostCaqm::OnSenderPrepareIpBasedNetworkHeader(UbIpBasedNetworkHeader& net
         networkHeader.SetI(0);
         networkHeader.SetC(0);
         networkHeader.SetHint(0);
+    }
+
+    if (utils::UbUtils::IsCongestionControlTraceEnabled())
+    {
+        std::ostringstream details;
+        details << "tpn: " << m_tpn
+                << " srcNode: " << m_src
+                << " dstNode: " << m_dst
+                << " mode: " << static_cast<uint32_t>(networkHeader.GetMode())
+                << " c: " << static_cast<uint32_t>(networkHeader.GetC())
+                << " i: " << static_cast<uint32_t>(networkHeader.GetI())
+                << " hintRaw: " << static_cast<uint32_t>(networkHeader.GetHint())
+                << " hintBytes: " << GetRealHint(networkHeader.GetHint(), m_ccUnit)
+                << " cwnd: " << m_cwnd
+                << " inFlight: " << m_inFlight;
+        utils::UbUtils::CongestionDebugNotify(m_src,
+                                              UINT32_MAX,
+                                              0,
+                                              "CAQM_SENDER_PREPARE",
+                                              details.str());
     }
 }
 
@@ -605,9 +627,16 @@ void UbSwitchCaqm::OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Pa
         p->RemoveHeader(netHeader);
         uint8_t c = netHeader.GetC();
         uint8_t i = netHeader.GetI();
-        uint16_t hint = netHeader.GetHint();
-        hint = GetRealHint(hint, m_ccUnit);
+        const uint16_t hintRaw = netHeader.GetHint();
+        const uint32_t hint = GetRealHint(hintRaw, m_ccUnit);
+        const uint8_t cBefore = c;
+        const uint8_t iBefore = i;
+        const uint16_t hintRawBefore = hintRaw;
+        const int64_t ccBefore = m_cc[outPort];
+        const int64_t dcBefore = m_DC[outPort];
+        std::string decision = "NONE";
         if (c == 1) { // 前面已经被判断拥塞的包，无需再处理，直接增加cc
+            decision = "ALREADY_CE";
             NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
                       << "[Debug]"
                       << "[" << __FUNCTION__ << "]"
@@ -615,6 +644,7 @@ void UbSwitchCaqm::OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Pa
             m_cc[outPort] += m_beta * UB_MTU_BYTE;
             m_creditAllocated[outPort] -= m_beta * UB_MTU_BYTE;
         } else if (m_cc[outPort] >= hint * i) { // cc足够，允许增窗
+            decision = "CREDIT_ALLOW";
             NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
                       << "[Debug]"
                       << "[" << __FUNCTION__ << "]"
@@ -630,6 +660,7 @@ void UbSwitchCaqm::OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Pa
             // cc不足，随机给流减窗，生成一个0~1范围的数字，小于p即可以认为触发了概率事件
             double res = m_random->GetValue();
             if (res < m_markProbability) {
+                decision = "MARK_CE";
                 NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
                           << "[Debug]"
                           << "[" << __FUNCTION__ << "]"
@@ -640,6 +671,7 @@ void UbSwitchCaqm::OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Pa
                 netHeader.SetI(0);
                 m_DC[outPort] += m_beta * UB_MTU_BYTE;
             } else if (res >= m_markProbability && m_DC[outPort] >= hint * i) {
+                decision = "DEFICIT_ALLOW";
                 NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
                           << "[Debug]"
                           << "[" << __FUNCTION__ << "]"
@@ -648,6 +680,7 @@ void UbSwitchCaqm::OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Pa
                           << "->" << m_DC[outPort] - hint * i);
                 m_DC[outPort] -= hint * i;
             } else {
+                decision = "REFUSE_INCREASE";
                 NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
                           << "[Debug]"
                           << "[" << __FUNCTION__ << "]"
@@ -656,6 +689,7 @@ void UbSwitchCaqm::OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Pa
                 netHeader.SetI(0);
             }
         } else { // cc < 0， 阻塞
+            decision = "CONGESTED_CE";
             NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
                       << "[Debug]"
                       << "[" << __FUNCTION__ << "]"
@@ -667,6 +701,35 @@ void UbSwitchCaqm::OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Pa
         }
         p->AddHeader(netHeader);
         p->AddHeader(dlPktHeader);
+
+        if (utils::UbUtils::IsCongestionControlTraceEnabled())
+        {
+            std::ostringstream details;
+            details << "packetUid: " << p->GetUid()
+                    << " decision: " << decision
+                    << " packetBytes: " << p->GetSize()
+                    << " cBefore: " << static_cast<uint32_t>(cBefore)
+                    << " iBefore: " << static_cast<uint32_t>(iBefore)
+                    << " hintRawBefore: " << hintRawBefore
+                    << " hintBytesBefore: " << hint
+                    << " cAfter: " << static_cast<uint32_t>(netHeader.GetC())
+                    << " iAfter: " << static_cast<uint32_t>(netHeader.GetI())
+                    << " hintRawAfter: " << static_cast<uint32_t>(netHeader.GetHint())
+                    << " hintBytesAfter: " << GetRealHint(netHeader.GetHint(), m_ccUnit)
+                    << " ccBefore: " << ccBefore
+                    << " ccAfter: " << m_cc[outPort]
+                    << " dcBefore: " << dcBefore
+                    << " dcAfter: " << m_DC[outPort]
+                    << " voqBytes: " << voqUsed
+                    << " egressBytes: " << egressUsed
+                    << " totalQueueBytes: " << totalQueueSize
+                    << " txBytes: " << m_txSize[outPort];
+            utils::UbUtils::CongestionDebugNotify(m_nodeId,
+                                                  inPort,
+                                                  outPort,
+                                                  "CAQM_SWITCH_PACKET",
+                                                  details.str());
+        }
     }
 }
 

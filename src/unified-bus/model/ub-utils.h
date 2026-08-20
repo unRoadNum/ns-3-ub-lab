@@ -335,6 +335,12 @@ public:
                                        uint32_t timeRecoveryEvents,
                                        uint32_t byteRecoveryEvents);
 
+    static void CongestionDebugNotify(uint32_t nodeId,
+                                      uint32_t inPort,
+                                      uint32_t outPort,
+                                      const std::string& event,
+                                      const std::string& details);
+
     static void CaqmAckNotify(uint32_t nodeId,
                               uint32_t tpn,
                               uint32_t psnStart,
@@ -358,6 +364,9 @@ public:
     static bool IsFlowControlTraceEnabled();
 
     static bool IsCongestionControlTraceEnabled();
+    static bool IsRoutingTraceEnabled();
+
+    static void RecordRoutingDecision(uint32_t nodeId, const std::string& info);
 
     static bool IsQueueTraceEnabled();
 
@@ -608,6 +617,12 @@ private:
     ns3::GlobalValue g_queue_trace_enable =
     ns3::GlobalValue("UB_QUEUE_TRACE_ENABLE",
                      "Enable queue trace files such as QueueTrace_* from event-driven updates and sampling.",
+                     ns3::BooleanValue(false),
+                     ns3::MakeBooleanChecker());
+
+    ns3::GlobalValue g_routing_trace_enable =
+    ns3::GlobalValue("UB_ROUTING_TRACE_ENABLE",
+                     "Enable per-decision routing traces with candidates, load, hash, and selection.",
                      ns3::BooleanValue(false),
                      ns3::MakeBooleanChecker());
 

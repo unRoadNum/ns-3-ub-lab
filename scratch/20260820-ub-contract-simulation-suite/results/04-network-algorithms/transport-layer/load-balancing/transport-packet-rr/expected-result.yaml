@@ -1,0 +1,15 @@
+case_id: transport-packet-rr
+contract_point: 'Per-packet round-robin load balancing'
+must_observe:
+  - 'all four equal-cost spine paths carry packets'
+  - 'candidate selection cycles in round-robin order'
+  - 'flow completes'
+must_not_observe:
+  - 'non-shortest path selected'
+evidence_contract:
+  - name: 'branch-port packet trace'
+    path: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr/parsed/branch-port-packet-trace.txt
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr/parsed/task_statistics.csv
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: supported

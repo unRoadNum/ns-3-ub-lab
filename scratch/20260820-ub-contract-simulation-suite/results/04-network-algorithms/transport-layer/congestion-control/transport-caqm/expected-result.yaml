@@ -1,0 +1,22 @@
+case_id: transport-caqm
+contract_point: 'CAQM feedback loop'
+must_observe:
+  - 'at least one CAQM ACK feedback event occurs'
+  - 'at least one CAQM SENDER response occurs after ACK feedback'
+  - 'all four flows complete'
+must_not_observe:
+  - 'sender response without feedback'
+  - 'flow remains incomplete'
+evidence_contract:
+  - name: 'CAQM trace'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/parsed/caqm-trace.txt
+  - name: 'queue trace'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/parsed/queue-trace.txt
+  - name: 'task_statistics.csv'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/parsed/task_statistics.csv
+  - name: 'CAQM evidence timeseries'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/derived/transport-caqm-timeseries.csv
+  - name: 'CAQM evidence figure'
+    path: results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/figures/transport-caqm-evidence.pdf
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

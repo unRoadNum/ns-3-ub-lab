@@ -1,0 +1,56 @@
+{
+  "case_checker": {
+    "missing_files": [],
+    "next_action": "ready",
+    "status": "ok"
+  },
+  "case_id": "datalink-cbfc",
+  "explicit_overrides": {
+    "ns3::UbPort::CbfcCtrlCrdRtrThldCell": "16",
+    "ns3::UbPort::CbfcInitCreditCell": "128",
+    "ns3::UbSwitch::FlowControl": "CBFC"
+  },
+  "generated_at": "2026-08-20T12:05:43+0800",
+  "network_attribute": {
+    "applied_overrides": {
+      "UB_CONGESTION_CONTROL_TRACE_ENABLE": "false",
+      "UB_FLOW_CONTROL_TRACE_ENABLE": "true",
+      "UB_LIFECYCLE_TRACE_LEVEL": "EVENT",
+      "UB_PACKET_TRACE_ENABLE": "true",
+      "UB_PARSE_TRACE_ENABLE": "true",
+      "UB_PORT_TRACE_ENABLE": "true",
+      "UB_QUEUE_TRACE_ENABLE": "true",
+      "UB_RECORD_PKT_TRACE": "true",
+      "UB_TASK_TRACE_ENABLE": "true",
+      "UB_TRACE_ENABLE": "true",
+      "UB_TRACE_PRESET": "detailed",
+      "ns3::UbPort::CbfcCtrlCrdRtrThldCell": "16",
+      "ns3::UbPort::CbfcInitCreditCell": "128",
+      "ns3::UbSwitch::FlowControl": "CBFC"
+    },
+    "parameter_catalog_source": "/Users/ytxing/workspace/ns-3-ub-contract-simulation-suite-clean/.openusim/project/parameter-catalog.json",
+    "path": "/Users/ytxing/workspace/ns-3-ub-contract-simulation-suite-clean/scratch/20260820-ub-contract-simulation-suite/cases/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/network_attribute.txt",
+    "required_project_pins": {
+      "UB_PYTHON_SCRIPT_PATH": "scratch/ns-3-ub-tools/trace_analysis/parse_trace.py"
+    },
+    "resolution_mode": "full-catalog-snapshot",
+    "resolved_entry_count": 130,
+    "validation_mode": "runtime-addattribute-and-global-catalog"
+  },
+  "observability_overrides": {
+    "UB_CONGESTION_CONTROL_TRACE_ENABLE": "false",
+    "UB_FLOW_CONTROL_TRACE_ENABLE": "true",
+    "UB_LIFECYCLE_TRACE_LEVEL": "EVENT",
+    "UB_PACKET_TRACE_ENABLE": "true",
+    "UB_PARSE_TRACE_ENABLE": "true",
+    "UB_PORT_TRACE_ENABLE": "true",
+    "UB_QUEUE_TRACE_ENABLE": "true",
+    "UB_RECORD_PKT_TRACE": "true",
+    "UB_TASK_TRACE_ENABLE": "true",
+    "UB_TRACE_ENABLE": "true",
+    "UB_TRACE_PRESET": "detailed"
+  },
+  "observability_tier": "detailed",
+  "topology_cache": "shared/generated-topologies/clos-16npu-4leaf-4spine",
+  "topology_profile": "clos-16npu-4leaf-4spine"
+}

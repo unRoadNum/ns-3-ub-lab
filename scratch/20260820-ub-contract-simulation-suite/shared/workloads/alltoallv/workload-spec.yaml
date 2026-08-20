@@ -1,0 +1,3 @@
+name: alltoallv
+description: '16 ranks; pairwise schedule; fixed nonuniform 16 x 16 byte matrix with a zero diagonal.'
+status: planned

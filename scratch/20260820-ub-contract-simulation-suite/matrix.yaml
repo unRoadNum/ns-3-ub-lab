@@ -1,0 +1,725 @@
+version: 1
+cases:
+  - case_id: topology-fullmesh
+    block_id: topology
+    role: single
+    case_dir: cases/01-topology/topology-fullmesh
+    result_dir: results/01-topology/topology-fullmesh
+    changed_variable: 'FullMesh connectivity'
+    topology: fullmesh-4npu
+    traffic: 'tiny directed AllToAll across all 4 NPUs'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all 12 directed host pairs complete; each host pair uses its direct link'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'unreachable host pair; unexpected transit host'
+    metric_checks:
+      - 'task_statistics.csv'
+      - 'port trace'
+      - 'case topology inventory'
+    expected_artifacts:
+      - results/01-topology/topology-fullmesh/expected-result.yaml
+      - results/01-topology/topology-fullmesh/console.log
+      - results/01-topology/topology-fullmesh/parsed/task_statistics.csv
+      - results/01-topology/topology-fullmesh/parsed/port-trace.txt
+      - results/01-topology/topology-fullmesh/parsed/case-topology-inventory.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: topology-clos
+    block_id: topology
+    role: single
+    case_dir: cases/01-topology/topology-clos
+    result_dir: results/01-topology/topology-clos
+    changed_variable: 'Clos connectivity'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'tiny directed AllToAll across all 16 NPUs'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all 240 directed host pairs complete; cross-leaf traffic traverses leaf-spine-leaf'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'unreachable host pair; traffic completion failure'
+    metric_checks:
+      - 'task_statistics.csv'
+      - 'port trace'
+      - 'case topology inventory'
+    expected_artifacts:
+      - results/01-topology/topology-clos/expected-result.yaml
+      - results/01-topology/topology-clos/console.log
+      - results/01-topology/topology-clos/parsed/task_statistics.csv
+      - results/01-topology/topology-clos/parsed/port-trace.txt
+      - results/01-topology/topology-clos/parsed/case-topology-inventory.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: topology-3dtorus
+    block_id: topology
+    role: single
+    case_dir: cases/01-topology/topology-3dtorus
+    result_dir: results/01-topology/topology-3dtorus
+    changed_variable: '3D Torus connectivity'
+    topology: 3dtorus-2x2x2
+    traffic: 'tiny directed AllToAll across all 8 NPUs'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all 56 directed host pairs complete; X/Y/Z neighbor and wraparound links are present'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'unreachable host pair; missing dimension link'
+    metric_checks:
+      - 'task_statistics.csv'
+      - 'port trace'
+      - 'case topology inventory'
+    expected_artifacts:
+      - results/01-topology/topology-3dtorus/expected-result.yaml
+      - results/01-topology/topology-3dtorus/console.log
+      - results/01-topology/topology-3dtorus/parsed/task_statistics.csv
+      - results/01-topology/topology-3dtorus/parsed/port-trace.txt
+      - results/01-topology/topology-3dtorus/parsed/case-topology-inventory.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: topology-hybrid
+    block_id: topology
+    role: single
+    case_dir: cases/01-topology/topology-hybrid
+    result_dir: results/01-topology/topology-hybrid
+    changed_variable: 'FullMesh plus Clos hybrid connectivity'
+    topology: ubx-4x4-fullmesh-clos
+    traffic: 'tiny directed AllToAll across all 16 NPUs'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all 240 directed host pairs complete; same-group traffic uses a direct host link; cross-group traffic uses one of four two-hop L1 paths'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'host FullMesh used as cross-group transit; L2 or 5808 node present'
+    metric_checks:
+      - 'task_statistics.csv'
+      - 'port trace'
+      - 'case topology inventory'
+    expected_artifacts:
+      - results/01-topology/topology-hybrid/expected-result.yaml
+      - results/01-topology/topology-hybrid/console.log
+      - results/01-topology/topology-hybrid/parsed/task_statistics.csv
+      - results/01-topology/topology-hybrid/parsed/port-trace.txt
+      - results/01-topology/topology-hybrid/parsed/case-topology-inventory.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: traffic-allreduce
+    block_id: collective
+    role: single
+    case_dir: cases/02-traffic/traffic-allreduce
+    result_dir: results/02-traffic/traffic-allreduce
+    changed_variable: 'AllReduce traffic completion'
+    topology: clos-16npu-4leaf-4spine
+    traffic: '16-rank AllReduce, 1MiB logical input per rank'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all planned phases complete; all generated transfers complete; phase dependencies are respected'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'failed transfer; phase starts before its declared dependency'
+    metric_checks:
+      - 'traffic.csv'
+      - 'task_statistics.csv'
+      - 'collective validator output'
+    expected_artifacts:
+      - results/02-traffic/traffic-allreduce/expected-result.yaml
+      - results/02-traffic/traffic-allreduce/console.log
+      - cases/02-traffic/traffic-allreduce/traffic.csv
+      - results/02-traffic/traffic-allreduce/parsed/task_statistics.csv
+      - results/02-traffic/traffic-allreduce/parsed/collective-validator-output.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: traffic-allgather
+    block_id: collective
+    role: single
+    case_dir: cases/02-traffic/traffic-allgather
+    result_dir: results/02-traffic/traffic-allgather
+    changed_variable: 'AllGather traffic completion'
+    topology: clos-16npu-4leaf-4spine
+    traffic: '16-rank AllGather, 1MiB logical input per rank'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all planned phases complete; all generated transfers complete; phase dependencies are respected'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'failed transfer; phase starts before its declared dependency'
+    metric_checks:
+      - 'traffic.csv'
+      - 'task_statistics.csv'
+      - 'collective validator output'
+    expected_artifacts:
+      - results/02-traffic/traffic-allgather/expected-result.yaml
+      - results/02-traffic/traffic-allgather/console.log
+      - cases/02-traffic/traffic-allgather/traffic.csv
+      - results/02-traffic/traffic-allgather/parsed/task_statistics.csv
+      - results/02-traffic/traffic-allgather/parsed/collective-validator-output.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: traffic-reducescatter
+    block_id: collective
+    role: single
+    case_dir: cases/02-traffic/traffic-reducescatter
+    result_dir: results/02-traffic/traffic-reducescatter
+    changed_variable: 'ReduceScatter traffic completion'
+    topology: clos-16npu-4leaf-4spine
+    traffic: '16-rank ReduceScatter, 1MiB logical input per rank'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all planned phases complete; all generated transfers complete; phase dependencies are respected'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'failed transfer; phase starts before its declared dependency'
+    metric_checks:
+      - 'traffic.csv'
+      - 'task_statistics.csv'
+      - 'collective validator output'
+    expected_artifacts:
+      - results/02-traffic/traffic-reducescatter/expected-result.yaml
+      - results/02-traffic/traffic-reducescatter/console.log
+      - cases/02-traffic/traffic-reducescatter/traffic.csv
+      - results/02-traffic/traffic-reducescatter/parsed/task_statistics.csv
+      - results/02-traffic/traffic-reducescatter/parsed/collective-validator-output.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: traffic-alltoall
+    block_id: collective
+    role: single
+    case_dir: cases/02-traffic/traffic-alltoall
+    result_dir: results/02-traffic/traffic-alltoall
+    changed_variable: 'AllToAll traffic completion'
+    topology: clos-16npu-4leaf-4spine
+    traffic: '16-rank AllToAll, 1MiB logical input per rank'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all 240 remote directed rank pairs complete; completed bytes match generated traffic.csv'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'missing remote rank pair; completed byte mismatch'
+    metric_checks:
+      - 'traffic.csv'
+      - 'task_statistics.csv'
+      - 'collective validator output'
+    expected_artifacts:
+      - results/02-traffic/traffic-alltoall/expected-result.yaml
+      - results/02-traffic/traffic-alltoall/console.log
+      - cases/02-traffic/traffic-alltoall/traffic.csv
+      - results/02-traffic/traffic-alltoall/parsed/task_statistics.csv
+      - results/02-traffic/traffic-alltoall/parsed/collective-validator-output.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: traffic-alltoallv
+    block_id: collective
+    role: single
+    case_dir: cases/02-traffic/traffic-alltoallv
+    result_dir: results/02-traffic/traffic-alltoallv
+    changed_variable: 'AllToAllV traffic completion'
+    topology: clos-16npu-4leaf-4spine
+    traffic: '16-rank pairwise AllToAllV with a fixed nonuniform byte matrix'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'every nonzero matrix entry completes; completed bytes match each matrix entry'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'transfer for a zero matrix entry; completed byte mismatch'
+    metric_checks:
+      - 'alltoallv-matrix.csv'
+      - 'traffic.csv'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/02-traffic/traffic-alltoallv/expected-result.yaml
+      - results/02-traffic/traffic-alltoallv/console.log
+      - shared/workloads/alltoallv/alltoallv-matrix.csv
+      - cases/02-traffic/traffic-alltoallv/traffic.csv
+      - results/02-traffic/traffic-alltoallv/parsed/task_statistics.csv
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: protocol-write
+    block_id: protocol
+    role: single
+    case_dir: cases/03-protocol/protocol-write
+    result_dir: results/03-protocol/protocol-write
+    changed_variable: 'WRITE protocol behavior and encoded header stack'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'one 1MiB URMA_WRITE from NPU 0 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'WRITE completes; runlog records opType:URMA_WRITE; captured packet headers decode at each implemented UB layer; header identities remain consistent'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'header decode failure; request identity changes between layers'
+    metric_checks:
+      - 'packet/header trace'
+      - 'task_statistics.csv'
+      - 'protocol field summary'
+    expected_artifacts:
+      - results/03-protocol/protocol-write/expected-result.yaml
+      - results/03-protocol/protocol-write/console.log
+      - results/03-protocol/protocol-write/parsed/packet-header-trace.txt
+      - results/03-protocol/protocol-write/parsed/task_statistics.csv
+      - results/03-protocol/protocol-write/parsed/protocol-field-summary.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: protocol-read
+    block_id: protocol
+    role: single
+    case_dir: cases/03-protocol/protocol-read
+    result_dir: results/03-protocol/protocol-read
+    changed_variable: 'READ request/response behavior and encoded header stacks'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'one 1MiB URMA_READ from NPU 0 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'READ request and response both appear; runlog records opType:URMA_READ; READ completes; request and response identities correlate'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'response without request; header decode failure'
+    metric_checks:
+      - 'packet/header trace'
+      - 'task_statistics.csv'
+      - 'protocol field summary'
+    expected_artifacts:
+      - results/03-protocol/protocol-read/expected-result.yaml
+      - results/03-protocol/protocol-read/console.log
+      - results/03-protocol/protocol-read/parsed/packet-header-trace.txt
+      - results/03-protocol/protocol-read/parsed/task_statistics.csv
+      - results/03-protocol/protocol-read/parsed/protocol-field-summary.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: transaction-ldst-write
+    block_id: transaction
+    role: single
+    case_dir: cases/04-network-algorithms/transaction-layer/transaction-ldst-write
+    result_dir: results/04-network-algorithms/transaction-layer/transaction-ldst-write
+    changed_variable: 'LDST URMA_WRITE transaction semantics'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'one 1MiB URMA_WRITE from NPU 0 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'the LDST write transaction completes; the planned byte count reaches NPU 4'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'unexpected response-data transaction; incomplete transaction'
+    metric_checks:
+      - 'task_statistics.csv'
+      - 'transaction trace'
+      - 'lifecycle summary'
+    expected_artifacts:
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-write/expected-result.yaml
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-write/console.log
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-write/parsed/task_statistics.csv
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-write/parsed/transaction-trace.txt
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-write/parsed/lifecycle-summary.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: transaction-ldst-read
+    block_id: transaction
+    role: single
+    case_dir: cases/04-network-algorithms/transaction-layer/transaction-ldst-read
+    result_dir: results/04-network-algorithms/transaction-layer/transaction-ldst-read
+    changed_variable: 'LDST URMA_READ transaction semantics'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'one 1MiB URMA_READ from NPU 0 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'the request reaches NPU 4; response data returns to NPU 0; the LDST read completes'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'response without request; incomplete transaction'
+    metric_checks:
+      - 'task_statistics.csv'
+      - 'transaction trace'
+      - 'lifecycle summary'
+    expected_artifacts:
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-read/expected-result.yaml
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-read/console.log
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-read/parsed/task_statistics.csv
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-read/parsed/transaction-trace.txt
+      - results/04-network-algorithms/transaction-layer/transaction-ldst-read/parsed/lifecycle-summary.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: transport-dcqcn
+    block_id: congestion-control
+    role: single
+    case_dir: cases/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn
+    result_dir: results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn
+    changed_variable: 'DCQCN feedback loop'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'four concurrent 16MiB flows from NPUs 0..3 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'at least one DCQCN MARK event occurs; at least one DCQCN CNP feedback event occurs after a MARK; at least one DCQCN SENDER rate-decrease event occurs after CNP feedback; at least one later DCQCN SENDER recovery or rate-increase event occurs; all four flows complete'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'CNP without marking; flow remains incomplete'
+    metric_checks:
+      - 'DCQCN trace'
+      - 'queue trace'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/expected-result.yaml
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/console.log
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/parsed/dcqcn-trace.txt
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/parsed/queue-trace.txt
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/parsed/task_statistics.csv
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/derived/transport-dcqcn-timeseries.csv
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-dcqcn/figures/transport-dcqcn-evidence.pdf
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: transport-caqm
+    block_id: congestion-control
+    role: single
+    case_dir: cases/04-network-algorithms/transport-layer/congestion-control/transport-caqm
+    result_dir: results/04-network-algorithms/transport-layer/congestion-control/transport-caqm
+    changed_variable: 'CAQM feedback loop'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'four concurrent 16MiB flows from NPUs 0..3 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'at least one CAQM ACK feedback event occurs; at least one CAQM SENDER response occurs after ACK feedback; all four flows complete'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'sender response without feedback; flow remains incomplete'
+    metric_checks:
+      - 'CAQM trace'
+      - 'queue trace'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/expected-result.yaml
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/console.log
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/parsed/caqm-trace.txt
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/parsed/queue-trace.txt
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/parsed/task_statistics.csv
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/derived/transport-caqm-timeseries.csv
+      - results/04-network-algorithms/transport-layer/congestion-control/transport-caqm/figures/transport-caqm-evidence.pdf
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: transport-packet-rr
+    block_id: load-balancing
+    role: single
+    case_dir: cases/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr
+    result_dir: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr
+    changed_variable: 'Per-packet round-robin load balancing'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'one 16MiB flow from NPU 0 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all four equal-cost spine paths carry packets; candidate selection cycles in round-robin order; flow completes'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'non-shortest path selected'
+    metric_checks:
+      - 'branch-port packet trace'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr/expected-result.yaml
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr/console.log
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr/parsed/branch-port-packet-trace.txt
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-rr/parsed/task_statistics.csv
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: transport-packet-ar
+    block_id: load-balancing
+    role: single
+    case_dir: cases/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar
+    result_dir: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar
+    changed_variable: 'Per-packet adaptive load balancing'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'four concurrent 16MiB flows from NPUs 0..3 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'at least one routing decision observes unequal candidate queue loads; every unequal-load decision selects a candidate with the minimum observed queue load; all flows complete'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'non-candidate output port selected'
+    metric_checks:
+      - 'routing selection trace'
+      - 'queue trace'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/expected-result.yaml
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/console.log
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/parsed/routing-selection-trace.txt
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/parsed/queue-trace.txt
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ar/parsed/task_statistics.csv
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: transport-packet-ecmp
+    block_id: load-balancing
+    role: single
+    case_dir: cases/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp
+    result_dir: results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp
+    changed_variable: 'Per-packet ECMP over equal-cost shortest paths'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'one 16MiB flow from NPU 0 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'one flow uses at least two equal-cost spine paths; flow completes'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'non-shortest path selected'
+    metric_checks:
+      - 'branch-port packet trace'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp/expected-result.yaml
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp/console.log
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp/parsed/branch-port-packet-trace.txt
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-packet-ecmp/parsed/task_statistics.csv
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: transport-flow-ecmp
+    block_id: load-balancing
+    role: single
+    case_dir: cases/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp
+    result_dir: results/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp
+    changed_variable: 'Per-flow ECMP over equal-cost shortest paths'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'four concurrent 16MiB flows from NPUs 0..3 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'each flow keeps one spine path; the four flows collectively use at least two spine paths; all flows complete'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'one flow changes spine path; non-shortest path selected'
+    metric_checks:
+      - 'branch-port packet trace keyed by flow'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp/expected-result.yaml
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp/console.log
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp/parsed/branch-port-packet-trace-keyed-by-flow.txt
+      - results/04-network-algorithms/transport-layer/load-balancing/transport-flow-ecmp/parsed/task_statistics.csv
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: network-per-packet
+    block_id: routing
+    role: single
+    case_dir: cases/04-network-algorithms/network-layer/routing/network-per-packet
+    result_dir: results/04-network-algorithms/network-layer/routing/network-per-packet
+    changed_variable: 'Network-layer per-packet routing behavior'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'one 16MiB flow from NPU 0 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'packets from the same flow can use different next hops; every selected next hop belongs to the route candidate set'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'next hop outside the candidate set'
+    metric_checks:
+      - 'routing decision trace'
+      - 'branch-port packet trace'
+    expected_artifacts:
+      - results/04-network-algorithms/network-layer/routing/network-per-packet/expected-result.yaml
+      - results/04-network-algorithms/network-layer/routing/network-per-packet/console.log
+      - results/04-network-algorithms/network-layer/routing/network-per-packet/parsed/routing-decision-trace.txt
+      - results/04-network-algorithms/network-layer/routing/network-per-packet/parsed/branch-port-packet-trace.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: network-per-flow
+    block_id: routing
+    role: single
+    case_dir: cases/04-network-algorithms/network-layer/routing/network-per-flow
+    result_dir: results/04-network-algorithms/network-layer/routing/network-per-flow
+    changed_variable: 'Network-layer per-flow routing behavior'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'four concurrent 16MiB flows from NPUs 0..3 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'all packets in one flow keep the same next hop; every selected next hop belongs to the route candidate set'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'one flow changes next hop; next hop outside the candidate set'
+    metric_checks:
+      - 'routing decision trace keyed by flow'
+      - 'branch-port packet trace'
+    expected_artifacts:
+      - results/04-network-algorithms/network-layer/routing/network-per-flow/expected-result.yaml
+      - results/04-network-algorithms/network-layer/routing/network-per-flow/console.log
+      - results/04-network-algorithms/network-layer/routing/network-per-flow/parsed/routing-decision-trace-keyed-by-flow.txt
+      - results/04-network-algorithms/network-layer/routing/network-per-flow/parsed/branch-port-packet-trace.txt
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: datalink-pfc
+    block_id: flow-control
+    role: single
+    case_dir: cases/04-network-algorithms/data-link-layer/flow-control/datalink-pfc
+    result_dir: results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc
+    changed_variable: 'PFC pause and resume behavior'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'four concurrent 16MiB flows from NPUs 0..3 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'PAUSE is emitted after the configured threshold; affected transmission pauses; RESUME is emitted after recovery; all flows complete'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'RESUME before PAUSE; unrelated priority paused'
+    metric_checks:
+      - 'flow-control trace'
+      - 'queue trace'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/expected-result.yaml
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/console.log
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/parsed/flow-control-trace.txt
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/parsed/queue-trace.txt
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/parsed/task_statistics.csv
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/derived/datalink-pfc-timeseries.csv
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-pfc/figures/datalink-pfc-evidence.pdf
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: datalink-cbfc
+    block_id: flow-control
+    role: single
+    case_dir: cases/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc
+    result_dir: results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc
+    changed_variable: 'CBFC credit consume, block, return, and resume behavior'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'four concurrent 16MiB flows from NPUs 0..3 to NPU 4'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'credit is consumed; sending blocks when credit is insufficient; credit returns; sending resumes and all flows complete'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'credit becomes negative; send proceeds without sufficient credit'
+    metric_checks:
+      - 'flow-control trace'
+      - 'queue trace'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/expected-result.yaml
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/console.log
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/parsed/flow-control-trace.txt
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/parsed/queue-trace.txt
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/parsed/task_statistics.csv
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/derived/datalink-cbfc-timeseries.csv
+      - results/04-network-algorithms/data-link-layer/flow-control/datalink-cbfc/figures/datalink-cbfc-evidence.pdf
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: datalink-sp
+    block_id: arbitration
+    role: single
+    case_dir: cases/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp
+    result_dir: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp
+    changed_variable: 'Strict-priority VL arbitration'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'four concurrent 16MiB flows: 0->4 priority 7, 1->4 priority 8, 2->4 priority 9, 3->4 priority 9'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'priority 7 is served before priority 8 under common backlog; priority 8 is served before priority 9; all four flows eventually complete'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'lower-priority service while a higher-priority eligible queue is continuously backlogged'
+    metric_checks:
+      - 'per-VL dequeue trace'
+      - 'queue trace'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/expected-result.yaml
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/console.log
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/parsed/per-vl-dequeue-trace.txt
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/parsed/queue-trace.txt
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-sp/parsed/task_statistics.csv
+    parallel_group: null
+    checkpoint_ids: []
+  - case_id: datalink-dwrr
+    block_id: arbitration
+    role: single
+    case_dir: cases/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr
+    result_dir: results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr
+    changed_variable: 'DWRR weighted VL arbitration'
+    topology: clos-16npu-4leaf-4spine
+    traffic: 'four concurrent 16MiB flows: 0->4 priority 7, 1->4 priority 8, 2->4 priority 9, 3->4 priority 9'
+    fixed_controls:
+      - link bandwidth 400Gbps
+      - link delay 1ns
+      - host forward delay 1ns
+      - switch forward delay 150ns
+      - on-demand transport channels
+    prediction: 'VLs 7, 8, and 9 all make progress; from the first instant all three VLs are backlogged until the first becomes empty, normalized service ratios are within 20 percent of 1:2:4; both priority-9 flows complete'
+    reason: 'the selected case directly activates the contracted behavior'
+    falsification_signal: 'eligible VL starvation; service order behaves as strict priority'
+    metric_checks:
+      - 'per-VL dequeue trace'
+      - 'queue trace'
+      - 'task_statistics.csv'
+    expected_artifacts:
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/expected-result.yaml
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/console.log
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/parsed/per-vl-dequeue-trace.txt
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/parsed/queue-trace.txt
+      - results/04-network-algorithms/data-link-layer/packet-arbitration/datalink-dwrr/parsed/task_statistics.csv
+    parallel_group: null
+    checkpoint_ids: []

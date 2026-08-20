@@ -1,0 +1,18 @@
+case_id: topology-hybrid
+contract_point: 'FullMesh plus Clos hybrid connectivity'
+must_observe:
+  - 'all 240 directed host pairs complete'
+  - 'same-group traffic uses a direct host link'
+  - 'cross-group traffic uses one of four two-hop L1 paths'
+must_not_observe:
+  - 'host FullMesh used as cross-group transit'
+  - 'L2 or 5808 node present'
+evidence_contract:
+  - name: 'task_statistics.csv'
+    path: results/01-topology/topology-hybrid/parsed/task_statistics.csv
+  - name: 'port trace'
+    path: results/01-topology/topology-hybrid/parsed/port-trace.txt
+  - name: 'case topology inventory'
+    path: results/01-topology/topology-hybrid/parsed/case-topology-inventory.txt
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: planned

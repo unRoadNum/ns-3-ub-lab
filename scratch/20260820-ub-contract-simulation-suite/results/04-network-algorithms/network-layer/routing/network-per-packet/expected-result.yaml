@@ -1,0 +1,17 @@
+case_id: network-per-packet
+contract_point: 'Network-layer per-packet routing behavior'
+must_observe:
+  - 'packets from the same flow can use different next hops'
+  - 'every selected next hop belongs to the route candidate set'
+must_not_observe:
+  - 'next hop outside the candidate set'
+evidence_contract:
+  - name: 'routing decision trace'
+    path: results/04-network-algorithms/network-layer/routing/network-per-packet/parsed/routing-decision-trace.txt
+  - name: 'branch-port packet trace'
+    path: results/04-network-algorithms/network-layer/routing/network-per-packet/parsed/branch-port-packet-trace.txt
+pass_condition: 'all required observations are evidenced, no forbidden observation occurs, and all planned traffic completes'
+status: supported
+execution:
+  return_code: 0
+  observability: detailed

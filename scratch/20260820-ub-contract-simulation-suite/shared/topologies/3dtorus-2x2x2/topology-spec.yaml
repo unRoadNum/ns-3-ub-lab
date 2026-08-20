@@ -1,0 +1,9 @@
+name: 3dtorus-2x2x2
+status: planned
+hosts: 0..7
+coordinate_to_id: id = x * 4 + y * 2 + z
+dimensions: [2, 2, 2]
+link_rule: each host has plus and minus directional links in X, Y, and Z
+parallel_link_rule: plus and minus wrap links are parallel when a dimension has size 2
+physical_link_count: 24
+route_rule: minimum wraparound dimension-order routes

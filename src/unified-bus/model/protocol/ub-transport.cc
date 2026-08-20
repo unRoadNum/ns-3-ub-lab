@@ -554,6 +554,7 @@ void UbTransportChannel::DoDispose()
     m_ackQ = queue<Ptr<Packet>>();
     m_cnpQ = queue<Ptr<Packet>>();
     m_wqeSegmentVector.clear();
+    m_transactionAckSegments.clear();
     m_inboundTaUnits.clear();
     m_inboundTpMsnReferences.clear();
     m_inboundTaSsnReferences.clear();
@@ -645,11 +646,7 @@ UbTransportChannel::BuildNextDataSendContext(NewDataSendContext& ctx)
             continue;
         }
 
-        ctx.segment = currentSegment;
-        ctx.progressBytes = GetProgressBytesThisPacket(currentSegment);
-        ctx.payloadBytes = GetPayloadBytesThisPacket(currentSegment, ctx.progressBytes);
-        ctx.wireLengthBytes = GetWireLengthBytes(currentSegment, ctx.payloadBytes);
-        ctx.totalProgressBytes = GetTotalProgressBytes(currentSegment);
+        PopulateNewDataSendContext(currentSegment, ctx);
 
         if (m_congestionCtrl->IsCcLimited(ctx.progressBytes)) {
             m_sendWindowLimited = true;
@@ -672,6 +669,89 @@ UbTransportChannel::BuildNextDataSendContext(NewDataSendContext& ctx)
     }
 
     return false;
+}
+
+bool
+UbTransportChannel::IsTransactionAckSegment(const Ptr<UbWqeSegment>& segment)
+{
+    return segment != nullptr &&
+           segment->GetSegmentKind() == UbTransactionSegmentKind::RESPONSE &&
+           segment->GetType() == TaOpcode::TA_OPCODE_TRANSACTION_ACK;
+}
+
+void
+UbTransportChannel::PopulateNewDataSendContext(Ptr<UbWqeSegment> segment,
+                                               NewDataSendContext& ctx) const
+{
+    ctx.segment = segment;
+    ctx.progressBytes = GetProgressBytesThisPacket(segment);
+    ctx.payloadBytes = GetPayloadBytesThisPacket(segment, ctx.progressBytes);
+    ctx.wireLengthBytes = GetWireLengthBytes(segment, ctx.payloadBytes);
+    ctx.totalProgressBytes = GetTotalProgressBytes(segment);
+}
+
+void
+UbTransportChannel::RemoveTransactionAckReference(const Ptr<UbWqeSegment>& segment)
+{
+    m_transactionAckSegments.erase(
+        std::remove(m_transactionAckSegments.begin(), m_transactionAckSegments.end(), segment),
+        m_transactionAckSegments.end());
+}
+
+void
+UbTransportChannel::PruneTransactionAckReferences()
+{
+    while (!m_transactionAckSegments.empty())
+    {
+        const Ptr<UbWqeSegment>& segment = m_transactionAckSegments.front();
+        const bool retained =
+            std::find(m_wqeSegmentVector.begin(), m_wqeSegmentVector.end(), segment) !=
+            m_wqeSegmentVector.end();
+        if (segment != nullptr && retained && !segment->IsSentCompleted())
+        {
+            break;
+        }
+        m_transactionAckSegments.pop_front();
+    }
+}
+
+bool
+UbTransportChannel::BuildSequenceReadyTransactionAckContext(NewDataSendContext& ctx)
+{
+    PruneTransactionAckReferences();
+    if (m_transactionAckSegments.empty())
+    {
+        return false;
+    }
+
+    const auto firstUnsent =
+        std::find_if(m_wqeSegmentVector.begin(),
+                     m_wqeSegmentVector.end(),
+                     [](const Ptr<UbWqeSegment>& segment) {
+                         return segment != nullptr && !segment->IsSentCompleted();
+                     });
+    if (firstUnsent == m_wqeSegmentVector.end() ||
+        *firstUnsent != m_transactionAckSegments.front())
+    {
+        return false;
+    }
+
+    Ptr<UbWqeSegment> segment = *firstUnsent;
+    NS_ABORT_MSG_IF(segment->GetPsnStart() != m_psnSndNxt,
+                    "RTP Transaction ACK control channel cannot reorder reserved PSNs");
+    PopulateNewDataSendContext(segment, ctx);
+    return true;
+}
+
+Ptr<Packet>
+UbTransportChannel::TryGetNextTransactionAckPacket()
+{
+    NewDataSendContext ctx;
+    if (!BuildSequenceReadyTransactionAckContext(ctx))
+    {
+        return nullptr;
+    }
+    return SendNewDataPacket(ctx);
 }
 
 UbGbnPacketDescriptor
@@ -759,6 +839,9 @@ UbTransportChannel::AdvanceNewDataSendState(const NewDataSendContext& ctx,
     }
 
     // Shallow pipeline keeps a small active and unacked segment budget.
+    if (ctx.segment->IsSentCompleted() && IsTransactionAckSegment(ctx.segment)) {
+        RemoveTransactionAckReference(ctx.segment);
+    }
     if (ctx.segment->IsSentCompleted() && CanScheduleAnotherSegment()) {
         ApplyNextWqeSegment();
     }
@@ -825,6 +908,11 @@ Ptr<Packet> UbTransportChannel::GetNextPacket()
     }
 
     packet = PopQueuedPacket(m_ackQ);
+    if (packet != nullptr) {
+        return packet;
+    }
+
+    packet = TryGetNextTransactionAckPacket();
     if (packet != nullptr) {
         return packet;
     }
@@ -931,6 +1019,10 @@ uint32_t UbTransportChannel::GetNextPacketSize()
     }
     if (!m_ackQ.empty()) {
         return m_ackQ.front()->GetSize();
+    }
+    NewDataSendContext transactionAckContext;
+    if (BuildSequenceReadyTransactionAckContext(transactionAckContext)) {
+        return transactionAckContext.payloadBytes + headerSize;
     }
     if (m_retrans->HasPendingGbnRetransmission()) {
         return m_retrans->GetNextGbnRetransmissionPayloadBytes() + headerSize;
@@ -1542,6 +1634,7 @@ UbTransportChannel::CompleteAckedWqeSegments(const TransportResponseContext& ctx
                                       UbTaSsnSequence::ToWire(segment->GetTaSsn()));
         }
 
+        RemoveTransactionAckReference(segment);
         m_wqeSegmentVector.erase(m_wqeSegmentVector.begin() + i);
         if (CanScheduleAnotherSegment()) {
             ApplyNextWqeSegment();
@@ -2112,6 +2205,18 @@ uint32_t UbTransportChannel::GetCurrentSqSize() const
     return m_wqeSegmentVector.size();
 }
 
+void
+UbTransportChannel::PushWqeSegment(Ptr<UbWqeSegment> segment)
+{
+    if (m_wqeSegmentVector.empty() && m_ackQ.empty() && m_cnpQ.empty()) {
+        m_headArrivalTime = Simulator::Now();
+    }
+    m_wqeSegmentVector.push_back(segment);
+    if (IsTransactionAckSegment(segment)) {
+        m_transactionAckSegments.push_back(segment);
+    }
+}
+
 bool
 UbTransportChannel::TryAdmitWqeSegment(Ptr<UbWqeSegment> segment)
 {
@@ -2200,6 +2305,7 @@ UbTransportChannel::TryCancelUnsentWqeSegment(
         (*suffix)->SetTpMsn((*suffix)->GetTpMsn() - 1);
     }
     m_wqeSegmentVector.erase(retained);
+    RemoveTransactionAckReference(segment);
     m_tpPsnCnt -= canceledPsnSize;
     --m_tpMsnCnt;
     return UbWqeSegmentTerminalDisposition::CANCELED_UNSENT;
@@ -2236,6 +2342,7 @@ UbTransportChannel::ForceRemoveRetainedWqeSegment(
                                             segment->GetPsnStart() + segment->GetPsnSize());
     }
     m_wqeSegmentVector.erase(retained);
+    RemoveTransactionAckReference(segment);
     if (m_wqeSegmentVector.empty() && m_retrans != nullptr)
     {
         m_retrans->CancelTimer();
@@ -2610,6 +2717,10 @@ bool UbTransportChannel::IsLimited()
         return false;
     }
     if (!m_ackQ.empty()) {
+        return false;
+    }
+    NewDataSendContext transactionAckContext;
+    if (BuildSequenceReadyTransactionAckContext(transactionAckContext)) {
         return false;
     }
     if (IsRetransEnabled() && m_retrans->HasPendingGbnRetransmission()) {

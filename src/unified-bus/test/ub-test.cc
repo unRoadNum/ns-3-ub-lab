@@ -3294,6 +3294,169 @@ public:
     }
 };
 
+class UbRtpTransactionAckBypassesFullDataWindowTest : public TestCase
+{
+public:
+    UbRtpTransactionAckBypassesFullDataWindowTest()
+        : TestCase("UnifiedBus - RTP Transaction ACK bypasses the full data window")
+    {
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        LocalTpTopology topo = BuildLocalTpTopology();
+        InstallStaticTpPair(topo);
+
+        Ptr<UbTransportChannel> senderTp =
+            topo.sender->GetObject<UbController>()
+                ->GetTransportChannelManager()
+                ->GetTp(kUrmaWriteRegressionSenderTpn);
+        NS_TEST_ASSERT_MSG_NE(senderTp, nullptr, "Expected a configured sender TP");
+
+        constexpr uint64_t fullWindow = 1000;
+        senderTp->SetPsnSndUnaForTest(0);
+        senderTp->SetPsnSndNxtForTest(fullWindow);
+
+        Ptr<UbWqeSegment> response = CreateObject<UbWqeSegment>();
+        response->SetSrc(topo.sender->GetId());
+        response->SetDest(topo.receiver->GetId());
+        response->SetType(TaOpcode::TA_OPCODE_TRANSACTION_ACK);
+        response->SetSegmentKind(UbTransactionSegmentKind::RESPONSE);
+        response->SetRequestOpcode(TaOpcode::TA_OPCODE_WRITE);
+        response->SetSize(1);
+        response->SetWqeSize(1);
+        response->SetTaskId(kUrmaWriteRegressionTaskId);
+        response->SetPriority(kUrmaWriteRegressionPriority);
+        response->SetPsnStart(fullWindow);
+        senderTp->PushWqeSegment(response);
+
+        NS_TEST_ASSERT_MSG_EQ(senderTp->IsInflightLimited(),
+                              true,
+                              "The ordinary RTP data window should be full");
+
+        Ptr<Packet> packet = senderTp->GetNextPacketForTest();
+        NS_TEST_ASSERT_MSG_NE(packet,
+                              nullptr,
+                              "An in-sequence Transaction ACK must use the RTP control channel");
+        NS_TEST_ASSERT_MSG_EQ(response->IsSentCompleted(),
+                              true,
+                              "The Transaction ACK response should be serialized exactly once");
+        NS_TEST_ASSERT_MSG_EQ(senderTp->GetPsnSndNxtForTest(),
+                              fullWindow + 1,
+                              "The control send must preserve the shared RTP PSN sequence");
+
+        Ptr<UbWqeSegment> blockingRequest = CreateObject<UbWqeSegment>();
+        blockingRequest->SetSrc(topo.sender->GetId());
+        blockingRequest->SetDest(topo.receiver->GetId());
+        blockingRequest->SetType(TaOpcode::TA_OPCODE_WRITE);
+        blockingRequest->SetSegmentKind(UbTransactionSegmentKind::REQUEST);
+        blockingRequest->SetSize(1);
+        blockingRequest->SetWqeSize(1);
+        blockingRequest->SetTaskId(kUrmaWriteRegressionTaskId + 1);
+        blockingRequest->SetPriority(kUrmaWriteRegressionPriority);
+        blockingRequest->SetPsnStart(fullWindow + 1);
+        senderTp->PushWqeSegment(blockingRequest);
+
+        Ptr<UbWqeSegment> blockedResponse = CreateObject<UbWqeSegment>();
+        blockedResponse->SetSrc(topo.sender->GetId());
+        blockedResponse->SetDest(topo.receiver->GetId());
+        blockedResponse->SetType(TaOpcode::TA_OPCODE_TRANSACTION_ACK);
+        blockedResponse->SetSegmentKind(UbTransactionSegmentKind::RESPONSE);
+        blockedResponse->SetRequestOpcode(TaOpcode::TA_OPCODE_WRITE);
+        blockedResponse->SetSize(1);
+        blockedResponse->SetWqeSize(1);
+        blockedResponse->SetTaskId(kUrmaWriteRegressionTaskId + 2);
+        blockedResponse->SetPriority(kUrmaWriteRegressionPriority);
+        blockedResponse->SetPsnStart(fullWindow + 2);
+        senderTp->PushWqeSegment(blockedResponse);
+
+        packet = senderTp->GetNextPacketForTest();
+        NS_TEST_ASSERT_MSG_EQ(packet,
+                              nullptr,
+                              "The Transaction ACK channel must not jump an earlier reserved PSN");
+        NS_TEST_ASSERT_MSG_EQ(blockingRequest->IsSentCompleted(),
+                              false,
+                              "The full data window should continue to block ordinary data");
+        NS_TEST_ASSERT_MSG_EQ(blockedResponse->IsSentCompleted(),
+                              false,
+                              "A later Transaction ACK must remain behind ordinary data");
+
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
+class UbRtpTransactionAckUsesDedicatedTransportTest : public TestCase
+{
+public:
+    UbRtpTransactionAckUsesDedicatedTransportTest()
+        : TestCase("UnifiedBus - RTP Transaction ACK uses a dedicated transport")
+    {
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        LocalTpTopology topo = BuildLocalTpTopology();
+        InstallStaticTpPair(topo);
+
+        Ptr<UbController> senderController = topo.sender->GetObject<UbController>();
+        Ptr<UbController> receiverController = topo.receiver->GetObject<UbController>();
+        Ptr<TpConnectionManager> senderConnections = senderController->GetTpConnManager();
+        Ptr<TpConnectionManager> receiverConnections = receiverController->GetTpConnManager();
+
+        const uint32_t senderAckTpn = senderConnections->GetOrCreateTransactionAckTpn(
+            topo.sender->GetId(),
+            kUrmaWriteRegressionSenderTpn);
+        NS_TEST_ASSERT_MSG_NE(senderAckTpn,
+                              kUrmaWriteRegressionSenderTpn,
+                              "Transaction ACK transport must not reuse the data TPN");
+        NS_TEST_ASSERT_MSG_NE(
+            senderController->GetTransportChannelManager()->GetTp(senderAckTpn),
+            nullptr,
+            "Creating the dedicated Transaction ACK connection should materialize its local TP");
+
+        Connection senderAckConnection;
+        NS_TEST_ASSERT_MSG_EQ(senderConnections->TryGetLocalConnection(topo.sender->GetId(),
+                                                                        senderAckTpn,
+                                                                        senderAckConnection),
+                              true,
+                              "Sender should retain the dedicated Transaction ACK reservation");
+        NS_TEST_ASSERT_MSG_EQ(static_cast<uint32_t>(senderAckConnection.role),
+                              static_cast<uint32_t>(TpConnectionRole::TRANSACTION_ACK),
+                              "Dedicated connection should carry the Transaction ACK role");
+        NS_TEST_ASSERT_MSG_EQ(senderAckConnection.parentTpn1,
+                              kUrmaWriteRegressionSenderTpn,
+                              "Dedicated connection should reference its local data TPN");
+
+        const uint32_t receiverAckTpn = receiverConnections->GetOrCreateTransactionAckTpn(
+            topo.receiver->GetId(),
+            kUrmaWriteRegressionReceiverTpn);
+        NS_TEST_ASSERT_MSG_EQ(receiverAckTpn,
+                              senderAckConnection.tpn2,
+                              "Both endpoints should resolve the same dedicated connection pair");
+        NS_TEST_ASSERT_MSG_NE(
+            receiverController->GetTransportChannelManager()->GetTp(receiverAckTpn),
+            nullptr,
+            "Peer lookup should materialize the peer Transaction ACK TP");
+
+        const auto dataTpns = senderConnections->GetTpnsByPeerNodePriority(
+            topo.sender->GetId(),
+            topo.receiver->GetId(),
+            kUrmaWriteRegressionPriority);
+        NS_TEST_ASSERT_MSG_EQ(dataTpns.size(),
+                              1u,
+                              "Ordinary data selection must exclude the dedicated ACK connection");
+        NS_TEST_ASSERT_MSG_EQ(dataTpns.front().first,
+                              kUrmaWriteRegressionSenderTpn,
+                              "Ordinary data selection should retain the original data connection");
+
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
 class UbAckWithoutCetphCarriesNoCetphHeaderTest : public TestCase
 {
 public:
@@ -6683,7 +6846,23 @@ class UbUrmaWriteCompletionNeedsTransactionResponseTest : public TestCase
         senderTp->TraceConnectWithoutContext(
             "LastPacketACKsNotify",
             MakeCallback(&UbUrmaWriteCompletionNeedsTransactionResponseTest::ObserveSenderTpAck, this));
-        senderTp->TraceConnectWithoutContext(
+        m_localAckTpn = senderCtrl->GetTpConnManager()->GetOrCreateTransactionAckTpn(
+            topo.sender->GetId(),
+            kUrmaWriteRegressionSenderTpn);
+        Connection ackConnection;
+        NS_TEST_ASSERT_MSG_EQ(senderCtrl->GetTpConnManager()->TryGetLocalConnection(
+                                  topo.sender->GetId(),
+                                  m_localAckTpn,
+                                  ackConnection),
+                              true,
+                              "Sender should resolve the dedicated Transaction ACK connection");
+        m_peerAckTpn = ackConnection.tpn2;
+        Ptr<UbTransportChannel> senderAckTp =
+            senderCtrl->GetTransportChannelManager()->GetTp(m_localAckTpn);
+        NS_TEST_ASSERT_MSG_NE(senderAckTp,
+                              nullptr,
+                              "Sender should materialize its dedicated Transaction ACK TP");
+        senderAckTp->TraceConnectWithoutContext(
             "LastPacketReceivesNotify",
             MakeCallback(&UbUrmaWriteCompletionNeedsTransactionResponseTest::ObserveSenderResponsePacket,
                          this));
@@ -6756,7 +6935,7 @@ class UbUrmaWriteCompletionNeedsTransactionResponseTest : public TestCase
                                      uint32_t,
                                      uint32_t)
     {
-        if (srcTpn != kUrmaWriteRegressionReceiverTpn || dstTpn != kUrmaWriteRegressionSenderTpn)
+        if (srcTpn != m_peerAckTpn || dstTpn != m_localAckTpn)
         {
             return;
         }
@@ -6785,6 +6964,8 @@ class UbUrmaWriteCompletionNeedsTransactionResponseTest : public TestCase
     bool m_taskCompleted{false};
     bool m_completedImmediatelyAfterRequestTpAck{false};
     uint32_t m_completedTaskId{UINT32_MAX};
+    uint32_t m_localAckTpn{UINT32_MAX};
+    uint32_t m_peerAckTpn{UINT32_MAX};
     Time m_responsePacketTime{Seconds(0)};
     Time m_taskCompleteTime{Seconds(0)};
 };
@@ -10002,7 +10183,7 @@ class UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest : public TestCase
 {
   public:
     UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest()
-        : TestCase("UnifiedBus - local and remote ready sources share fixed TP order")
+        : TestCase("UnifiedBus - local data and remote Transaction ACK use isolated TP order")
     {
     }
 
@@ -10017,6 +10198,13 @@ class UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest : public TestCase
         Ptr<UbFunction> function = controller->GetUbFunction();
         m_transaction = controller->GetUbTransaction();
         m_tp = controller->GetTransportChannelManager()->GetTp(kUrmaWriteRegressionSenderTpn);
+        const uint32_t ackTpn = controller->GetTpConnManager()->GetOrCreateTransactionAckTpn(
+            topo.sender->GetId(),
+            kUrmaWriteRegressionSenderTpn);
+        m_ackTp = controller->GetTransportChannelManager()->GetTp(ackTpn);
+        NS_TEST_ASSERT_MSG_NE(m_ackTp,
+                              nullptr,
+                              "Dedicated Transaction ACK TP should be materialized");
         function->CreateJetty(topo.sender->GetId(),
                               topo.receiver->GetId(),
                               kUrmaWriteRegressionJettyNum);
@@ -10034,7 +10222,11 @@ class UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest : public TestCase
                          this));
         m_tp->TraceConnectWithoutContext(
             "WqeSegmentSendsNotify",
-            MakeCallback(&UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest::ObserveAdmission,
+            MakeCallback(&UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest::ObserveDataAdmission,
+                         this));
+        m_ackTp->TraceConnectWithoutContext(
+            "WqeSegmentSendsNotify",
+            MakeCallback(&UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest::ObserveAckAdmission,
                          this));
 
         m_localTask = kUrmaWriteRegressionTaskId + 60;
@@ -10054,38 +10246,44 @@ class UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest : public TestCase
         Simulator::Stop(MilliSeconds(1));
         Simulator::Run();
 
-        NS_TEST_ASSERT_MSG_EQ(m_remoteQueuedAtFirstAdmission,
+        NS_TEST_ASSERT_MSG_EQ(m_remoteInjected,
                               true,
-                              "Remote origin should occupy one generation-aware ready-source slot");
+                              "First local admission should inject the remote Transaction ACK source");
         NS_TEST_ASSERT_MSG_EQ(m_admissionOrder.size(),
-                              3u,
-                              "Local and remote sources should admit three segments without starvation");
-        if (m_admissionOrder.size() == 3)
+                              2u,
+                              "Only the two local data segments should use the data TP");
+        if (m_admissionOrder.size() == 2)
         {
             NS_TEST_ASSERT_MSG_EQ(m_admissionOrder[0],
                                   m_localTask,
                                   "Local source should admit its first segment first");
             NS_TEST_ASSERT_MSG_EQ(m_admissionOrder[1],
-                                  m_remoteTask,
-                                  "Remote source should rotate ahead of the local continuation");
-            NS_TEST_ASSERT_MSG_EQ(m_admissionOrder[2],
                                   m_localTask,
-                                  "Local continuation should resume after the remote source");
+                                  "Local continuation should stay on the data TP");
         }
+        NS_TEST_ASSERT_MSG_EQ(m_remoteAdmissions,
+                              1u,
+                              "Remote Transaction ACK should admit once on its dedicated TP");
         NS_TEST_ASSERT_MSG_EQ(m_localCompletionCount,
                               1u,
                               "Local source should complete without starvation");
         NS_TEST_ASSERT_MSG_EQ(m_tp->GetMsnCnt(),
-                              3u,
-                              "Local and remote segments should share one TP MSN sequence");
+                              2u,
+                              "Only local data segments should advance the data TP MSN sequence");
         NS_TEST_ASSERT_MSG_EQ(m_tp->GetPsnCnt(),
-                              3u,
-                              "Local and remote segments should share one TP PSN sequence");
+                              2u,
+                              "Only local data segments should advance the data TP PSN sequence");
+        NS_TEST_ASSERT_MSG_EQ(m_ackTp->GetMsnCnt(),
+                              1u,
+                              "Transaction ACK should advance the dedicated TP MSN sequence");
+        NS_TEST_ASSERT_MSG_EQ(m_ackTp->GetPsnCnt(),
+                              1u,
+                              "Transaction ACK should advance the dedicated TP PSN sequence");
         NS_TEST_ASSERT_MSG_EQ(
             m_transaction->GetAdmissionDomainCapacityWakeCountForTest(
                 m_tp->GetLifecycleOwner()),
-            2u,
-            "Capacity-one A-R-A flow should need two bounded availability wakes");
+            1u,
+            "Two data segments on a capacity-one TP should need one bounded wake");
 
         Simulator::Destroy();
         Config::Reset();
@@ -10114,7 +10312,7 @@ class UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest : public TestCase
         return request;
     }
 
-    void ObserveAdmission(uint32_t, uint32_t taskId, uint32_t)
+    void ObserveDataAdmission(uint32_t, uint32_t taskId, uint32_t)
     {
         if (taskId != m_localTask && taskId != m_remoteTask)
         {
@@ -10126,9 +10324,14 @@ class UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest : public TestCase
             m_remoteInjected = true;
             m_transaction->HandleInboundTaUnit(kUrmaWriteRegressionSenderTpn,
                                                BuildRemoteRequest());
-            m_remoteQueuedAtFirstAdmission =
-                m_transaction->GetAdmissionDomainReadySourceCountForTest(
-                    m_tp->GetLifecycleOwner()) == 1;
+        }
+    }
+
+    void ObserveAckAdmission(uint32_t, uint32_t taskId, uint32_t)
+    {
+        if (taskId == m_remoteTask)
+        {
+            ++m_remoteAdmissions;
         }
     }
 
@@ -10142,10 +10345,11 @@ class UbLifecycleLocalAndRemoteReadySourcesShareFixedOrderTest : public TestCase
 
     Ptr<UbTransaction> m_transaction;
     Ptr<UbTransportChannel> m_tp;
+    Ptr<UbTransportChannel> m_ackTp;
     uint32_t m_localTask{0};
     uint32_t m_remoteTask{0};
     bool m_remoteInjected{false};
-    bool m_remoteQueuedAtFirstAdmission{false};
+    uint32_t m_remoteAdmissions{0};
     uint32_t m_localCompletionCount{0};
     std::vector<uint32_t> m_admissionOrder;
 };
@@ -10822,6 +11026,14 @@ class UbLifecycleLastTpgMemberRemovalWaitsForUseLeaseTest : public TestCase
             m_coordinator->GetSnapshot(m_groupIdentity).activeTransportUseLeases,
             0u,
             "Final assignment should release the exact TPG-use lease");
+        const UbTpQuiescenceAssessment assessment =
+            m_controller->GetTransportChannelManager()->AssessTpQuiescence(
+                m_lastTp->GetTpn(),
+                UbTeardownIntent::BACKING_RECLAIM);
+        NS_TEST_ASSERT_MSG_EQ(assessment.IsAllowed(),
+                              true,
+                              "Independent ACK completion should leave the data TP reclaimable");
+        m_controller->GetTransportChannelManager()->NotifyStateChanged(m_lastTp->GetTpn());
         NS_TEST_ASSERT_MSG_EQ(m_controller->GetTransportChannelManager()->GetTp(m_lastTp->GetTpn()),
                               nullptr,
                               "Member removal may release otherwise unused live backing");
@@ -15390,7 +15602,23 @@ class UbLifecycleDirectWriteCompletionTest : public TestCase
         m_tp->TraceConnectWithoutContext(
             "LastPacketACKsNotify",
             MakeCallback(&UbLifecycleDirectWriteCompletionTest::ObserveRequestTpAck, this));
-        m_tp->TraceConnectWithoutContext(
+        m_localAckTpn = controller->GetTpConnManager()->GetOrCreateTransactionAckTpn(
+            topo.sender->GetId(),
+            kUrmaWriteRegressionSenderTpn);
+        Connection ackConnection;
+        NS_TEST_ASSERT_MSG_EQ(controller->GetTpConnManager()->TryGetLocalConnection(
+                                  topo.sender->GetId(),
+                                  m_localAckTpn,
+                                  ackConnection),
+                              true,
+                              "Lifecycle fixture should resolve its dedicated Transaction ACK TP");
+        m_peerAckTpn = ackConnection.tpn2;
+        Ptr<UbTransportChannel> ackTp =
+            controller->GetTransportChannelManager()->GetTp(m_localAckTpn);
+        NS_TEST_ASSERT_MSG_NE(ackTp,
+                              nullptr,
+                              "Lifecycle fixture should materialize its Transaction ACK TP");
+        ackTp->TraceConnectWithoutContext(
             "LastPacketReceivesNotify",
             MakeCallback(&UbLifecycleDirectWriteCompletionTest::ObserveTransactionResponse,
                          this));
@@ -15541,8 +15769,8 @@ class UbLifecycleDirectWriteCompletionTest : public TestCase
                                     uint32_t,
                                     uint32_t)
     {
-        if (srcTpn != kUrmaWriteRegressionReceiverTpn ||
-            dstTpn != kUrmaWriteRegressionSenderTpn || m_transactionResponseObserved)
+        if (srcTpn != m_peerAckTpn || dstTpn != m_localAckTpn ||
+            m_transactionResponseObserved)
         {
             return;
         }
@@ -15577,6 +15805,8 @@ class UbLifecycleDirectWriteCompletionTest : public TestCase
     Ptr<UbLifecycleCoordinator> m_coordinator;
     UbLifecycleResourceIdentity m_wqeIdentity;
     UbLifecycleResourceIdentity m_operationIdentity;
+    uint32_t m_localAckTpn{UINT32_MAX};
+    uint32_t m_peerAckTpn{UINT32_MAX};
     bool m_segmentAdmissionObserved{false};
     bool m_requestTpAckObserved{false};
     bool m_transactionResponseObserved{false};
@@ -22941,9 +23171,14 @@ class UbTpQuiescenceAssessmentReportsTransactionReferencesTest : public TestCase
         InstallStaticTpPair(topo);
         Ptr<UbController> controller = topo.sender->GetObject<UbController>();
         Ptr<UbTransportChannelManager> manager = controller->GetTransportChannelManager();
-        Ptr<UbTransportChannel> tp = manager->PeekLiveTp(kUrmaWriteRegressionSenderTpn);
-        NS_TEST_ASSERT_MSG_NE(tp, nullptr, "Remote-work fixture should have live backing");
-        tp->FreezeNewWork();
+        const uint32_t ackTpn = controller->GetTpConnManager()->GetOrCreateTransactionAckTpn(
+            topo.sender->GetId(),
+            kUrmaWriteRegressionSenderTpn);
+        Ptr<UbTransportChannel> ackTp = manager->PeekLiveTp(ackTpn);
+        NS_TEST_ASSERT_MSG_NE(ackTp,
+                              nullptr,
+                              "Remote-work fixture should have live ACK backing");
+        ackTp->FreezeNewWork();
         Ptr<UbWqeSegment> request = CreateObject<UbWqeSegment>();
         request->SetSrc(topo.receiver->GetId());
         request->SetDest(topo.sender->GetId());
@@ -22951,9 +23186,8 @@ class UbTpQuiescenceAssessmentReportsTransactionReferencesTest : public TestCase
         request->SetTaskId(88);
         controller->GetUbTransaction()->HandleInboundTaUnit(kUrmaWriteRegressionSenderTpn,
                                                             request);
-        const UbTpQuiescenceAssessment assessment = manager->AssessTpQuiescence(
-            kUrmaWriteRegressionSenderTpn,
-            UbTeardownIntent::BACKING_RECLAIM);
+        const UbTpQuiescenceAssessment assessment =
+            manager->AssessTpQuiescence(ackTpn, UbTeardownIntent::BACKING_RECLAIM);
         NS_TEST_ASSERT_MSG_EQ(
             assessment.HasBlocker(UbTpQuiescenceBlocker::PENDING_TRANSPORT_WORK),
             true,
@@ -29673,6 +29907,10 @@ UbTestSuite::UbTestSuite()
     AddTestCase(new UbRetransDisabledDoesNotRetainSentPacketsTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbTransportShallowPipelineIgnoresUnackedSegmentsTest(),
                 TestCase::Duration::QUICK);
+    AddTestCase(new UbRtpTransactionAckBypassesFullDataWindowTest(),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbRtpTransactionAckUsesDedicatedTransportTest(),
+                TestCase::Duration::QUICK);
     AddTestCase(new UbAckWithoutCetphCarriesNoCetphHeaderTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbRetransDisabledReceiveGapDoesNotEmitSackTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSelectiveReceiverTpsackGapTest(), TestCase::Duration::QUICK);
@@ -30416,6 +30654,10 @@ UbTransportPipelineTestSuite::UbTransportPipelineTestSuite()
     : TestSuite("unified-bus-transport-pipeline", Type::UNIT)
 {
     AddTestCase(new UbTransportShallowPipelineIgnoresUnackedSegmentsTest(),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbRtpTransactionAckBypassesFullDataWindowTest(),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbRtpTransactionAckUsesDedicatedTransportTest(),
                 TestCase::Duration::QUICK);
 }
 

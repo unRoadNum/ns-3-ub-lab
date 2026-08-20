@@ -1496,11 +1496,28 @@ UbTransaction::RecordSegmentSuccess(uint32_t jettyNum,
         operation->second.segments.erase(segment);
         return true;
     }
+    bool completionTransportMatches =
+        completion != nullptr && completion->HasResolvedTpIdentity() &&
+        completion->GetResolvedTpIdentity() == segment->second.resolvedTpIdentity;
+    if (!completionTransportMatches && completion != nullptr &&
+        completion->GetType() == TaOpcode::TA_OPCODE_TRANSACTION_ACK &&
+        completion->HasResolvedTpIdentity())
+    {
+        Ptr<UbController> controller = GetOwnerController();
+        utils::Connection ackConnection;
+        completionTransportMatches =
+            controller != nullptr && controller->GetTpConnManager() != nullptr &&
+            controller->GetTpConnManager()->TryGetLocalConnection(m_nodeId,
+                                                                   completion->GetTpn(),
+                                                                   ackConnection) &&
+            ackConnection.role == utils::TpConnectionRole::TRANSACTION_ACK &&
+            ackConnection.parentTpn1 == segment->second.segment->GetTpn() &&
+            m_coordinator->IsResourceActive(completion->GetResolvedTpIdentity());
+    }
     if (completion == nullptr || !completion->HasTransactionCorrelation() ||
         completion->GetTransactionOperationIdentity() != operation->second.operationIdentity ||
         completion->GetTransactionSegmentIdentity() != segment->second.identity ||
-        !completion->HasResolvedTpIdentity() ||
-        completion->GetResolvedTpIdentity() != segment->second.resolvedTpIdentity ||
+        !completionTransportMatches ||
         !m_coordinator->IsResourceActive(segment->second.resolvedTpIdentity))
     {
         return false;
@@ -1577,8 +1594,17 @@ void UbTransaction::HandleInboundTaUnit(uint32_t localTpn, Ptr<UbWqeSegment> seg
         return;
     }
 
-    response->SetTpn(localTpn);
-    EnqueueRemoteRtpSource(localTpn, response);
+    uint32_t responseTpn = localTpn;
+    if (response->GetType() == TaOpcode::TA_OPCODE_TRANSACTION_ACK)
+    {
+        Ptr<UbController> controller = GetOwnerController();
+        NS_ABORT_MSG_IF(controller == nullptr || controller->GetTpConnManager() == nullptr,
+                        "RTP Transaction ACK requires a TP connection manager");
+        responseTpn =
+            controller->GetTpConnManager()->GetOrCreateTransactionAckTpn(m_nodeId, localTpn);
+    }
+    response->SetTpn(responseTpn);
+    EnqueueRemoteRtpSource(responseTpn, response);
 }
 
 Ptr<UbWqeSegment> UbTransaction::ProcessInboundTaRequest(Ptr<UbWqeSegment> request)

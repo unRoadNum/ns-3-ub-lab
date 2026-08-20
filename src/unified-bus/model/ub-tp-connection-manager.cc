@@ -239,6 +239,86 @@ TpConnectionManager::ReserveTpnsForTraffic(bool useShortestPath,
     ReserveNewTpConnections(localNodeId, peerNodeId, priority, useShortestPath);
 }
 
+uint32_t
+TpConnectionManager::GetOrCreateTransactionAckTpn(uint32_t localNodeId, uint32_t dataTpn)
+{
+    uint32_t ackTpn = UINT32_MAX;
+    {
+        std::lock_guard<std::mutex> controlLock(g_tpConnectionControlLock);
+        {
+            std::lock_guard<std::mutex> stateLock(m_stateLock);
+            const auto existing = m_transactionAckTpnByDataTpn.find({localNodeId, dataTpn});
+            if (existing != m_transactionAckTpnByDataTpn.end())
+            {
+                ackTpn = existing->second;
+            }
+        }
+
+        if (ackTpn == UINT32_MAX)
+        {
+            Connection dataConnection;
+            if (!TryGetLocalConnection(localNodeId, dataTpn, dataConnection))
+            {
+                Ptr<UbController> localController =
+                    NodeList::GetNode(localNodeId)->GetObject<UbController>();
+                Ptr<UbTransportChannel> liveDataTp =
+                    localController == nullptr
+                        ? nullptr
+                        : localController->GetTransportChannelManager()->PeekLiveTp(dataTpn);
+                NS_ABORT_MSG_IF(liveDataTp == nullptr,
+                                "Dedicated Transaction ACK transport requires a data TP");
+                dataConnection.ownerNodeId = localNodeId;
+                dataConnection.node1 = localNodeId;
+                dataConnection.port1 = liveDataTp->GetSport();
+                dataConnection.tpn1 = dataTpn;
+                dataConnection.node2 = liveDataTp->GetDest();
+                dataConnection.port2 = liveDataTp->GetDport();
+                dataConnection.tpn2 = liveDataTp->GetDestTpn();
+                dataConnection.priority = liveDataTp->GetPriority();
+                dataConnection.metrics = 0;
+            }
+            NS_ABORT_MSG_IF(dataConnection.role != TpConnectionRole::DATA,
+                            "Dedicated Transaction ACK transport must be derived from a data TP");
+
+            Ptr<UbController> peerController =
+                NodeList::GetNode(dataConnection.node2)->GetObject<UbController>();
+            NS_ABORT_MSG_IF(peerController == nullptr,
+                            "Dedicated Transaction ACK transport peer lacks UbController");
+            Ptr<TpConnectionManager> peerConnections = peerController->GetTpConnManager();
+            NS_ABORT_MSG_IF(peerConnections == nullptr,
+                            "Dedicated Transaction ACK transport peer lacks a connection manager");
+
+            Connection ackConnection;
+            ackConnection.ownerNodeId = localNodeId;
+            ackConnection.node1 = localNodeId;
+            ackConnection.port1 = dataConnection.port1;
+            ackConnection.tpn1 = GetNextTpn();
+            ackConnection.node2 = dataConnection.node2;
+            ackConnection.port2 = dataConnection.port2;
+            ackConnection.tpn2 = peerConnections->GetNextTpn();
+            ackConnection.priority = dataConnection.priority;
+            ackConnection.metrics = dataConnection.metrics;
+            ackConnection.role = TpConnectionRole::TRANSACTION_ACK;
+            ackConnection.parentTpn1 = dataTpn;
+            ackConnection.parentTpn2 = dataConnection.tpn2;
+
+            AddUnilateralConnection(ackConnection, localNodeId);
+            peerConnections->AddUnilateralConnection(ackConnection, dataConnection.node2);
+            ackTpn = ackConnection.tpn1;
+        }
+    }
+
+    Ptr<UbController> localController =
+        NodeList::GetNode(localNodeId)->GetObject<UbController>();
+    NS_ABORT_MSG_IF(localController == nullptr,
+                    "Dedicated Transaction ACK transport owner lacks UbController");
+    Ptr<UbTransportChannel> ackTp =
+        localController->GetTransportChannelManager()->CreateReservedTpEndpoint(ackTpn);
+    NS_ABORT_MSG_IF(ackTp == nullptr,
+                    "Dedicated Transaction ACK transport could not materialize its local endpoint");
+    return ackTpn;
+}
+
 // 1. 获取节点相关的所有连接
 std::vector<Connection> TpConnectionManager::GetNodeConnections(uint32_t nodeId) const
 {
@@ -272,6 +352,10 @@ std::vector<std::pair<uint32_t, uint32_t>> TpConnectionManager::GetTpnsByPeerNod
             const Connection* connection = ResolveConnectionRefLocked(ref);
             NS_ABORT_MSG_IF(connection == nullptr,
                             "Peer-node index contains a stale connection view");
+            if (connection->role != TpConnectionRole::DATA)
+            {
+                continue;
+            }
             tpns.emplace_back(connection->tpn1, connection->metrics);
         }
     }
@@ -292,6 +376,10 @@ std::vector<std::pair<uint32_t, uint32_t>> TpConnectionManager::GetTpnsByPeerNod
             const Connection* connection = ResolveConnectionRefLocked(ref);
             NS_ABORT_MSG_IF(connection == nullptr,
                             "Peer-node priority index contains a stale connection view");
+            if (connection->role != TpConnectionRole::DATA)
+            {
+                continue;
+            }
             tpns.emplace_back(connection->tpn1, connection->metrics);
         }
     }
@@ -312,6 +400,10 @@ std::vector<std::pair<uint32_t, uint32_t>> TpConnectionManager::GetTpnsByPeerNod
             const Connection* connection = ResolveConnectionRefLocked(ref);
             NS_ABORT_MSG_IF(connection == nullptr,
                             "Peer-node local-port index contains a stale connection view");
+            if (connection->role != TpConnectionRole::DATA)
+            {
+                continue;
+            }
             tpns.emplace_back(connection->tpn1, connection->metrics);
         }
     }
@@ -332,6 +424,10 @@ std::vector<std::pair<uint32_t, uint32_t>> TpConnectionManager::GetTpnsByPeerNod
             const Connection* connection = ResolveConnectionRefLocked(ref);
             NS_ABORT_MSG_IF(connection == nullptr,
                             "Both-ports index contains a stale connection view");
+            if (connection->role != TpConnectionRole::DATA)
+            {
+                continue;
+            }
             tpns.emplace_back(connection->tpn1, connection->metrics);
         }
     }
@@ -353,6 +449,10 @@ std::vector<std::pair<uint32_t, uint32_t>> TpConnectionManager::GetTpnsByFullCri
             const Connection* connection = ResolveConnectionRefLocked(ref);
             NS_ABORT_MSG_IF(connection == nullptr, "Node index contains a stale connection view");
             const Connection& conn = *connection;
+            if (conn.role != TpConnectionRole::DATA)
+            {
+                continue;
+            }
             // 检查是否匹配条件
             bool isMatch = false;
             uint32_t localTpn = 0;
@@ -429,7 +529,7 @@ Connection TpConnectionManager::GetConnection(uint32_t tpn, uint32_t src, uint32
         const Connection* conn = ResolveConnectionRefLocked(ref);
         NS_ABORT_MSG_IF(conn == nullptr,
                         "Peer-node priority index contains a stale connection view");
-        if (conn->node1 == src && conn->tpn1 == tpn)
+        if (conn->role == TpConnectionRole::DATA && conn->node1 == src && conn->tpn1 == tpn)
         {
             exists = true;
             connection = *conn;
@@ -452,7 +552,7 @@ Connection TpConnectionManager::GetConnection(uint32_t tpn, uint32_t src, uint32
     {
         const Connection* conn = ResolveConnectionRefLocked(ref);
         NS_ABORT_MSG_IF(conn == nullptr, "Peer-node index contains a stale connection view");
-        if (conn->node1 == src && conn->tpn1 == tpn)
+        if (conn->role == TpConnectionRole::DATA && conn->node1 == src && conn->tpn1 == tpn)
         {
             exists = true;
             connection = *conn;
@@ -520,6 +620,7 @@ TpConnectionManager::GetAllConnections() const
                 std::swap(connection.node1, connection.node2);
                 std::swap(connection.port1, connection.port2);
                 std::swap(connection.tpn1, connection.tpn2);
+                std::swap(connection.parentTpn1, connection.parentTpn2);
             }
             m_allConnectionsCache.push_back(connection);
         }
@@ -1169,6 +1270,10 @@ TpConnectionManager::EraseConnectionView(uint32_t localNodeId, uint32_t localTpn
                std::make_tuple(localNodeId, oriented.node2, oriented.port1));
     removeView(m_bothPortsIndex,
                std::make_tuple(localNodeId, oriented.node2, oriented.port1, oriented.port2));
+    if (oriented.role == TpConnectionRole::TRANSACTION_ACK)
+    {
+        m_transactionAckTpnByDataTpn.erase({localNodeId, oriented.parentTpn1});
+    }
     m_localTpnIndex.erase(local);
     m_allConnectionOrder.erase(
         std::remove_if(m_allConnectionOrder.begin(),
@@ -1240,6 +1345,7 @@ TpConnectionManager::GetConnectionStorageSnapshot() const
     countEntries(m_peerNodePriorityIndex);
     countEntries(m_peerNodeLocalPortIndex);
     countEntries(m_bothPortsIndex);
+    snapshot.secondaryIndexEntries += m_transactionAckTpnByDataTpn.size();
     for (const auto& [key, record] : m_canonicalConnections)
     {
         (void)key;
@@ -1307,6 +1413,7 @@ void TpConnectionManager::Clear()
     m_peerNodeLocalPortIndex.clear();
     m_bothPortsIndex.clear();
     m_localTpnIndex.clear();
+    m_transactionAckTpnByDataTpn.clear();
     m_tpnList.clear();
     m_reservedTpnList.clear();
     InvalidateAllConnectionsCacheLocked();
@@ -1321,6 +1428,8 @@ TpConnectionManager::BuildIndexesForNode(uint32_t localNodeId, Connection conn)
     uint32_t peerPort;
     uint32_t localTpn;
     uint32_t peerTpn;
+    uint32_t localParentTpn;
+    uint32_t peerParentTpn;
 
     // 确定对端节点和端口
     if (conn.node1 == localNodeId) {
@@ -1329,12 +1438,16 @@ TpConnectionManager::BuildIndexesForNode(uint32_t localNodeId, Connection conn)
         peerPort = conn.port2;
         localTpn = conn.tpn1;
         peerTpn = conn.tpn2;
+        localParentTpn = conn.parentTpn1;
+        peerParentTpn = conn.parentTpn2;
     } else {
         peerNodeId = conn.node1;
         localPort = conn.port2;
         peerPort = conn.port1;
         localTpn = conn.tpn2;
         peerTpn = conn.tpn1;
+        localParentTpn = conn.parentTpn2;
+        peerParentTpn = conn.parentTpn1;
     }
     conn.node1 = localNodeId;
     conn.node2 = peerNodeId;
@@ -1342,6 +1455,8 @@ TpConnectionManager::BuildIndexesForNode(uint32_t localNodeId, Connection conn)
     conn.port2 = peerPort;
     conn.tpn1 = localTpn;
     conn.tpn2 = peerTpn;
+    conn.parentTpn1 = localParentTpn;
+    conn.parentTpn2 = peerParentTpn;
     const LocalConnectionRef ref{localNodeId, localTpn, conn.reservationGeneration};
     m_localConnectionViews[ref] = conn;
     // 建立各种索引
@@ -1364,6 +1479,17 @@ TpConnectionManager::BuildIndexesForNode(uint32_t localNodeId, Connection conn)
 
     // 索引6: 本地 TPN
     m_localTpnIndex[{localNodeId, localTpn}] = ref;
+    if (conn.role == TpConnectionRole::TRANSACTION_ACK)
+    {
+        NS_ABORT_MSG_IF(localParentTpn == UINT32_MAX,
+                        "Dedicated Transaction ACK connection lacks its parent data TPN");
+        const bool inserted =
+            m_transactionAckTpnByDataTpn.emplace(std::make_pair(localNodeId, localParentTpn),
+                                                 localTpn)
+                .second;
+        NS_ABORT_MSG_IF(!inserted,
+                        "A data TP already owns a dedicated Transaction ACK connection");
+    }
 
     if (m_reservedTpnList.erase(localTpn) == 0) {
         NS_ASSERT_MSG(m_tpnList.find(localTpn) == m_tpnList.end(), "Tpn already exists!");
@@ -1413,6 +1539,18 @@ void TpConnectionManager::ClearNodeFromIndexes(uint32_t nodeId)
         if (it->first.first == nodeId)
         {
             it = m_localTpnIndex.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+    for (auto it = m_transactionAckTpnByDataTpn.begin();
+         it != m_transactionAckTpnByDataTpn.end();)
+    {
+        if (it->first.first == nodeId)
+        {
+            it = m_transactionAckTpnByDataTpn.erase(it);
         }
         else
         {

@@ -383,12 +383,7 @@ public:
     uint64_t GetPsnCnt() { return m_tpPsnCnt; }
 
     void UpdatePsnCnt(uint32_t num) { m_tpPsnCnt += num; }
-    void PushWqeSegment(Ptr<UbWqeSegment> segment) {
-        if (m_wqeSegmentVector.empty() && m_ackQ.empty() && m_cnpQ.empty()) {
-            m_headArrivalTime = Simulator::Now();
-        }
-        m_wqeSegmentVector.push_back(segment);
-    }
+    void PushWqeSegment(Ptr<UbWqeSegment> segment);
 
     bool TryAdmitWqeSegment(Ptr<UbWqeSegment> segment);
     bool CanAdmitWqeSegment(Ptr<const UbWqeSegment> segment) const;
@@ -412,7 +407,11 @@ public:
     void EnqueueAckForTest(Ptr<Packet> p) { m_ackQ.push(p); }
     void EnqueueCnpForTest(Ptr<Packet> p) { m_cnpQ.push(p); }
     void ClearCnpForTest() { while (!m_cnpQ.empty()) { m_cnpQ.pop(); } }
-    void ClearWqeSegmentsForTest() { m_wqeSegmentVector.clear(); }
+    void ClearWqeSegmentsForTest()
+    {
+        m_wqeSegmentVector.clear();
+        m_transactionAckSegments.clear();
+    }
     void AddRemoteRequestForTest(Ptr<UbWqeSegment> segment) { m_remoteRequest.push_back(segment); }
     void ClearRemoteRequestsForTest() { m_remoteRequest.clear(); }
     void AddInboundTaUnitForTest(uint32_t srcTpn, uint64_t msn);
@@ -593,6 +592,12 @@ private:
     bool HasPendingSelectiveRetransmissionWork() const;
     bool HasPendingTransmitWork();
     Ptr<Packet> PopQueuedPacket(std::queue<Ptr<Packet>>& packetQ);
+    static bool IsTransactionAckSegment(const Ptr<UbWqeSegment>& segment);
+    void PopulateNewDataSendContext(Ptr<UbWqeSegment> segment, NewDataSendContext& ctx) const;
+    void RemoveTransactionAckReference(const Ptr<UbWqeSegment>& segment);
+    void PruneTransactionAckReferences();
+    bool BuildSequenceReadyTransactionAckContext(NewDataSendContext& ctx);
+    Ptr<Packet> TryGetNextTransactionAckPacket();
     Ptr<Packet> TryGetNextNewDataPacket();
     bool CanTrySendNewDataPacket();
     bool BuildNextDataSendContext(NewDataSendContext& ctx);
@@ -702,6 +707,9 @@ private:
 
     uint32_t m_maxInflightPacketSize;
     std::vector<Ptr<UbWqeSegment>> m_wqeSegmentVector; // FIFO
+    // Classification index only. The main WQE vector remains the authoritative
+    // lifecycle and PSN-order source for reliable Transaction ACKs.
+    std::deque<Ptr<UbWqeSegment>> m_transactionAckSegments;
     /// TP1: ->port1 0 1 2 (3 4) 5 6
     ///     |->port2        3 4
     Ptr<UbCongestionControl> m_congestionCtrl;

@@ -23,6 +23,12 @@ class UbTransportChannelManager;
 }
 
 namespace utils {
+enum class TpConnectionRole : uint8_t
+{
+    DATA,
+    TRANSACTION_ACK
+};
+
 /**
  * @brief tp-config.csv 中定义的数据结构
  */
@@ -37,6 +43,9 @@ struct Connection {
     uint32_t priority;
     uint32_t metrics;
     uint64_t reservationGeneration{0};
+    TpConnectionRole role{TpConnectionRole::DATA};
+    uint32_t parentTpn1{UINT32_MAX};
+    uint32_t parentTpn2{UINT32_MAX};
 };
 
 enum class EndpointSlotState : uint8_t
@@ -124,6 +133,12 @@ public:
                                uint32_t localNodeId,
                                uint32_t peerNodeId,
                                uint32_t priority);
+
+    /**
+     * Return the dedicated Transaction ACK TPN paired with a data TPN,
+     * reserving and materializing the connection on demand.
+     */
+    uint32_t GetOrCreateTransactionAckTpn(uint32_t localNodeId, uint32_t dataTpn);
 
     // 1. 获取节点相关的所有连接
     std::vector<Connection> GetNodeConnections(uint32_t nodeId) const;
@@ -362,6 +377,8 @@ private:
 
     // 索引6: (localNodeId, localTpn) -> generation-aware local view reference
     std::map<std::pair<uint32_t, uint32_t>, LocalConnectionRef> m_localTpnIndex;
+    // Local data TPN -> local dedicated Transaction ACK TPN.
+    std::map<std::pair<uint32_t, uint32_t>, uint32_t> m_transactionAckTpnByDataTpn;
     std::set<std::pair<uint32_t, uint32_t>> m_destroyRequestedViews;
 
     std::set<uint32_t> m_tpnList;

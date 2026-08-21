@@ -1,0 +1,17 @@
+case_id,configured_inflight,stage,block_events,blocked_port_count,first_block_us,blocked_total_us,max_single_port_voq_bytes,max_single_port_total_bytes,sum_port_max_voq_bytes
+inflight_1000,1000,slow_egress_2736_0,0,0,,0.0,129394,133568,129394
+inflight_1000,1000,core_to_slow_lower,0,0,,0.0,4174,8348,150264
+inflight_1000,1000,source_lower_2760_uplinks,0,0,,0.0,4174,8348,150264
+inflight_1000,1000,source_access_1440_1,0,0,,0.0,4174,8348,4174
+inflight_4000,4000,slow_egress_2736_0,0,0,,0.0,484308,488482,484308
+inflight_4000,4000,core_to_slow_lower,0,0,,0.0,4174,8348,150264
+inflight_4000,4000,source_lower_2760_uplinks,0,0,,0.0,4174,8348,150264
+inflight_4000,4000,source_access_1440_1,0,0,,0.0,4174,8348,4174
+inflight_8000,8000,slow_egress_2736_0,0,0,,0.0,1056270,1060444,1056270
+inflight_8000,8000,core_to_slow_lower,18,12,52.830964,236.04558899999995,4174,8348,150264
+inflight_8000,8000,source_lower_2760_uplinks,0,0,,0.0,4174,8348,150264
+inflight_8000,8000,source_access_1440_1,0,0,,0.0,4174,8348,4174
+inflight_16000,16000,slow_egress_2736_0,0,0,,0.0,1728098,1732272,1728098
+inflight_16000,16000,core_to_slow_lower,134,36,52.830964,5254.810367,25044,29218,592770
+inflight_16000,16000,source_lower_2760_uplinks,0,0,,0.0,4174,8348,150264
+inflight_16000,16000,source_access_1440_1,0,0,,0.0,4174,8348,4174

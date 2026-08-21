@@ -1,0 +1,56 @@
+- case_id: window_16k_control
+  block_id: rtp_window_bundle
+  role: control
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/rtp_window_backpressure_sweep_20260821/cases/window_16k_control
+  artifact_source: scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/cases/flow_512mib
+  changed_variable: interaction-profile=(16000,1000,16384)
+  fixed_controls: case08 72->0 512MiB, CBFC384/160, ADAPTIVE shortest-path packet routing, ACK-priority channel, MTP16, Task+CBFC+Queue+TP-debug traces
+  prediction: reproduce the prior 2760-uplink-only pressure boundary
+  reason: exact successful external control
+  falsification_signal: missing artifacts or fixed-input mismatch
+  metric_checks: [fct_us, observed_inflight, pressure_chain, access_blocks, port1_packet_ratio]
+  expected_artifacts: [external output/task_statistics.csv, external runlog, external console log]
+  parallel_group: historical_control
+  checkpoint_ids: []
+
+- case_id: window_32k
+  block_id: rtp_window_bundle
+  role: treatment
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/rtp_window_backpressure_sweep_20260821/cases/window_32k
+  changed_variable: interaction-profile=(32768,2048,65536)
+  fixed_controls: identical to window_16k_control
+  prediction: node-2760 BLOCK concurrency rises above 2/36 and may reach 1440:1
+  reason: doubles the packet and WQE runway while retaining receiver-window safety margin
+  falsification_signal: no pressure-chain advancement or run safety error
+  metric_checks: [fct_us, observed_inflight, pressure_chain, access_blocks, port1_packet_ratio]
+  expected_artifacts: [output/task_statistics.csv, runlog, logs/window_32k.log]
+  parallel_group: window_3
+  checkpoint_ids: []
+
+- case_id: window_48k
+  block_id: rtp_window_bundle
+  role: treatment
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/rtp_window_backpressure_sweep_20260821/cases/window_48k
+  changed_variable: interaction-profile=(49152,3072,65536)
+  fixed_controls: identical to window_16k_control
+  prediction: sustained source-lower blocking reaches 1440:1 selectively
+  reason: adds another 50% packet runway while staying below the 65536 OOO window
+  falsification_signal: pressure remains before Access or healthy Access ports block globally
+  metric_checks: [fct_us, observed_inflight, pressure_chain, access_blocks, port1_packet_ratio]
+  expected_artifacts: [output/task_statistics.csv, runlog, logs/window_48k.log]
+  parallel_group: window_3
+  checkpoint_ids: []
+
+- case_id: window_64k
+  block_id: rtp_window_bundle
+  role: treatment
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/rtp_window_backpressure_sweep_20260821/cases/window_64k
+  changed_variable: interaction-profile=(65536,4096,131072)
+  fixed_controls: identical to window_16k_control
+  prediction: strongest safe pressure and best chance of selective 1440:1 BLOCK
+  reason: four times the control packet window with a two-times receiver OOO safety margin
+  falsification_signal: pressure still stops at 2760, all Access ports block, or safety errors appear
+  metric_checks: [fct_us, observed_inflight, pressure_chain, access_blocks, port1_packet_ratio]
+  expected_artifacts: [output/task_statistics.csv, runlog, logs/window_64k.log]
+  parallel_group: window_3
+  checkpoint_ids: []

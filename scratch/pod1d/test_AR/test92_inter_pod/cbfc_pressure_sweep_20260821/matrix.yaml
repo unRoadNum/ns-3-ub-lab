@@ -1,0 +1,38 @@
+- case_id: current_384_160
+  block_id: initial_credit
+  role: control
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_pressure_sweep_20260821/cases/current_384_160
+  changed_variable: CbfcInitCreditCell=384, CbfcCtrlCrdRtrThldCell=160
+  fixed_controls: case08 topology/routes, one 72->0 128MiB URMA_WRITE, ADAPTIVE per-packet shortest paths, ACK-priority-channel build, CBFC-only diagnostic trace, on-demand TP, MTP16
+  prediction: reproduces near-uniform 24-path assignment and roughly 410us FCT
+  falsification_signal: incomplete task or missing CBFC evidence
+  metric_checks: [task_fct_us, access_port_data_packets, cbfc_credit_min, cbfc_block_resume]
+  expected_artifacts: [output/task_statistics.csv, runlog, logs/current_384_160.log]
+  parallel_group: cbfc_pressure_3
+  checkpoint_ids: []
+
+- case_id: credit_288_160
+  block_id: initial_credit
+  role: treatment
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_pressure_sweep_20260821/cases/credit_288_160
+  changed_variable: CbfcInitCreditCell=288
+  fixed_controls: case08 topology/routes, one 72->0 128MiB URMA_WRITE, threshold160, ADAPTIVE per-packet shortest paths, ACK-priority-channel build, CBFC-only diagnostic trace, on-demand TP, MTP16
+  prediction: actual credit blocking appears, with possible but not guaranteed source-port differentiation
+  falsification_signal: no BLOCK and port1/healthy_mean remains above 0.98
+  metric_checks: [task_fct_us, access_port_data_packets, cbfc_credit_min, cbfc_block_resume]
+  expected_artifacts: [output/task_statistics.csv, runlog, logs/credit_288_160.log]
+  parallel_group: cbfc_pressure_3
+  checkpoint_ids: []
+
+- case_id: credit_288_threshold_256
+  block_id: return_threshold
+  role: treatment
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_pressure_sweep_20260821/cases/credit_288_threshold_256
+  changed_variable: CbfcCtrlCrdRtrThldCell=256
+  fixed_controls: case08 topology/routes, one 72->0 128MiB URMA_WRITE, credit288, ADAPTIVE per-packet shortest paths, ACK-priority-channel build, CBFC-only diagnostic trace, on-demand TP, MTP16
+  prediction: slow-branch blocking becomes differentiated, port1/healthy_mean <=0.95, and FCT decreases
+  falsification_signal: uniform blocking, port1/healthy_mean above 0.98, or no FCT improvement
+  metric_checks: [task_fct_us, access_port_data_packets, cbfc_credit_min, cbfc_block_resume]
+  expected_artifacts: [output/task_statistics.csv, runlog, logs/credit_288_threshold_256.log]
+  parallel_group: cbfc_pressure_3
+  checkpoint_ids: []

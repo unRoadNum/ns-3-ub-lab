@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare one 64K 72->0 flow on standard and case8 topologies."""
+"""Compare 64K 72->0 standard, current-CBFC case8, and original-CBFC case8 runs."""
 
 from __future__ import annotations
 
@@ -27,14 +27,26 @@ CASES = {
     "case01_standard_64k": {
         "role": "control",
         "link_rate_gbps": 224,
+        "cbfc_init_credit": 384,
+        "cbfc_return_threshold": 160,
         "case_dir": PACKAGE_ROOT / "cases/case01_standard_64k",
         "log": PACKAGE_ROOT / "logs/case01_standard_64k.log",
     },
     "case08_fault_64k": {
         "role": "treatment",
         "link_rate_gbps": 112,
+        "cbfc_init_credit": 384,
+        "cbfc_return_threshold": 160,
         "case_dir": PACKAGE_ROOT / "cases/case08_fault_64k",
         "log": PACKAGE_ROOT / "logs/case08_fault_64k.log",
+    },
+    "case08_fault_64k_original_cbfc": {
+        "role": "interaction_treatment",
+        "link_rate_gbps": 112,
+        "cbfc_init_credit": 6553,
+        "cbfc_return_threshold": 1024,
+        "case_dir": PACKAGE_ROOT / "cases/case08_fault_64k_original_cbfc",
+        "log": PACKAGE_ROOT / "logs/case08_fault_64k_original_cbfc.log",
     },
 }
 DATA_SIZE_BYTES = 536870912
@@ -100,6 +112,8 @@ def analyze_case(
         "case_id": case_id,
         "role": config["role"],
         "link_rate_gbps": config["link_rate_gbps"],
+        "cbfc_init_credit": config["cbfc_init_credit"],
+        "cbfc_return_threshold": config["cbfc_return_threshold"],
         "configured_inflight": 65536,
         "configured_wqe_segments": 4096,
         "configured_ooo": 131072,
@@ -154,71 +168,140 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
         writer.writerows(rows)
 
 
-def comparison(standard: dict[str, object], fault: dict[str, object]) -> dict[str, object]:
-    fct_delta = float(fault["fct_us"]) - float(standard["fct_us"])
-    fct_delta_percent = fct_delta / float(standard["fct_us"]) * 100.0
-    throughput_delta = float(fault["task_throughput_gbps"]) - float(standard["task_throughput_gbps"])
-    throughput_delta_percent = throughput_delta / float(standard["task_throughput_gbps"]) * 100.0
-    port1_packet_delta = int(fault["port1_packets"]) - int(standard["port1_packets"])
-    port1_share_delta = float(fault["port1_share_percent"]) - float(standard["port1_share_percent"])
-    safe = int(standard["console_error_matches"]) == 0 and int(fault["console_error_matches"]) == 0
-    fct_direction = fct_delta > 0
-    share_direction = port1_share_delta < 0
-    if not safe:
-        classification = "inconclusive"
-    elif fct_direction and share_direction:
-        classification = "matched"
-    elif fct_direction or share_direction:
-        classification = "partially_matched"
-    else:
-        classification = "mismatched"
+def pair_comparison(
+    reference: dict[str, object], candidate: dict[str, object]
+) -> dict[str, object]:
+    fct_delta = float(candidate["fct_us"]) - float(reference["fct_us"])
+    fct_delta_percent = fct_delta / float(reference["fct_us"]) * 100.0
+    throughput_delta = float(candidate["task_throughput_gbps"]) - float(
+        reference["task_throughput_gbps"]
+    )
+    throughput_delta_percent = throughput_delta / float(reference["task_throughput_gbps"]) * 100.0
+    port1_packet_delta = int(candidate["port1_packets"]) - int(reference["port1_packets"])
+    port1_share_delta = float(candidate["port1_share_percent"]) - float(
+        reference["port1_share_percent"]
+    )
+    safe = (
+        int(reference["console_error_matches"]) == 0
+        and int(candidate["console_error_matches"]) == 0
+    )
     return {
-        "classification": classification,
-        "fault_minus_standard_fct_us": fct_delta,
-        "fault_vs_standard_fct_percent": fct_delta_percent,
-        "fault_minus_standard_throughput_gbps": throughput_delta,
-        "fault_vs_standard_throughput_percent": throughput_delta_percent,
-        "fault_minus_standard_port1_packets": port1_packet_delta,
-        "fault_minus_standard_port1_share_percentage_points": port1_share_delta,
-        "fault_minus_standard_port1_ratio": float(fault["port1_to_other_mean_ratio"])
-        - float(standard["port1_to_other_mean_ratio"]),
-        "prediction_fct_direction_matched": fct_direction,
-        "prediction_port1_share_direction_matched": share_direction,
+        "reference": reference["case_id"],
+        "candidate": candidate["case_id"],
+        "candidate_minus_reference_fct_us": fct_delta,
+        "candidate_vs_reference_fct_percent": fct_delta_percent,
+        "candidate_minus_reference_throughput_gbps": throughput_delta,
+        "candidate_vs_reference_throughput_percent": throughput_delta_percent,
+        "candidate_minus_reference_port1_packets": port1_packet_delta,
+        "candidate_minus_reference_port1_share_percentage_points": port1_share_delta,
+        "candidate_minus_reference_port1_ratio": float(candidate["port1_to_other_mean_ratio"])
+        - float(reference["port1_to_other_mean_ratio"]),
         "safety_scan_passed": safe,
     }
 
 
-def write_summary(rows: list[dict[str, object]], delta: dict[str, object]) -> None:
+def classify_predictions(
+    standard: dict[str, object], current: dict[str, object], original: dict[str, object]
+) -> dict[str, object]:
+    current_safe = (
+        int(standard["console_error_matches"]) == 0
+        and int(current["console_error_matches"]) == 0
+    )
+    current_fct_direction = float(current["fct_us"]) > float(standard["fct_us"])
+    current_share_direction = float(current["port1_share_percent"]) < float(
+        standard["port1_share_percent"]
+    )
+    if not current_safe:
+        current_classification = "inconclusive"
+    elif current_fct_direction and current_share_direction:
+        current_classification = "matched"
+    elif current_fct_direction or current_share_direction:
+        current_classification = "partially_matched"
+    else:
+        current_classification = "mismatched"
+
+    original_safe = (
+        int(current["console_error_matches"]) == 0
+        and int(original["console_error_matches"]) == 0
+    )
+    original_fct_not_better = float(original["fct_us"]) >= float(current["fct_us"])
+    original_share_higher = float(original["port1_share_percent"]) > float(
+        current["port1_share_percent"]
+    )
+    original_pressure_weaker = int(original["port1_block_count"]) < int(
+        current["port1_block_count"]
+    )
+    matched_count = sum(
+        (original_fct_not_better, original_share_higher, original_pressure_weaker)
+    )
+    if not original_safe:
+        original_classification = "inconclusive"
+    elif matched_count == 3:
+        original_classification = "matched"
+    elif matched_count > 0:
+        original_classification = "partially_matched"
+    else:
+        original_classification = "mismatched"
+    return {
+        "current_case8_vs_standard": {
+            "classification": current_classification,
+            "fct_direction_matched": current_fct_direction,
+            "port1_share_direction_matched": current_share_direction,
+        },
+        "original_cbfc_vs_current_case8": {
+            "classification": original_classification,
+            "fct_not_better_matched": original_fct_not_better,
+            "port1_share_higher_matched": original_share_higher,
+            "port1_pressure_weaker_matched": original_pressure_weaker,
+        },
+    }
+
+
+def write_summary(
+    rows: list[dict[str, object]], comparisons: dict[str, dict[str, object]], predictions: dict[str, object]
+) -> None:
     lines = [
-        "# test92 64K standard versus case8",
+        "# test92 64K standard/current-CBFC/original-CBFC comparison",
         "",
-        "| case | link 1368:1-2736:0 | FCT (us) | throughput (Gbps) | port1 packets | port1 share | port1/other mean | port1 BLOCKs | healthy Access blocked | 2760 BLOCK affected/peak | status |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| case | link 1368:1-2736:0 | CBFC init/threshold | FCT (us) | throughput (Gbps) | port1 packets | port1 share | port1/other mean | port1 BLOCKs | pressure reached 1440:1 | 2760 BLOCK affected/peak |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |",
     ]
     for row in rows:
-        status = "control" if row["role"] == "control" else delta["classification"]
         lines.append(
-            "| {case_id} | {link_rate_gbps} Gbps | {fct_us:.6f} | {task_throughput_gbps:.4f} | "
+            "| {case_id} | {link_rate_gbps} Gbps | {cbfc_init_credit}/{cbfc_return_threshold} | "
+            "{fct_us:.6f} | {task_throughput_gbps:.4f} | "
             "{port1_packets} | {port1_share_percent:.6f}% | {port1_to_other_mean_ratio:.6f} | "
-            "{port1_block_count} | {healthy_access_blocked_port_count} | "
-            "{source_lower_blocked_port_count}/{source_lower_max_concurrent_blocked_ports} | {status} |".format(
-                status=status, **row
-            )
+            "{port1_block_count} | {pressure_reached_1440_port1} | "
+            "{source_lower_blocked_port_count}/{source_lower_max_concurrent_blocked_ports} |".format(**row)
         )
+    current_delta = comparisons["current_case8_vs_standard"]
+    original_standard_delta = comparisons["original_cbfc_vs_standard"]
+    original_current_delta = comparisons["original_cbfc_vs_current_case8"]
     lines.extend(
         [
             "",
-            "## Comparison",
+            "## Current CBFC case8 versus standard",
             "",
-            f"- Classification: `{delta['classification']}`.",
-            f"- Case8 minus standard FCT: `{delta['fault_minus_standard_fct_us']:.6f} us` (`{delta['fault_vs_standard_fct_percent']:.6f}%`).",
-            f"- Case8 versus standard throughput: `{delta['fault_vs_standard_throughput_percent']:.6f}%`.",
-            f"- Case8 minus standard port1 packets: `{delta['fault_minus_standard_port1_packets']}`; port1 share changes by `{delta['fault_minus_standard_port1_share_percentage_points']:.6f}` percentage points.",
+            f"- Classification: `{predictions['current_case8_vs_standard']['classification']}`.",
+            f"- FCT delta: `{current_delta['candidate_minus_reference_fct_us']:.6f} us` (`{current_delta['candidate_vs_reference_fct_percent']:.6f}%`).",
+            f"- Throughput delta: `{current_delta['candidate_vs_reference_throughput_percent']:.6f}%`.",
+            f"- Port1 packet delta: `{current_delta['candidate_minus_reference_port1_packets']}`; share delta `{current_delta['candidate_minus_reference_port1_share_percentage_points']:.6f}` percentage points.",
+            "",
+            "## Original CBFC comparisons",
+            "",
+            f"- Prediction classification versus current case8: `{predictions['original_cbfc_vs_current_case8']['classification']}`.",
+            f"- Versus current case8, FCT delta: `{original_current_delta['candidate_minus_reference_fct_us']:.6f} us` (`{original_current_delta['candidate_vs_reference_fct_percent']:.6f}%`).",
+            f"- Versus current case8, throughput delta: `{original_current_delta['candidate_vs_reference_throughput_percent']:.6f}%`.",
+            f"- Versus current case8, port1 packet delta: `{original_current_delta['candidate_minus_reference_port1_packets']}`; share delta `{original_current_delta['candidate_minus_reference_port1_share_percentage_points']:.6f}` percentage points.",
+            f"- Versus standard, FCT delta: `{original_standard_delta['candidate_minus_reference_fct_us']:.6f} us` (`{original_standard_delta['candidate_vs_reference_fct_percent']:.6f}%`).",
+            "",
+            "## Evidence scope",
+            "",
             "- FCT is measured from task statistics; packet assignment and CBFC state are trace-derived.",
             "- Queue, lifecycle, packet, port, congestion-control, and TP-debug traces were disabled.",
         ]
     )
-    if delta["safety_scan_passed"]:
+    if all(delta["safety_scan_passed"] for delta in comparisons.values()):
         lines.append("- Console scans found no drop, buffer-full, OOO-window, deadlock, abort, assertion, parser failure, or incomplete-task signature.")
     else:
         lines.append("- At least one case contains a safety-error signature; comparison is inconclusive.")
@@ -235,12 +318,17 @@ def main() -> int:
         summaries.append(summary)
         access_rows.extend(access)
         pressure_rows.extend(pressure)
-    delta = comparison(summaries[0], summaries[1])
+    comparisons = {
+        "current_case8_vs_standard": pair_comparison(summaries[0], summaries[1]),
+        "original_cbfc_vs_standard": pair_comparison(summaries[0], summaries[2]),
+        "original_cbfc_vs_current_case8": pair_comparison(summaries[1], summaries[2]),
+    }
+    predictions = classify_predictions(summaries[0], summaries[1], summaries[2])
     write_csv(ANALYSIS_ROOT / "result_summary.csv", summaries)
     write_csv(ANALYSIS_ROOT / "access_l1_per_port.csv", access_rows)
     write_csv(ANALYSIS_ROOT / "pressure_chain.csv", pressure_rows)
-    write_summary(summaries, delta)
-    result = {"comparison": delta, "cases": summaries}
+    write_summary(summaries, comparisons, predictions)
+    result = {"comparisons": comparisons, "predictions": predictions, "cases": summaries}
     (ANALYSIS_ROOT / "comparison.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )

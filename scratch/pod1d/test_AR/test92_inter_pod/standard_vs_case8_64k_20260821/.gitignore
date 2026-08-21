@@ -15,3 +15,11 @@ cases/case08_fault_64k/traffic.csv
 cases/case08_fault_64k/traffic.original.csv
 cases/case08_fault_64k/output/
 cases/case08_fault_64k/runlog/
+cases/case08_fault_64k_original_cbfc/node.csv
+cases/case08_fault_64k_original_cbfc/topology.csv
+cases/case08_fault_64k_original_cbfc/routing_table.csv
+cases/case08_fault_64k_original_cbfc/network_attribute.txt
+cases/case08_fault_64k_original_cbfc/traffic.csv
+cases/case08_fault_64k_original_cbfc/traffic.original.csv
+cases/case08_fault_64k_original_cbfc/output/
+cases/case08_fault_64k_original_cbfc/runlog/

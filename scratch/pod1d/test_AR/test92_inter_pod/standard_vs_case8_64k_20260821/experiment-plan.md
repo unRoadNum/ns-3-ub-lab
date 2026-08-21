@@ -61,3 +61,17 @@
 - Both cases complete 1/1 tasks with no drop, buffer-full, OOO-window, deadlock, abort, assertion, parser, or incomplete-task signature.
 - Limitation: with Queue and packet traces intentionally disabled, the comparison proves the FCT/CBFC/path-share outcome but does not decompose the residual 216 us penalty into queue residence and packet-order components.
 - Detailed evidence is in `analysis/summary.md`, `analysis/result_summary.csv`, `analysis/access_l1_per_port.csv`, and `analysis/pressure_chain.csv`.
+
+## Original CBFC Extension
+
+- Added case: `case08_fault_64k_original_cbfc`.
+- Changed variable relative to `case08_fault_64k`: the CBFC parameter group changes from current `(384,160,4,32)` to repository-original `(6553,1024,4,32)` for `(InitCredit, ReturnThreshold, DataGrain, ControlGrain)`.
+- Fixed controls: byte-identical case8 topology, node table, routing table, and traffic; identical 64K/4096/131072 RTP profile, dedicated Transaction ACK channel, MTP16, and Task+CBFC-only trace posture.
+- This is an interaction study of the CBFC group because both initial credit and control-credit return threshold change together.
+- Prediction: the much larger credit pool delays or prevents selective pressure from reaching `1440:1`, raises plane1 packet share, and does not improve FCT relative to current case8.
+- Falsification: original CBFC produces equal-or-stronger selective `1440:1` blocking and lower FCT.
+- Checkpoint policy: run the single extension case, stop on incomplete task, drop/buffer-full/OOO errors, or malformed traces; otherwise analyze it with both completed 64K controls.
+- Result: prediction matched. Original CBFC produces no BLOCK event anywhere, does not reach `1440:1`, and leaves port1 at near-uniform share (`4.161072%`, ratio `0.998599`).
+- Original-CBFC FCT is `1628.043946 us`: `56.760257%` above current-CBFC case8 and `97.941219%` above standard. Current-CBFC case8 remains `1038.556567 us`, `26.270027%` above standard.
+- Interpretation supported by traces: the 6553-cell initial budget remains far from exhaustion at Access (port1 minimum credit `5450`), so the slow-plane pressure is not exposed to AR at `1440:1`; with `384/160`, port1 reaches zero credit and BLOCKs 195 times, allowing AR to reduce its packet share.
+- Limitation: because `InitCredit` and forced-return threshold were restored together, this comparison establishes the behavior of the original CBFC group, not an isolated causal effect for either field.

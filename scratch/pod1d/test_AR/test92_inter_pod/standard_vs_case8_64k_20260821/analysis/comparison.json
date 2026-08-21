@@ -1,22 +1,62 @@
 {
-  "comparison": {
-    "classification": "matched",
-    "fault_minus_standard_fct_us": 216.06797600000004,
-    "fault_vs_standard_fct_percent": 26.270027130382413,
-    "fault_minus_standard_throughput_gbps": -1086.4012000000002,
-    "fault_vs_standard_throughput_percent": -20.804642402219635,
-    "fault_minus_standard_port1_packets": -1988,
-    "fault_minus_standard_port1_share_percentage_points": -1.5167236328125,
-    "fault_minus_standard_port1_ratio": -0.373949971426341,
-    "prediction_fct_direction_matched": true,
-    "prediction_port1_share_direction_matched": true,
-    "safety_scan_passed": true
+  "comparisons": {
+    "current_case8_vs_standard": {
+      "reference": "case01_standard_64k",
+      "candidate": "case08_fault_64k",
+      "candidate_minus_reference_fct_us": 216.06797600000004,
+      "candidate_vs_reference_fct_percent": 26.270027130382413,
+      "candidate_minus_reference_throughput_gbps": -1086.4012000000002,
+      "candidate_vs_reference_throughput_percent": -20.804642402219635,
+      "candidate_minus_reference_port1_packets": -1988,
+      "candidate_minus_reference_port1_share_percentage_points": -1.5167236328125,
+      "candidate_minus_reference_port1_ratio": -0.373949971426341,
+      "safety_scan_passed": true
+    },
+    "original_cbfc_vs_standard": {
+      "reference": "case01_standard_64k",
+      "candidate": "case08_fault_64k_original_cbfc",
+      "candidate_minus_reference_fct_us": 805.555355,
+      "candidate_vs_reference_fct_percent": 97.94121934513252,
+      "candidate_minus_reference_throughput_gbps": -2583.8021,
+      "candidate_vs_reference_throughput_percent": -49.47995153963758,
+      "candidate_minus_reference_port1_packets": -12,
+      "candidate_minus_reference_port1_share_percentage_points": -0.0091552734375,
+      "candidate_minus_reference_port1_ratio": -0.002292750243800823,
+      "safety_scan_passed": true
+    },
+    "original_cbfc_vs_current_case8": {
+      "reference": "case08_fault_64k",
+      "candidate": "case08_fault_64k_original_cbfc",
+      "candidate_minus_reference_fct_us": 589.4873789999999,
+      "candidate_vs_reference_fct_percent": 56.76025723883367,
+      "candidate_minus_reference_throughput_gbps": -1497.4008999999996,
+      "candidate_vs_reference_throughput_percent": -36.20832079962935,
+      "candidate_minus_reference_port1_packets": 1976,
+      "candidate_minus_reference_port1_share_percentage_points": 1.507568359375,
+      "candidate_minus_reference_port1_ratio": 0.3716572211825402,
+      "safety_scan_passed": true
+    }
+  },
+  "predictions": {
+    "current_case8_vs_standard": {
+      "classification": "matched",
+      "fct_direction_matched": true,
+      "port1_share_direction_matched": true
+    },
+    "original_cbfc_vs_current_case8": {
+      "classification": "matched",
+      "fct_not_better_matched": true,
+      "port1_share_higher_matched": true,
+      "port1_pressure_weaker_matched": true
+    }
   },
   "cases": [
     {
       "case_id": "case01_standard_64k",
       "role": "control",
       "link_rate_gbps": 224,
+      "cbfc_init_credit": 384,
+      "cbfc_return_threshold": 160,
       "configured_inflight": 65536,
       "configured_wqe_segments": 4096,
       "configured_ooo": 131072,
@@ -56,6 +96,8 @@
       "case_id": "case08_fault_64k",
       "role": "treatment",
       "link_rate_gbps": 112,
+      "cbfc_init_credit": 384,
+      "cbfc_return_threshold": 160,
       "configured_inflight": 65536,
       "configured_wqe_segments": 4096,
       "configured_ooo": 131072,
@@ -89,6 +131,47 @@
       "endpoint72_block_events": 4057,
       "pressure_reached_1440_port1": true,
       "network_total_block_events": 5045,
+      "console_error_matches": 0
+    },
+    {
+      "case_id": "case08_fault_64k_original_cbfc",
+      "role": "interaction_treatment",
+      "link_rate_gbps": 112,
+      "cbfc_init_credit": 6553,
+      "cbfc_return_threshold": 1024,
+      "configured_inflight": 65536,
+      "configured_wqe_segments": 4096,
+      "configured_ooo": 131072,
+      "data_size_bytes": 536870912,
+      "flow_count": 1,
+      "task_start_us": 0.01,
+      "task_complete_us": 1628.053946,
+      "fct_us": 1628.043946,
+      "task_throughput_gbps": 2638.1151,
+      "access_total_data_packets": 131072,
+      "port1_packets": 5454,
+      "port1_share_percent": 4.16107177734375,
+      "other_port_mean_packets": 5461.652173913043,
+      "port1_to_other_mean_ratio": 0.9985989269053799,
+      "port1_delta_vs_other_mean_percent": -0.140107309462012,
+      "access_packet_cv_percent": 0.08965106702617422,
+      "access_packet_jain": 0.9999991962692641,
+      "port1_min_available_credit": 5450,
+      "other_port_min_available_credit": 5449,
+      "port1_block_count": 0,
+      "port1_blocked_total_us": 0.0,
+      "healthy_access_blocked_port_count": 0,
+      "access_all_blocked_port_count": 0,
+      "access_all_block_events": 0,
+      "core_block_events": 0,
+      "core_blocked_port_count": 0,
+      "core_max_concurrent_blocked_ports": 0,
+      "source_lower_block_events": 0,
+      "source_lower_blocked_port_count": 0,
+      "source_lower_max_concurrent_blocked_ports": 0,
+      "endpoint72_block_events": 0,
+      "pressure_reached_1440_port1": false,
+      "network_total_block_events": 0,
       "console_error_matches": 0
     }
   ]

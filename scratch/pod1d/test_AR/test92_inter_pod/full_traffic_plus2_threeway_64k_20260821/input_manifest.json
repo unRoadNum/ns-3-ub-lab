@@ -1,0 +1,171 @@
+{
+  "package": "scratch/pod1d/test_AR/test92_inter_pod/full_traffic_plus2_threeway_64k_20260821",
+  "branch": "codex/rtp-transaction-ack-channel",
+  "code_baseline": "c16dccd8c353f3c641653e536f43fb9bec7a147c",
+  "case_count": 3,
+  "flow_count_per_case": 146,
+  "cases": [
+    {
+      "case_id": "case01_standard_full_plus2_64k",
+      "source_case": "scratch/pod1d/test_AR/test92_inter_pod/standard_vs_case8_64k_20260821/cases/case01_standard_64k",
+      "files": {
+        "node.csv": {
+          "sha256": "294d50e88c79d75bd10c9a47434f416dec5b3f9720eeeaba2e50ba7264b62d8d",
+          "bytes": 135
+        },
+        "topology.csv": {
+          "sha256": "7014167c487d4fe480c585d6fbf7cc96fb4c5daad8d067fa7d68325ec763b2ce",
+          "bytes": 1473114
+        },
+        "routing_table.csv": {
+          "sha256": "b06a39ee37192880c7ce684cc55582f997a990fd4fd20868f0bb77ed7a76f2d7",
+          "bytes": 1615127
+        },
+        "network_attribute.txt": {
+          "sha256": "4c6dfb58f0e172d63f3c8eda3b18e96eb3e0b96c4f3f8680dc53a70b754338a8",
+          "bytes": 5966
+        },
+        "traffic.csv": {
+          "sha256": "8fb2658ab3d3785cb29b27ab3f1d0a752d564e0e5913a7cfa65eb4eecae34362",
+          "bytes": 6032
+        },
+        "traffic.original.csv": {
+          "sha256": "8fb2658ab3d3785cb29b27ab3f1d0a752d564e0e5913a7cfa65eb4eecae34362",
+          "bytes": 6032
+        }
+      }
+    },
+    {
+      "case_id": "case08_fault_full_plus2_64k",
+      "source_case": "scratch/pod1d/test_AR/test92_inter_pod/standard_vs_case8_64k_20260821/cases/case08_fault_64k",
+      "files": {
+        "node.csv": {
+          "sha256": "294d50e88c79d75bd10c9a47434f416dec5b3f9720eeeaba2e50ba7264b62d8d",
+          "bytes": 135
+        },
+        "topology.csv": {
+          "sha256": "8a0dbb1dadf1a3dc6654f7b1e8edda95fa8d234cf861ed6d45a53bc426b8c4d1",
+          "bytes": 1473114
+        },
+        "routing_table.csv": {
+          "sha256": "b06a39ee37192880c7ce684cc55582f997a990fd4fd20868f0bb77ed7a76f2d7",
+          "bytes": 1615127
+        },
+        "network_attribute.txt": {
+          "sha256": "4c6dfb58f0e172d63f3c8eda3b18e96eb3e0b96c4f3f8680dc53a70b754338a8",
+          "bytes": 5966
+        },
+        "traffic.csv": {
+          "sha256": "8fb2658ab3d3785cb29b27ab3f1d0a752d564e0e5913a7cfa65eb4eecae34362",
+          "bytes": 6032
+        },
+        "traffic.original.csv": {
+          "sha256": "8fb2658ab3d3785cb29b27ab3f1d0a752d564e0e5913a7cfa65eb4eecae34362",
+          "bytes": 6032
+        }
+      }
+    },
+    {
+      "case_id": "case08_fault_full_plus2_64k_original_cbfc",
+      "source_case": "scratch/pod1d/test_AR/test92_inter_pod/standard_vs_case8_64k_20260821/cases/case08_fault_64k_original_cbfc",
+      "files": {
+        "node.csv": {
+          "sha256": "294d50e88c79d75bd10c9a47434f416dec5b3f9720eeeaba2e50ba7264b62d8d",
+          "bytes": 135
+        },
+        "topology.csv": {
+          "sha256": "8a0dbb1dadf1a3dc6654f7b1e8edda95fa8d234cf861ed6d45a53bc426b8c4d1",
+          "bytes": 1473114
+        },
+        "routing_table.csv": {
+          "sha256": "b06a39ee37192880c7ce684cc55582f997a990fd4fd20868f0bb77ed7a76f2d7",
+          "bytes": 1615127
+        },
+        "network_attribute.txt": {
+          "sha256": "caa00705157655315c6d3953d52efdabca163071235293bbed86830903a1b6ac",
+          "bytes": 5968
+        },
+        "traffic.csv": {
+          "sha256": "8fb2658ab3d3785cb29b27ab3f1d0a752d564e0e5913a7cfa65eb4eecae34362",
+          "bytes": 6032
+        },
+        "traffic.original.csv": {
+          "sha256": "8fb2658ab3d3785cb29b27ab3f1d0a752d564e0e5913a7cfa65eb4eecae34362",
+          "bytes": 6032
+        }
+      }
+    }
+  ],
+  "validation": {
+    "workload": {
+      "flow_count": 146,
+      "paired_bidirectional_flow_count": 144,
+      "extra_flows": [
+        "144->0",
+        "72->144"
+      ],
+      "data_size_bytes_per_flow": 134217728,
+      "op_type": "URMA_WRITE",
+      "priority": 7,
+      "delay": "10ns",
+      "phase_id": 0
+    },
+    "traffic_byte_identical_across_cases": true,
+    "traffic_original_matches_traffic": true,
+    "standard_current_fixed_inputs": {
+      "node.csv": true,
+      "routing_table.csv": true,
+      "network_attribute.txt": true
+    },
+    "standard_current_topology_deltas": [
+      {
+        "standard": "1368,1,2736,0,224Gbps,10ns",
+        "case8": "1368,1,2736,0,112Gbps,10ns"
+      }
+    ],
+    "current_original_fixed_inputs": {
+      "node.csv": true,
+      "topology.csv": true,
+      "routing_table.csv": true,
+      "traffic.csv": true,
+      "traffic.original.csv": true
+    },
+    "current_cbfc": {
+      "ns3::UbPort::CbfcInitCreditCell": "384",
+      "ns3::UbPort::CbfcCtrlCrdRtrThldCell": "160",
+      "ns3::UbPort::CbfcRetCellGrainDataPacket": "4",
+      "ns3::UbPort::CbfcRetCellGrainControlPacket": "32"
+    },
+    "original_cbfc": {
+      "ns3::UbPort::CbfcInitCreditCell": "6553",
+      "ns3::UbPort::CbfcCtrlCrdRtrThldCell": "1024",
+      "ns3::UbPort::CbfcRetCellGrainDataPacket": "4",
+      "ns3::UbPort::CbfcRetCellGrainControlPacket": "32"
+    },
+    "current_original_attribute_deltas": {
+      "ns3::UbPort::CbfcCtrlCrdRtrThldCell": {
+        "from": "160",
+        "to": "1024"
+      },
+      "ns3::UbPort::CbfcInitCreditCell": {
+        "from": "384",
+        "to": "6553"
+      }
+    },
+    "rtp_profile": {
+      "ns3::UbTransportChannel::DefaultMaxInflightPacketSize": "65536",
+      "ns3::UbTransportChannel::DefaultMaxWqeSegNum": "4096",
+      "ns3::UbTransportChannel::TpOooThreshold": "131072"
+    },
+    "trace_profile": {
+      "UB_FLOW_CONTROL_TRACE_ENABLE": "true",
+      "UB_TASK_TRACE_ENABLE": "true",
+      "UB_QUEUE_TRACE_ENABLE": "false",
+      "UB_LIFECYCLE_TRACE_LEVEL": "OFF",
+      "UB_PACKET_TRACE_ENABLE": "false",
+      "UB_PORT_TRACE_ENABLE": "false",
+      "UB_CONGESTION_CONTROL_TRACE_ENABLE": "false",
+      "UB_TP_DEBUG_ENABLE": "false"
+    }
+  }
+}

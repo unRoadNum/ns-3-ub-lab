@@ -1,0 +1,9 @@
+__pycache__/
+cases/*/node.csv
+cases/*/topology.csv
+cases/*/routing_table.csv
+cases/*/network_attribute.txt
+cases/*/traffic.csv
+cases/*/traffic.original.csv
+cases/*/output/
+cases/*/runlog/

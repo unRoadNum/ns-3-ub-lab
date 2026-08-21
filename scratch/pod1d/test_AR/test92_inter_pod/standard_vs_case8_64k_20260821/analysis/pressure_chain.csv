@@ -1,0 +1,9 @@
+case_id,role,link_rate_gbps,stage,block_events,blocked_port_count,max_concurrent_blocked_ports,first_block_us,blocked_total_us,blocked_max_us
+case01_standard_64k,control,224,core_to_plane1_lower,0,0,0,,0.0,0.0
+case01_standard_64k,control,224,source_lower_2760_uplinks,0,0,0,,0.0,0.0
+case01_standard_64k,control,224,source_access_1440_port1,0,0,0,,0.0,0.0
+case01_standard_64k,control,224,source_access_1440_all_planes,0,0,0,,0.0,0.0
+case08_fault_64k,treatment,112,core_to_plane1_lower,589,36,36,52.830964,28706.47151,94.75608199999999
+case08_fault_64k,treatment,112,source_lower_2760_uplinks,204,36,10,173.275117,4628.470072,63.21617800000001
+case08_fault_64k,treatment,112,source_access_1440_port1,195,1,1,217.571609,328.6824630000001,24.27563200000003
+case08_fault_64k,treatment,112,source_access_1440_all_planes,195,1,1,217.571609,328.6824630000001,24.27563200000003

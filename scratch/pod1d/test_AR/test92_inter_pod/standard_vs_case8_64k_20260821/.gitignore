@@ -1,0 +1,17 @@
+__pycache__/
+cases/case01_standard_64k/node.csv
+cases/case01_standard_64k/topology.csv
+cases/case01_standard_64k/routing_table.csv
+cases/case01_standard_64k/network_attribute.txt
+cases/case01_standard_64k/traffic.csv
+cases/case01_standard_64k/traffic.original.csv
+cases/case01_standard_64k/output/
+cases/case01_standard_64k/runlog/
+cases/case08_fault_64k/node.csv
+cases/case08_fault_64k/topology.csv
+cases/case08_fault_64k/routing_table.csv
+cases/case08_fault_64k/network_attribute.txt
+cases/case08_fault_64k/traffic.csv
+cases/case08_fault_64k/traffic.original.csv
+cases/case08_fault_64k/output/
+cases/case08_fault_64k/runlog/

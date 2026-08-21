@@ -1,0 +1,31 @@
+[INFO] MTP enabled with 16 threads. (local mode).
+[INFO] Parallel runs preserve causal ordering and deterministic task completion ordering, but events with the same simulation time may be processed in a different order than single-thread runs. Compare task or workload metrics using predefined acceptance criteria.
+[15:09:29] [case] Run case: /home/a81257/gitcode0519/ns-3-ub-next/scratch/pod1d/test_AR/test92_inter_pod/standard_vs_case8_64k_20260821/cases/case08_fault_64k
+[15:09:29] [case] node.csv delay fields: allocationDelay -> AllocationTime; forwardDelay -> InPortProcessingDelay; legacy 4-column forwardDelay -> AllocationTime.
+[15:09:29] [setup] Load network_attribute.txt
+[15:09:29] [setup] Prepare runlog directory: /home/a81257/gitcode0519/ns-3-ub-next/scratch/pod1d/test_AR/test92_inter_pod/standard_vs_case8_64k_20260821/cases/case08_fault_64k/runlog
+[15:09:29] [setup] Load node.csv
+[15:09:30] [setup] Load topology.csv
+[15:09:30] [setup] Load routing_table.csv
+[15:09:31] [setup] Skip transport_channel.csv (not found; traffic will reserve TP connections before endpoints materialize on demand).
+[INFO] Link delay offset is off (default). Enable the deterministic positive-link workaround with --link-delay-offset-window=<Time> and record --timing-offset-seed.
+[INFO] Initial task start offset is off (default). Enable it with --initial-task-start-offset-window=<Time> and record --timing-offset-seed.
+[15:09:31] [traffic] Index phase dependencies from traffic.csv
+[15:09:31] [traffic] Activate clients and enqueue tasks.
+[15:09:31] [traffic] Load traffic.csv
+[15:09:31] [traffic] Scheduled local tasks: 1
+[15:09:31] Simulation time progress: 0 us[15:09:34] Simulation time progress: 100 us[15:09:37] Simulation time progress: 200 us[15:09:39] Simulation time progress: 300 us[15:09:42] Simulation time progress: 400 us[15:09:45] Simulation time progress: 500 us[15:09:49] Simulation time progress: 600 us[15:09:52] Simulation time progress: 700 us[15:09:56] Simulation time progress: 800 us[15:09:57] Simulation time progress: 900 us[15:09:57] Simulation time progress: 1.000 ms[15:09:57] Simulation time progress: 1.100 ms
+[15:09:58] [run] Simulation finished.
+[15:09:58] [trace] Parse runlog into output artifacts.
+Stats: Processed 1 tasks.
+Note: 1/1 tasks missing packet timestamps (First Packet Sends / Last Packet ACKs).
+      This is expected if UB_PACKET_TRACE_ENABLE is set to 'false'.
+Saved traffic tasks throughput results to /home/a81257/gitcode0519/ns-3-ub-next/scratch/pod1d/test_AR/test92_inter_pod/standard_vs_case8_64k_20260821/cases/case08_fault_64k/output/task_statistics.csv
+Stats: Generated throughput metrics for 0 port-directions.
+Note: No port throughput data found. This is expected if UB_PORT_TRACE_ENABLE is set to 'false'.
+[15:09:58] [summary] Program finished.
+[15:09:58] [summary] Wall-clock:
+[15:09:58] [summary]   config : 480 us
+[15:09:58] [summary]   run    : 27.938147 s
+[15:09:58] [summary]   trace  : 65.396 ms
+[15:09:58] [summary]   total  : 28.613836 s

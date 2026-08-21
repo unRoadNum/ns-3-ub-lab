@@ -1,0 +1,56 @@
+commands:
+  - case_id: shared
+    phase: generate
+    command: python3 scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/prepare_cases.py
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821
+    expected_artifacts: [input_manifest.json]
+
+  - case_id: credit_256_160
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_256_160 --mtp-threads=16'
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_256_160/output
+    expected_artifacts: [task_statistics.csv, runlog]
+
+  - case_id: credit_224_160
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_224_160 --mtp-threads=16'
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_224_160/output
+    expected_artifacts: [task_statistics.csv, runlog]
+
+  - case_id: credit_240_160
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_240_160 --mtp-threads=16'
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_240_160/output
+    expected_artifacts: [task_statistics.csv, runlog]
+
+  - case_id: credit_240_160_repeat2
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_240_160_repeat2 --mtp-threads=16'
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_240_160_repeat2/output
+    expected_artifacts: [task_statistics.csv, runlog]
+
+  - case_id: credit_208_160
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_208_160 --mtp-threads=16'
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_208_160/output
+    expected_artifacts: [task_statistics.csv, runlog]
+
+  - case_id: credit_192_160
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_192_160 --mtp-threads=16'
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/cases/credit_192_160/output
+    expected_artifacts: [task_statistics.csv, runlog]
+
+  - case_id: shared
+    phase: summarize
+    command: python3 scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/analyze_results.py
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/cbfc_initial_credit_refinement_20260821/analysis
+    expected_artifacts: [result_summary.csv, access_l1_per_port.csv, summary.md]

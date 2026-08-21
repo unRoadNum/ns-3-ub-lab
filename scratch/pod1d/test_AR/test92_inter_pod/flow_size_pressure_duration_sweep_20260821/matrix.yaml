@@ -1,0 +1,42 @@
+- case_id: flow_128mib_control
+  block_id: flow_size_duration
+  role: control
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/cases/flow_128mib_control
+  artifact_source: scratch/pod1d/test_AR/test92_inter_pod/rtp_inflight_backpressure_sweep_20260821/cases/inflight_16000
+  changed_variable: dataSize(Byte)=134217728
+  fixed_controls: case08 72->0, inflight16000, WQE1000, OOO16384, CBFC384/160, ADAPTIVE shortest-path packet routing, ACK-priority channel, MTP16, Task+CBFC+Queue+focused-TP-debug traces
+  prediction: reproduce the prior core-only pressure result
+  reason: this is the exact successful 128MiB inflight16000 run
+  falsification_signal: missing artifacts or fixed-input mismatch
+  metric_checks: [fct_us, slow_voq_bytes, pressure_chain_blocks, blocked_duration, port1_packet_ratio]
+  expected_artifacts: [external output/task_statistics.csv, external runlog, external console log]
+  parallel_group: historical_control
+  checkpoint_ids: []
+
+- case_id: flow_256mib
+  block_id: flow_size_duration
+  role: treatment
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/cases/flow_256mib
+  changed_variable: dataSize(Byte)=268435456
+  fixed_controls: identical to flow_128mib_control
+  prediction: longer sustained core pressure advances to node 2760 uplinks and possibly 1440:1
+  reason: twice the transfer duration gives the pressure chain more time to reach a steady upstream state
+  falsification_signal: pressure remains core-only and upstream queue maxima remain shallow
+  metric_checks: [fct_us, slow_voq_bytes, pressure_chain_blocks, blocked_duration, port1_packet_ratio]
+  expected_artifacts: [output/task_statistics.csv, runlog, logs/flow_256mib.log]
+  parallel_group: flow_size_2
+  checkpoint_ids: []
+
+- case_id: flow_512mib
+  block_id: flow_size_duration
+  role: treatment
+  case_dir: scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/cases/flow_512mib
+  changed_variable: dataSize(Byte)=536870912
+  fixed_controls: identical to flow_128mib_control
+  prediction: the longest sustained pressure provides the strongest chance of reaching 1440:1
+  reason: four times the control transfer size distinguishes a transient-length limit from steady fanout dilution
+  falsification_signal: pressure remains core-only, errors appear, or all Access planes block together
+  metric_checks: [fct_us, slow_voq_bytes, pressure_chain_blocks, blocked_duration, port1_packet_ratio]
+  expected_artifacts: [output/task_statistics.csv, runlog, logs/flow_512mib.log]
+  parallel_group: flow_size_2
+  checkpoint_ids: []

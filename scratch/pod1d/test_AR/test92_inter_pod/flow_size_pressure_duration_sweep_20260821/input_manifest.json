@@ -1,0 +1,98 @@
+{
+  "package": "scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821",
+  "source_control_case": "scratch/pod1d/test_AR/test92_inter_pod/rtp_inflight_backpressure_sweep_20260821/cases/inflight_16000",
+  "source_control_log": "scratch/pod1d/test_AR/test92_inter_pod/rtp_inflight_backpressure_sweep_20260821/logs/inflight_16000.log",
+  "branch": "codex/rtp-transaction-ack-channel",
+  "code_baseline": "18648a9ff394946e157fc23a27e49cde7f916abd",
+  "changed_variable": "traffic.csv:dataSize(Byte)",
+  "control_data_size_bytes": 134217728,
+  "fixed_transport": {
+    "default_max_inflight_packet_size": 16000,
+    "default_max_wqe_seg_num": 1000,
+    "tp_ooo_threshold": 16384
+  },
+  "fixed_cbfc": {
+    "initial_credit_cells": 384,
+    "return_threshold_cells": 160
+  },
+  "cases": [
+    {
+      "case_id": "flow_256mib",
+      "data_size_bytes": 268435456,
+      "files": {
+        "node.csv": {
+          "sha256": "294d50e88c79d75bd10c9a47434f416dec5b3f9720eeeaba2e50ba7264b62d8d",
+          "bytes": 135
+        },
+        "topology.csv": {
+          "sha256": "8a0dbb1dadf1a3dc6654f7b1e8edda95fa8d234cf861ed6d45a53bc426b8c4d1",
+          "bytes": 1473114
+        },
+        "routing_table.csv": {
+          "sha256": "b06a39ee37192880c7ce684cc55582f997a990fd4fd20868f0bb77ed7a76f2d7",
+          "bytes": 1615127
+        },
+        "network_attribute.txt": {
+          "sha256": "6f7f597f634054431c9439056e037e82d820ca497d2156aa4840e0d13e6af950",
+          "bytes": 5963
+        },
+        "traffic.csv": {
+          "sha256": "becce3a02a25e85a7cc2ded9333750db1c7515ac7ad1b9dc4b79ea25548284e7",
+          "bytes": 125
+        },
+        "traffic.original.csv": {
+          "sha256": "becce3a02a25e85a7cc2ded9333750db1c7515ac7ad1b9dc4b79ea25548284e7",
+          "bytes": 125
+        }
+      }
+    },
+    {
+      "case_id": "flow_512mib",
+      "data_size_bytes": 536870912,
+      "files": {
+        "node.csv": {
+          "sha256": "294d50e88c79d75bd10c9a47434f416dec5b3f9720eeeaba2e50ba7264b62d8d",
+          "bytes": 135
+        },
+        "topology.csv": {
+          "sha256": "8a0dbb1dadf1a3dc6654f7b1e8edda95fa8d234cf861ed6d45a53bc426b8c4d1",
+          "bytes": 1473114
+        },
+        "routing_table.csv": {
+          "sha256": "b06a39ee37192880c7ce684cc55582f997a990fd4fd20868f0bb77ed7a76f2d7",
+          "bytes": 1615127
+        },
+        "network_attribute.txt": {
+          "sha256": "6f7f597f634054431c9439056e037e82d820ca497d2156aa4840e0d13e6af950",
+          "bytes": 5963
+        },
+        "traffic.csv": {
+          "sha256": "7ee26f3a268fadab4cfab76b0840adcab16b7eabee84f1d0b7184e13091d5820",
+          "bytes": 125
+        },
+        "traffic.original.csv": {
+          "sha256": "7ee26f3a268fadab4cfab76b0840adcab16b7eabee84f1d0b7184e13091d5820",
+          "bytes": 125
+        }
+      }
+    }
+  ],
+  "validation": {
+    "fixed_inputs_byte_identical_to_control": {
+      "node.csv": true,
+      "topology.csv": true,
+      "routing_table.csv": true,
+      "network_attribute.txt": true
+    },
+    "traffic_only_delta": {
+      "flow_256mib": {
+        "row_count": 1,
+        "data_size_bytes": 268435456
+      },
+      "flow_512mib": {
+        "row_count": 1,
+        "data_size_bytes": 536870912
+      }
+    }
+  }
+}

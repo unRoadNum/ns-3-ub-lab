@@ -1,0 +1,35 @@
+commands:
+  - case_id: shared
+    phase: generate
+    command: python3 scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/prepare_cases.py
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821
+    expected_artifacts: [input_manifest.json]
+
+  - case_id: shared
+    phase: build
+    command: python3.12 ./ns3 build -j 16 ub-quick-example
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: build
+    expected_artifacts: [build/scratch/ns3.44-ub-quick-example-default]
+
+  - case_id: flow_256mib
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/cases/flow_256mib --mtp-threads=16'
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/cases/flow_256mib/output
+    expected_artifacts: [task_statistics.csv, runlog]
+
+  - case_id: flow_512mib
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/cases/flow_512mib --mtp-threads=16'
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/cases/flow_512mib/output
+    expected_artifacts: [task_statistics.csv, runlog]
+
+  - case_id: shared
+    phase: summarize
+    command: python3 scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/analyze_results.py
+    cwd: /home/a81257/gitcode0519/ns-3-ub-next
+    output_dir: scratch/pod1d/test_AR/test92_inter_pod/flow_size_pressure_duration_sweep_20260821/analysis
+    expected_artifacts: [result_summary.csv, pressure_chain.csv, access_l1_per_port.csv, result_summary.json, summary.md]

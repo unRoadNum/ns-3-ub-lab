@@ -11,13 +11,13 @@ This directory contains repo-local Claude Code skills for the ns-3-ub project.
 | `openusim-run-experiment` | Case artifact generation, validation, command-manifest execution, run-ledger updates, and explicit run errors | After plan |
 | `openusim-analyze-results` | Result interpretation, prediction-vs-actual comparison, and likely-cause analysis | After run |
 | `openusim-capture-insights` | User-approved knowledge-card capture for verified root causes and reusable insights | Optional after analyze |
-| `openusim-theory-validate` | Formula-only AllReduce bounds and post-run theory-vs-simulation comparison | Optional before or after run |
+| `openusim-theory-validate` | TEN-based AllReduce algorithm ranking plus on-demand formula validation and theory-vs-simulation comparison | After preparation or when explicitly requested |
 
 ## Usage Flow
 
-For an experiment group with pre-run theory enabled, the flow is Plan -> Run `prepare-only` -> Theory -> user selection -> Run `execute` -> Analyze. Theory reuses the case-level formula validator and does not automatically rank or prune cases.
+For an experiment group that selects an AllReduce algorithm, the flow is Plan -> Run `prepare-only` -> TEN ranking within each selection group -> user selection -> Run `execute` -> Analyze. TEN ranks prepared one-algorithm cases and does not predict simulator time. Formula validation is a separate optional branch used only when the user explicitly requests formula facts or theory-vs-simulation timing evidence.
 
-A formula explanation or direct-input calculation can enter Theory without Plan or case creation. For a supported AllReduce single case, pre-run theory is optional: Plan -> Run `prepare-only` -> Theory -> explicit simulation approval -> Run `execute` -> Analyze. If the user explicitly asks to run directly, keep the normal Plan -> Run `execute` -> Analyze flow and do not insert a theory question.
+A formula explanation or direct-input calculation can enter Theory without Plan or case creation. For a supported AllReduce single case, formula-first validation is optional: Plan -> Run `prepare-only` -> Theory -> explicit simulation approval -> Run `execute` -> Analyze. If the user explicitly asks to run directly, keep the normal Plan -> Run `execute` -> Analyze flow and do not insert a theory question.
 
 ```
 openusim-welcome (mandatory gate)
@@ -40,7 +40,7 @@ openusim-capture-insights (optional, preserve reusable insight)
 
 `single-case` uses one case directory with `experiment-spec.md`.
 
-When supported single-case pre-run theory is discussed, `experiment-spec.md` records `pre_run_theory`, preparation status, theory status, and the case-local theory artifact. Theory approval does not authorize simulation.
+When supported single-case formula-first validation is discussed, `experiment-spec.md` records `pre_run_theory`, preparation status, theory status, and the case-local formula artifact. Formula approval does not authorize simulation.
 
 `experiment-group` uses a package root with:
 
@@ -53,6 +53,8 @@ When supported single-case pre-run theory is discussed, `experiment-spec.md` rec
 After the user chooses which cases to run, the package also contains `execution-selection.yaml`. It partitions all matrix IDs into `run_case_ids` and `skip_case_ids`; the matrix and command manifest remain unchanged.
 
 In experiment-group mode, Plan owns the matrix. Run executes only the selected commands from the planned manifest; analysis uses prediction-vs-actual and keeps failed, skipped, paused, negative, and inconclusive rows visible. Baseline comparisons use only a user-selected control. Parameter sweeps may instead use `absolute-sweep`, where every row has `role: sweep` and analysis compares absolute metrics without inventing a baseline.
+
+Selection groups are defined by the experiment claim: only candidates with the same required fixed variables are ranked together. The workflow does not assume that topology, data size, or any other variable is always a grouping dimension. A TEN-selected case with no executed challenger remains `inconclusive` during ranking validation.
 
 ## References
 
@@ -67,8 +69,8 @@ Shared knowledge cards in `openusim-references/`:
 - `workload-options.md` - Workload modes
 - `spec-rules.md` - Experiment spec format rules
 - `queue-backpressure-vs-topology.md` - Queue backpressure concepts
-- `allreduce-theory-bounds.md` - Formula-only AllReduce bounds and model assumptions
-- `theory-validation-report.md` - Theory-vs-simulation report fields and attainment definitions
+- `allreduce-theory-bounds.md` - Formula-only AllReduce bounds, model assumptions, and TEN boundary
+- `theory-validation-report.md` - Formula theory-vs-simulation report fields and attainment definitions
 
 Each knowledge card exposes a structured `<reference-hint>` block near the top so skills can route by `<use-when>`, `<focus>`, and `<keywords>` before reading the full card.
 

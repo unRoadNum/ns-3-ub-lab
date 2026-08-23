@@ -25,6 +25,8 @@
 
 Use a formula-only algorithm model for `ar_fullmesh`, `ar_ring`, `ar_rhd`, `ar_nhr`, and `ar_nhr_oneshot`. The model does not resolve routes, phase DAGs, hop counts, multipath allocation, physical-link contention, or bottleneck resources.
 
+These formulas provide explicit alpha-beta bounds and are not a topology-aware algorithm-ranking model. When the experiment asks which AllReduce algorithm to select for a prepared topology-aware case, use TEN for the ordinal ranking and keep formula results as separate, explicitly requested evidence.
+
 ## Inputs and units
 
 | Symbol | Meaning | Unit |

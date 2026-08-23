@@ -1,53 +1,82 @@
 ---
 name: openusim-theory-validate
-description: Use when the user asks for ar_fullmesh, ar_ring, ar_nhr, ar_nhr_oneshot, or ar_rhd formulas or parameter meanings, direct-input or prepared-case theoretical bounds, or theory-vs-simulation comparison.
+description: Use when the user asks for TEN-based AllReduce algorithm ranking, supported AllReduce formulas or parameter meanings, direct formula calculations, prepared-case theory, or explicit theory-vs-simulation comparison.
 ---
 
 # OpenUSim Theory Validate
 
 ## Overview
 
-Answer supported AllReduce formula questions and compute deterministic theory results. A symbolic formula explanation requires only an algorithm choice. A numeric result uses exactly five model inputs:
+This skill has two independent responsibilities. TEN is the primary topology-aware coarse model for ranking prepared AllReduce algorithm cases. The formula validator is an on-demand alpha-beta calculator for symbolic formulas, numeric theory results, and explicit theory-vs-simulation comparison. Do not treat the two models as interchangeable.
 
-- algorithm: `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, or `ar_rhd`
-- `N`: ranks participating in one communication domain
-- `S`: AllReduce payload per rank in Byte
-- `alpha`: scalar per-step startup latency
-- `beta`: scalar communication bandwidth in Byte/s
+TEN predicts an ordinal algorithm ranking. Its `total_time_ns` value is a deterministic ranking score used to order candidates, not a calibrated prediction of the simulator's wall-clock time. Formula artifacts may compare theoretical and simulated time, but TEN ranking analysis compares order and selection evidence instead of time error.
 
-Use `S / beta` in every transfer term. The unchanged `--latency` CLI input maps to
-`alpha`; the unchanged `--bandwidth` CLI input accepts bit/s or Byte/s and is normalized
-to `beta` in Byte/s. Do not multiply the result by the number of equal, independent
-communication domains. Do not perform topology-aware path, phase, link, port,
-multipath, or bottleneck analysis.
+Use `S / beta` in every formula transfer term. The unchanged `--latency` CLI input maps to `alpha`; the unchanged `--bandwidth` CLI input accepts bit/s or Byte/s and is normalized to `beta` in Byte/s. Do not multiply the result by the number of equal, independent communication domains. Do not perform topology-aware path, phase, link, port, multipath, or bottleneck analysis in the formula model.
 
-Read `../openusim-references/allreduce-theory-bounds.md` before answering a formula question or calculating a bound, and read `../openusim-references/theory-validation-report.md` before interpreting or presenting artifacts.
+Read `../openusim-references/allreduce-theory-bounds.md` before answering a formula question or calculating a bound, and read `../openusim-references/theory-validation-report.md` before interpreting formula artifacts. For an experiment-group ranking request, also read `../openusim-references/controlled-experiment-method.md` and `../openusim-references/spec-rules.md`.
 
-Completion criterion: a formula explanation has returned the requested formula, applicability, parameter meanings, units, and model boundary without creating artifacts. A requested numeric pre-run calculation has formula-only theory artifacts under the case/output directory (or the selected direct output directory), or its exact input error is reported. A requested post-run comparison additionally has validation artifacts or an explicit missing-simulation error. For experiment groups, every matrix row has a durable theory status and the user has made or explicitly deferred the run selection.
+Completion criterion: a formula explanation returns the requested formula, applicability, parameter meanings, units, and model boundary without creating artifacts. A requested numeric formula calculation has formula-only artifacts under the case/output directory or selected direct output directory, or reports its exact input error. A requested formula-vs-simulation comparison has validation artifacts or an explicit missing-simulation error. A TEN ranking request has one ranking result per selection group, preserves every candidate row, and leaves execution selection for the user.
 
 ## When to Use
 
+- The user asks which supported AllReduce algorithm is predicted to rank best for a prepared topology and experiment condition.
+- The user asks for a TEN ranking across one or more prepared cases.
 - The user asks for a supported AllReduce formula, parameter meaning, or applicability condition.
-- The user requests an AllReduce theoretical time or bandwidth bound from direct inputs.
-- A prepared case needs pre-run formula validation.
-- Simulation outputs need comparison with an existing formula-only theory artifact.
-- An experiment group needs per-case theory facts before the user chooses which cases to run.
+- The user requests a numeric formula result from direct inputs or one prepared case.
+- The user explicitly asks to compare a formula result with completed simulation timing.
 
-Do not use this skill to generate AllReduce traffic, execute `./ns3`, or attribute a theory gap to a topology resource.
+Do not use this skill to generate AllReduce traffic, execute `./ns3`, or attribute a TEN or formula result to a topology resource without trace, configuration, or log evidence.
 
 ## Request Classification
 
 Classify the request before asking for inputs or touching case artifacts:
 
-- `formula-explanation`: return a symbolic formula, parameter meanings, units, applicability, and model boundary. Do not create or prepare a case, run the script, or require `N`, `S`, `alpha`, or `beta`.
+- `ten-algorithm-ranking`: rank prepared one-algorithm cases within each selection group. The group is defined by all experiment variables that must remain equal while comparing `allreduce_algorithm`; do not hard-code topology, data size, or any other factor as a universal grouping dimension.
+- `formula-explanation`: return a symbolic formula, parameter meanings, units, applicability, and model boundary. Do not create or prepare a case, run a script, or require `N`, `S`, `alpha`, or `beta`.
 - `direct-calculation`: collect `algorithm/N/S/alpha/beta` through the existing CLI-facing latency and bandwidth inputs, ask only for the smallest missing input, and run the direct formula command. Stay in Theory while the user supplies direct inputs.
-- `case-pre`: calculate from one already prepared case, or accept explicit scalar overrides.
-- `group-pre`: calculate each preparation-ready matrix row after `prepare-only`.
-- `case-post`: compare an existing theory artifact with completed simulation timing.
+- `case-pre`: calculate formula-only theory from one already prepared case, or accept explicit scalar overrides, only when the user requests theory first or a numeric formula result.
+- `group-pre`: calculate formula-only theory independently for preparation-ready matrix rows only when the user explicitly requests group theory facts. This is not the default algorithm-selection flow.
+- `case-post`: compare an existing formula artifact with completed simulation timing only when the user explicitly requests theory-vs-simulation comparison.
 
 For one unnamed algorithm, ask only which supported algorithm or user-provided formula they mean; when presenting bounded choices, offer the three most relevant choices among `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, and `ar_rhd`, with the fourth choice reserved for user input. If the user asks for all supported formulas, return all five without asking. For `ar_rhd` without `N`, show both the power-of-two Halving-Doubling branch and the non-power-of-two Recursive Halving-Doubling branch. For `ar_rhd` with `N`, show the effective branch. Do not infer an algorithm from topology, scale, or a prior example.
 
-## Pre-Run Procedure
+## TEN Algorithm Ranking
+
+Use this flow when the user wants to select an AllReduce algorithm for prepared experiment cases:
+
+1. Read `matrix.yaml`, `run-ledger.md`, and every candidate case's `experiment-spec.md`.
+2. Determine `selection_group` from the experiment claim. It is the tuple of experiment-variable values that must be equal for the candidate algorithms to be comparable. The method is generic and must not assume any particular number or name of factors.
+3. Confirm that each case represents exactly one supported AllReduce algorithm and that the candidate cases in a group share the required controls. The case's own `experiment-spec.md` is the algorithm source when using `--algo auto`.
+4. Require Run `execution_mode: prepare-only` before ranking. Preparation generates or verifies the case inputs and must not execute `./ns3 run`.
+5. Partition the matrix into selection groups. Never pass cases from unrelated groups to one global TEN ranking.
+6. For each group, invoke the existing evaluator with one case per candidate:
+
+```bash
+python .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py \
+  --mode phase-dag --case-dirs <case_a> <case_b> ... \
+  --algo auto --output-dir <group_output_dir>
+```
+
+7. Preserve every ranking row. Completed cases receive an ordinal rank; failed cases remain visible with their error and no rank. A partial group ranking is not a complete candidate result.
+8. Present the ranking for each selection group and identify the TEN first-ranked candidate as a proposal, not as a proven actual optimum.
+9. Ask the user which case IDs to execute. Write the complete partition to `execution-selection.yaml`; do not delete matrix rows or manifest commands.
+10. Hand the selected package to Run `execution_mode: execute` only after the user has approved simulation.
+
+TEN ranking outputs are group-scoped. The current evaluator writes `ten_algorithm_ranking.csv` and `ten_algorithm_ranking.json` only for a multi-case invocation. A single case writes its case-level TEN artifacts and does not produce a ranking artifact. Each case may also have `ten_theory_summary.json`, `ten_phase_results.csv`, and `ten_phase_model_manifest.json`. `ten_theory_summary.json` is a TEN result and must not be confused with the formula model's `theory_summary.json`.
+
+The ranking JSON and CSV retain the evaluator's `total_time_ns` field for deterministic ordering and traceability. In user-facing analysis, describe it as a TEN ranking score. Do not compute a TEN-time-to-simulation-time attainment from it.
+
+## Case Preparation Boundary
+
+`prepare-only` is a Run execution mode, not a formula calculation. It generates or verifies the case inputs TEN needs, including `experiment-spec.md`, `node.csv`, `topology.csv`, `routing_table.csv`, `network_attribute.txt`, and `traffic.csv`, and records preparation status without executing `./ns3 run`.
+
+For TEN algorithm selection, all candidate cases must be preparation-ready before ranking. For an ordinary single case with no TEN selection and no requested formula-first path, direct approved execution may use Run `execution_mode: execute`. Reusing an already prepared case may make `prepare-only` a verification pass rather than a regeneration pass.
+
+## On-Demand Formula Validation
+
+Use the formula validator only when the user requests a numeric theoretical result, explicitly asks for theory first, or explicitly asks for theory-vs-simulation comparison. A symbolic formula explanation uses the reference card and does not require a script or case.
+
+### Pre-Run Formula Calculation
 
 1. Prefer an already prepared case when one exists.
 2. Resolve missing formula inputs from the case:
@@ -56,10 +85,7 @@ For one unnamed algorithm, ask only which supported algorithm or user-provided f
    - `S` from `experiment-spec.md` `data_size`
    - `beta` from a uniform `topology.csv` `bandwidth` column, converted to Byte/s
    - `alpha` from a uniform `topology.csv` `delay` column
-3. Treat `topology.csv` only as the source of scalar `alpha` and `beta` proxies. Its
-   delay is not measured communication-library startup overhead. Do not read
-   `routing_table.csv`, `node.csv`, `network_attribute.txt`, or the `traffic.csv` phase
-   DAG for the formula.
+3. Treat `topology.csv` only as the source of scalar `alpha` and `beta` proxies. Its delay is not measured communication-library startup overhead. Do not read `routing_table.csv`, `node.csv`, `network_attribute.txt`, or the `traffic.csv` phase DAG for the formula.
 4. If topology bandwidths or delays are not uniform, require an explicit `--bandwidth` or `--latency` override. Do not choose a minimum, maximum, average, route, or path automatically.
 5. Run the single stable script and inspect both generated artifacts.
 6. Report the effective formula branch, `N/S/alpha/beta`, parameter sources, `sequential_rounds`, `communication_volume_bytes_per_rank`, completion lower bound, and per-rank bandwidth upper bound.
@@ -82,25 +108,22 @@ python .codex/skills/openusim-theory-validate/scripts/theory_validate.py \
 
 CLI values override case-derived values and are recorded in `parameter_sources`.
 
-## Single-Case Optional Pre-Run Theory
+### Single-Case Optional Formula-First Flow
 
-Use this flow only when a supported AllReduce `single-case` has completed Run `execution_mode: prepare-only` after explicit user approval:
+Use this flow only when the user explicitly requests theory first for a supported AllReduce single case:
 
-1. Verify that `experiment-spec.md` records `pre_run_theory: enabled` and preparation status.
+1. Verify that `experiment-spec.md` records the requested formula decision and preparation status.
 2. Run the case-driven pre command and keep artifacts under the case's `output/` directory.
 3. Record `theory_status`, `theory_artifact`, and any exact failure in `experiment-spec.md`.
 4. Present the effective branch, `N/S/alpha/beta`, sources, lower bound, upper bound, and assumptions.
 5. Ask separately whether to execute the simulation. A theory failure does not block a preparation-ready single case, but it must remain visible.
 6. Hand the case to Run `execution_mode: execute` only after explicit simulation approval. A single case does not require `execution-selection.yaml`.
 
-## Algorithm Selection
+### Formula Selection
 
 - For `ar_fullmesh`, use `T = 2 * alpha + 2 * (S / N) / beta` for every `N > 1`, report `communication_volume_bytes_per_rank = 2 * (N - 1) * S / N`, and record `effective_variant: mesh_reduce_scatter_allgather`.
-- For `ar_ring`, use
-  `T = 2 * (N - 1) * alpha + 2 * ((N - 1) / N) * (S / beta)` for every
-  `N > 1`.
-- For `ar_nhr`, set `k = ceil(log2(N))` and use
-  `T = 2 * k * alpha + 2 * ((N - 1) / N) * (S / beta)`.
+- For `ar_ring`, use `T = 2 * (N - 1) * alpha + 2 * ((N - 1) / N) * (S / beta)` for every `N > 1`.
+- For `ar_nhr`, set `k = ceil(log2(N))` and use `T = 2 * k * alpha + 2 * ((N - 1) / N) * (S / beta)`.
 - For `ar_nhr_oneshot`, set `k = ceil(log2(N))`, use `T = 2 * k * alpha + 2 * k * (S / beta)`, and record `effective_variant: nhr_oneshot_binomial_tree`.
 - For `ar_rhd` with power-of-two `N`, set `k = log2(N)`, use `T = 2 * k * alpha + 2 * ((N - 1) / N) * (S / beta)`, and record `effective_variant: halving_doubling_power_of_two`.
 - For `ar_rhd` with non-power-of-two `N`, set `k = floor(log2(N))`, use `T = (2 + 2 * k) * alpha + 2 * (2 - 1 / 2^k) * (S / beta)`, and record `effective_variant: recursive_halving_doubling_non_power_of_two`.
@@ -108,16 +131,13 @@ Use this flow only when a supported AllReduce `single-case` has completed Run `e
 
 Do not infer an algorithm from topology shape or rank count. `auto` is valid only when `experiment-spec.md` identifies exactly one supported algorithm.
 
-## Post-Run Procedure
+### Explicit Post-Run Formula Comparison
+
+Run post mode only when the user explicitly asks to compare a formula result with completed simulation output:
 
 1. Require formula-only `output/theory_summary.json` and `output/task_statistics.csv` under the same case.
 2. Compute simulation makespan as the latest completed task time minus the earliest task start.
-3. Compare formula and simulation completion time with:
-
-   ```text
-   completion_time_attainment = theory_time / simulation_time
-   ```
-
+3. Compare formula and simulation completion time with `completion_time_attainment = theory_time / simulation_time`.
 4. Compare per-rank effective bandwidth using the same `S` payload definition.
 5. Preserve incomplete task counts and flag simulation results faster than the theory result.
 6. Keep the automatic check descriptive. It may report a gap, but it must not name a topology, route, phase, link, port, or root cause.
@@ -129,27 +149,7 @@ python .codex/skills/openusim-theory-validate/scripts/theory_validate.py \
   --case-dir <case_dir> --mode post
 ```
 
-## Experiment-Group Pre-Run Flow
-
-Use this flow only after Run has completed `execution_mode: prepare-only`:
-
-1. Read `matrix.yaml` and preserve matrix order.
-2. Read `run-ledger.md`; mark preparation failures as `blocked-preparation` and continue.
-3. Invoke the case-level pre command independently for every preparation-ready row.
-4. Keep successful artifacts under each case's `output/`. Record only theory status, artifact path, and concise failure in the ledger. One case failure must not abort the rest.
-5. Present a matrix-order table containing:
-   - `case_id`
-   - `display_name` or changed variable
-   - optional `topology_summary` as experimental context only
-   - algorithm and effective variant
-   - `N`, and per-case `S/alpha/beta` when they vary
-   - completion-time lower bound
-   - per-rank bandwidth upper bound
-   - status or error
-6. Do not add bottleneck fields. Do not automatically rank, recommend, or prune cases.
-7. Ask the user to run all cases or name exact case IDs to skip. A theory failure is not an automatic skip; a preparation-failed case cannot run until fixed.
-8. Write the complete user-approved partition only to `execution-selection.yaml`. Do not edit matrix rows or manifest commands.
-9. Require separate explicit approval before simulation execution.
+For an experiment group, an explicitly requested formula calculation may still run the case-level pre command independently in matrix order. Keep artifacts under each case, preserve failures, and do not use formula values to rank, recommend, or prune candidates.
 
 ## Stop And Ask
 
@@ -157,47 +157,56 @@ Stop and report the exact missing or ambiguous input when:
 
 - a singular formula question does not identify an algorithm
 - a numeric direct calculation is missing one of `algorithm/N/S/alpha/beta`
-- case mode cannot resolve algorithm, `comm_domain_size`, or per-rank `data_size`
+- a requested TEN ranking lacks prepared candidate cases or a determinable selection group
+- a TEN candidate case does not identify exactly one supported algorithm
 - `N < 1`, `S <= 0`, `beta <= 0`, or `alpha < 0`
 - topology bandwidth or delay has multiple values and no scalar override was provided
 - the workload is not `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, or `ar_rhd`
 - post mode has no formula-only theory summary or no completed task timing
-- a requested experiment-group run selection contains unknown/duplicate IDs or selects a preparation-failed case
+- a requested execution selection contains unknown or duplicate IDs, does not partition the matrix, or selects a preparation-failed case
 
 ## Artifact Contract
 
-The single implementation file is `scripts/theory_validate.py`. Do not add a topology-aware helper package, a multipath dependency, or `theory_validate_group.py`.
+The formula implementation is the single `scripts/theory_validate.py` file. Do not add a topology-aware helper package, a multipath dependency, or `theory_validate_group.py`.
 
-Case-local outputs are:
+Formula case-local outputs are:
 
 - pre: `output/theory_summary.json`, `output/theory_report.md`
 - post: `output/validation_summary.json`, `output/validation_summary.csv`, `output/validation_report.md`
 
-New pre-run summaries use schema version 3 with `cost_model: alpha-beta`, `alpha_ns`, `beta_bytes_per_second`, `sequential_rounds`, `communication_volume_bytes_per_rank`, startup and transfer components. Post mode requires a schema version 3 theory summary. For any older schema, require pre mode to regenerate the theory artifacts. Do not rewrite existing artifacts in place.
+New formula summaries use schema version 3 with `cost_model: alpha-beta`, `alpha_ns`, `beta_bytes_per_second`, `sequential_rounds`, `communication_volume_bytes_per_rank`, startup and transfer components. Post mode requires a schema version 3 theory summary. For any older schema, require pre mode to regenerate the formula artifacts. Do not rewrite existing artifacts in place.
 
-For experiment groups, Plan owns the matrix and command manifest. Theory writes only per-case artifacts, ledger facts, and the user-approved `execution-selection.yaml`.
+TEN case-local outputs are `ten_theory_summary.json`, `ten_phase_results.csv`, and `ten_phase_model_manifest.json`, with `debug/ten_diagnostics.json` when the debug profile is selected. A multi-case TEN invocation additionally writes `ten_algorithm_ranking.csv` and `ten_algorithm_ranking.json` under its group output directory. A single-case invocation does not write ranking files.
+
+For experiment groups, Plan owns the matrix and command manifest. Run owns case preparation and execution. TEN writes ranking artifacts for prepared selection groups. Formula validation writes only its case-local artifacts and explicit ledger facts. The complete user-approved execution partition remains in `execution-selection.yaml`.
 
 ## Handoff
 
 Stay in this skill when:
 
+- the user is asking which prepared AllReduce candidate ranks first within a selection group
 - the user is asking for a formula explanation or supplying a missing direct formula input
 - the next action is another formula calculation on resolved `algorithm/N/S/alpha/beta`
-- the user is reviewing formula artifacts or a formula-vs-simulation comparison
-- an experiment-group matrix still needs per-case theory status or run selection
+- the user is reviewing formula artifacts or an explicitly requested formula-vs-simulation comparison
+- a prepared algorithm-selection group needs TEN ranking before execution selection
 
 Hand off to `openusim-plan-experiment` when:
 
-- the user explicitly wants to create or refine a case, or wants formula inputs derived from an experiment definition that does not yet exist
+- the user explicitly wants to create or refine a case or selection matrix
+- the requested ranking lacks a defined experiment claim or comparable candidate groups
+- the user wants formula inputs derived from an experiment definition that does not yet exist
 
 Hand off to `openusim-run-experiment` when:
 
-- single-case pre-run theory is reviewed and the user explicitly approves simulation; no `execution-selection.yaml` is required
-- experiment-group pre-run theory is reviewed, `execution-selection.yaml` is valid, and the user explicitly approves simulation
+- a TEN selection group is prepared and the user has approved case preparation or execution
+- an explicitly requested single-case formula-first result is reviewed and the user approves simulation
+- an execution selection is valid and the user explicitly approves simulation
 
 Hand off to `openusim-analyze-results` when:
 
-- the user asks why simulation differs from the formula and causal trace/configuration evidence must be interpreted
+- the selected simulation cases completed or produced partial outputs
+- the user asks whether actual algorithm order agrees with TEN ranking
+- the user asks why an explicitly requested formula result differs from simulation and causal evidence is needed
 
 ## Required References
 
@@ -205,19 +214,22 @@ Hand off to `openusim-analyze-results` when:
 - `../openusim-references/theory-validation-report.md`
 - `../openusim-references/workload-options.md`
 - `../openusim-references/spec-to-toolchain.md`
+- `../openusim-references/controlled-experiment-method.md`
+- `../openusim-references/spec-rules.md`
 
 ## Common Mistakes
 
-- Treating `N` as the number of communication domains instead of ranks within one domain.
-- Treating `S` as aggregate data across ranks or multiplying the final per-rank payload by `N`.
-- Using the raw bit/s CLI value directly with Byte-valued `S`; normalize
-  `--bandwidth` to `beta` in Byte/s before evaluating `S / beta`.
-- Multiplying formula time by `domain_count` for concurrent equal communication domains.
-- Using the non-power-of-two RHD formula when `N` is a power of two.
-- Averaging nonuniform topology links to manufacture `alpha` or `beta`.
-- Reading route paths or `traffic.csv` phases and silently reintroducing topology awareness.
-- Reporting a bottleneck resource or causal explanation from a formula-only result.
-- Treating a theory calculation failure as an instruction to skip that case.
+- Treating TEN `total_time_ns` as a calibrated simulation-time prediction instead of a ranking score.
+- Ranking cases from different selection groups together.
+- Calling `--case-dirs` with cases that differ in controls required for the comparison claim.
+- Treating one executed TEN winner as proof that it is the actual best algorithm.
+- Assigning an actual rank of one when only one candidate was executed; mark ranking evidence as `inconclusive`.
+- Dropping failed or skipped candidate rows from the experiment-group analysis.
+- Calling formula pre or post automatically for an ordinary experiment group.
+- Treating a formula calculation failure as an instruction to skip that case.
+- Using formula results to rank, recommend, or prune TEN candidates.
+- Treating a TEN ranking mismatch as a formula-time gap or a root cause.
+- Treating a formula-vs-simulation gap as a topology, route, phase, link, port, or root-cause diagnosis.
 - Creating a case or asking for `N/S/alpha/beta` when the user requested only a symbolic formula.
 - Sending missing direct formula inputs to Plan when the user is supplying them directly.
 - Requiring `execution-selection.yaml` for a single case.

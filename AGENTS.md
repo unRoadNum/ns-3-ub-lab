@@ -19,9 +19,9 @@ The repository also contains one optional theory-validation companion skill:
 
 - `openusim-theory-validate`
 
-It is not a fifth stage in the normal experiment flow. Use it for AllReduce formula explanations
-and explicit formula inputs, after case inputs exist for pre-run theoretical bound modeling, or
-after simulation outputs exist for theory-vs-simulation comparison.
+It is not a fifth stage in the normal experiment flow. Use it for TEN-based AllReduce algorithm
+ranking after candidate case inputs exist, for AllReduce formula explanations and explicit formula
+inputs, or after simulation outputs exist for theory-vs-simulation comparison.
 
 ## Skill Routing
 
@@ -30,7 +30,7 @@ When the user wants help with Unified Bus / OpenUSim work in this repository, ro
 - use `openusim-welcome` for repo initialization, readiness, and bounded Quick Start smoke runs
 - use `openusim-plan-experiment` for single-case or experiment-group definition and clarification
 - use `openusim-run-experiment` for case artifact generation, command-manifest execution, run-ledger updates, and explicit run errors
-- use `openusim-theory-validate` for AllReduce formula explanations, optional pre-run theoretical bounds, direct bound estimation, and post-run theory-vs-simulation comparison
+- use `openusim-theory-validate` for TEN-based AllReduce algorithm ranking, AllReduce formula explanations, explicit formula-first bounds, direct bound estimation, and post-run theory-vs-simulation comparison
 - use `openusim-analyze-results` for result interpretation, prediction-vs-actual comparison, and likely-cause analysis
 
 Do not route the user into legacy `openusim-*` skills unless the user explicitly asks to inspect or modify that legacy multi-skill system.
@@ -126,22 +126,22 @@ OpenUSim planning has two planning modes:
 
 Use `single-case` for smoke runs, old-case reproduction, failed-case debugging, or one concrete topology/workload/parameter combination.
 
-For a supported AllReduce `single-case`, pre-run theory is optional. Enable it without another
-choice question when the user explicitly requests theory first. Do not delay an explicitly
-requested direct simulation with an unsolicited theory question. When the next action is genuinely
-ambiguous, ask whether to calculate theory first or proceed directly. If enabled, use Run
-`prepare-only`, calculate Theory, then require separate simulation approval; a single case does not
-use `execution-selection.yaml`.
+For a supported AllReduce `single-case`, formula-first validation is optional. Enable it without
+another choice question when the user explicitly requests formula validation first. Do not delay an
+explicitly requested direct simulation with an unsolicited formula question. When the next action is
+genuinely ambiguous, ask whether to prepare and calculate the formula first or proceed directly. If
+enabled, use Run `prepare-only`, calculate the formula, then require separate simulation approval; a
+single case does not use `execution-selection.yaml`.
 
 Use `experiment-group` for A/B comparisons, baseline/treatment studies, parameter sweeps, controlled-variable studies, and "which configuration is better" questions.
 
 For `experiment-group`:
 
 - plan must define claim, comparison mode, optional user-selected control, treatments or sweep cases, changed variable, fixed controls, prediction, falsification signal, evidence plan, artifact contract, and checkpoint policy before run handoff
-- after matrix generation, ask whether the user wants pre-run theory validation
-- when theory is enabled, run first uses `prepare-only`; this prepares and validates every case input but must not execute `./ns3 run`
-- theory applies the existing case-level validator independently in matrix order, keeps artifacts under each case's `output/`, and reports failures without aborting the remaining cases
-- after showing theory facts, ask the user to run all cases or name exact case IDs to skip; do not automatically rank or prune cases
+- when the claim selects an AllReduce algorithm, plan must record `candidate_dimension: allreduce_algorithm` and an experiment-defined `selection_group` rule; do not hard-code topology, data size, or another factor as a universal grouping dimension
+- for algorithm selection, run first uses `prepare-only`; this prepares and validates every candidate input but must not execute `./ns3 run`
+- after preparation, TEN ranks only the prepared candidates within each selection group; it preserves failed rows and treats its score as ordinal ordering evidence, not predicted simulator time
+- after showing TEN rankings, ask the user to name exact case IDs to run; formula validation is a separate explicit option and does not replace TEN selection
 - persist the complete partition only in `execution-selection.yaml`; do not delete matrix rows or manifest commands
 - run must execute only the planned matrix and command manifest, filtered by `execution-selection.yaml`; it must not invent cases, predictions, commands, or output directories
 - analysis must use prediction-vs-actual and keep failed, skipped, paused, negative, and inconclusive cases visible
@@ -174,15 +174,15 @@ For `experiment-group`, only generate or run after:
 
 After an experiment-group package is generated:
 
-- theory approval authorizes case-input preparation and theory calculation only, not simulation
-- simulation execution requires a later explicit user selection and approval
+- TEN preparation approval authorizes case-input preparation and ranking only, not simulation; an explicitly requested formula-first approval authorizes formula calculation only, not simulation
+- simulation execution requires a later user selection and approval when algorithm selection is used
 - `execution-selection.yaml` must partition every matrix ID into `run_case_ids` or `skip_case_ids` before Run executes the manifest
 
-After a supported single-case package is generated and pre-run theory is enabled:
+After a supported single-case package is generated and formula-first validation is enabled:
 
-- theory approval authorizes case-input preparation and theory calculation only
+- formula approval authorizes case-input preparation and formula calculation only
 - Run uses `prepare-only`, records preparation status in `experiment-spec.md`, and does not execute `./ns3 run`
-- Theory records its status and case-local artifact path in `experiment-spec.md`
+- Theory records formula status and the case-local artifact path in `experiment-spec.md`
 - simulation execution requires later explicit approval and does not require `execution-selection.yaml`
 
 If the user asks to generate or run before this gate is satisfied:
@@ -258,7 +258,7 @@ Affected mappings:
 - `build_traffic.py` CLI → `workload-options.md`, `spec-to-toolchain.md`
 - `trace_analysis/*.py` → `throughput-evidence.md`, `spec-to-toolchain.md`
 - experiment package artifact schema or controlled-variable workflow → `spec-rules.md`, `controlled-experiment-method.md`, `test_skill_docs.py`
-- theory-validation script, output schema, or formula-input assumptions → `openusim-theory-validate/SKILL.md`, `allreduce-theory-bounds.md`, `theory-validation-report.md`, `test_skill_docs.py`
+- theory-validation or TEN script, output schema, or formula-input assumptions → `openusim-theory-validate/SKILL.md`, `allreduce-theory-bounds.md`, `theory-validation-report.md`, `controlled-experiment-method.md`, `spec-to-toolchain.md`, `test_skill_docs.py`
 - `src/unified-bus/model/ub-utils.h` trace GlobalValue definition → `network_attribute_writer.py` `_OBSERVABILITY_PRESETS`, `trace-observability.md`
 - `src/unified-bus/model/ub-utils.h` + `src/unified-bus/model/ub-datatype.cc` + `src/unified-bus/model/protocol/ub-congestion-control.cc` UB GlobalValue definitions → `network_attribute_writer.py` `_FALLBACK_UB_GLOBAL_KEYS`
 - `src/unified-bus/model/ub-app.h` + `src/unified-bus/model/ub-traffic-gen.h` `TaOpcodeMap` → `workload-options.md` valid opType table

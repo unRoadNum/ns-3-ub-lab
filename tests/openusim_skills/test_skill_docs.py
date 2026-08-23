@@ -387,7 +387,7 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         self.assertIn("Do not use this skill for a symbolic formula explanation", plan_text)
         self.assertIn("Stay in Theory while the user supplies direct inputs", theory_text)
 
-    def test_optional_single_case_theory_flow_is_integrated(self):
+    def test_optional_single_case_formula_flow_is_integrated(self):
         agents_text = self.read_text("AGENTS.md")
         plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
         run_text = self.read_text(".codex/skills/openusim-run-experiment/SKILL.md")
@@ -399,18 +399,19 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             "preparation_status",
             "theory_status",
             "theory_artifact",
-            "preparation-and-theory-only",
+            "preparation-and-formula-only",
         ):
             self.assertIn(marker, spec_text, msg=marker)
 
-        self.assertIn("## Single-Case Optional Pre-Run Theory", theory_text)
+        self.assertIn("Single-Case Optional Formula-First Flow", theory_text)
         self.assertIn("After a single-case package is generated", plan_text)
         self.assertIn("do not delay it with an unsolicited", plan_text)
-        self.assertIn("prepared case directory to Theory", run_text)
+        self.assertIn("next requested action is TEN ranking or explicit formula validation", run_text)
         self.assertIn("single case does not require `execution-selection.yaml`", theory_text)
-        self.assertIn("pre-run theory is optional", agents_text)
-        self.assertIn("a single case does not", agents_text)
+        self.assertIn("formula-first validation is optional", agents_text)
+        self.assertIn("single case does not", agents_text)
         self.assertIn("use `execution-selection.yaml`", agents_text)
+
     def test_controlled_experiment_method_is_integrated(self):
         method_text = self.read_text(
             ".codex/skills/openusim-references/controlled-experiment-method.md"
@@ -470,10 +471,11 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             self.assertIn(marker, analyze_text)
         self.assertIn("absolute-sweep", plan_text)
 
-    def test_optional_theory_selection_flow_is_integrated(self):
+    def test_ten_selection_flow_is_integrated(self):
         plan_text = self.read_text(".codex/skills/openusim-plan-experiment/SKILL.md")
         run_text = self.read_text(".codex/skills/openusim-run-experiment/SKILL.md")
         theory_text = self.read_text(".codex/skills/openusim-theory-validate/SKILL.md")
+        analyze_text = self.read_text(".codex/skills/openusim-analyze-results/SKILL.md")
         method_text = self.read_text(
             ".codex/skills/openusim-references/controlled-experiment-method.md"
         )
@@ -493,18 +495,55 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
             self.assertIn(marker, method_text)
             self.assertIn(marker, spec_text)
 
-        for marker in ("display_name", "topology_summary", "pre_run_theory"):
+        for marker in ("display_name", "pre_run_theory"):
             self.assertIn(marker, plan_text)
             self.assertIn(marker, spec_text)
+        self.assertIn("topology_summary", spec_text)
 
         for marker in (
-            "matrix order",
-            "theory_summary.json",
-            "One case failure",
-            "abort the rest",
-            "Do not automatically rank",
+            "ordinal algorithm ranking",
+            "ten_algorithm_ranking.csv",
+            "--case-dirs",
+            "--algo auto",
+            "Never pass cases from unrelated groups to one global TEN ranking",
+            "A partial group ranking is not a complete candidate result.",
         ):
             self.assertIn(marker, theory_text)
+
+        for marker in (
+            "Stratified Algorithm Selection And TEN Ranking",
+            "selection_group",
+            "candidate_dimension: allreduce_algorithm",
+            "TEN `total_time_ns` is an ordering score",
+            "Comparison-Group TEN Validation",
+            "comparison_group_id",
+            "validation_status",
+            "Analyze returns this comparison-group summary directly to the user",
+        ):
+            self.assertIn(marker, method_text)
+
+        for marker in (
+            "comparison_group_id",
+            "ten_predicted_order",
+            "selected_case_ids",
+            "executed_case_ids",
+            "actual_order",
+            "validation_status",
+            "inconclusive",
+            "do not calculate a TEN-time error or attainment",
+            "default deliverable is a user-facing comparison-group summary",
+            "Persist an analysis report only when the user explicitly requests one",
+        ):
+            self.assertIn(marker, analyze_text)
+
+        for marker in (
+            "selection_status",
+            "selected_by_ten",
+            "not_selected_by_ten",
+            "user_override",
+            "comparison_class",
+        ):
+            self.assertNotIn(marker, analyze_text)
 
         self.assertIn("Never invoke `./ns3 run`", run_text)
         self.assertIn("Do not add `theory_validate_group.py`", report_text)

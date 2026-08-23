@@ -1,12 +1,3 @@
-#!/usr/bin/env python3
-"""Topology-aware TEN phase-DAG evaluator for the five supported AllReduce plans.
-
-The scalar alpha-beta theory tool lives in theory_validate.py. This file is the
-independent paper-TEN implementation described by TEN-phase-dag-algorithm-selection-design.md.
-It intentionally uses action-level store-and-forward semantics and the existing
-traffic-maker algorithm sources as the plan authority.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -35,6 +26,21 @@ SUPPORTED_ALGORITHMS = (
 
 OUTPUT_PROFILES = ("summary", "debug")
 DEFAULT_OUTPUT_PROFILE = "summary"
+
+PHASE_RESULT_FIELDS = [
+    "algorithm",
+    "domain_id",
+    "phase_id",
+    "phase_kind",
+    "dependencies",
+    "ready_time_ns",
+    "phase_time_ns",
+    "finish_time_ns",
+    "action_count",
+    "chunk_count",
+    "logical_bytes",
+    "status",
+]
 
 SUPPORTED_ROUTING_MODES = ("ub_hash_per_flow",)
 
@@ -95,13 +101,6 @@ def parse_time_ns(value: str | int | float) -> float:
     if result < 0:
         raise argparse.ArgumentTypeError("time must be non-negative")
     return result
-
-
-def parse_bandwidth_bytes_per_second(value: str | int | float) -> float:
-    bits_per_second = parse_quantity(value, BANDWIDTH_UNITS, "bandwidth", "bps")
-    if bits_per_second <= 0:
-        raise argparse.ArgumentTypeError("bandwidth must be greater than zero")
-    return bits_per_second / 8.0
 
 
 def parse_size_bytes(value: str | int | float) -> int:
@@ -1336,18 +1335,12 @@ def build_collective_plan(algorithm: str, rank_count: int, payload_bytes: int) -
         sizes = [payload_bytes]
     else:
         sizes = [int(value) for value in (schedule.block_sizes or [])]
-    chunk_list = [
-        Chunk(f"{algorithm}:b{index}", int(size))
-        for index, size in enumerate(sizes)
-        if int(size) > 0
-    ]
-    chunks = tuple(chunk_list)
     chunk_by_index = {
         index: Chunk(f"{algorithm}:b{index}", int(size))
         for index, size in enumerate(sizes)
         if int(size) > 0
     }
-    chunk_ids_all = tuple(chunk.chunk_id for chunk in chunks)
+    chunks = tuple(chunk_by_index.values())
 
     phases: list[PhasePlan] = []
     for phase_index, phase_pairs in enumerate(pairs_by_phase):
@@ -2150,10 +2143,15 @@ def write_rows(path: Path, fieldnames: list[str], rows: Iterable[dict[str, Any]]
 
 def rank_completed_results(
     results: Iterable[dict[str, Any]],
+    identity_key: str = "algorithm",
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     successful = sorted(
         (result for result in results if result["status"] == "completed"),
-        key=lambda result: (result["total_time_ns"], result["algorithm"]),
+        key=lambda result: (
+            result["total_time_ns"],
+            result.get("algorithm", ""),
+            result.get("case_id", ""),
+        ),
     )
     ranks: dict[str, int] = {}
     previous_time: Any = None
@@ -2162,7 +2160,7 @@ def rank_completed_results(
         total_time = result["total_time_ns"]
         if position == 1 or total_time != previous_time:
             current_rank = position
-        ranks[result["algorithm"]] = current_rank
+        ranks[result[identity_key]] = current_rank
         previous_time = total_time
     return successful, ranks
 
@@ -2464,26 +2462,50 @@ def path_distribution_summary(results: Iterable[dict[str, Any]]) -> dict[str, An
     }
 
 
-def resolve_algorithm_list(args: argparse.Namespace, spec_text: str) -> list[str]:
-    raw = args.algorithms or args.ten_algorithm or args.algo
-    if raw == "auto":
-        return [infer_algorithm(spec_text)]
-    if raw == "all":
-        return list(SUPPORTED_ALGORITHMS)
-    values = [value.strip() for value in raw.split(",") if value.strip()]
-    if not values or any(value not in SUPPORTED_ALGORITHMS for value in values):
+def resolve_case_algorithm(args: argparse.Namespace, spec_text: str) -> str:
+    if args.ten_algorithm and args.algo != "auto":
+        raise ValueError("use only one of --algorithm and --algo")
+    requested = args.ten_algorithm or args.algo
+    inferred = None
+    if spec_text:
+        try:
+            inferred = infer_algorithm(spec_text)
+        except ValueError:
+            if requested == "auto":
+                raise
+    if requested == "auto":
+        if inferred is None:
+            raise ValueError("--algo auto requires experiment-spec.md to identify one algorithm")
+        return inferred
+    if requested not in SUPPORTED_ALGORITHMS:
         raise ValueError(f"supported algorithms: {', '.join(SUPPORTED_ALGORITHMS)}")
-    if len(set(values)) != len(values):
-        raise ValueError("algorithm list contains duplicates")
-    return values
+    if inferred is not None and inferred != requested:
+        raise ValueError(
+            f"requested algorithm {requested} conflicts with experiment-spec.md algorithm {inferred}"
+        )
+    return requested
 
 
-def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
-    if not args.case_dir:
-        raise ValueError("--case-dir is required for phase-dag mode")
+def _failed_result(algorithm: str, error: str) -> dict[str, Any]:
+    return {
+        "algorithm": algorithm,
+        "status": "failed",
+        "error": error,
+        "total_time_layers": None,
+        "total_time_ns": None,
+        "phase_count": 0,
+        "action_count": 0,
+        "phase_results": [],
+        "action_results": [],
+        "link_results": [],
+        "critical_phase_path": [],
+    }
+
+
+def _run_single_case(args: argparse.Namespace, case_dir: Path, output_dir: Path) -> dict[str, Any]:
     if args.output_profile not in OUTPUT_PROFILES:
         raise ValueError(f"unsupported output profile: {args.output_profile}")
-    case_dir = Path(args.case_dir).resolve()
+    case_dir = case_dir.resolve()
     spec_path = case_dir / "experiment-spec.md"
     spec_text = spec_path.read_text(encoding="utf-8", errors="ignore") if spec_path.is_file() else ""
     rank_count = args.ranks if args.ranks is not None else infer_rank_count(spec_text)
@@ -2512,49 +2534,35 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
         args.rank_nodes,
         args.rank_mapping,
     )
-    algorithms = resolve_algorithm_list(args, spec_text)
+    algorithm = resolve_case_algorithm(args, spec_text)
+    algorithms = [algorithm]
     root = repo_root_from_script()
     raw_results: list[dict[str, Any]] = []
     results: list[dict[str, Any]] = []
     failures: list[dict[str, str]] = []
-    for algorithm in algorithms:
-        try:
-            plan = build_collective_plan(algorithm, rank_count, payload_bytes)
-            evaluator = TenEvaluator(
+    try:
+        plan = build_collective_plan(algorithm, rank_count, payload_bytes)
+        evaluator = TenEvaluator(
+            plan,
+            topology,
+            route_policy,
+            rank_domains,
+            args.time_quantum_ns,
+            args.max_actions,
+        )
+        raw_result = evaluator.evaluate()
+        raw_results.append(raw_result)
+        results.append(
+            algorithm_result_payload(
+                raw_result,
                 plan,
-                topology,
-                route_policy,
-                rank_domains,
                 args.time_quantum_ns,
-                args.max_actions,
+                args.output_profile,
             )
-            raw_result = evaluator.evaluate()
-            raw_results.append(raw_result)
-            results.append(
-                algorithm_result_payload(
-                    raw_result,
-                    plan,
-                    args.time_quantum_ns,
-                    args.output_profile,
-                )
-            )
-        except (FileNotFoundError, RuntimeError, ValueError, KeyError, ImportError) as error:
-            failures.append({"algorithm": algorithm, "error": str(error)})
-            results.append(
-                {
-                    "algorithm": algorithm,
-                    "status": "failed",
-                    "error": str(error),
-                    "total_time_layers": None,
-                    "total_time_ns": None,
-                    "phase_count": 0,
-                    "action_count": 0,
-                    "phase_results": [],
-                    "action_results": [],
-                    "link_results": [],
-                    "critical_phase_path": [],
-                }
-            )
+        )
+    except (FileNotFoundError, RuntimeError, ValueError, KeyError, ImportError) as error:
+        failures.append({"algorithm": algorithm, "error": str(error)})
+        results.append(_failed_result(algorithm, str(error)))
 
     output_dir.mkdir(parents=True, exist_ok=True)
     route_statistics = route_policy.statistics()
@@ -2724,11 +2732,6 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
         json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
-    phase_fields = [
-        "algorithm", "domain_id", "phase_id", "phase_kind", "dependencies",
-        "ready_time_ns", "phase_time_ns", "finish_time_ns", "action_count",
-        "chunk_count", "logical_bytes", "status",
-    ]
     phase_rows = [
         {
             "algorithm": row["algorithm"],
@@ -2747,43 +2750,225 @@ def run_phase_dag(args: argparse.Namespace, output_dir: Path) -> None:
         for result in results
         for row in result.get("phase_results", [])
     ]
-    write_rows(output_dir / "ten_phase_results.csv", phase_fields, phase_rows)
+    write_rows(output_dir / "ten_phase_results.csv", PHASE_RESULT_FIELDS, phase_rows)
 
-    _, ranks = rank_completed_results(results)
-    ranking_rows: list[dict[str, Any]] = []
-    for result in results:
-        ranking_rows.append(
-            {
-                "algorithm": result["algorithm"],
-                "total_time_ns": result["total_time_ns"],
-                "rank": ranks.get(result["algorithm"], ""),
-                "status": result["status"],
-                "error": result.get("error", ""),
-            }
-        )
+    return {
+        "case_id": case_dir.name,
+        "case_dir": str(case_dir),
+        "case_output_dir": str(output_dir),
+        "algorithm": algorithm,
+        "result": results[0],
+        "failures": failures,
+    }
+
+
+def resolve_case_dirs(args: argparse.Namespace) -> list[Path]:
+    values = args.case_dirs if args.case_dirs else ([args.case_dir] if args.case_dir else [])
+    if not values:
+        raise ValueError("--case-dir or --case-dirs is required for phase-dag mode")
+    case_dirs = [Path(value).resolve() for value in values]
+    if len(case_dirs) > 1 and len(set(case_dirs)) != len(case_dirs):
+        raise ValueError("--case-dirs contains duplicate case directories")
+    if args.case_dirs is not None and len(case_dirs) < 2:
+        raise ValueError("--case-dirs requires at least two case directories")
+    return case_dirs
+
+
+def _case_algorithm_hint(args: argparse.Namespace, case_dir: Path) -> str:
+    spec_path = case_dir / "experiment-spec.md"
+    if spec_path.is_file():
+        try:
+            return infer_algorithm(spec_path.read_text(encoding="utf-8", errors="ignore"))
+        except ValueError:
+            pass
+    if args.ten_algorithm in SUPPORTED_ALGORITHMS:
+        return args.ten_algorithm
+    if args.algo in SUPPORTED_ALGORITHMS:
+        return args.algo
+    return ""
+
+
+def _write_failed_case_outputs(
+    args: argparse.Namespace,
+    case_dir: Path,
+    output_dir: Path,
+    algorithm: str,
+    error: str,
+) -> dict[str, Any]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    failed = _failed_result(algorithm, error)
+    summary = {
+        "schema_version": 4,
+        "artifact": "ten_theory_summary",
+        "output_profile": args.output_profile,
+        "model": "ub-hash-aware-coarse-prediction",
+        "base_evaluator": "paper-ten-phase-dag",
+        "case": {
+            "case_id": case_dir.name,
+            "topology_id": case_dir.name.split("__", 1)[0],
+        },
+        "algorithm": algorithm,
+        "status": "failed",
+        "error": error,
+        "results": [failed],
+    }
+    (output_dir / "ten_theory_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    manifest = {
+        "schema_version": 4,
+        "artifact": "ten_phase_model_manifest",
+        "output_profile": args.output_profile,
+        "model": "ub-hash-aware-coarse-prediction",
+        "base_evaluator": "paper-ten-phase-dag",
+        "case_dir": str(case_dir),
+        "algorithm": algorithm,
+        "status": "failed",
+        "error": error,
+    }
+    (output_dir / "ten_phase_model_manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     write_rows(
-        output_dir / "ten_algorithm_ranking.csv",
-        ["algorithm", "total_time_ns", "rank", "status", "error"],
-        ranking_rows,
+        output_dir / "ten_phase_results.csv",
+        PHASE_RESULT_FIELDS,
+        [],
+    )
+    return {
+        "case_id": case_dir.name,
+        "case_dir": str(case_dir),
+        "case_output_dir": str(output_dir),
+        "algorithm": algorithm,
+        "result": failed,
+        "failures": [{"algorithm": algorithm, "error": error}],
+    }
+
+
+def _rank_group_records(records: list[dict[str, Any]]) -> dict[str, int]:
+    results = [
+        {**record["result"], "case_id": record["case_id"]}
+        for record in records
+    ]
+    _, ranks = rank_completed_results(results, identity_key="case_id")
+    return ranks
+
+
+def write_group_ranking_outputs(
+    output_dir: Path, records: list[dict[str, Any]]
+) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    ranks = _rank_group_records(records)
+    rows = [
+        {
+            "case_id": record["case_id"],
+            "case_dir": record["case_dir"],
+            "case_output_dir": record["case_output_dir"],
+            "algorithm": record["algorithm"],
+            "total_time_ns": record["result"]["total_time_ns"],
+            "rank": ranks.get(record["case_id"], ""),
+            "status": record["result"]["status"],
+            "error": record["result"].get("error", ""),
+        }
+        for record in records
+    ]
+    fields = [
+        "case_id",
+        "case_dir",
+        "case_output_dir",
+        "algorithm",
+        "total_time_ns",
+        "rank",
+        "status",
+        "error",
+    ]
+    write_rows(output_dir / "ten_algorithm_ranking.csv", fields, rows)
+    completed_count = sum(row["status"] == "completed" for row in rows)
+    failed_count = len(rows) - completed_count
+    ranking_status = (
+        "complete" if failed_count == 0 else "partial" if completed_count else "failed"
+    )
+    payload = {
+        "schema_version": 1,
+        "artifact": "ten_algorithm_ranking",
+        "model": "ub-hash-aware-coarse-prediction",
+        "base_evaluator": "paper-ten-phase-dag",
+        "mode": "phase-dag",
+        "ranking_status": ranking_status,
+        "case_count": len(rows),
+        "completed_case_count": completed_count,
+        "failed_case_count": failed_count,
+        "results": rows,
+    }
+    (output_dir / "ten_algorithm_ranking.json").write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
-    if failures:
-        raise ValueError("one or more algorithms failed; see ten_algorithm_ranking.csv")
+
+def run_phase_dag(
+    args: argparse.Namespace,
+    output_dir: Path,
+    case_dirs: list[Path] | None = None,
+) -> list[dict[str, Any]]:
+    case_dirs = case_dirs or resolve_case_dirs(args)
+    if len(case_dirs) == 1:
+        record = _run_single_case(args, case_dirs[0], output_dir)
+        if record["failures"]:
+            raise ValueError("case evaluation failed; see ten_theory_summary.json")
+        return [record]
+
+    if args.ten_algorithm or args.algo != "auto":
+        raise ValueError(
+            "multi-case phase-dag requires --algo auto; each case supplies its own algorithm"
+        )
+    records: list[dict[str, Any]] = []
+    for case_dir in case_dirs:
+        case_output_dir = case_dir / "output"
+        try:
+            record = _run_single_case(args, case_dir, case_output_dir)
+        except (
+            FileNotFoundError,
+            ImportError,
+            KeyError,
+            RuntimeError,
+            ValueError,
+        ) as error:
+            record = _write_failed_case_outputs(
+                args,
+                case_dir,
+                case_output_dir,
+                _case_algorithm_hint(args, case_dir),
+                str(error),
+            )
+        records.append(record)
+
+    write_group_ranking_outputs(output_dir, records)
+    if any(record["result"]["status"] != "completed" for record in records):
+        raise ValueError("one or more cases failed; see ten_algorithm_ranking.csv")
+    return records
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run the independent paper-TEN phase-DAG AllReduce evaluator."
     )
-    parser.add_argument("--case-dir", help="Prepared case containing node/topology CSV files")
+    case_group = parser.add_mutually_exclusive_group()
+    case_group.add_argument("--case-dir", help="One prepared case directory")
+    case_group.add_argument(
+        "--case-dirs",
+        nargs="+",
+        help="At least two prepared case directories for algorithm ranking",
+    )
     parser.add_argument(
         "--mode",
         required=True,
         choices=("phase-dag",),
         help="Run the topology-aware TEN phase-DAG evaluator.",
     )
-    parser.add_argument("--algorithm", dest="ten_algorithm", help="One algorithm or all")
-    parser.add_argument("--algorithms", help="Comma-separated algorithms or all")
+    parser.add_argument(
+        "--algorithm",
+        dest="ten_algorithm",
+        help="Single-case algorithm override; do not use with --case-dirs",
+    )
     parser.add_argument("--algo", default="auto", choices=("auto", *SUPPORTED_ALGORITHMS))
     parser.add_argument("--ranks", type=int)
     parser.add_argument("--bytes-per-rank", type=parse_size_bytes, dest="bytes_per_rank")
@@ -2825,7 +3010,10 @@ def parse_args() -> argparse.Namespace:
         default=DEFAULT_OUTPUT_PROFILE,
         help="Write compact summary output or full compressed diagnostics; default summary",
     )
-    parser.add_argument("--output-dir", help="Output directory; defaults to case/output")
+    parser.add_argument(
+        "--output-dir",
+        help="Single-case output directory, or group output directory in multi-case mode",
+    )
     return parser.parse_args()
 
 
@@ -2833,16 +3021,20 @@ def main() -> None:
     args = parse_args()
     if args.mode != "phase-dag":
         raise ValueError("ten_phase_model.py only supports --mode phase-dag")
-    if not args.case_dir:
-        raise ValueError("--case-dir is required for phase-dag mode")
+    case_dirs = resolve_case_dirs(args)
+    if len(case_dirs) > 1 and not args.output_dir:
+        raise ValueError("--output-dir is required when ranking multiple cases")
     output_dir = (
         Path(args.output_dir).resolve()
         if args.output_dir
-        else Path(args.case_dir).resolve() / "output"
+        else case_dirs[0] / "output"
     )
-    run_phase_dag(args, output_dir)
-    print(f"Wrote {output_dir / 'ten_theory_summary.json'}")
-    print(f"Wrote {output_dir / 'ten_algorithm_ranking.csv'}")
+    records = run_phase_dag(args, output_dir, case_dirs)
+    if len(records) == 1:
+        print(f"Wrote {Path(records[0]['case_output_dir']) / 'ten_theory_summary.json'}")
+    else:
+        print(f"Wrote {output_dir / 'ten_algorithm_ranking.csv'}")
+        print(f"Wrote {output_dir / 'ten_algorithm_ranking.json'}")
 
 
 if __name__ == "__main__":

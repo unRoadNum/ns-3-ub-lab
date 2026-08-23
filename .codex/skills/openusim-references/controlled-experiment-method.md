@@ -13,7 +13,9 @@
 - Controlled-variable design
 - OpenUSim matrix shape
 - Case artifact generation contract
-- Experiment-group pre-run theory and user selection
+- Stratified algorithm selection and TEN ranking
+- Comparison-group TEN validation
+- Explicit experiment-group formula validation
 - Checkpoint policy
 - Artifact contract
 - Run ledger
@@ -146,17 +148,48 @@ script_contract:
 
 Generation scripts may create case files and summaries, but must not run simulations, rewrite predictions after results exist, or write outside the package unless the package documents that path.
 
-## Experiment-group pre-run theory and user selection
+## Stratified Algorithm Selection And TEN Ranking
 
-After the matrix exists, ask whether the user wants pre-run theory validation. If the user agrees:
+Use this flow when the claim is to choose an AllReduce algorithm for each comparable experiment context. Set `candidate_dimension: allreduce_algorithm`. Define `selection_group` as the tuple of matrix-variable values that must remain equal for candidates to be compared. The method does not assume any particular factor, number of values, or matrix size; topology, data size, rank count, or other variables are selection dimensions only when the experiment claim requires them.
 
-1. Run prepares and validates every case input in `prepare-only` mode and executes no simulation.
-2. Theory invokes the existing case-level validator independently for each preparation-ready row, in matrix order.
-3. Each successful result stays under `<case_dir>/output/theory_summary.json`; failures are recorded per case and do not abort the remaining rows.
-4. The user sees one matrix-order result table containing `case_id`, `display_name` or changed variable, algorithm/effective variant, `N`, completion-time lower bound, per-rank bandwidth upper bound, and status/error. Show `S/B/L` per row when they vary; otherwise state them once above the table. `topology_summary` may remain as case context but is not a bottleneck field.
-5. The decision is written to `execution-selection.yaml`; matrix rows and manifest commands remain unchanged.
+1. Plan records the candidate dimension, selection-group rule, TEN prediction target `ordinal_algorithm_ranking`, and evidence plan.
+2. Run `prepare-only` generates or verifies every candidate case and records preparation status; it executes no simulation.
+3. Theory partitions prepared case directories by `selection_group` and invokes `ten_phase_model.py --mode phase-dag --case-dirs ... --algo auto` once per group. Do not rank unrelated groups together.
+4. Each case supplies its own algorithm from `experiment-spec.md`; `--algorithms` is not a supported interface.
+5. TEN `total_time_ns` is an ordering score, not a simulator-time prediction. Keep the ranking artifact group-scoped.
+6. Present every candidate row, including failed candidates, and identify the first-ranked case as a proposal.
+7. After the user chooses, write `execution-selection.yaml` with all matrix IDs partitioned into run/skip. Preserve skipped rows and ranking artifacts.
 
-Do not include a bottleneck column or infer a path, phase, link, port, or causal resource from the formula result. Do not automatically rank, recommend, or prune cases. A failed theory calculation is not an automatic skip. A preparation-failed case cannot run until fixed or explicitly skipped.
+A selected TEN winner is not proven to be the actual optimum if no challenger runs. Analyze returns one validation result per comparison group, not one TEN validation class per case. Case-level execution status remains in the run ledger.
+
+## Comparison-Group TEN Validation
+
+For each comparison group, combine the TEN ranking artifact, `execution-selection.yaml`, the run ledger, and completed outputs into one summary:
+
+```yaml
+comparison_group_id:
+ten_predicted_order: []
+selected_case_ids: []
+executed_case_ids: []
+actual_order: []
+validation_status: matched | partially_matched | mismatched | inconclusive
+reason:
+```
+
+Analyze returns this comparison-group summary directly to the user. It is derived from the existing ranking, selection, ledger, and simulation artifacts.
+
+`executed_case_ids` contains only candidates with usable completed timing for `actual_order`. Failed and skipped cases remain visible in the run ledger but do not enter the actual order.
+
+- `matched`: every candidate in the TEN comparison group completed successfully and the actual full order equals the TEN predicted order.
+- `partially_matched`: at least two candidates completed successfully and their observed relative order agrees with TEN, but one or more group candidates were not successfully executed.
+- `mismatched`: at least one observed pair has an actual relative order that contradicts the TEN prediction.
+- `inconclusive`: fewer than two candidates have usable completed timing, or the available evidence cannot establish an order.
+
+If only the TEN first-ranked candidate runs, the group is `inconclusive`. If two selected candidates run, report their actual order even when other group candidates are skipped, and classify TEN validation as `partially_matched` or `mismatched` as supported by the observed order.
+
+## Explicit Experiment-Group Formula Validation
+
+Use formula validation in an experiment group only when the user explicitly requests formula facts or theory-vs-simulation timing evidence. Run the case-level validator independently in matrix order after preparation, keep artifacts under each case's `output/`, and record failures without aborting later rows. Formula values do not rank, recommend, or prune cases and do not replace TEN ranking when the claim is algorithm selection.
 
 Use this selection shape:
 
@@ -167,7 +200,7 @@ run_case_ids: []
 skip_case_ids: []
 ```
 
-Both lists must be disjoint, contain only matrix case IDs, and cover the complete matrix exactly once. If theory is declined, an explicitly approved full run uses all case IDs in `run_case_ids`.
+Both lists must be disjoint, contain only matrix case IDs, and cover the complete matrix exactly once. The selection may follow a TEN ranking, an explicit formula discussion, or a direct user decision; the matrix rows and manifest commands remain unchanged.
 
 ## Checkpoint policy
 
@@ -206,7 +239,7 @@ The run ledger is the durable execution record for a package. Record:
 
 - package root, repo root, branch, dirty status, runtime, and runner entrypoint
 - per-case preparation status, input artifact inventory, and preparation failure
-- per-case theory status, case-local artifact path, and theory failure
+- per-case TEN ranking status or explicit formula status, case-local artifact paths, and failures
 - per-case status: `pending`, `running`, `success`, `failed`, `skipped`, `paused_for_user`
 - exact command, return code, start/end time, artifact inventory, failure category, retryability
 - checkpoint policy confirmation and every user decision that changes execution

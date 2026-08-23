@@ -7,14 +7,13 @@ description: Use when the user wants to design, refine, generate, or run one Ope
 
 ## Overview
 
-Turn a natural-language OpenUSim goal into a runnable single-case package or an experiment-group package. Only solve one blocking planning decision per turn, but choose the planning mode early: use `single-case` for a smoke, reproduction, or one concrete simulation; use `experiment-group` for comparisons, parameter sweeps, controlled-variable studies, or "which is better" questions. Unless the user explicitly asks to precompute TP mappings, default `on-demand` `transport_channel_mode` behavior is acceptable. Use `absolute-sweep` when no baseline is selected; use `baseline` only with a user-selected control. Treat `AllReduce` as unresolved until the user selects `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or a bounded custom algorithm; never infer Ring. Pre-run theory is optional: offer it after an experiment-group matrix, or for a supported single case only when requested or the next action is ambiguous. Theory approval covers preparation and calculation, never simulation.
+Turn a natural-language OpenUSim goal into a runnable single-case package or an experiment-group package. Only solve one blocking planning decision per turn, but choose the planning mode early: use `single-case` for a smoke, reproduction, or one concrete simulation; use `experiment-group` for comparisons, parameter sweeps, controlled-variable studies, or "which is better" questions. Unless the user explicitly asks to precompute TP mappings, default `on-demand` `transport_channel_mode` behavior is acceptable. Use `absolute-sweep` when no baseline is selected; use `baseline` only with a user-selected control. Treat `AllReduce` as unresolved until the user selects `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or a bounded custom algorithm; never infer Ring. When the user wants algorithm selection, plan an experiment group whose candidate dimension is `allreduce_algorithm`, define the selection groups from the variables that must remain comparable, and use TEN after `prepare-only`. Formula pre-run remains an explicit optional branch rather than the default group flow.
 
 ## When to Use
 
 - The user wants to design a new experiment or experiment group.
 - The user wants to refine an old case into a new experiment.
 - The user asks to generate or run, but the experiment definition is still incomplete.
-- The user wants to create a new single case whose inputs will feed pre-run theory.
 
 Do not use this skill for a symbolic formula explanation, a direct calculation from user-provided `algorithm/N/S/alpha/beta`, repo startup verification, or completed-run interpretation.
 
@@ -22,7 +21,7 @@ Do not use this skill for a symbolic formula explanation, a direct calculation f
 
 Output one line (using user's language) telling the user about the planning process, then bind the user-provided facts and ask for the next input. Follow the steps below:
 
-Completion criterion: the chosen package root exists, all required artifacts for its mode exist (`experiment-spec.md` for `single-case`; `experiment-plan.md`, `matrix.yaml`, `command-manifest.yaml`, `run-ledger.md`, and per-case specs for `experiment-group`), and the next handoff has explicit user approval. For an experiment group, the pre-run theory decision is recorded before handoff. For a supported single case, any discussed pre-run theory decision is recorded before handoff.
+Completion criterion: the chosen package root exists, all required artifacts for its mode exist (`experiment-spec.md` for `single-case`; `experiment-plan.md`, `matrix.yaml`, `command-manifest.yaml`, `run-ledger.md`, and per-case specs for `experiment-group`), and the next handoff has explicit user approval. For an algorithm-selection group, the candidate dimension, selection-group rule, TEN prediction contract, and selection checkpoint are recorded before handoff. Any formula-first decision is recorded only when the user explicitly requested or discussed it.
 
 1. Bind the user-provided facts before asking for more input.
 2. Classify the first meaningful request as `broad`, `semi-specified`, or `reference-based`.
@@ -35,6 +34,7 @@ Completion criterion: the chosen package root exists, all required artifacts for
    - define treatments or sweep cases with one main `changed_variable` per block
    - list `fixed_controls`, including the concrete workload algorithm
    - pre-register `prediction`, `reason`, `falsification_signal`, and `evidence_plan`
+   - when selecting AllReduce algorithms, set `candidate_dimension: allreduce_algorithm` and define `selection_group` from the experiment variables that must remain equal for candidates to be comparable; do not hard-code any particular factor as a universal grouping dimension
    - choose `checkpoint_policy`
 5. Resolve the first unstable OpenUSim case slot in this order:
    - `goal`
@@ -55,17 +55,17 @@ Completion criterion: the chosen package root exists, all required artifacts for
    f. Verify package completeness by mode
    g. Announce handoff readiness with the package root and planning mode
 9. **After a single-case package is generated:**
-   a. If the user explicitly requested pre-run theory for `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, or `ar_rhd`, record `pre_run_theory: enabled`, request approval for `execution_mode: prepare-only`, and do not treat that approval as permission to simulate.
+   a. If the user explicitly requested formula-first validation for `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, or `ar_rhd`, record `pre_run_theory: enabled`, request approval for `execution_mode: prepare-only`, and do not treat that approval as permission to simulate.
    b. If the user explicitly requested direct simulation, do not delay it with an unsolicited theory question; request normal simulation approval and hand off with `execution_mode: execute`.
-   c. If the next action is genuinely ambiguous for a supported AllReduce case, ask one question: whether to prepare inputs and calculate theory first or proceed directly to simulation.
-   d. If the user declines an offered theory calculation, record `pre_run_theory: declined` and continue through the normal simulation-approval path.
+   c. If the next action is genuinely ambiguous for a supported AllReduce case, ask one question: whether to prepare inputs and calculate the formula first or proceed directly to simulation.
+   d. If the user declines an offered formula calculation, record `pre_run_theory: declined` and continue through the normal simulation-approval path.
    e. Do not offer this branch for smoke, reproduction, debug, custom, unsupported, or non-AllReduce workloads.
 10. **After an experiment-group matrix is generated:**
-   a. Present its rows in matrix order using `case_id`, `display_name`, `topology_summary`, role, and the changed variable so the user can identify every topology without opening YAML.
-   b. Ask whether the user wants pre-run theory validation.
-   c. Record `pre_run_theory: enabled | declined` in `experiment-plan.md` and `run-ledger.md`.
-   d. If enabled, request approval for `execution_mode: prepare-only` and hand off to Run. Do not treat this approval as permission to execute `./ns3`.
-   e. If declined, ask separately for simulation approval. After approval, write `execution-selection.yaml` with every matrix case in `run_case_ids` and an empty `skip_case_ids`, then hand off to Run with `execution_mode: execute`.
+   a. Present its rows in matrix order using `case_id`, `display_name`, role, changed variables, and the selection-group values needed to identify comparable candidates.
+   b. For an algorithm-selection group, request approval for `execution_mode: prepare-only` so Run can generate or verify every candidate case without executing `./ns3 run`.
+   c. After preparation, hand the comparable case groups to TEN for independent ranking. Do not rank cases from unrelated selection groups together.
+   d. Present the TEN ranking for each group and ask the user which case IDs to execute. A TEN first-ranked case is a proposal, not proof of the actual optimum.
+   e. Write the complete user-approved partition to `execution-selection.yaml`, preserving all matrix rows and manifest commands. Formula pre-run is a separate explicit option and does not replace TEN ranking.
 
 ## Stop And Ask
 
@@ -77,8 +77,9 @@ Completion criterion: the chosen package root exists, all required artifacts for
 - The user selected the AllReduce workload family but has not selected `ar_fullmesh`, `ar_ring`, `ar_nhr`, `ar_nhr_oneshot`, `ar_rhd`, or a bounded custom algorithm.
 - The user asks for a parameter that is not in the current project parameter surface and cannot be confirmed from the runtime catalog or documented UB globals.
 - The user asks to generate or run before the planning gate is satisfied.
-- The experiment-group matrix exists but the user has not decided whether to calculate pre-run theory bounds.
-- A supported single-case theory choice was offered because the next action was ambiguous, but the user has not chosen theory-first or direct simulation.
+- An algorithm-selection matrix exists but its candidate dimension or selection-group rule is unresolved.
+- TEN ranking has produced proposals but the user has not decided which case IDs to execute.
+- A supported single-case formula-first choice was offered because the next action was ambiguous, but the user has not chosen formula-first or direct simulation.
 - Startup facts are missing and block execution decisions.
 - Repo startup facts have not been verified for this session and the user is approaching generation approval.
 
@@ -121,13 +122,13 @@ Hand off to `openusim-run-experiment` in `prepare-only` mode when:
 - The experiment goal is stable
 - Topology, workload, network parameters, and observability are concrete enough to run
 - For `experiment-group`, `matrix.yaml`, `command-manifest.yaml`, artifact contract, and checkpoint policy are concrete enough that run-stage does not invent cases
-- The user enabled pre-run theory and explicitly approved case-input preparation
+- The user explicitly approved case-input preparation for TEN ranking or an explicitly requested formula-first path
 - **Handoff data:** `{planning_mode}`, `{package_root}`, `execution_mode: prepare-only`, and case directories under `scratch/`
 
 Hand off to `openusim-run-experiment` in `execute` mode when:
 
 - For `single-case`, the user explicitly approved simulation execution; no `execution-selection.yaml` is required.
-- For `experiment-group`, the user declined pre-run theory, explicitly approved simulation, and `execution-selection.yaml` partitions every matrix case into `run_case_ids` and `skip_case_ids`.
+- For `experiment-group`, the user explicitly approved simulation after selection, and `execution-selection.yaml` partitions every matrix case into `run_case_ids` and `skip_case_ids`.
 - **Handoff data:** `{planning_mode}`, `{package_root}`, and `execution_mode: execute`
 
 Before handoff for `single-case`, ensure `{case_dir}/experiment-spec.md` exists on disk with all required sections from `../openusim-references/spec-rules.md`. The file must contain:
@@ -141,14 +142,14 @@ Before handoff for `single-case`, ensure `{case_dir}/experiment-spec.md` exists 
 - the chosen transport channel mode (default `on-demand`, unless the user explicitly asked for precomputed TP mappings)
 - the chosen observability mode
 - any assumptions needed to make execution concrete
-- when pre-run theory was discussed, `pre_run_theory: enabled | declined` and its approval scope
+- when formula-first validation was explicitly discussed, `pre_run_theory: enabled | declined` and its approval scope
 
 Before handoff for `experiment-group`, ensure the package root contains:
 
-- `experiment-plan.md` with claim, simulator boundary, comparison mode, optional user-selected control, treatments or sweep cases, fixed controls including the concrete workload algorithm, prediction, falsification signal, evidence plan, and checkpoint policy
+- `experiment-plan.md` with claim, simulator boundary, comparison mode, optional user-selected control, treatments or sweep cases, fixed controls including the concrete workload algorithm, prediction source and target, candidate dimension when applicable, selection-group rule when applicable, falsification signal, evidence plan, and checkpoint policy
 - `matrix.yaml` with one row per case
 - `command-manifest.yaml` with commands or command templates for each case
-- `run-ledger.md` initialized with preparation, theory, and run status for every case
+- `run-ledger.md` initialized with preparation, TEN selection or explicit formula status when applicable, and run status for every case
 - `cases/<case-id>/experiment-spec.md` for every matrix row
 
 Return to `openusim-welcome` when:
@@ -180,8 +181,10 @@ Return to `openusim-welcome` when:
 - Letting run-stage invent `matrix.yaml`, predictions, commands, or output directories.
 - Adding predictions after seeing results.
 - Starting generation or backend inspection before the planning gate is satisfied.
-- Starting theory or simulation immediately after matrix generation without the corresponding explicit user decision.
-- Treating optional theory approval as simulation approval.
+- Starting TEN ranking, formula calculation, or simulation immediately after matrix generation without the corresponding explicit user decision.
+- Treating prepare-only approval, TEN ranking, or formula approval as simulation approval.
+- Treating topology, data size, or any one example factor as a universal selection-group definition.
+- Comparing algorithms across selection groups instead of comparing only candidates with the same required controls.
 - Removing matrix rows because their predicted theoretical result looks weak.
 - Accepting topology parameters without checking constraints (e.g. `host_num % leaf_sw_num == 0` for clos-spine-leaf).
 - Treating `DF` and `DF+` as interchangeable, or accepting a classic Dragonfly without confirming `hosts_per_router`, `routers_per_group`, `global_links_per_router`, and `group_num` or validating their canonical constraint.

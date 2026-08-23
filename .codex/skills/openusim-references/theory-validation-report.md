@@ -2,7 +2,7 @@
 
 <reference-hint>
 <use-when>Use this reference when writing formula-only AllReduce theory reports or comparing them with simulation results.</use-when>
-<focus>Artifact fields, parameter provenance, attainment, anomaly checks, and experiment-group reporting.</focus>
+<focus>Formula artifact fields, parameter provenance, attainment, anomaly checks, and explicit experiment-group formula reporting.</focus>
 <keywords>theory report, formula inputs, parameter sources, attainment, simulation comparison, experiment group</keywords>
 </reference-hint>
 
@@ -12,7 +12,9 @@
 - Post-run comparison fields
 - Automatic formula-gap check
 - Artifact contract
-- Experiment-group reporting
+- Explicit experiment-group formula reporting
+
+This reference describes the formula-only alpha-beta model and its theory-vs-simulation timing report. It does not define TEN algorithm ranking. TEN reports an ordinal order within an experiment-defined selection group and must be analyzed with its own ranking artifacts.
 
 ## Pre-run report fields
 
@@ -94,9 +96,9 @@ For `ar_fullmesh`, `sequential_rounds = 2`, `communication_volume_bytes_per_rank
 
 Post-run comparison requires a schema version 3 theory summary. Any older schema must be regenerated in pre mode. Existing artifacts are not rewritten in place.
 
-## Experiment-group reporting
+## Explicit Experiment-Group Formula Reporting
 
-Run the same case-level command independently in `matrix.yaml` order. Keep artifacts under each case. Do not add `theory_validate_group.py` or package-level theory summaries.
+Use this section only when the user explicitly requests formula facts for an experiment group or requests formula-vs-simulation timing evidence. Run the same case-level command independently in `matrix.yaml` order. Keep artifacts under each case. Do not add `theory_validate_group.py` or package-level formula summaries.
 
 The user-facing table contains:
 
@@ -109,4 +111,4 @@ The user-facing table contains:
 - per-rank bandwidth upper bound
 - status or error
 
-Record only per-case theory status, artifact path, and failure in `run-ledger.md`. One case failure does not abort later rows and does not automatically remove a case from execution. Do not rank, recommend, or prune cases from theory values.
+Record only per-case formula status, artifact path, and failure in `run-ledger.md`. One case failure does not abort later rows and does not automatically remove a case from execution. Do not use formula values to rank, recommend, or prune cases. When the claim is algorithm selection, use the separate TEN ranking flow.

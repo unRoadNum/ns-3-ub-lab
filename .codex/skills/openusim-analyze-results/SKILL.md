@@ -9,8 +9,10 @@ description: Use when OpenUSim outputs, partial outputs, logs, stalls, or failur
 
 Interpret completed run outputs against the original experiment goal or experiment-group claim.
 Make claims only to the extent supported by output files, case inputs, run ledgers, and repo code. For experiment groups, use prediction-vs-actual as the spine and preserve failed, skipped, paused, negative, and inconclusive cases.
-When theory-validation artifacts exist, use them as bounded evidence for theory-vs-simulation attainment; do not treat them as causal proof without trace, configuration, or log evidence.
+For TEN algorithm-selection groups, compare the predicted ordinal algorithm order with the actual order observed among executed candidates within the same selection group. TEN `total_time_ns` is a ranking score, not a simulation-time prediction, so do not calculate a TEN-time error or attainment.
+When formula-validation artifacts exist, use them as bounded evidence for the explicitly requested theory-vs-simulation comparison; do not merge formula timing with TEN ranking evidence or treat either as causal proof without trace, configuration, or log evidence.
 When `validation_summary.json` contains `automatic_diagnosis`, treat it as a deterministic formula-gap classification, not a bottleneck or root-cause diagnosis. Preserve it without rewriting `validation_report.md`.
+The default deliverable is a user-facing comparison-group summary. Persist an analysis report only when the user explicitly requests one.
 
 <HARD-GATE>
 When choosing a knowledge card from `../openusim-references/`, do not read full cards first.
@@ -49,7 +51,7 @@ Do not use this skill for pre-run readiness, case-file gating, or execution-path
 
 ## The Process
 
-Completion criterion: the answer separates supported claims, unsupported claims, and remaining uncertainty; for experiment groups, every matrix row is classified as `matched`, `partially_matched`, `mismatched`, or `inconclusive`; any next iteration is reduced to one bounded planning decision.
+Completion criterion: the answer separates supported claims, unsupported claims, and remaining uncertainty; for TEN algorithm selection, every comparison group has one group-level validation result, while failed, skipped, paused, and negative case statuses remain visible; any next iteration is reduced to one bounded planning decision.
 
 1. Identify the planning mode:
    - `single-case`: read the current `experiment-spec.md`
@@ -60,19 +62,47 @@ Completion criterion: the answer separates supported claims, unsupported claims,
     - Partial trace files in `runlog/`
     - Compare the failing case's `network_attribute.txt` against a known-good baseline case
     - Identify the minimal parameter difference that could explain the failure
-3. For `experiment-group`, recover the comparison mode from `controlled-experiment-method.md`. For `baseline`, recover the user-selected control and treatments; for `absolute-sweep`, recover all `role: sweep` cases. In both modes, recover the changed variable, fixed controls, prediction, reason, metric, and falsification signal.
+3. For `experiment-group`, recover the comparison mode from `controlled-experiment-method.md`. For `baseline`, recover the user-selected control and treatments; for `absolute-sweep`, recover all `role: sweep` cases. In both modes, recover the changed variable, selection-group rule when applicable, prediction source and target, reason, metric, and falsification signal.
 4. Before answering specialized domain questions, list candidate cards under `../openusim-references/`.
 5. Extract only each candidate card's `<reference-hint>...</reference-hint>` block with regex.
 6. Choose the matching knowledge card(s) from those `<reference-hint>` blocks, then open only the relevant cards in full.
 7. If no single card is obvious yet, start from the cards whose `<use-when>` or `<keywords>` mention the current symptom most directly, such as throughput interpretation, trace/debug semantics, queue/backpressure behavior, transport-channel mode, stuck-simulation debugging, or controlled experiment method.
 8. Validate metric meaning and evidence source labels before making conclusions. Label proxy, trace-derived, log-derived, measured, and case-derived evidence.
-9. If `output/theory_summary.json` or `output/validation_summary.json` exists, label theory-derived attainment separately from measured simulation evidence.
+9. If `output/theory_summary.json` or `output/validation_summary.json` exists, label formula-derived timing evidence separately from measured simulation evidence.
 9b. If `automatic_diagnosis` exists, preserve its `findings` and `missing_evidence` as script-derived inputs. The formula-only check cannot identify topology, route, phase, link, port, or root cause; use trace, configuration, and log evidence for attribution.
-10. Compare the observed evidence against the original experiment goal or each planned prediction.
-11. For experiment groups, mark each treatment or sweep case as `matched`, `partially_matched`, `mismatched`, or `inconclusive` and keep failed/skipped/paused rows visible. Report control-relative deltas only in baseline mode; absolute sweeps compare absolute metrics without inventing a control.
+9c. If `ten_algorithm_ranking.csv` or `ten_algorithm_ranking.json` exists, recover its selection group from the matrix and compare only candidates in that group. Treat `total_time_ns` as the TEN ordering score.
+10. Compare the observed evidence against the original experiment goal or each planned prediction. For TEN selection, actual completion time is used to order executed candidates, not to compare against the TEN score as a time prediction.
+11. For experiment groups, produce one comparison summary per comparison group. Keep case-level failed/skipped/paused statuses visible, but do not assign a TEN validation class to each case row. Report control-relative deltas only in baseline mode; absolute sweeps compare absolute metrics without inventing a control.
 12. State what the evidence supports, what it does not support, and what remains uncertain.
 13. If another iteration is needed, hand the next bounded decision back to planning.
 14. If the analysis has produced a verified root cause, reusable simulation insight, or stable interpretation rule, ask the user whether they want to preserve it as a knowledge card before handing off to `openusim-capture-insights`.
+
+## TEN Ranking Analysis
+
+Return one summary for each comparison group, not one validation class per candidate row. In TEN algorithm selection, a comparison group is the plan-defined `selection_group`; do not merge unrelated groups. Use the TEN ranking artifact for `ten_predicted_order`, `execution-selection.yaml` for `selected_case_ids`, and the run ledger and outputs for successful `executed_case_ids` and `actual_order`.
+
+The group-level result contains:
+
+```yaml
+comparison_group_id:
+ten_predicted_order: []
+selected_case_ids: []
+executed_case_ids: []
+actual_order: []
+validation_status: matched | partially_matched | mismatched | inconclusive
+reason:
+```
+
+`executed_case_ids` contains only cases with usable completed timing for the actual order. Failed and skipped cases remain visible in the run ledger but do not enter `actual_order`.
+
+Classify the comparison group as follows:
+
+- `matched`: every candidate in the TEN comparison group completed successfully and the actual full order equals `ten_predicted_order`.
+- `partially_matched`: at least two candidates completed successfully and their observed relative order agrees with TEN, but one or more group candidates were not successfully executed.
+- `mismatched`: at least one observed pair has an actual relative order that contradicts the TEN prediction.
+- `inconclusive`: fewer than two candidates have usable completed timing, or the available evidence cannot establish an order.
+
+When only the TEN first-ranked case is executed, report its observed result but set the group `validation_status` to `inconclusive`; one observed case cannot establish that it is fastest. When two selected cases are compared, report their actual order even if other group candidates were skipped, and use `partially_matched` or `mismatched` for TEN validation as appropriate.
 
 ## Stop And Ask
 
@@ -104,9 +134,8 @@ Before handoff, record in `experiment-spec.md`:
 - the most important findings that affect the next iteration
 - the specific result gaps or hypotheses that motivated the next change
 
-For experiment groups, also record or update the analysis notes at package level with:
+When handing off a verified root cause or a next bounded iteration, record or update the analysis notes at package level with:
 
-- comparison status for each matrix row
 - evidence source labels
 - mismatch investigations
 - limitations and missing artifacts
@@ -169,9 +198,9 @@ When analyzing an experiment group:
 
 1. Confirm the authoritative `experiment-plan.md`, `matrix.yaml`, and `run-ledger.md`.
 2. Reconstruct `comparison_mode` before reading final results. Recover control/treatment roles for baseline mode or all `role: sweep` cases for absolute-sweep mode.
-3. Check fixed controls for hidden differences: topology, workload, routing, transport-channel mode, observability, runtime path, and metric definition.
+3. Check the selection-group controls for hidden differences: workload, routing, transport-channel mode, observability, runtime path, and metric definition. Do not assume that any particular factor, such as topology or data size, is always a grouping dimension; use the experiment's declared selection-group rule.
 4. Compare actual evidence to the pre-registered prediction and falsification signal.
-5. Classify each row as `matched`, `partially_matched`, `mismatched`, or `inconclusive`.
+5. For TEN selection, compare actual order only within each selection group and return one group-level summary with `ten_predicted_order`, `selected_case_ids`, `executed_case_ids`, `actual_order`, and `validation_status`.
 6. Investigate mismatches for unfair control, hidden changed variable, stale artifact, failed case, proxy metric misuse, simulator boundary mismatch, runtime semantics, or reporting bug.
 7. Keep negative, flat, failed, skipped, paused, and inconclusive outcomes visible.
 
@@ -181,6 +210,11 @@ When analyzing an experiment group:
 - Confusing runtime overhead from trace settings with simulated network semantics.
 - Treating missing evidence as proof.
 - Treating a theory-vs-simulation gap as a root cause without trace, config, or log support.
+- Treating TEN `total_time_ns` as a calibrated simulation-time prediction or calculating time attainment from it.
+- Ranking candidates from different selection groups together.
+- Assigning `matched`, `partially_matched`, or `mismatched` to individual case rows instead of the comparison group.
+- Treating one observed case as proof that it is the fastest candidate.
+- Reporting an actual order without stating which selected cases produced it.
 - Treating the automatic formula-gap check as Agent-authored prose, a bottleneck result, or causal proof.
 - Rewriting `validation_report.md` during deeper result interpretation.
 - Explaining an experiment group without reconstructing its baseline or absolute-sweep matrix.

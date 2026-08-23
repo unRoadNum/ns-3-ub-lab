@@ -7,7 +7,7 @@ description: Use when an approved OpenUSim experiment specification needs case g
 
 ## Overview
 
-Use repo-native tools to turn an approved OpenUSim package into runnable case files and concrete runs. For `single-case`, this means one stable `experiment-spec.md`. For `experiment-group`, this means preparing or executing the planned matrix and command manifest without inventing new cases, predictions, or output directories. Keep generated Python bounded and explicit: topology scripts must write CSVs directly into each case directory, parameter validation must happen before run, and transport-channel expectations must follow the chosen `transport_channel_mode` (default `on-demand` unless the user explicitly wants precomputed TP mappings). Pre-run theory is a separate stage after `prepare-only`; Run does not calculate or interpret pre-run bounds.
+Use repo-native tools to turn an approved OpenUSim package into runnable case files and concrete runs. For `single-case`, this means one stable `experiment-spec.md`. For `experiment-group`, this means preparing or executing the planned matrix and command manifest without inventing new cases, predictions, or output directories. Keep generated Python bounded and explicit: topology scripts must write CSVs directly into each case directory, parameter validation must happen before run, and transport-channel expectations must follow the chosen `transport_channel_mode` (default `on-demand` unless the user explicitly wants precomputed TP mappings). `prepare-only` generates or verifies case inputs and records durable readiness without executing `./ns3 run`; it is the required input boundary before TEN ranking and remains available for an explicitly requested formula-first path. Run does not calculate TEN rankings or formula bounds.
 
 ## When to Use
 
@@ -55,14 +55,14 @@ Completion criterion: in `prepare-only`, a single case or every matrix case has 
 7. Write a full `network_attribute.txt` snapshot through the thin query-based writer.
 8. Run the light case-file gate before execution, passing the planned `transport_channel_mode`.
 9. Record preparation status, input artifact inventory, and failure in `experiment-spec.md` for `single-case`, or in `run-ledger.md` for every `experiment-group` row. A group preparation failure does not remove the matrix row.
-10. For `execution_mode: prepare-only`, stop here. Never invoke `./ns3 run`, even when case inputs already existed and passed the gate. Hand the prepared case directory to Theory for `single-case`, or the complete matrix to Theory for `experiment-group`.
+10. For `execution_mode: prepare-only`, stop here. Never invoke `./ns3 run`, even when case inputs already existed and passed the gate. For an algorithm-selection group, hand the prepared comparable case groups to Theory for TEN ranking. For an explicitly requested formula-first path, hand the prepared case to Theory for formula calculation. Do not start either calculation inside Run.
 11. For `experiment-group` with `execution_mode: execute`, validate `execution-selection.yaml` before running:
     - `run_case_ids` and `skip_case_ids` contain only IDs from `matrix.yaml`
     - the two lists are disjoint and together cover every matrix row exactly once
     - every selected case is preparation-ready
-12. For `experiment-group`, mark every `skip_case_ids` row as `skipped` in `run-ledger.md`; do not delete its matrix row, manifest command, theory artifact, or status history.
+12. For `experiment-group`, mark every `skip_case_ids` row as `skipped` in `run-ledger.md`; do not delete its matrix row, manifest command, ranking artifact, formula artifact, or status history.
 13. For `single-case`, run the approved command recorded in `experiment-spec.md`. For `experiment-group`, run only manifest commands whose `case_id` is in `run_case_ids`; execute canary or checkpoint cases before later groups when declared. Do not synthesize or edit group commands from the selection.
-14. If the approved package includes post-run theory validation and simulation outputs exist, use the case-level theory stage after execution; do not write shared theory artifacts.
+14. If the user explicitly requested post-run formula validation and simulation outputs exist, use the case-level formula stage after execution; do not write shared formula artifacts.
 15. Lightweight checks only: during run, perform only lightweight checks from `controlled-experiment-method.md`: artifact presence, metric availability, obvious prediction direction, repeated failure patterns, and output collisions.
 16. Apply checkpoint policy. Stop for safety stops, `pause_for_user` triggers, or explicit `manual_approval_gate: true`.
 17. Record only durable execution facts in `experiment-spec.md` or `run-ledger.md`.
@@ -91,7 +91,7 @@ Stay in this skill when:
 
 Hand off to `openusim-theory-validate` when:
 
-- `execution_mode: prepare-only` completed for a single case and its preparation status is recorded in `experiment-spec.md`, or it completed for an experiment group and every matrix row is recorded in `run-ledger.md`
+- `execution_mode: prepare-only` completed for a single case or experiment group and the next requested action is TEN ranking or explicit formula validation
 - no simulation command was executed
 
 Hand off to `openusim-analyze-results` when:
@@ -127,7 +127,7 @@ Return to `openusim-plan-experiment` when:
 ## Integration
 
 - Called by: `openusim-plan-experiment`, `openusim-theory-validate`
-- Hands off to: `openusim-theory-validate` after `prepare-only`; `openusim-analyze-results` after `execute`
+- Hands off to: `openusim-theory-validate` after `prepare-only` when TEN ranking or explicit formula validation is requested; `openusim-analyze-results` after `execute`
 - May return to: `openusim-welcome`, `openusim-plan-experiment`
 - Tool entry points:
   - `scratch/ns-3-ub-tools/net_sim_builder.py`
@@ -159,8 +159,9 @@ Return to `openusim-plan-experiment` when:
 - Changing predictions after seeing outputs.
 - Treating run-time mismatch notes as final causal analysis.
 - Running parallel cases that write the same output artifact.
-- Running theory validation into a shared output directory for multiple cases.
-- Running pre-run theory inside Run instead of stopping after `prepare-only`.
+- Running TEN ranking or formula validation inside Run instead of stopping after `prepare-only`.
+- Running formula validation into a shared output directory for multiple cases.
+- Executing selected cases before TEN ranking and user selection when the experiment is an algorithm-selection group.
 - Requiring `execution-selection.yaml` for single-case execution.
 - Executing all manifest commands while ignoring `execution-selection.yaml`.
 - Deleting skipped cases from `matrix.yaml` or `command-manifest.yaml`.

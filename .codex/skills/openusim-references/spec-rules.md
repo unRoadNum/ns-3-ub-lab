@@ -13,7 +13,8 @@
 - Write-back timing
 - Planning modes
 - Single-case minimal template
-- Single-case optional pre-run theory
+- Single-case optional formula-first validation
+- Experiment-group prediction and selection
 - Experiment-group minimal template
 - Planning inputs
 - Old case rule
@@ -120,10 +121,10 @@ Use a small stable per-case structure so every stage skill can find the same fac
 ## Startup Readiness
 - startup facts that constrain generation or execution
 
-## Pre-Run Theory
-- include only when pre-run theory was discussed for a supported AllReduce single case
+## Optional Formula-First Validation
+- include only when formula-first validation was explicitly discussed for a supported AllReduce single case
 - pre_run_theory: `enabled` or `declined`
-- approval_scope: `preparation-and-theory-only` when enabled
+- approval_scope: `preparation-and-formula-only` when enabled
 - preparation_status: `pending`, `ready`, or `failed`
 - theory_status: `pending`, `success`, or `failed`
 - theory_artifact: `output/theory_summary.json` when successful
@@ -147,9 +148,9 @@ Use a small stable per-case structure so every stage skill can find the same fac
 
 Use empty sections only when the next stage clearly needs that slot. Do not turn the spec into a transcript or a turn-by-turn checklist.
 
-## Single-case optional pre-run theory
+## Single-case optional formula-first validation
 
-Add the `Pre-Run Theory` section only for a supported AllReduce single case when the user requested theory first or accepted an offered theory-first path. If an offered calculation is declined, record only `pre_run_theory: declined`. Omit the section when theory was irrelevant or never discussed. Preparation-and-theory approval never authorizes `./ns3 run`; simulation requires a later explicit approval. A theory failure remains visible but does not make a preparation-ready single case ineligible for simulation.
+Add the `Optional Formula-First Validation` section only for a supported AllReduce single case when the user explicitly requests formula validation before simulation. If an offered calculation is declined, record only `pre_run_theory: declined`. Omit the section when formula validation was irrelevant or never discussed. Preparation-and-formula approval never authorizes `./ns3 run`; simulation requires a later explicit approval. A formula failure remains visible but does not make a preparation-ready single case ineligible for simulation.
 
 ## Experiment-group minimal template
 
@@ -198,9 +199,19 @@ scratch/<experiment-slug>/
 - `pause_for_user` or `continue_full_matrix`
 - any `manual_approval_gate: true` checkpoint
 
-## Pre-Run Theory
-- pre_run_theory: `pending-user-decision`, `enabled`, or `declined`
-- theory approval covers input preparation and theory calculation, not simulation execution
+## Prediction And Selection
+- prediction_source: `ten_phase_dag`, `formula_only`, or `user`
+- prediction_target: `ordinal_algorithm_ranking` when selecting AllReduce algorithms, otherwise the experiment-defined metric
+- candidate_dimension: `allreduce_algorithm` when the candidates differ by AllReduce algorithm
+- selection_group_rule: the experiment-variable tuple that must remain equal for candidates to be comparable
+- selection_checkpoint: user approval after ranking and before execution selection
+
+For algorithm selection, use `ten_phase_dag` as the default prediction source after `prepare-only`. The selection-group rule is experiment-defined and must not hard-code topology, data size, or any other factor as a universal dimension. Do not rank cases from unrelated groups together.
+
+## Optional Formula-First Validation
+- include only when the user explicitly requests formula validation for the experiment group
+- pre_run_theory: `enabled` or `declined`
+- theory approval covers input preparation and formula calculation, not simulation execution
 
 ## Artifact Contract
 - required case inputs
@@ -316,8 +327,9 @@ The planning surface must leave these durable facts before run handoff:
 - transport channel mode (default to `on-demand` unless the user explicitly requests precomputed TP mappings)
 - observability choice
 - for `experiment-group`: claim, comparison mode, optional user-selected control, treatments or sweep cases, changed variable, fixed controls, prediction, reason, falsification signal, evidence plan, artifact contract, and checkpoint policy
-- for `experiment-group`: the optional pre-run theory decision after matrix generation
-- for `single-case`: any pre-run theory decision that was actually discussed
+- for `experiment-group`: prediction source, prediction target, candidate dimension, selection-group rule, and selection checkpoint when algorithm selection is part of the claim
+- for `experiment-group`: any formula-first decision that was explicitly discussed
+- for `single-case`: any formula-first decision that was explicitly discussed
 - explicit approval to generate or run
 
 ## AllReduce algorithm generation gate
@@ -367,12 +379,13 @@ The skill-layer toolchain validates parameter **keys** against the runtime catal
 - for `experiment-group`, `matrix.yaml`, `command-manifest.yaml`, and `run-ledger.md` exist and the matrix rows contain `display_name`, `topology_summary`, predictions, and expected artifacts
 - explicit preparation approval has been given
 
-Run performs this gate with `execution_mode: prepare-only` when pre-run theory is enabled.
+Run performs this gate with `execution_mode: prepare-only` before TEN ranking or explicitly requested formula-first validation. An approved direct single-case execution without either branch may use `execution_mode: execute` directly.
 
 `ready for execute` additionally means:
 
 - `execution-selection.yaml` exists for an experiment group
 - `run_case_ids` and `skip_case_ids` partition the complete matrix
 - every selected case has preparation status `ready`
-- a single case with enabled pre-run theory has a visible theory result or exact theory failure
+- an algorithm-selection group has a visible TEN ranking for every selection group before execution selection
+- a single case with enabled formula-first validation has a visible theory result or exact theory failure
 - explicit simulation approval has been given

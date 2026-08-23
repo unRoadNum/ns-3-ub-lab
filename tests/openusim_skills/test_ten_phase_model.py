@@ -1,9 +1,11 @@
 import importlib.util
+import csv
 import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 
@@ -91,6 +93,63 @@ class TenPhaseModelRankingTest(unittest.TestCase):
         ):
             with self.assertRaises(SystemExit):
                 module.parse_args()
+
+    def test_multi_case_writes_ranking_and_retains_failed_rows(self):
+        module = self.module
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            case_dirs = [root / name for name in ("case-fullmesh", "case-ring", "case-nhr")]
+            for case_dir in case_dirs:
+                case_dir.mkdir()
+            output_dir = root / "group-output"
+            records_by_case = {
+                "case-fullmesh": ("ar_fullmesh", "completed", 64.0, ""),
+                "case-ring": ("ar_ring", "completed", 128.0, ""),
+                "case-nhr": ("ar_nhr", "failed", None, "model failed"),
+            }
+
+            def fake_run_single_case(_args, case_dir, case_output_dir):
+                algorithm, status, total_time, error = records_by_case[case_dir.name]
+                result = {
+                    "algorithm": algorithm,
+                    "status": status,
+                    "total_time_ns": total_time,
+                    "error": error,
+                }
+                return {
+                    "case_id": case_dir.name,
+                    "case_dir": str(case_dir),
+                    "case_output_dir": str(case_output_dir),
+                    "algorithm": algorithm,
+                    "result": result,
+                    "failures": [] if status == "completed" else [{"error": error}],
+                }
+
+            args = SimpleNamespace(
+                case_dir=None,
+                case_dirs=[str(case_dir) for case_dir in case_dirs],
+                ten_algorithm=None,
+                algo="auto",
+            )
+            with mock.patch.object(module, "_run_single_case", side_effect=fake_run_single_case):
+                with self.assertRaisesRegex(ValueError, "one or more cases failed"):
+                    module.run_phase_dag(args, output_dir)
+
+            ranking_csv = output_dir / "ten_algorithm_ranking.csv"
+            ranking_json = output_dir / "ten_algorithm_ranking.json"
+            self.assertTrue(ranking_csv.is_file())
+            self.assertTrue(ranking_json.is_file())
+            with ranking_csv.open(encoding="utf-8", newline="") as file:
+                rows = list(csv.DictReader(file))
+            self.assertEqual([row["algorithm"] for row in rows], ["ar_fullmesh", "ar_ring", "ar_nhr"])
+            self.assertEqual(rows[0]["rank"], "1")
+            self.assertEqual(rows[1]["rank"], "2")
+            self.assertEqual(rows[2]["status"], "failed")
+            self.assertEqual(rows[2]["rank"], "")
+            payload = json.loads(ranking_json.read_text(encoding="utf-8"))
+            self.assertEqual(payload["ranking_status"], "partial")
+            self.assertEqual(payload["case_count"], 3)
+            self.assertEqual(payload["failed_case_count"], 1)
 
     def test_compact_routing_context_avoids_duplicate_task_count(self):
         compact = self.module.compact_routing_context(self.make_hash_context())

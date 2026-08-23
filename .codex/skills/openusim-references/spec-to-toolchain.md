@@ -15,6 +15,7 @@
 - Routing Intent Slot -> Route Generation
 - Transport Channel Mode Slot -> Case Expectations
 - Observability Slot -> Observability Overrides
+- TEN Algorithm Ranking -> Ranking Artifacts
 - Execution
 - Spec Parameter Name Convention
 
@@ -316,6 +317,20 @@ write_network_attributes(
 ```
 
 Refer to `trace-observability.md` for tier semantics and safe wording constraints.
+
+## TEN Algorithm Ranking -> Ranking Artifacts
+
+TEN ranking consumes prepared case directories; it does not generate traffic or execute the simulator. Each case must represent exactly one AllReduce algorithm, and the case's `experiment-spec.md` is the algorithm source when the multi-case command uses `--algo auto`.
+
+For each experiment-defined `selection_group`, invoke the case-level evaluator with the prepared candidate directories:
+
+```bash
+python .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py \
+  --mode phase-dag --case-dirs <case_dir_1> <case_dir_2> ... \
+  --algo auto --output-dir <group_output_dir>
+```
+
+Do not pass cases from unrelated selection groups to one ranking. The multi-case invocation writes `ten_algorithm_ranking.csv` and `ten_algorithm_ranking.json` under the group output directory; a single-case invocation keeps only its case-level TEN artifacts and does not write ranking files. Failed candidates remain in the ranking result. TEN `total_time_ns` is an ordinal ordering score, not a simulator-time prediction, and `--algorithms` is not a supported interface.
 
 ## Execution
 

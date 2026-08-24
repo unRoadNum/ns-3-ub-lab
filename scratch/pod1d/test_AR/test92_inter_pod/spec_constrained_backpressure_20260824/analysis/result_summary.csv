@@ -1,0 +1,3 @@
+case_id,status,link_rate_gbps,fct_us,throughput_gbps,access_data_packets,source_wqe_segments,receiver_completed_wqe_segments,estimated_receiver_contiguous_packets,estimated_sender_outstanding_packets,configured_inflight,port1_packets,port1_share_percent,port1_to_healthy_mean_ratio,port1_min_credit,healthy_min_credit,port1_block_events,healthy_blocked_ports,endpoint72_block_events,network_block_events,pressure_reached_1440_port1
+case01_standard_spec,success,224,822.229248,5223.5642,131072,8192,8192,131072,0,65536,5463,4.167938232,1.000318449,6312,6311,0,0,0,0,false
+case08_fault_spec,incomplete_no_progress,112,,,68352,4272,176,2816,65536,65536,2849,4.168129682,1.000366395,6314,6313,0,0,0,0,false

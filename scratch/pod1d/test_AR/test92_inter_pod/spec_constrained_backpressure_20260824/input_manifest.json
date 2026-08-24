@@ -1,0 +1,53 @@
+{
+  "package": "scratch/pod1d/test_AR/test92_inter_pod/spec_constrained_backpressure_20260824",
+  "branch": "codex/rtp-transaction-ack-channel",
+  "code_baseline": "bb90f3602d20875a23dc06ef337712e00db5c5d2",
+  "workload": {
+    "source": 72,
+    "destination": 0,
+    "data_size_bytes": 536870912,
+    "op_type": "URMA_WRITE",
+    "priority": 7,
+    "delay": "10ns",
+    "flow_count": 1
+  },
+  "common_profile": {
+    "ns3::UbPort::CbfcFlitLenByte": "20",
+    "ns3::UbPort::CbfcFlitsPerCell": "8",
+    "ns3::UbPort::CbfcInitCreditCell": "6553",
+    "ns3::UbPort::CbfcRetCellGrainDataPacket": "4",
+    "ns3::UbPort::CbfcRetCellGrainControlPacket": "1",
+    "ns3::UbPort::CbfcCtrlCrdRtrThldCell": "160",
+    "ns3::UbTransportChannel::DefaultMaxInflightPacketSize": "65536",
+    "ns3::UbTransportChannel::DefaultMaxWqeSegNum": "4096",
+    "ns3::UbTransportChannel::TpOooThreshold": "2048",
+    "ns3::UbTransportChannel::EnableRetrans": "false",
+    "ns3::UbRoutingProcess::MultipathSelector": "ADAPTIVE",
+    "ns3::UbSwitch::FlowControl": "CBFC"
+  },
+  "cases": [
+    {
+      "case_id": "case01_standard_spec",
+      "link_1368_1_to_2736_0": "224Gbps",
+      "network_attribute_sha256": "27c3a171284f9d908911a5ce2063d215a130e7b2c20af31d96b4bba836e2dfa1",
+      "topology_sha256": "7014167c487d4fe480c585d6fbf7cc96fb4c5daad8d067fa7d68325ec763b2ce"
+    },
+    {
+      "case_id": "case08_fault_spec",
+      "link_1368_1_to_2736_0": "112Gbps",
+      "network_attribute_sha256": "27c3a171284f9d908911a5ce2063d215a130e7b2c20af31d96b4bba836e2dfa1",
+      "topology_sha256": "8a0dbb1dadf1a3dc6654f7b1e8edda95fa8d234cf861ed6d45a53bc426b8c4d1"
+    }
+  ],
+  "shared_input_hashes": {
+    "node.csv": "294d50e88c79d75bd10c9a47434f416dec5b3f9720eeeaba2e50ba7264b62d8d",
+    "routing_table.csv": "b06a39ee37192880c7ce684cc55582f997a990fd4fd20868f0bb77ed7a76f2d7",
+    "traffic.csv": "7ee26f3a268fadab4cfab76b0840adcab16b7eabee84f1d0b7184e13091d5820",
+    "traffic.original.csv": "7ee26f3a268fadab4cfab76b0840adcab16b7eabee84f1d0b7184e13091d5820"
+  },
+  "validated_deltas_from_previous_pressure_profile": {
+    "ns3::UbPort::CbfcInitCreditCell": {"from": "384", "to": "6553"},
+    "ns3::UbPort::CbfcRetCellGrainControlPacket": {"from": "32", "to": "1"},
+    "ns3::UbTransportChannel::TpOooThreshold": {"from": "131072", "to": "2048"}
+  }
+}

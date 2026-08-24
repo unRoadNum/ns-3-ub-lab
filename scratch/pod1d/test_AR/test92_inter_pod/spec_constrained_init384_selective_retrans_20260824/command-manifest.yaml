@@ -1,0 +1,7 @@
+commands:
+  - case_id: case01_standard_selective
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/spec_constrained_init384_selective_retrans_20260824/cases/case01_standard_selective --mtp-threads=16'
+  - case_id: case08_fault_selective
+    phase: run
+    command: python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/pod1d/test_AR/test92_inter_pod/spec_constrained_init384_selective_retrans_20260824/cases/case08_fault_selective --mtp-threads=16'

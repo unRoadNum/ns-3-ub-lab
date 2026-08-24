@@ -1,0 +1,9 @@
+case_id,stage,block_events,blocked_port_count,max_concurrent_blocked_ports,first_block_us,blocked_total_us,max_blocked_interval_us
+case01_standard_selective,core_to_slow_lower,0,0,0,,0.000000,0.000000
+case01_standard_selective,source_lower_2760_uplinks,0,0,0,,0.000000,0.000000
+case01_standard_selective,source_access_1440_1,0,0,0,,0.000000,0.000000
+case01_standard_selective,endpoint_72,4,1,1,605.053408,0.014192,
+case08_fault_selective,core_to_slow_lower,2054,36,36,42.538941,107897.963547,110.558736
+case08_fault_selective,source_lower_2760_uplinks,993,36,12,140.347761,21700.071802,69.916270
+case08_fault_selective,source_access_1440_1,1445,1,1,199.181642,1514.090137,20.160174
+case08_fault_selective,endpoint_72,19549,1,1,35.337337,117.845191,0.073094

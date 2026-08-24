@@ -1,0 +1,7 @@
+[INFO] Compact console record; task and CBFC traces are retained under the case directory.
+[INFO] MTP enabled with 16 threads (local mode).
+[run] Simulation finished successfully.
+[trace] Processed 1 task; task_statistics.csv written.
+[summary] run: 117.476939 s
+[summary] total: 118.270635 s
+[result] FCT: 3228.514111 us; throughput: 1330.3232 Gbps; exit: 0

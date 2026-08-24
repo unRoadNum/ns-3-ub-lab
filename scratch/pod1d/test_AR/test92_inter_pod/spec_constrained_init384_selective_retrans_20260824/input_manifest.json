@@ -1,0 +1,50 @@
+{
+  "package": "scratch/pod1d/test_AR/test92_inter_pod/spec_constrained_init384_selective_retrans_20260824",
+  "branch": "codex/rtp-transaction-ack-channel",
+  "code_baseline": "bba91f084f22137ba181a45dbe0777e0b0d92557",
+  "workload": {
+    "source": 72,
+    "destination": 0,
+    "data_size_bytes": 536870912,
+    "op_type": "URMA_WRITE",
+    "priority": 7,
+    "flow_count": 1
+  },
+  "common_profile": {
+    "ns3::UbPort::CbfcFlitLenByte": "20",
+    "ns3::UbPort::CbfcFlitsPerCell": "8",
+    "ns3::UbPort::CbfcInitCreditCell": "384",
+    "ns3::UbPort::CbfcRetCellGrainDataPacket": "4",
+    "ns3::UbPort::CbfcRetCellGrainControlPacket": "1",
+    "ns3::UbPort::CbfcCtrlCrdRtrThldCell": "160",
+    "ns3::UbTransportChannel::DefaultMaxInflightPacketSize": "65536",
+    "ns3::UbTransportChannel::DefaultMaxWqeSegNum": "4096",
+    "ns3::UbTransportChannel::TpOooThreshold": "2048",
+    "ns3::UbTransportChannel::EnableRetrans": "true",
+    "ns3::UbTransportChannel::RetransmissionMode": "SELECTIVE",
+    "ns3::UbTransportChannel::EnableFastRetrans": "true",
+    "ns3::UbTransportChannel::SelectiveAckBitmapBits": "0",
+    "resolved_selective_ack_bitmap_bits": "1024",
+    "ns3::UbTransportChannel::EnableSelectiveMarkPsn": "false",
+    "ns3::UbRoutingProcess::MultipathSelector": "ADAPTIVE"
+  },
+  "controlled_delta_from_previous_package": {
+    "ns3::UbTransportChannel::EnableRetrans": {"from": "false", "to": "true"},
+    "ns3::UbTransportChannel::RetransmissionMode": {"from": "GBN", "to": "SELECTIVE"},
+    "ns3::UbTransportChannel::EnableFastRetrans": {"from": "false", "to": "true"}
+  },
+  "cases": [
+    {
+      "case_id": "case01_standard_selective",
+      "link_rate_gbps": 224,
+      "network_attribute_sha256": "8d8bfa189b7a71f5da716335e86fee353740070717aef084584ba26d8aa87774",
+      "topology_sha256": "7014167c487d4fe480c585d6fbf7cc96fb4c5daad8d067fa7d68325ec763b2ce"
+    },
+    {
+      "case_id": "case08_fault_selective",
+      "link_rate_gbps": 112,
+      "network_attribute_sha256": "8d8bfa189b7a71f5da716335e86fee353740070717aef084584ba26d8aa87774",
+      "topology_sha256": "8a0dbb1dadf1a3dc6654f7b1e8edda95fa8d234cf861ed6d45a53bc426b8c4d1"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+case_id,status,link_rate_gbps,fct_us,throughput_gbps,original_data_packets,data_transmissions,retransmissions,retransmission_overhead_percent,port1_packets,port1_share_percent,healthy_mean_packets,port1_to_healthy_mean_ratio,port1_min_credit,healthy_min_credit,port1_block_events,port1_first_block_us,port1_blocked_total_us,healthy_access_blocked_ports,endpoint72_block_events,pressure_reached_1440_port1
+case01_standard_selective,success,224,1482.788571,2896.5473,131072,237309,106237,81.052399,9890,4.167562124,9887.782609,1.000224256,144,142,0,,0.000000,0,4,false
+case08_fault_selective,success,112,3228.514111,1330.3232,131072,469843,338771,258.461761,10916,2.323329282,19953.347826,0.547076115,0,118,1445,199.181642,1514.090137,0,19549,true

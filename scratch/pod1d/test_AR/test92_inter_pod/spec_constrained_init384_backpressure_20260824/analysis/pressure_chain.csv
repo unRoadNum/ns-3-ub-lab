@@ -1,0 +1,11 @@
+case_id,stage,first_block_us,block_events,blocked_port_count,max_concurrent_blocked_ports
+case01_standard_init384,core_to_plane1_lower,,0,0,0
+case01_standard_init384,source_lower_2760_uplinks,,0,0,0
+case01_standard_init384,source_access_1440_port1,,0,0,0
+case01_standard_init384,source_access_healthy,,0,0,0
+case01_standard_init384,endpoint72,763.174261,1,1,0
+case08_fault_init384,core_to_plane1_lower,36.925138,256,36,36
+case08_fault_init384,source_lower_2760_uplinks,157.975464,84,33,10
+case08_fault_init384,source_access_1440_port1,213.722510,89,1,1
+case08_fault_init384,source_access_healthy,,0,0,0
+case08_fault_init384,endpoint72,216.436717,2082,1,1

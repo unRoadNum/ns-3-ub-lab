@@ -1,0 +1,43 @@
+{
+  "package": "scratch/pod1d/test_AR/test92_inter_pod/spec_constrained_init384_backpressure_20260824",
+  "branch": "codex/rtp-transaction-ack-channel",
+  "code_baseline": "0582d6508beb50d62970ef03c272177202402f5a",
+  "workload": {
+    "source": 72,
+    "destination": 0,
+    "data_size_bytes": 536870912,
+    "op_type": "URMA_WRITE",
+    "priority": 7,
+    "flow_count": 1
+  },
+  "common_profile": {
+    "ns3::UbPort::CbfcFlitLenByte": "20",
+    "ns3::UbPort::CbfcFlitsPerCell": "8",
+    "ns3::UbPort::CbfcInitCreditCell": "384",
+    "ns3::UbPort::CbfcRetCellGrainDataPacket": "4",
+    "ns3::UbPort::CbfcRetCellGrainControlPacket": "1",
+    "ns3::UbPort::CbfcCtrlCrdRtrThldCell": "160",
+    "ns3::UbTransportChannel::DefaultMaxInflightPacketSize": "65536",
+    "ns3::UbTransportChannel::DefaultMaxWqeSegNum": "4096",
+    "ns3::UbTransportChannel::TpOooThreshold": "2048",
+    "ns3::UbTransportChannel::EnableRetrans": "false",
+    "ns3::UbRoutingProcess::MultipathSelector": "ADAPTIVE"
+  },
+  "validated_single_delta_from_previous_package": {
+    "ns3::UbPort::CbfcInitCreditCell": {"from": "6553", "to": "384"}
+  },
+  "cases": [
+    {
+      "case_id": "case01_standard_init384",
+      "link_rate_gbps": 224,
+      "network_attribute_sha256": "2e0057e2520ea5d4c26187e420987c53a1d2c4bc945268bc3b57f25ef3710f5e",
+      "topology_sha256": "7014167c487d4fe480c585d6fbf7cc96fb4c5daad8d067fa7d68325ec763b2ce"
+    },
+    {
+      "case_id": "case08_fault_init384",
+      "link_rate_gbps": 112,
+      "network_attribute_sha256": "2e0057e2520ea5d4c26187e420987c53a1d2c4bc945268bc3b57f25ef3710f5e",
+      "topology_sha256": "8a0dbb1dadf1a3dc6654f7b1e8edda95fa8d234cf861ed6d45a53bc426b8c4d1"
+    }
+  ]
+}

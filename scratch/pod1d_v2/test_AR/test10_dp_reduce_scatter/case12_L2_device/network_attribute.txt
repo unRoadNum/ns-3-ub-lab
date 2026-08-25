@@ -70,3 +70,5 @@ global UB_PYTHON_SCRIPT_PATH "scratch/ns-3-ub-tools/trace_analysis/parse_trace.p
 
 global UB_TRACE_PRESET "custom"
 global UB_LIFECYCLE_TRACE_LEVEL "OFF"
+
+global UB_TASK_SEGMENT_TRACE_ENABLE "false"

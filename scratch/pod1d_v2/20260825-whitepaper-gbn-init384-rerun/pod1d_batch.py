@@ -89,6 +89,7 @@ GLOBAL_OVERRIDES = {
     "UB_TRACE_PRESET": "custom",
     "UB_TRACE_ENABLE": "true",
     "UB_TASK_TRACE_ENABLE": "true",
+    "UB_TASK_SEGMENT_TRACE_ENABLE": "false",
     "UB_PACKET_TRACE_ENABLE": "false",
     "UB_PORT_TRACE_ENABLE": "false",
     "UB_QUEUE_TRACE_ENABLE": "false",
@@ -287,6 +288,7 @@ def write_plan_files() -> None:
 - RTP：TpOooThreshold=2048，DefaultMaxInflightPacketSize=65536，DefaultMaxWqeSegNum=4096。
 - 重传：EnableRetrans=true，GBN，关闭 fast retransmit，DYNAMIC RTO，BaseRTO=25.6 us，指数因子=1，最多 7 次。
 - 拥塞控制关闭；保留当前代码中的独立优先 ACK 通道。
+- 仅本批次关闭 `UB_TASK_SEGMENT_TRACE_ENABLE`：保留统计所需的任务起止事件，不写解析器忽略的逐 WQE-segment 行。
 
 ## Prediction And Falsification
 - prediction：故障 case 的 mean FCT、max FCT 或算子完成时间通常不低于同 test 的标准 case；未经过故障路径的流量允许接近标准结果。
@@ -376,7 +378,7 @@ def write_plan_files() -> None:
 - CBFC 384/160/4/1；RTP 65536/4096/2048；timeout-driven GBN。
 
 ## Observability
-- custom minimal：仅 TaskTrace 用于 task_statistics；packet/port/queue/CBFC/congestion/lifecycle/record-packet trace 全关。
+- custom minimal：TaskTrace 只写任务起止事件用于 task_statistics；逐 WQE-segment、packet/port/queue/CBFC/congestion/lifecycle/record-packet trace 全关。
 
 ## Execution Record
 - command 由根目录 command-manifest.yaml 固定；16 MTP threads；状态见 run-ledger.md。
@@ -526,7 +528,11 @@ def prepare() -> None:
             snapshot_values = read_attribute_values(snapshot_path)
             live_values = read_attribute_values(attr_path)
             expected_live = {**DEFAULT_OVERRIDES, **GLOBAL_OVERRIDES}
-            live_is_prepared = all(live_values.get(key, (None, None))[1] == value for key, value in expected_live.items())
+            live_is_prepared = all(
+                live_values.get(key, (None, None))[1] == value
+                or (key not in live_values and key not in snapshot_values)
+                for key, value in expected_live.items()
+            )
             if not live_is_prepared:
                 raise RuntimeError(f"rollback snapshot exists but live config is neither snapshot nor prepared: {case.case_id}")
 

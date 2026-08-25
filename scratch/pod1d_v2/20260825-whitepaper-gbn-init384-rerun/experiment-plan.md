@@ -7,7 +7,7 @@
 - 在保持各正式 case 的拓扑、路由、流量与故障定义不变时，使用已确认的 CBFC/RTP/GBN 参数重新生成 64 个 case 的三项 FCT，并按原工作簿版式比较标准 case 与故障 case。
 
 ## Simulator Boundary
-- 结论仅代表当前分支 `codex/rtp-transaction-ack-channel`、提交 `354b2a3` 上的 OpenUSim/ns-3 仿真结果，不等同于真实硬件测量。
+- 结论仅代表当前分支 `codex/rtp-transaction-ack-channel`、提交 `f753aa6` 上的 OpenUSim/ns-3 仿真结果，不等同于真实硬件测量。
 - 这些历史 CSV case 使用 runner 支持的 `sourceNode/destNode` 流量列名；当前 tools 的新式 case checker 要求 `sourceNodeId/destNodeId`，因此其 schema 检查不适用于本批次，输入有效性由真实冒烟运行和逐任务结果校验确认。
 
 ## Control And Treatments
@@ -20,6 +20,7 @@
 - RTP：TpOooThreshold=2048，DefaultMaxInflightPacketSize=65536，DefaultMaxWqeSegNum=4096。
 - 重传：EnableRetrans=true，GBN，关闭 fast retransmit，DYNAMIC RTO，BaseRTO=25.6 us，指数因子=1，最多 7 次。
 - 拥塞控制关闭；保留当前代码中的独立优先 ACK 通道。
+- 仅本批次关闭 `UB_TASK_SEGMENT_TRACE_ENABLE`：保留统计所需的任务起止事件，不写解析器忽略的逐 WQE-segment 行。
 
 ## Prediction And Falsification
 - prediction：故障 case 的 mean FCT、max FCT 或算子完成时间通常不低于同 test 的标准 case；未经过故障路径的流量允许接近标准结果。

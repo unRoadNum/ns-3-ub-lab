@@ -506,6 +506,7 @@ private:
 
     bool TraceEnable = false;
     bool TaskTraceEnable = true;
+    bool TaskSegmentTraceEnable = true;
     bool PacketTraceEnable = true;
     bool PortTraceEnable = true;
     bool RecordTraceEnabled = false;
@@ -520,6 +521,12 @@ private:
                                                             "Enable task and WQE level traces",
                                                             ns3::BooleanValue(true),
                                                             ns3::MakeBooleanChecker());
+
+    ns3::GlobalValue g_task_segment_trace_enable =
+    ns3::GlobalValue("UB_TASK_SEGMENT_TRACE_ENABLE",
+                     "Include per-WQE-segment send/complete rows in TaskTrace files.",
+                     ns3::BooleanValue(true),
+                     ns3::MakeBooleanChecker());
 
     ns3::GlobalValue g_packet_trace_enable = ns3::GlobalValue("UB_PACKET_TRACE_ENABLE",
                                                               "Enable packet send/ack/receive traces",

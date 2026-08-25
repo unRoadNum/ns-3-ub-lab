@@ -14,7 +14,7 @@
 - CBFC 384/160/4/1；RTP 65536/4096/2048；timeout-driven GBN。
 
 ## Observability
-- custom minimal：仅 TaskTrace 用于 task_statistics；packet/port/queue/CBFC/congestion/lifecycle/record-packet trace 全关。
+- custom minimal：TaskTrace 只写任务起止事件用于 task_statistics；逐 WQE-segment、packet/port/queue/CBFC/congestion/lifecycle/record-packet trace 全关。
 
 ## Execution Record
 - command 由根目录 command-manifest.yaml 固定；16 MTP threads；状态见 run-ledger.md。

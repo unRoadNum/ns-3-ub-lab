@@ -1,0 +1,833 @@
+cases:
+  - case_id: test01_case01
+    block_id: test01
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test01_tp_all_gather/case01_标准topo"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 1
+    checkpoint_ids: [canary]
+  - case_id: test01_case08
+    block_id: test01
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test01_tp_all_gather/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 1
+    checkpoint_ids: [full-matrix]
+  - case_id: test01_case09
+    block_id: test01
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test01_tp_all_gather/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 2
+    checkpoint_ids: [full-matrix]
+  - case_id: test01_case10
+    block_id: test01
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test01_tp_all_gather/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 2
+    checkpoint_ids: [full-matrix]
+  - case_id: test02_case01
+    block_id: test02
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test02_cp_all_to_all/case01_标准topo"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 3
+    checkpoint_ids: [full-matrix]
+  - case_id: test02_case08
+    block_id: test02
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test02_cp_all_to_all/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 3
+    checkpoint_ids: [full-matrix]
+  - case_id: test02_case09
+    block_id: test02
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test02_cp_all_to_all/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 4
+    checkpoint_ids: [full-matrix]
+  - case_id: test02_case10
+    block_id: test02
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test02_cp_all_to_all/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 4
+    checkpoint_ids: [full-matrix]
+  - case_id: test03_case01
+    block_id: test03
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test03_tp_reduce_scatter/case01_标准topo"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 5
+    checkpoint_ids: [full-matrix]
+  - case_id: test03_case08
+    block_id: test03
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test03_tp_reduce_scatter/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 5
+    checkpoint_ids: [full-matrix]
+  - case_id: test03_case09
+    block_id: test03
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test03_tp_reduce_scatter/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 6
+    checkpoint_ids: [full-matrix]
+  - case_id: test03_case10
+    block_id: test03
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test03_tp_reduce_scatter/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 6
+    checkpoint_ids: [full-matrix]
+  - case_id: test04_case01
+    block_id: test04
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test04_tp_reduce_scatter/case01_标准topo"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 7
+    checkpoint_ids: [full-matrix]
+  - case_id: test04_case08
+    block_id: test04
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test04_tp_reduce_scatter/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 7
+    checkpoint_ids: [full-matrix]
+  - case_id: test04_case09
+    block_id: test04
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test04_tp_reduce_scatter/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 8
+    checkpoint_ids: [full-matrix]
+  - case_id: test04_case10
+    block_id: test04
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test04_tp_reduce_scatter/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 8
+    checkpoint_ids: [full-matrix]
+  - case_id: test05_case01
+    block_id: test05
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test05_pp_send_recv/case01_标准topo"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 9
+    checkpoint_ids: [full-matrix]
+  - case_id: test05_case08
+    block_id: test05
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test05_pp_send_recv/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 9
+    checkpoint_ids: [full-matrix]
+  - case_id: test05_case09
+    block_id: test05
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test05_pp_send_recv/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 10
+    checkpoint_ids: [full-matrix]
+  - case_id: test05_case10
+    block_id: test05
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test05_pp_send_recv/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 10
+    checkpoint_ids: [full-matrix]
+  - case_id: test06_case01
+    block_id: test06
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test06_epxetp_all_to_all/case01_标准topo"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 11
+    checkpoint_ids: [full-matrix]
+  - case_id: test06_case08
+    block_id: test06
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test06_epxetp_all_to_all/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 11
+    checkpoint_ids: [full-matrix]
+  - case_id: test06_case09
+    block_id: test06
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test06_epxetp_all_to_all/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 12
+    checkpoint_ids: [full-matrix]
+  - case_id: test06_case10
+    block_id: test06
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test06_epxetp_all_to_all/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 12
+    checkpoint_ids: [full-matrix]
+  - case_id: test07_case01
+    block_id: test07
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test07_etp_all_reduce/case01_标准topo"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 13
+    checkpoint_ids: [full-matrix]
+  - case_id: test07_case08
+    block_id: test07
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test07_etp_all_reduce/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 13
+    checkpoint_ids: [full-matrix]
+  - case_id: test07_case09
+    block_id: test07
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test07_etp_all_reduce/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 14
+    checkpoint_ids: [full-matrix]
+  - case_id: test07_case10
+    block_id: test07
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test07_etp_all_reduce/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 14
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case01
+    block_id: test08
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case01_standard"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 15
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case02
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case02_L1_L2_lane"
+    changed_variable: "L1_L2_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 15
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case03
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case03_L1_L2_port"
+    changed_variable: "L1_L2_port"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 16
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case04
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case04_L1_HiONE"
+    changed_variable: "L1_HiONE"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 16
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case05
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case05_L2_HiONE"
+    changed_variable: "L2_HiONE"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 17
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case06
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case06_L1_9lane"
+    changed_variable: "L1_9lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 17
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case07
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case07_L2_9lane"
+    changed_variable: "L2_9lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 18
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case08
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 18
+    checkpoint_ids: [canary]
+  - case_id: test08_case09
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 19
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case10
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 19
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case11
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case11_L2_chip"
+    changed_variable: "L2_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 20
+    checkpoint_ids: [full-matrix]
+  - case_id: test08_case12
+    block_id: test08
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test08_dp_reduce_scatter/case12_L2_device"
+    changed_variable: "L2_device"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 20
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case01
+    block_id: test09
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case01_standard"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 21
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case02
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case02_L1_L2_lane"
+    changed_variable: "L1_L2_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 21
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case03
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case03_L1_L2_port"
+    changed_variable: "L1_L2_port"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 22
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case04
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case04_L1_HiONE"
+    changed_variable: "L1_HiONE"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 22
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case05
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case05_L2_HiONE"
+    changed_variable: "L2_HiONE"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 23
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case06
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case06_L1_9lane"
+    changed_variable: "L1_9lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 23
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case07
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case07_L2_9lane"
+    changed_variable: "L2_9lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 24
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case08
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 24
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case09
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 25
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case10
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 25
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case11
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case11_L2_chip"
+    changed_variable: "L2_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 26
+    checkpoint_ids: [full-matrix]
+  - case_id: test09_case12
+    block_id: test09
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test09_dp_all_gather/case12_L2_device"
+    changed_variable: "L2_device"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 26
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case01
+    block_id: test10
+    role: control
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case01_standard"
+    changed_variable: "无故障标准拓扑"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 27
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case02
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case02_L1_L2_lane"
+    changed_variable: "L1_L2_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 27
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case03
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case03_L1_L2_port"
+    changed_variable: "L1_L2_port"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 28
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case04
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case04_L1_HiONE"
+    changed_variable: "L1_HiONE"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 28
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case05
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case05_L2_HiONE"
+    changed_variable: "L2_HiONE"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 29
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case06
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case06_L1_9lane"
+    changed_variable: "L1_9lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 29
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case07
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case07_L2_9lane"
+    changed_variable: "L2_9lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 30
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case08
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case08_NPU_L1_lane"
+    changed_variable: "NPU_L1_lane"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 30
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case09
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case09_L1_chip"
+    changed_variable: "L1_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 31
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case10
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case10_L1_SFU"
+    changed_variable: "L1_SFU"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 31
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case11
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case11_L2_chip"
+    changed_variable: "L2_chip"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 32
+    checkpoint_ids: [full-matrix]
+  - case_id: test10_case12
+    block_id: test10
+    role: treatment
+    case_dir: "scratch/pod1d_v2/test_AR/test10_dp_reduce_scatter/case12_L2_device"
+    changed_variable: "L2_device"
+    fixed_controls: "topology, routing, traffic, transport mode, minimal observability, metric definitions, mtp_threads=16"
+    prediction: fault metrics should be non-decreasing versus case01 unless the affected path is unused
+    reason: the pre-existing fault can reduce or redistribute usable path capacity
+    falsification_signal: missing/incomplete statistics or a stable unexplained material speedup
+    metric_checks: [mean_fct_us, max_fct_us, operator_completion_us]
+    expected_artifacts: [output/task_statistics.csv]
+    parallel_group: 32
+    checkpoint_ids: [full-matrix]

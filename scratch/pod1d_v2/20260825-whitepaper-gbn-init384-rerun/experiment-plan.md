@@ -7,7 +7,7 @@
 - 在保持各正式 case 的拓扑、路由、流量与故障定义不变时，使用已确认的 CBFC/RTP/GBN 参数重新生成 64 个 case 的三项 FCT，并按原工作簿版式比较标准 case 与故障 case。
 
 ## Simulator Boundary
-- 结论仅代表当前分支 `codex/rtp-transaction-ack-channel`、提交 `f753aa6` 上的 OpenUSim/ns-3 仿真结果，不等同于真实硬件测量。
+- 结论仅代表当前分支 `codex/rtp-transaction-ack-channel`、提交 `2de44b3` 上的 OpenUSim/ns-3 仿真结果，不等同于真实硬件测量。
 - 这些历史 CSV case 使用 runner 支持的 `sourceNode/destNode` 流量列名；当前 tools 的新式 case checker 要求 `sourceNodeId/destNodeId`，因此其 schema 检查不适用于本批次，输入有效性由真实冒烟运行和逐任务结果校验确认。
 
 ## Control And Treatments
@@ -44,6 +44,7 @@
 ## Execution Policy
 - 两个 case 并行，每个 case 使用 `--mtp-threads=16`；编译与仿真不并发。
 - 完整统计校验后再清理，随后才补入下一 case；失败 case 保留现场直到诊断完成。
+- 进度工作簿从原模板清空旧数值生成；每个 case 校验成功后立即原子刷新，未完成位置保持空白。
 
 ## Analysis Notes
 - 待全部 case 完成后写入。

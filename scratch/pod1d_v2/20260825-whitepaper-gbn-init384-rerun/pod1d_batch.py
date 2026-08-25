@@ -312,6 +312,7 @@ def write_plan_files() -> None:
 ## Execution Policy
 - 两个 case 并行，每个 case 使用 `--mtp-threads=16`；编译与仿真不并发。
 - 完整统计校验后再清理，随后才补入下一 case；失败 case 保留现场直到诊断完成。
+- 进度工作簿从原模板清空旧数值生成；每个 case 校验成功后立即原子刷新，未完成位置保持空白。
 
 ## Analysis Notes
 - 待全部 case 完成后写入。
@@ -573,7 +574,12 @@ def prepare() -> None:
     write_plan_files()
     state = load_state()
     save_state(state)
-    print(f"PREPARED cases={len(CASES)} changed_rows={len(change_rows)} package={PACKAGE_ROOT}", flush=True)
+    completed_count = refresh_progress_workbook(require_all=False)
+    print(
+        f"PREPARED cases={len(CASES)} changed_rows={len(change_rows)} "
+        f"progress={completed_count}/{len(CASES)} package={PACKAGE_ROOT}",
+        flush=True,
+    )
 
 
 def restore() -> None:
@@ -687,7 +693,8 @@ def selected_cases(only: str | None, canary: bool) -> list[Case]:
     if canary:
         return [CASE_BY_ID["test01_case01"], CASE_BY_ID["test08_case08"]]
     if not only:
-        return list(CASES)
+        canary_ids = ("test01_case01", "test08_case08")
+        return [*(CASE_BY_ID[case_id] for case_id in canary_ids), *(case for case in CASES if case.case_id not in canary_ids)]
     ids = [item.strip() for item in only.split(",") if item.strip()]
     unknown = [case_id for case_id in ids if case_id not in CASE_BY_ID]
     if unknown:
@@ -826,6 +833,16 @@ def run_cases(only: str | None, canary: bool, retry_failed: bool) -> None:
                     })
                     print(f"FAILED {case_id} wall={elapsed}s error={error}", flush=True)
                 save_state(state)
+                if item["status"] == "success":
+                    try:
+                        completed_count = refresh_progress_workbook(require_all=False)
+                        print(
+                            f"PROGRESS_XLSX updated={completed_count}/{len(CASES)} "
+                            f"path={RESULT_XLSX}",
+                            flush=True,
+                        )
+                    except Exception as error:
+                        print(f"PROGRESS_XLSX_FAILED {case_id}: {error}", flush=True)
                 completed.append(case_id)
             for case_id in completed:
                 del active[case_id]
@@ -856,11 +873,23 @@ def col_name(index: int) -> str:
 
 
 def workbook_cell(case: Case, metric_offset: int) -> str:
-    block = (case.case_num - 1) // 4
-    position = (case.case_num - 1) % 4
-    row = 3 + case.test_num - 1 + block * 14
-    col = 2 + position * 6 + metric_offset * 2
+    return workbook_ref(case.test_num, case.case_num, metric_offset, formula=False)
+
+
+def workbook_ref(test_num: int, case_num: int, metric_offset: int, formula: bool) -> str:
+    block = (case_num - 1) // 4
+    position = (case_num - 1) % 4
+    row = 3 + test_num - 1 + block * 14
+    col = 2 + position * 6 + metric_offset * 2 + (1 if formula else 0)
     return f"{col_name(col)}{row}"
+
+
+def clear_cell(cell: ET.Element) -> None:
+    cell.attrib.pop("t", None)
+    for tag in ("f", "v"):
+        element = cell.find(f"{{{XML_NS}}}{tag}")
+        if element is not None:
+            cell.remove(element)
 
 
 def set_cell_value(cell: ET.Element, value: float) -> None:
@@ -887,16 +916,27 @@ def set_formula(cell: ET.Element, formula_text: str, cached_value: float) -> Non
     value_element.text = format(cached_value, ".17g")
 
 
-def summarize() -> None:
-    validate_inputs()
+def completed_metrics() -> dict[str, list[float]]:
     metrics_by_case: dict[str, list[float]] = {}
     for case in CASES:
-        _, metrics = validate_statistics(case)
+        try:
+            _, metrics = validate_statistics(case)
+        except (OSError, ValueError, csv.Error):
+            continue
         metrics_by_case[case.case_id] = [
             round(metrics["mean_fct_us"], 2),
             round(metrics["max_fct_us"], 2),
             round(metrics["operator_completion_us"], 2),
         ]
+    return metrics_by_case
+
+
+def refresh_progress_workbook(require_all: bool) -> int:
+    validate_inputs()
+    metrics_by_case = completed_metrics()
+    if require_all and len(metrics_by_case) != len(CASES):
+        missing = [case.case_id for case in CASES if case.case_id not in metrics_by_case]
+        raise ValueError(f"cannot finalize workbook; missing {len(missing)} cases: {', '.join(missing)}")
 
     with ZipFile(TEMPLATE_XLSX, "r") as source_zip:
         entries = [(info, source_zip.read(info.filename)) for info in source_zip.infolist()]
@@ -908,9 +948,24 @@ def summarize() -> None:
         if "r" in cell.attrib
     }
     missing_cells: list[str] = []
+    # Clear all twelve case blocks first so no value from the old workbook is mistaken for new progress.
+    for test_num in range(1, 11):
+        for case_num in range(1, 13):
+            for metric_offset in range(3):
+                for formula in (False, True):
+                    ref = workbook_ref(test_num, case_num, metric_offset, formula)
+                    cell = cells.get(ref)
+                    if cell is None:
+                        missing_cells.append(ref)
+                    else:
+                        clear_cell(cell)
+
     for case in CASES:
+        if case.case_id not in metrics_by_case:
+            continue
         values = metrics_by_case[case.case_id]
-        baseline = metrics_by_case[f"test{case.test_num:02d}_case01"]
+        baseline_id = f"test{case.test_num:02d}_case01"
+        baseline = metrics_by_case.get(baseline_id)
         for metric_offset, value in enumerate(values):
             value_ref = workbook_cell(case, metric_offset)
             value_cell = cells.get(value_ref)
@@ -918,15 +973,14 @@ def summarize() -> None:
                 missing_cells.append(value_ref)
                 continue
             set_cell_value(value_cell, value)
-            formula_col = re.match(r"[A-Z]+", value_ref).group(0)
-            formula_ref = f"{col_name(sum((ord(ch) - 64) * (26 ** pos) for pos, ch in enumerate(reversed(formula_col)))) + 1}{case.test_num + ((case.case_num - 1) // 4) * 14 + 2}"
+            formula_ref = workbook_ref(case.test_num, case.case_num, metric_offset, formula=True)
             formula_cell_element = cells.get(formula_ref)
             if formula_cell_element is None:
                 missing_cells.append(formula_ref)
                 continue
             if case.case_num == 1:
                 set_formula(formula_cell_element, "0", 0.0)
-            else:
+            elif baseline is not None:
                 baseline_ref = workbook_cell(CASE_BY_ID[f"test{case.test_num:02d}_case01"], metric_offset)
                 cached = (value - baseline[metric_offset]) / baseline[metric_offset]
                 set_formula(formula_cell_element, f"({value_ref}-${baseline_ref[0]}${re.search(r'\d+', baseline_ref).group(0)})/${baseline_ref[0]}${re.search(r'\d+', baseline_ref).group(0)}", cached)
@@ -957,8 +1011,14 @@ def summarize() -> None:
             output_zip.writestr(new_info, replacement)
     os.replace(temp_path, RESULT_XLSX)
     verify_workbook(metrics_by_case)
+    return len(metrics_by_case)
+
+
+def summarize() -> None:
+    completed_count = refresh_progress_workbook(require_all=True)
+    metrics_by_case = completed_metrics()
     write_metric_summary(metrics_by_case)
-    print(f"WORKBOOK_OK cases={len(CASES)} output={RESULT_XLSX}", flush=True)
+    print(f"WORKBOOK_OK cases={completed_count} output={RESULT_XLSX}", flush=True)
 
 
 def verify_workbook(metrics_by_case: dict[str, list[float]]) -> None:
@@ -973,6 +1033,8 @@ def verify_workbook(metrics_by_case: dict[str, list[float]]) -> None:
         if "r" in cell.attrib
     }
     for case in CASES:
+        if case.case_id not in metrics_by_case:
+            continue
         for metric_offset, expected in enumerate(metrics_by_case[case.case_id]):
             ref = workbook_cell(case, metric_offset)
             value_element = cells[ref].find(f"{{{XML_NS}}}v")
@@ -990,9 +1052,14 @@ def write_metric_summary(metrics_by_case: dict[str, list[float]]) -> None:
             "mean_vs_standard", "max_vs_standard", "operator_vs_standard",
         ])
         for case in CASES:
+            if case.case_id not in metrics_by_case:
+                continue
             values = metrics_by_case[case.case_id]
-            baseline = metrics_by_case[f"test{case.test_num:02d}_case01"]
-            deltas = [0.0 if case.case_num == 1 else (value - base) / base for value, base in zip(values, baseline)]
+            baseline = metrics_by_case.get(f"test{case.test_num:02d}_case01")
+            deltas = [
+                0.0 if case.case_num == 1 else ((value - base) / base if baseline else "")
+                for value, base in zip(values, baseline or [1.0, 1.0, 1.0])
+            ]
             writer.writerow([case.case_id, str(case.repo_relative), *values, *deltas])
 
 
@@ -1017,6 +1084,7 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     run_parser.add_argument("--canary", action="store_true", help="run test01_case01 and test08_case08")
     run_parser.add_argument("--retry-failed", action="store_true")
     subparsers.add_parser("summarize", help="generate and verify the result workbook")
+    subparsers.add_parser("progress", help="refresh the live workbook from completed cases")
     subparsers.add_parser("restore", help="restore all 64 network_attribute.txt snapshots")
     subparsers.add_parser("status", help="print batch status")
     return parser.parse_args(argv)
@@ -1030,6 +1098,9 @@ def main() -> None:
         run_cases(args.only, args.canary, args.retry_failed)
     elif args.command == "summarize":
         summarize()
+    elif args.command == "progress":
+        completed_count = refresh_progress_workbook(require_all=False)
+        print(f"PROGRESS_XLSX updated={completed_count}/{len(CASES)} path={RESULT_XLSX}")
     elif args.command == "restore":
         restore()
     elif args.command == "status":

@@ -4,8 +4,10 @@
 #include "ns3/enum.h"
 #include "ns3/ipv4-address.h"
 #include "ns3/log.h"
+#include "ns3/node-list.h"
 #include "ns3/ub-network-address.h"
 #include "ns3/ub-next-hop-index.h"
+#include "ns3/ub-port.h"
 #include "ns3/ub-routing-policy.h"
 #include "ns3/ub-rule-routing.h"
 
@@ -464,7 +466,59 @@ UbRoutingProcess::SelectAdaptiveOutPort(RoutingKey& key,
                                         bool& selectedShortestPath)
 {
     const UbRoutingCandidateView candidates{shortestPorts, nonShortestPorts, UINT16_MAX};
-    return UbRoutingPolicy::SelectAdaptive(key, candidates, m_nodeId, selectedShortestPath);
+    const UbRoutingCandidateView effectiveCandidates =
+        RestrictAckCandidatesToMaximumBandwidth(key, candidates);
+    return UbRoutingPolicy::SelectAdaptive(key,
+                                           effectiveCandidates,
+                                           m_nodeId,
+                                           selectedShortestPath);
+}
+
+UbRoutingCandidateView
+UbRoutingProcess::RestrictAckCandidatesToMaximumBandwidth(
+    const RoutingKey& key,
+    const UbRoutingCandidateView& candidates) const
+{
+    UbRoutingCandidateView effectiveCandidates = candidates;
+    if (!key.isAck)
+    {
+        return effectiveCandidates;
+    }
+
+    NS_ABORT_MSG_IF(m_nodeId >= NodeList::GetNNodes(),
+                    "ACK routing requires a valid local node");
+    Ptr<Node> node = NodeList::GetNode(m_nodeId);
+    bool foundCandidate = false;
+    uint64_t maximumBandwidth = 0;
+    auto consider = [&](std::span<const uint16_t> ports) {
+        for (uint16_t portId : ports)
+        {
+            if (portId == candidates.excludedPort)
+            {
+                continue;
+            }
+            NS_ABORT_MSG_IF(portId >= node->GetNDevices(),
+                            "ACK route candidate is outside the local device range");
+            Ptr<UbPort> port = DynamicCast<UbPort>(node->GetDevice(portId));
+            NS_ABORT_MSG_IF(port == nullptr,
+                            "ACK route candidate must reference a local UB port");
+            const uint64_t bandwidth = port->GetDataRate().GetBitRate();
+            if (!foundCandidate || bandwidth > maximumBandwidth)
+            {
+                foundCandidate = true;
+                maximumBandwidth = bandwidth;
+            }
+        }
+    };
+    consider(candidates.shortest);
+    consider(candidates.nonShortest);
+    if (!foundCandidate)
+    {
+        return effectiveCandidates;
+    }
+    effectiveCandidates.bandwidthNodeId = m_nodeId;
+    effectiveCandidates.requiredBandwidthBps = maximumBandwidth;
+    return effectiveCandidates;
 }
 
 int
@@ -473,25 +527,32 @@ UbRoutingProcess::SelectCandidate(RoutingKey& key,
                                   bool& selectedShortestPath,
                                   uint16_t inPort)
 {
+    const UbRoutingCandidateView effectiveCandidates =
+        RestrictAckCandidatesToMaximumBandwidth(key, candidates);
+
     if (m_multipathSelector == MultipathSelector::ADAPTIVE)
     {
         const int outPort =
-            UbRoutingPolicy::SelectAdaptive(key, candidates, m_nodeId, selectedShortestPath);
+            UbRoutingPolicy::SelectAdaptive(key,
+                                            effectiveCandidates,
+                                            m_nodeId,
+                                            selectedShortestPath);
         NS_ASSERT_MSG(outPort != -1, "No available output port found");
         return outPort;
     }
 
-    const size_t candidateCount = UbRoutingPolicy::Count(candidates);
+    const size_t candidateCount = UbRoutingPolicy::Count(effectiveCandidates);
     size_t index = 0;
     if (m_multipathSelector == MultipathSelector::ROUND_ROBIN)
     {
         std::vector<uint16_t> candidatePorts;
         candidatePorts.reserve(candidateCount);
-        for (const auto& ports : {candidates.shortest, candidates.nonShortest})
+        for (const auto& ports : {effectiveCandidates.shortest,
+                                  effectiveCandidates.nonShortest})
         {
             for (uint16_t port : ports)
             {
-                if (port != candidates.excludedPort)
+                if (UbRoutingPolicy::IsEligible(effectiveCandidates, port))
                 {
                     candidatePorts.push_back(port);
                 }
@@ -528,17 +589,19 @@ UbRoutingProcess::SelectCandidate(RoutingKey& key,
     }
 
     int outPort = -1;
-    for (const auto& ports : {candidates.shortest, candidates.nonShortest})
+    for (const auto& ports : {effectiveCandidates.shortest,
+                              effectiveCandidates.nonShortest})
     {
         for (uint16_t port : ports)
         {
-            if (port == candidates.excludedPort)
+            if (!UbRoutingPolicy::IsEligible(effectiveCandidates, port))
             {
                 continue;
             }
             if (index-- == 0)
             {
-                selectedShortestPath = ports.data() == candidates.shortest.data();
+                selectedShortestPath =
+                    ports.data() == effectiveCandidates.shortest.data();
                 outPort = port;
                 break;
             }

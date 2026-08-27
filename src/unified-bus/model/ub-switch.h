@@ -50,6 +50,7 @@ struct ParsedURMAHeaders {
     Ipv4Header ipv4Header;
     UdpHeader udpHeader;
     UbTransportHeader transportHeader;
+    bool isAck{false};
 };
 
 /**
@@ -140,6 +141,7 @@ public:
     void SendPacket(Ptr<Packet> p, uint32_t inPort, uint32_t outPort, uint32_t priority);
     void SendControlFrame(Ptr<Packet> packet, uint32_t portId);
     UbPacketType_t GetPacketTypeForTest(Ptr<Packet> packet) { return GetPacketType(packet); }
+    RoutingKey GetURMARoutingKeyForTest(Ptr<Packet> packet);
     RoutingKey GetLdstRoutingKeyForTest(Ptr<Packet> packet);
     RoutingKey GetCtpRoutingKeyForTest(Ptr<Packet> packet);
     uint32_t GetVoqPacketCountForTest(uint32_t outPort, uint32_t priority, uint32_t inPort) const;

@@ -24999,6 +24999,158 @@ class UbRtpResponseInheritsRoutingTypeTest : public TestCase
     }
 };
 
+class UbRtpAckRoutingClassificationTest : public TestCase
+{
+  public:
+    UbRtpAckRoutingClassificationTest()
+        : TestCase("UnifiedBus - RTP routing distinguishes ACK packets from ordinary data")
+    {
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        Ptr<Node> node = CreateObject<Node>();
+        InitNode(node, UB_SWITCH, 1);
+        Ptr<UbSwitch> sw = node->GetObject<UbSwitch>();
+
+        auto addOuterHeaders = [](Ptr<Packet> packet) {
+            UbPort::AddUdpHeader(packet, 1, 2);
+            UbPort::AddIpv4Header(packet, NodeIdToIp(1), NodeIdToIp(2));
+            packet->AddHeader(UbIpBasedNetworkHeader());
+            UbDataLink::GenPacketHeader(packet,
+                                        false,
+                                        false,
+                                        1,
+                                        1,
+                                        RoutingType::PER_PACKET_SHORTEST_PATHS,
+                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+        };
+        auto buildTransactionPacket = [&addOuterHeaders](TaOpcode taOpcode) {
+            Ptr<Packet> packet = Create<Packet>();
+            UbMAExtTah maHeader;
+            packet->AddHeader(maHeader);
+            UbTransactionHeader taHeader;
+            taHeader.SetTaOpcode(taOpcode);
+            packet->AddHeader(taHeader);
+            UbTransportHeader tpHeader;
+            tpHeader.SetTPOpcode(TpOpcode::TP_OPCODE_RELIABLE_TA);
+            tpHeader.SetNLP(static_cast<uint8_t>(NextLayerProtocol::NLP_TAH));
+            packet->AddHeader(tpHeader);
+            addOuterHeaders(packet);
+            return packet;
+        };
+
+        RoutingKey key{};
+        Ptr<Packet> transactionAck =
+            buildTransactionPacket(TaOpcode::TA_OPCODE_TRANSACTION_ACK);
+        key = sw->GetURMARoutingKeyForTest(transactionAck);
+        NS_TEST_ASSERT_MSG_EQ(key.isAck,
+                              true,
+                              "a reliable Transaction ACK must request ACK routing");
+
+        Ptr<Packet> write = buildTransactionPacket(TaOpcode::TA_OPCODE_WRITE);
+        key = sw->GetURMARoutingKeyForTest(write);
+        NS_TEST_ASSERT_MSG_EQ(key.isAck,
+                              false,
+                              "ordinary reliable transaction data must keep normal routing");
+
+        Ptr<Packet> transportAck = BuildTpackForSender(0);
+        addOuterHeaders(transportAck);
+        key = sw->GetURMARoutingKeyForTest(transportAck);
+        NS_TEST_ASSERT_MSG_EQ(key.isAck,
+                              true,
+                              "a transport ACK must request ACK routing");
+
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
+class UbAckRoutingUsesMaximumBandwidthCandidatesTest : public TestCase
+{
+  public:
+    UbAckRoutingUsesMaximumBandwidthCandidatesTest()
+        : TestCase("UnifiedBus - ACK routing selects only maximum-bandwidth candidates")
+    {
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        Ptr<Node> node = CreateObject<Node>();
+        InitNode(node, UB_SWITCH, 4);
+        const std::array<uint64_t, 4> rates = {
+            112000000000ULL,
+            224000000000ULL,
+            224000000000ULL,
+            112000000000ULL,
+        };
+        for (uint32_t portId = 0; portId < rates.size(); ++portId)
+        {
+            DynamicCast<UbPort>(node->GetDevice(portId))->SetDataRate(DataRate(rates[portId]));
+        }
+
+        Ptr<UbRoutingProcess> routing = node->GetObject<UbSwitch>()->GetRoutingProcess();
+        routing->SetAttribute("MultipathSelector", EnumValue(MultipathSelector::ROUND_ROBIN));
+
+        RoutingKey key{};
+        key.isAck = true;
+        key.routingType = RoutingType::PER_PACKET_ALL_PATHS;
+        const std::vector<uint16_t> shortestPorts = {0, 1};
+        const std::vector<uint16_t> nonShortestPorts = {2, 3};
+        const std::array<uint16_t, 6> expectedAckPorts = {1, 2, 1, 2, 1, 2};
+        for (uint16_t expected : expectedAckPorts)
+        {
+            bool selectedShortestPath = false;
+            const int actual = routing->SelectOutPort(key,
+                                                       shortestPorts,
+                                                       nonShortestPorts,
+                                                       selectedShortestPath);
+            NS_TEST_ASSERT_MSG_EQ(actual,
+                                  expected,
+                                  "ACK selection must stay within the tied fastest ports");
+            NS_TEST_ASSERT_MSG_EQ(selectedShortestPath,
+                                  (expected == 1),
+                                  "bandwidth filtering must preserve route class metadata");
+        }
+
+        key.isAck = false;
+        const std::array<uint16_t, 4> expectedDataPorts = {0, 1, 2, 3};
+        for (uint16_t expected : expectedDataPorts)
+        {
+            bool selectedShortestPath = false;
+            const int actual = routing->SelectOutPort(key,
+                                                       shortestPorts,
+                                                       nonShortestPorts,
+                                                       selectedShortestPath);
+            NS_TEST_ASSERT_MSG_EQ(actual,
+                                  expected,
+                                  "ordinary data must retain the complete candidate set");
+        }
+
+        routing->SetAttribute("MultipathSelector", EnumValue(MultipathSelector::ADAPTIVE));
+        key.isAck = true;
+        key.priority = 2;
+        Ptr<UbQueueManager> queueManager = node->GetObject<UbSwitch>()->GetQueueManager();
+        queueManager->PushToVoq(0, 1, key.priority, 128);
+        bool selectedShortestPath = true;
+        const int adaptivePort = routing->SelectOutPort(key,
+                                                        shortestPorts,
+                                                        nonShortestPorts,
+                                                        selectedShortestPath);
+        NS_TEST_ASSERT_MSG_EQ(adaptivePort,
+                              2,
+                              "adaptive ACK routing must ignore idle lower-bandwidth ports");
+        NS_TEST_ASSERT_MSG_EQ(selectedShortestPath,
+                              false,
+                              "adaptive selection must retain the fastest port's route class");
+
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
 class UbMultipathHashSelectorsUseCompleteRoutingKeyTest : public TestCase
 {
   public:
@@ -25612,6 +25764,9 @@ class UbRoutingModesTestSuite : public TestSuite
     {
         AddTestCase(new UbRoutingTypeWireEncodingTest(), TestCase::Duration::QUICK);
         AddTestCase(new UbRtpResponseInheritsRoutingTypeTest(), TestCase::Duration::QUICK);
+        AddTestCase(new UbRtpAckRoutingClassificationTest(), TestCase::Duration::QUICK);
+        AddTestCase(new UbAckRoutingUsesMaximumBandwidthCandidatesTest(),
+                    TestCase::Duration::QUICK);
         AddTestCase(new UbMultipathHashSelectorsUseCompleteRoutingKeyTest(),
                     TestCase::Duration::QUICK);
         AddTestCase(new UbRoundRobinMultipathSelectorCyclesCandidateSetTest(),

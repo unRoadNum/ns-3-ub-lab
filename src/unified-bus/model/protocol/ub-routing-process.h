@@ -25,6 +25,7 @@ struct RoutingKey
     uint16_t dport;
     uint8_t priority;
     RoutingType routingType{RoutingType::PER_FLOW_SHORTEST_PATHS};
+    bool isAck{false};
 };
 
 class UbRoutingProcess : public Object
@@ -111,6 +112,9 @@ class UbRoutingProcess : public Object
                         const UbRoutingCandidateView& candidates,
                         bool& selectedShortestPath,
                         uint16_t inPort);
+    UbRoutingCandidateView RestrictAckCandidatesToMaximumBandwidth(
+        const RoutingKey& key,
+        const UbRoutingCandidateView& candidates) const;
     bool TryGetIndexedCandidates(uint32_t dip,
                                  std::vector<uint16_t>& shortestPorts,
                                  std::vector<uint16_t>& nonShortestPorts) const;

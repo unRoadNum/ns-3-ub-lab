@@ -19,22 +19,45 @@ namespace ns3 {
 namespace
 {
 size_t
-CountPorts(std::span<const uint16_t> ports, uint16_t excludedPort)
+CountPorts(std::span<const uint16_t> ports, const UbRoutingCandidateView& candidates)
 {
     size_t count = 0;
     for (uint16_t port : ports)
     {
-        count += port == excludedPort ? 0 : 1;
+        count += UbRoutingPolicy::IsEligible(candidates, port) ? 1 : 0;
     }
     return count;
 }
 } // namespace
 
+bool
+UbRoutingPolicy::IsEligible(const UbRoutingCandidateView& candidates, uint16_t port)
+{
+    if (port == candidates.excludedPort)
+    {
+        return false;
+    }
+    if (candidates.bandwidthNodeId == UINT32_MAX)
+    {
+        return true;
+    }
+
+    NS_ABORT_MSG_IF(candidates.bandwidthNodeId >= NodeList::GetNNodes(),
+                    "Bandwidth-filtered routing requires a valid local node");
+    Ptr<Node> node = NodeList::GetNode(candidates.bandwidthNodeId);
+    NS_ABORT_MSG_IF(port >= node->GetNDevices(),
+                    "Bandwidth-filtered route candidate is outside the local device range");
+    Ptr<UbPort> ubPort = DynamicCast<UbPort>(node->GetDevice(port));
+    NS_ABORT_MSG_IF(ubPort == nullptr,
+                    "Bandwidth-filtered route candidate must reference a local UB port");
+    return ubPort->GetDataRate().GetBitRate() == candidates.requiredBandwidthBps;
+}
+
 size_t
 UbRoutingPolicy::Count(const UbRoutingCandidateView& candidates)
 {
-    return CountPorts(candidates.shortest, candidates.excludedPort) +
-           CountPorts(candidates.nonShortest, candidates.excludedPort);
+    return CountPorts(candidates.shortest, candidates) +
+           CountPorts(candidates.nonShortest, candidates);
 }
 
 uint64_t
@@ -73,7 +96,7 @@ UbRoutingPolicy::CandidateAt(const UbRoutingCandidateView& candidates,
 {
     for (uint16_t port : candidates.shortest)
     {
-        if (port == candidates.excludedPort)
+        if (!IsEligible(candidates, port))
         {
             continue;
         }
@@ -85,7 +108,7 @@ UbRoutingPolicy::CandidateAt(const UbRoutingCandidateView& candidates,
     }
     for (uint16_t port : candidates.nonShortest)
     {
-        if (port == candidates.excludedPort)
+        if (!IsEligible(candidates, port))
         {
             continue;
         }
@@ -145,7 +168,7 @@ UbRoutingPolicy::SelectAdaptive(const RoutingKey& key,
     auto consider = [&](std::span<const uint16_t> ports, bool isShortest) {
         for (uint16_t port : ports)
         {
-            if (port == candidates.excludedPort)
+            if (!IsEligible(candidates, port))
             {
                 continue;
             }

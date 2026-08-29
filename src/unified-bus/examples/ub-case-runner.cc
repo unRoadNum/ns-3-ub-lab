@@ -16,6 +16,7 @@
 #include <array>
 #include <cctype>
 #include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
@@ -46,6 +47,8 @@ struct QuickExampleOptions
     bool test = false;
     uint32_t mtpThreads = 0;
     uint32_t stopMs = 0;
+    uint64_t noProgressTimeoutUs = 10000;
+    bool protocolDiagnosticSummary = false;
     uint32_t rngRun = 10;
     std::string configPath;
     std::string structuredTopologyFile;
@@ -59,10 +62,14 @@ struct QuickExampleOptions
     std::string runtimeStorageSnapshotPath;
 };
 
-struct DropAbortState
+struct RunAbortState
 {
     bool retransEnabled = false;
     bool triggered = false;
+    bool noProgressTriggered = false;
+    uint64_t noProgressTimeoutUs = 10000;
+    uint32_t lastCompletedTasks = 0;
+    double lastProgressTimeUs = 0;
     std::string reason;
 };
 
@@ -126,35 +133,60 @@ std::string FormatSummaryLine(const std::string& label, double time_us)
     return oss.str();
 }
 
+RunAbortState& GetRunAbortState();
+
 void CheckNoProgress(double sim_time_us, std::ostringstream& oss)
 {
-    static uint32_t last_completed_tasks = 0;
-    static double last_progress_time_us = 0;
+    auto& state = GetRunAbortState();
     uint32_t completed_tasks = UbTrafficGen::Get()->GetCompletedTaskCount();
 
-    if (completed_tasks > last_completed_tasks)
+    if (completed_tasks > state.lastCompletedTasks)
     {
-        last_completed_tasks = completed_tasks;
-        last_progress_time_us = sim_time_us;
+        state.lastCompletedTasks = completed_tasks;
+        state.lastProgressTimeUs = sim_time_us;
     }
 
-    if (sim_time_us - last_progress_time_us > 10000 && sim_time_us > 10000)
+    const double no_progress_us = sim_time_us - state.lastProgressTimeUs;
+    if (no_progress_us > 10000 && sim_time_us > 10000)
     {
         oss << " [WARNING: No task completed for "
-            << FormatTime(sim_time_us - last_progress_time_us) << "]";
+            << FormatTime(no_progress_us) << "]";
     }
+
+    if (state.triggered || state.noProgressTimeoutUs == 0 ||
+        no_progress_us < static_cast<double>(state.noProgressTimeoutUs) ||
+        UbTrafficGen::Get()->IsCompleted())
+    {
+        return;
+    }
+
+    state.triggered = true;
+    state.noProgressTriggered = true;
+    state.reason = "no task completed for " + FormatTime(no_progress_us);
+    oss << " [ERROR: No-progress timeout reached; stopping run]";
+    std::cout << std::endl;
+    UbUtils::Get()->PrintTimestamp("[error] No-progress timeout reached after " +
+                                   FormatTime(no_progress_us) + ".");
+    UbUtils::Get()->PrintTimestamp(
+        "[error] Completed tasks: " + std::to_string(completed_tasks) + "/" +
+        std::to_string(UbTrafficGen::Get()->GetStoredTaskCount()) + ".");
+    UbUtils::Get()->PrintTimestamp(
+        "[error] Increase --no-progress-timeout-us or set it to 0 only when a longer "
+        "completion gap is expected.");
+    Simulator::Stop();
 }
 
-DropAbortState& GetDropAbortState()
+RunAbortState& GetRunAbortState()
 {
-    static DropAbortState state;
+    static RunAbortState state;
     return state;
 }
 
-void ResetDropAbortState()
+void ResetRunAbortState(uint64_t noProgressTimeoutUs)
 {
-    auto& state = GetDropAbortState();
-    state = DropAbortState{};
+    auto& state = GetRunAbortState();
+    state = RunAbortState{};
+    state.noProgressTimeoutUs = noProgressTimeoutUs;
 }
 
 bool IsRetransEnabledForRun()
@@ -167,7 +199,7 @@ bool IsRetransEnabledForRun()
 
 void CheckDropWithoutRetrans(std::ostringstream& oss)
 {
-    auto& state = GetDropAbortState();
+    auto& state = GetRunAbortState();
     if (state.triggered || state.retransEnabled)
     {
         return;
@@ -211,7 +243,7 @@ void CheckExampleProcess()
     CheckDropWithoutRetrans(oss);
 
     std::cout << "\r" << oss.str() << std::flush;
-    if (GetDropAbortState().triggered)
+    if (GetRunAbortState().triggered)
     {
         return;
     }
@@ -858,6 +890,13 @@ QuickExampleOptions ParseOptions(int argc, char* argv[])
                  "Required path to the unified-bus case directory",
                  casePathArg);
     cmd.AddValue("stop-ms", "Optional simulation stop time in milliseconds", options.stopMs);
+    cmd.AddValue("no-progress-timeout-us",
+                 "Stop with an error after this many simulated microseconds pass without any "
+                 "task completing; use 0 to disable (default: 10000)",
+                 options.noProgressTimeoutUs);
+    cmd.AddValue("protocol-diagnostic-summary",
+                 "Print aggregate RTP retransmission/OOO and CBFC pressure counters",
+                 options.protocolDiagnosticSummary);
     cmd.AddValue("rng-run", "Random seed value passed to RngSeedManager::SetSeed", options.rngRun);
     cmd.AddValue("dependency-visibility-delay",
                  "Advanced override for the dependency visibility delay inferred from UB links",
@@ -1019,8 +1058,9 @@ PhaseTiming RunScenario(const QuickExampleOptions& options,
     ApplyDependencyVisibilityLookaheadBound(runtime);
     ConfigureCanonicalOutput(options, runtime);
     ConfigureInitialTaskStartOffset(options, runtime);
-    ResetDropAbortState();
-    GetDropAbortState().retransEnabled = IsRetransEnabledForRun();
+    ResetRunAbortState(options.noProgressTimeoutUs);
+    GetRunAbortState().retransEnabled = IsRetransEnabledForRun();
+    UbTransportChannel::SetProtocolDiagnosticSummaryEnabled(options.protocolDiagnosticSummary);
     ActivateTrafficFromConfig(options.configPath,
                               runtime.enableMpi,
                               runtime.mpiRank,
@@ -1037,6 +1077,11 @@ PhaseTiming RunScenario(const QuickExampleOptions& options,
     if (!runtimeStorageSnapshotPath.empty())
     {
         UbUtils::WriteRuntimeStorageSnapshot(runtimeStorageSnapshotPath);
+    }
+
+    if (options.protocolDiagnosticSummary)
+    {
+        UbUtils::EmitProtocolDiagnosticSummaries();
     }
 
     UbUtils::Get()->Destroy();
@@ -1101,7 +1146,7 @@ int RunUbCaseRunner(int argc, char* argv[])
     PhaseTiming timing = RunScenario(options, runtime, programStart);
     ReportResult(options, runtime, timing);
     FinalizeMpiProbeIfNeeded(mpiProbe);
-    return GetDropAbortState().triggered ? 1 : 0;
+    return GetRunAbortState().triggered ? 1 : 0;
 }
 
 } // namespace ns3

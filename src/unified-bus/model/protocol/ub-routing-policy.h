@@ -14,15 +14,11 @@ struct UbRoutingCandidateView
     std::span<const uint16_t> shortest;
     std::span<const uint16_t> nonShortest;
     uint16_t excludedPort{UINT16_MAX};
-    // A valid node ID enables an exact local-port bandwidth filter.
-    uint32_t bandwidthNodeId{UINT32_MAX};
-    uint64_t requiredBandwidthBps{0};
 };
 
 class UbRoutingPolicy
 {
   public:
-    static bool IsEligible(const UbRoutingCandidateView& candidates, uint16_t port);
     static size_t Count(const UbRoutingCandidateView& candidates);
     static int SelectHash(const RoutingKey& key,
                           const UbRoutingCandidateView& candidates,

@@ -11,6 +11,8 @@
 #include "ns3/ub-switch.h"
 #include "ns3/ub-queue-manager.h"
 #include "ns3/ub-transport.h"
+
+#include <iostream>
 #include "ns3/ub-utils.h"
 #include "ns3/ub-modulo-sequence.h"
 
@@ -20,6 +22,8 @@
 
 using namespace utils;
 namespace ns3 {
+
+bool UbTransportChannel::s_protocolDiagnosticSummaryEnabled = false;
 
 NS_LOG_COMPONENT_DEFINE("UbTransportChannel");
 
@@ -547,6 +551,10 @@ UbTransportChannel::~UbTransportChannel()
 void UbTransportChannel::DoDispose()
 {
     NS_LOG_FUNCTION(this);
+    if (s_protocolDiagnosticSummaryEnabled)
+    {
+        EmitProtocolDiagnosticSummary();
+    }
     if (m_retrans != nullptr) {
         m_retrans->CancelTimer();
         m_retrans->ClearRetainedState();
@@ -561,6 +569,41 @@ void UbTransportChannel::DoDispose()
     m_bufferedInboundPackets.clear();
     m_congestionCtrl = nullptr;
     m_recvPsnWindow.Resize(0);
+}
+
+void
+UbTransportChannel::SetProtocolDiagnosticSummaryEnabled(bool enabled)
+{
+    s_protocolDiagnosticSummaryEnabled = enabled;
+}
+
+void
+UbTransportChannel::EmitProtocolDiagnosticSummary()
+{
+    if (m_diagSummaryEmitted)
+    {
+        return;
+    }
+    m_diagSummaryEmitted = true;
+    if (m_diagNewDataPackets == 0 && m_diagGbnRetransmissionPackets == 0 &&
+        m_diagSelectiveRetransmissionPackets == 0 && m_diagRetransmissionTimeouts == 0 &&
+        m_diagOutOfOrderPackets == 0 && m_diagOooWindowRejectPackets == 0 &&
+        m_diagDuplicatePackets == 0)
+    {
+        return;
+    }
+    std::cout << "PROTOCOL_DIAG_TRANSPORT"
+              << ",node=" << m_nodeId
+              << ",tpn=" << m_tpn
+              << ",src=" << m_src
+              << ",dst=" << m_dest
+              << ",new_data_packets=" << m_diagNewDataPackets
+              << ",gbn_retransmission_packets=" << m_diagGbnRetransmissionPackets
+              << ",selective_retransmission_packets=" << m_diagSelectiveRetransmissionPackets
+              << ",retransmission_timeouts=" << m_diagRetransmissionTimeouts
+              << ",out_of_order_packets=" << m_diagOutOfOrderPackets
+              << ",ooo_window_reject_packets=" << m_diagOooWindowRejectPackets
+              << ",duplicate_packets=" << m_diagDuplicatePackets << std::endl;
 }
 
 bool
@@ -860,6 +903,7 @@ UbTransportChannel::SendNewDataPacket(const NewDataSendContext& ctx)
         m_retrans->OnNewDataPacketSent(descriptor);
     }
     NotifyDataPacketSent(descriptor, packet);
+    ++m_diagNewDataPackets;
     AdvanceNewDataSendState(ctx, packet);
     return packet;
 }
@@ -873,6 +917,7 @@ UbTransportChannel::SendGbnRetransmission(const UbGbnPacketDescriptor& descripto
     }
     Ptr<Packet> packet = BuildRtpDataPacket(descriptor);
     NotifyDataPacketSent(descriptor, packet);
+    ++m_diagGbnRetransmissionPackets;
     m_retrans->StartTimerIfNeeded();
     return packet;
 }
@@ -881,6 +926,7 @@ Ptr<Packet>
 UbTransportChannel::SendSelectiveRetransmission(const UbGbnPacketDescriptor& descriptor)
 {
     Ptr<Packet> packet = BuildRtpDataPacket(descriptor);
+    ++m_diagSelectiveRetransmissionPackets;
     OnSelectiveRetransmissionPacketSent(descriptor.logicalPsn, descriptor.payloadBytes);
     return packet;
 }
@@ -2017,11 +2063,16 @@ UbTransportChannel::UpdateReceiveWindowAndCollectCompletedTa(
     std::vector<Ptr<UbWqeSegment>>& completedTaUnits)
 {
     if (ctx.psn < m_psnRecvNxt) {
+        ++m_diagDuplicatePackets;
         return true;
     }
 
     const bool outOfOrderPacket = ctx.psn > m_psnRecvNxt;
+    if (outOfOrderPacket) {
+        ++m_diagOutOfOrderPackets;
+    }
     if (!SetBitmap(ctx.psn)) {
+        ++m_diagOooWindowRejectPackets;
         NS_LOG_WARN("Over Out-of-Order! Max Out-of-Order :" << m_psnOooThreshold);
         return false;
     }
@@ -2192,6 +2243,7 @@ void UbTransportChannel::ReTxTimeout()
 {
     const UbRetransTimeoutResult timeoutResult = m_retrans->OnTimeout();
     if (timeoutResult.triggerTransmit) {
+        ++m_diagRetransmissionTimeouts;
         TriggerTransportTransmit();
     }
 }

@@ -44,15 +44,6 @@ Cna24ToRoutingPortId(uint32_t cna)
     return encodedPort == 0 ? 0 : static_cast<uint16_t>(encodedPort - 1);
 }
 
-bool
-IsRtpTransportAck(uint8_t opcode)
-{
-    return opcode == static_cast<uint8_t>(TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH) ||
-           opcode == static_cast<uint8_t>(TpOpcode::TP_OPCODE_ACK_WITH_CETPH) ||
-           opcode == static_cast<uint8_t>(TpOpcode::TP_OPCODE_SACK_WITHOUT_CETPH) ||
-           opcode == static_cast<uint8_t>(TpOpcode::TP_OPCODE_SACK_WITH_CETPH);
-}
-
 } // namespace
 
 
@@ -1099,25 +1090,7 @@ void UbSwitch::ParseURMAPacketHeader(Ptr<Packet> packet, ParsedURMAHeaders &head
     packet->RemoveHeader(headers.networkHeader);
     packet->RemoveHeader(headers.ipv4Header);
     packet->RemoveHeader(headers.udpHeader);
-    packet->RemoveHeader(headers.transportHeader);
-    headers.isAck = IsRtpTransportAck(headers.transportHeader.GetTPOpcode());
-    if (!headers.isAck &&
-        headers.transportHeader.GetNLP() ==
-            static_cast<uint8_t>(NextLayerProtocol::NLP_TAH) &&
-        (headers.transportHeader.GetTPOpcode() ==
-             static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA) ||
-         headers.transportHeader.GetTPOpcode() ==
-             static_cast<uint8_t>(TpOpcode::TP_OPCODE_UNRELIABLE_TA)) &&
-        packet->GetSize() >= UbTransactionHeader().GetSerializedSize())
-    {
-        UbTransactionHeader transactionHeader;
-        if (packet->PeekHeader(transactionHeader) != 0)
-        {
-            headers.isAck = transactionHeader.GetTaOpcode() ==
-                            static_cast<uint8_t>(TaOpcode::TA_OPCODE_TRANSACTION_ACK);
-        }
-    }
-    packet->AddHeader(headers.transportHeader);
+    packet->PeekHeader(headers.transportHeader);
     packet->AddHeader(headers.udpHeader);
     packet->AddHeader(headers.ipv4Header);
     packet->AddHeader(headers.networkHeader);
@@ -1163,7 +1136,6 @@ void UbSwitch::GetURMARoutingKey(const ParsedURMAHeaders &headers, RoutingKey &r
     rtKey.dport = headers.udpHeader.GetDestinationPort();
     rtKey.priority = headers.datalinkPacketHeader.GetPacketVL();
     rtKey.routingType = headers.datalinkPacketHeader.GetRoutingType();
-    rtKey.isAck = headers.isAck;
 }
 
 void UbSwitch::GetLdstRoutingKey(const ParsedLdstHeaders &headers, RoutingKey &rtKey)
@@ -1285,16 +1257,6 @@ void UbSwitch::SetCongestionCtrl(Ptr<UbCongestionControl> congestionCtrl)
 Ptr<UbCongestionControl> UbSwitch::GetCongestionCtrl()
 {
     return m_congestionCtrl;
-}
-
-RoutingKey
-UbSwitch::GetURMARoutingKeyForTest(Ptr<Packet> packet)
-{
-    ParsedURMAHeaders headers;
-    ParseURMAPacketHeader(packet, headers);
-    RoutingKey rtKey;
-    GetURMARoutingKey(headers, rtKey);
-    return rtKey;
 }
 
 RoutingKey

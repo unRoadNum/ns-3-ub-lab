@@ -30,6 +30,7 @@ public:
     void UpdateCrdToReturn(uint8_t vlId, int32_t consumeCell, Ptr<UbPort> targetPort);
     bool CbfcConsumeCrd(Ptr<Packet> p);
     void SendCrdAck(Ptr<Packet> cbfcPkt, uint32_t targetPortId);
+    void EmitProtocolDiagnosticSummary();
 
 protected:
     void ControlCreditRestoreNotify(uint32_t nodeId,
@@ -55,6 +56,11 @@ protected:
     std::vector<int32_t>  m_crdTxfree;      // 发送端口每个vl信用证
     std::vector<int32_t>  m_crdToReturn;    // 用于记录每个vl需要返回的信用证
     std::vector<bool> m_creditBlockedLast;  // 上一次是否因 credit 不足而阻塞
+    std::vector<int32_t> m_diagMinCredits;
+    std::vector<uint64_t> m_diagConsumedPackets;
+    std::vector<uint64_t> m_diagBlockEvents;
+    std::vector<uint64_t> m_diagResumeEvents;
+    bool m_diagSummaryEmitted {false};
     uint8_t m_lastPiggybackVl {0};
 
 protected:

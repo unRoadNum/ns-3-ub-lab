@@ -153,6 +153,7 @@ public:
     static TypeId GetTypeId(void);
     static bool IsTransportResponseOpcode(TpOpcode opcode);
     static bool IsTransportResponseOpcode(uint8_t opcode);
+    static void SetProtocolDiagnosticSummaryEnabled(bool enabled);
 
     /**
      * @brief Constructor for UbTransportChannel
@@ -501,6 +502,7 @@ public:
     void SetPsnSndNxt(uint64_t psn);
     uint64_t GetPsnRecvNxt() const;
     void TriggerTransportTransmit();
+    void EmitProtocolDiagnosticSummary();
     bool IsCcLimitedForRetransmission(uint32_t payloadBytes) const;
     void SetSendWindowLimited(bool limited);
     void OnSelectiveRetransmissionPacketSent(uint64_t psn, uint32_t payloadBytes);
@@ -721,6 +723,15 @@ private:
     bool            m_hasReceivedAnyPsn { false };
     uint64_t        m_tpMsnCnt {0};       // TP层总计获取的消息(WQE Segment)计数
     uint64_t        m_tpPsnCnt {0};       // TP层总计获取的数据包个数计数
+    uint64_t m_diagNewDataPackets {0};
+    uint64_t m_diagGbnRetransmissionPackets {0};
+    uint64_t m_diagSelectiveRetransmissionPackets {0};
+    uint64_t m_diagRetransmissionTimeouts {0};
+    uint64_t m_diagOutOfOrderPackets {0};
+    uint64_t m_diagOooWindowRejectPackets {0};
+    uint64_t m_diagDuplicatePackets {0};
+    bool m_diagSummaryEmitted {false};
+    static bool s_protocolDiagnosticSummaryEnabled;
     static constexpr uint32_t DEFAULT_OOO_THRESHOLD = 2048;
     uint32_t m_psnOooThreshold = DEFAULT_OOO_THRESHOLD;
     UbSlidingBitmapWindow m_recvPsnWindow{DEFAULT_OOO_THRESHOLD};

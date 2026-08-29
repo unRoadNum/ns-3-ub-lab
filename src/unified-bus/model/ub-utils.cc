@@ -2,6 +2,7 @@
 #include "ub-utils.h"
 
 #include "ns3/ub-next-hop-index.h"
+#include "ns3/ub-cbfc.h"
 #include "ns3/ub-rule-routing.h"
 #include "ub-ldst-instance.h"
 
@@ -4443,6 +4444,42 @@ void UbUtils::SingleTpTraceConnect(uint32_t nodeId, uint32_t tpn)
         }
         if (RecordTraceEnabled) {
             tp->TraceConnectWithoutContext("TpRecvNotify", MakeCallback(TpRecvNotify));
+        }
+    }
+}
+
+void
+UbUtils::EmitProtocolDiagnosticSummaries()
+{
+    for (uint32_t nodeId = 0; nodeId < NodeList::GetNNodes(); ++nodeId)
+    {
+        Ptr<Node> node = NodeList::GetNode(nodeId);
+        Ptr<UbController> controller = node->GetObject<UbController>();
+        if (controller != nullptr)
+        {
+            const auto transports = controller->GetTransportChannelManager()->GetTpnMap();
+            for (const auto& [tpn, transport] : transports)
+            {
+                (void)tpn;
+                if (transport != nullptr)
+                {
+                    transport->EmitProtocolDiagnosticSummary();
+                }
+            }
+        }
+
+        for (uint32_t portId = 0; portId < node->GetNDevices(); ++portId)
+        {
+            Ptr<UbPort> port = DynamicCast<UbPort>(node->GetDevice(portId));
+            if (port == nullptr)
+            {
+                continue;
+            }
+            Ptr<UbCbfc> cbfc = DynamicCast<UbCbfc>(port->GetFlowControl());
+            if (cbfc != nullptr)
+            {
+                cbfc->EmitProtocolDiagnosticSummary();
+            }
         }
     }
 }

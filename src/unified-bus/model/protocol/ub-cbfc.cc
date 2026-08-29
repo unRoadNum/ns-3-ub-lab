@@ -6,6 +6,7 @@
 #include "ns3/ub-network-address.h"
 #include "ns3/ub-utils.h"
 #include "ns3/ub-datatype.h"
+#include <iostream>
 using namespace utils;
 
 namespace ns3 {
@@ -64,6 +65,10 @@ void UbCbfc::Init(uint8_t flitLen, uint8_t nFlitPerCell, uint8_t retCellGrainDat
     m_crdTxfree.resize(ubVlNum, portTxfree);
     m_crdToReturn.resize(ubVlNum, 0);
     m_creditBlockedLast.resize(ubVlNum, false);
+    m_diagMinCredits.resize(ubVlNum, portTxfree);
+    m_diagConsumedPackets.resize(ubVlNum, 0);
+    m_diagBlockEvents.resize(ubVlNum, 0);
+    m_diagResumeEvents.resize(ubVlNum, 0);
     m_nodeId = nodeId;
     m_portId = portId;
     NS_LOG_DEBUG("NodeId: " << m_nodeId
@@ -106,6 +111,33 @@ void UbCbfc::DoDispose()
     Object::DoDispose();
 }
 
+void
+UbCbfc::EmitProtocolDiagnosticSummary()
+{
+    if (m_diagSummaryEmitted)
+    {
+        return;
+    }
+    m_diagSummaryEmitted = true;
+    for (uint32_t priority = 0; priority < m_diagConsumedPackets.size(); ++priority)
+    {
+        if (m_diagConsumedPackets[priority] == 0 && m_diagBlockEvents[priority] == 0 &&
+            m_diagResumeEvents[priority] == 0)
+        {
+            continue;
+        }
+        std::cout << "PROTOCOL_DIAG_CBFC"
+                  << ",node=" << m_nodeId
+                  << ",port=" << m_portId
+                  << ",priority=" << priority
+                  << ",consumed_packets=" << m_diagConsumedPackets[priority]
+                  << ",block_events=" << m_diagBlockEvents[priority]
+                  << ",resume_events=" << m_diagResumeEvents[priority]
+                  << ",min_credit=" << m_diagMinCredits[priority]
+                  << ",final_credit=" << m_crdTxfree[priority] << std::endl;
+    }
+}
+
 bool UbCbfc::IsFcLimited(Ptr<UbIngressQueue> ingressQ)
 {
     uint32_t nextPktSize = 0;
@@ -128,6 +160,11 @@ bool UbCbfc::IsFcLimited(Ptr<UbIngressQueue> ingressQ)
                                         m_crdTxfree[priority],
                                         nextPktSize);
         m_creditBlockedLast[priority] = blocked;
+        if (blocked) {
+            ++m_diagBlockEvents[priority];
+        } else {
+            ++m_diagResumeEvents[priority];
+        }
     }
     if (blocked) {
         NS_LOG_INFO("Flow Control Credit Limited,outPort:{" << ingressQ->GetOutPortId() << "} VL:{"
@@ -228,6 +265,8 @@ bool UbCbfc::CbfcConsumeCrd(Ptr<Packet> p)
     NS_LOG_DEBUG("befor consume, m_crdTxfree[ " << (uint32_t)vlId << " ]: " << m_crdTxfree[vlId]);
     if (m_crdTxfree[vlId] >= consumeCellNum) {
         m_crdTxfree[vlId] -= consumeCellNum;
+        ++m_diagConsumedPackets[vlId];
+        m_diagMinCredits[vlId] = std::min(m_diagMinCredits[vlId], m_crdTxfree[vlId]);
         utils::UbUtils::CbfcCreditLevelNotify(m_nodeId,
                                               m_portId,
                                               "CONSUME",

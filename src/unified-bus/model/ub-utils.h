@@ -269,6 +269,8 @@ public:
     // Runtime trace wiring / attribute query / fault helpers.
     void TopoTraceConnect();
 
+    static void EmitProtocolDiagnosticSummaries();
+
     void SingleTpTraceConnect(uint32_t nodeId, uint32_t tpn);
 
     void ClientTraceConnect(int srcNode);

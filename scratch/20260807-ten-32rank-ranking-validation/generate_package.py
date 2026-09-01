@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import sys
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import datetime, timezone
 from itertools import combinations
 from pathlib import Path
@@ -27,7 +27,7 @@ PACKAGE_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = PACKAGE_ROOT.parents[1]
 TOOLS_DIR = REPO_ROOT / "scratch/ns-3-ub-tools"
 TRAFFIC_TOOL = TOOLS_DIR / "traffic_maker/build_traffic.py"
-TEN_TOOL = REPO_ROOT / ".codex/skills/openusim-theory-validate/scripts/ten_phase_model.py"
+TEN_TOOL = REPO_ROOT / ".codex/skills/openusim-theory-validate/scripts/ten_theory_bound_ranker.py"
 TEN_WALLCLOCK_TOOL = PACKAGE_ROOT / "measure_ten_wallclock.py"
 ATTRIBUTE_SCRIPT_DIR = REPO_ROOT / ".codex/skills/openusim-run-experiment/scripts"
 
@@ -45,6 +45,7 @@ from openusim_run_experiment.network_attribute_writer import (  # noqa: E402
 
 HOST_COUNT = 32
 RANK_COUNT = 32
+RANK_NODES = ",".join(str(value) for value in range(RANK_COUNT))
 DOMAIN_COUNT = 1
 COMM_DOMAIN_SIZE = 32
 RANK_MAPPING = "linear"
@@ -547,8 +548,8 @@ def build_case_rows() -> list[dict]:
                         "expected_artifacts": [
                             "generate_topology.py", "node.csv", "topology.csv", "routing_table.csv",
                             "traffic.csv", "network_attribute.txt",
-                            "output/ten/1ns/ten_algorithm_ranking.csv",
-                            "output/ten/0.5ns/ten_algorithm_ranking.csv",
+                            "output/ten/1ns/ten_summary.json",
+                            "output/ten/0.5ns/ten_summary.json",
                             "output/task_statistics.csv", "output/throughput.csv", "output/runlog/",
                             "output/analysis/",
                         ],
@@ -664,15 +665,15 @@ def command_manifest(rows: list[dict]) -> dict:
             },
             "ten_main": {
                 "phase": "ten-pre",
-                "command": "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 1 --capacity-slots 1 --rank-nodes 0,1,...,31 --output-dir {case_dir}/output/ten/1ns",
-                "expected": ["output/ten/1ns/ten_algorithm_ranking.csv"],
+                "command": "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_theory_bound_ranker.py --case-dir {case_dir} --mode phase-dag --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-step-ns 1ns --capacity-slots 1 --rank-nodes " + RANK_NODES + " --output-dir {case_dir}/output/ten/1ns",
+                "expected": ["output/ten/1ns/ten_summary.json"],
                 "frozen_before_simulation": True,
                 "scope": "one independent evaluator process per algorithm case",
             },
             "ten_convergence": {
                 "phase": "ten-pre",
-                "command": "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 0.5 --capacity-slots 1 --rank-nodes 0,1,...,31 --output-dir {case_dir}/output/ten/0.5ns",
-                "expected": ["output/ten/0.5ns/ten_algorithm_ranking.csv"],
+                "command": "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_theory_bound_ranker.py --case-dir {case_dir} --mode phase-dag --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-step-ns 0.5ns --capacity-slots 1 --rank-nodes " + RANK_NODES + " --output-dir {case_dir}/output/ten/0.5ns",
+                "expected": ["output/ten/0.5ns/ten_summary.json"],
                 "scope": "one independent evaluator process per algorithm case",
             },
             "ten_wallclock": {
@@ -727,7 +728,7 @@ def write_matrix_and_plan(rows: list[dict]) -> None:
 
 def render_plan_markdown(plan: dict) -> str:
     lines = [
-        f"# TEN 32-Rank AllReduce Ranking Validation",
+        "# TEN 32-Rank AllReduce Ranking Validation",
         "",
         f"- package: `{plan['package_root']}`",
         "- planning mode: `experiment-group`",
@@ -1019,7 +1020,7 @@ def run_ten(case_dir: Path, row: dict) -> dict[str, str]:
             "--algorithm", row["algorithm"],
             "--ranks", str(RANK_COUNT),
             "--bytes-per-rank", str(row["payload_bytes"]),
-            "--time-quantum", str(quantum),
+            "--time-step-ns", f"{quantum}ns",
             "--capacity-slots", "1",
             "--rank-nodes", rank_nodes,
             "--rank-mapping", RANK_MAPPING,
@@ -1032,7 +1033,7 @@ def run_ten(case_dir: Path, row: dict) -> dict[str, str]:
         finished_utc = now_utc()
         (output_dir / "ten_command.stdout.log").write_text(result.stdout, encoding="utf-8")
         (output_dir / "ten_command.stderr.log").write_text(result.stderr, encoding="utf-8")
-        ranking_path = output_dir / "ten_algorithm_ranking.csv"
+        ranking_path = output_dir / "ten_summary.json"
         measured = read_ten_ranking(case_dir, label)
         ranking_ok = set(measured) == {row["algorithm"]}
         ranking_hash = sha256(ranking_path) if ranking_path.is_file() else ""
@@ -1066,17 +1067,15 @@ def run_ten(case_dir: Path, row: dict) -> dict[str, str]:
 
 
 def read_ten_ranking(case_dir: Path, label: str) -> dict[str, float]:
-    path = case_dir / "output/ten" / label / "ten_algorithm_ranking.csv"
+    path = case_dir / "output/ten" / label / "ten_summary.json"
     if not path.is_file():
         return {}
-    values = {}
-    with path.open("r", encoding="utf-8", newline="") as stream:
-        for row in csv.DictReader(stream):
-            if row.get("status") not in {"success", "completed"}:
-                continue
-            time_field = "total_time_ns" if "total_time_ns" in row else "totalTime"
-            values[row["algorithm"]] = float(row[time_field])
-    return values
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    if summary.get("status") != "completed":
+        return {}
+    algorithm = summary.get("algorithm", {}).get("id")
+    predicted = summary.get("timing", {}).get("total_time_ns")
+    return {str(algorithm): float(predicted)} if algorithm and predicted is not None else {}
 
 
 def pair_relations(values: dict[str, float]) -> dict[tuple[str, str], str]:

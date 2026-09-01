@@ -478,10 +478,10 @@ def build_manifest(rows: list[dict], snapshot_hash: str) -> dict:
                     "role": "primary" if quantum == 1 else "sensitivity",
                     "output_dir": f"ten_predictions/{label}/{row['case_id']}",
                     "command": (
-                        "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py "
+                        "python3.12 .codex/skills/openusim-theory-validate/scripts/ten_theory_bound_ranker.py "
                         f"--case-dir {case_dir} --mode phase-dag --algorithm {row['algorithm']} "
-                        f"--ranks 256 --bytes-per-rank {row['payload_bytes']} --time-quantum {quantum} "
-                        "--capacity-slots 1 --rank-mapping linear --output-profile summary "
+                        f"--ranks 256 --bytes-per-rank {row['payload_bytes']} --time-step-ns {quantum}ns "
+                        "--capacity-slots 1 --rank-mapping linear "
                         f"--output-dir ten_predictions/{label}/{row['case_id']}"
                     ),
                 }

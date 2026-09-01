@@ -1,2 +1,0 @@
-topologyId,rankCount,payloadBytesPerRank,algorithm,totalTime,criticalPhasePath,rank,status,error
-fullmesh256__ar_fullmesh__64KB,256,65536,ar_fullmesh,40.0,d0:p0 d0:p1,1,completed,

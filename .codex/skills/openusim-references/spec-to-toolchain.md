@@ -325,12 +325,12 @@ TEN ranking consumes prepared case directories; it does not generate traffic or 
 For each experiment-defined `selection_group`, invoke the case-level evaluator with the prepared candidate directories:
 
 ```bash
-python .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py \
+python .codex/skills/openusim-theory-validate/scripts/ten_theory_bound_ranker.py \
   --mode phase-dag --case-dirs <case_dir_1> <case_dir_2> ... \
   --algo auto --output-dir <group_output_dir>
 ```
 
-Do not pass cases from unrelated selection groups to one ranking. The multi-case invocation writes `ten_algorithm_ranking.csv` and `ten_algorithm_ranking.json` under the group output directory; a single-case invocation keeps only its case-level TEN artifacts and does not write ranking files. Failed candidates remain in the ranking result. TEN `total_time_ns` is an ordinal ordering score, not a simulator-time prediction, and `--algorithms` is not a supported interface.
+Do not pass cases from unrelated selection groups to one ranking. The MTU time-driven evaluator writes one `ten_summary.json` per case and `group_ranking.json` for a multi-case invocation; a single-case invocation does not write ranking files. Failed candidates remain in the ranking result. `--time-step-ns`, `--mtu-bytes`, and the sparse `advancement_model` are part of the comparison contract. `--endpoint-selection-seed` controls route endpoint selection, while `--endpoint-injection-seed` controls only the stable initial order of device-source flows. TEN `total_time_ns` is an ordinal ordering score, not a simulator-time prediction, and `--algorithms` is not a supported interface.
 
 ## Execution
 

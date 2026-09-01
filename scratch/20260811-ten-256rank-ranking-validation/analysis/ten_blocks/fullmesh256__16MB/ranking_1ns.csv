@@ -1,6 +1,0 @@
-block_id,time_quantum_ns,rank,order,algorithm,predicted_completion_time_ns,tie_group,status
-fullmesh256__16MB,1,1,1,ar_fullmesh,2642.0,1,success
-fullmesh256__16MB,1,2,2,ar_nhr,668636.0,2,success
-fullmesh256__16MB,1,2,3,ar_rhd,668636.0,2,success
-fullmesh256__16MB,1,3,4,ar_ring,673710.0,3,success
-fullmesh256__16MB,1,4,5,ar_nhr_oneshot,5368880.0,4,success

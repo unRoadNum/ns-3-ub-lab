@@ -13,7 +13,6 @@ import csv
 import hashlib
 import itertools
 import json
-import math
 import shlex
 import shutil
 import statistics
@@ -43,10 +42,7 @@ ALGORITHMS = (
     "ar_rhd",
 )
 REQUIRED_TEN_ARTIFACTS = (
-    "ten_phase_model_manifest.json",
-    "ten_theory_summary.json",
-    "ten_phase_results.csv",
-    "ten_algorithm_ranking.csv",
+    "ten_summary.json",
 )
 TEN_OUTPUT_ROOT = PACKAGE_ROOT / "ten_predictions"
 
@@ -212,7 +208,6 @@ def validate_preflight(
     if expected_snapshot_hash != matrix_snapshot_hash:
         raise ValueError("matrix and runtime catalog snapshot hashes differ")
 
-    case_by_id = {str(row["case_id"]): row for row in rows}
     command_by_id: dict[str, dict[str, Any]] = {}
     output_paths: set[Path] = set()
     for command_entry in manifest_commands:
@@ -291,24 +286,20 @@ def resolve_manifest_command(
 
 
 def read_prediction(output_dir: Path, algorithm: str, quantum: int) -> tuple[float | None, str, str]:
-    summary_path = output_dir / "ten_theory_summary.json"
+    summary_path = output_dir / "ten_summary.json"
     if not summary_path.is_file():
-        return None, "failed", "missing ten_theory_summary.json"
+        return None, "failed", "missing ten_summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    summary_quantum = summary.get("time_quantum_ns")
-    if summary_quantum is None:
-        summary_quantum = (summary.get("model_parameters") or {}).get("time_quantum_ns")
+    summary_quantum = (summary.get("model_parameters") or {}).get("time_step_ns")
     if float(summary_quantum if summary_quantum is not None else -1) != float(quantum):
-        return None, "failed", "TEN summary quantum does not match manifest"
-    results = summary.get("results") or []
-    matching = [result for result in results if result.get("algorithm") == algorithm]
-    if len(matching) != 1:
-        return None, "failed", "TEN summary does not contain exactly one requested algorithm"
-    result = matching[0]
-    status = str(result.get("status", "failed"))
-    predicted = result.get("total_time_ns")
+        return None, "failed", "TEN summary time step does not match manifest"
+    summary_algorithm = (summary.get("algorithm") or {}).get("id")
+    if summary_algorithm != algorithm:
+        return None, "failed", "TEN summary does not contain the requested algorithm"
+    status = str(summary.get("status", "failed"))
+    predicted = (summary.get("timing") or {}).get("total_time_ns")
     if status != "completed" or predicted is None:
-        return None, status, str(result.get("error") or "TEN evaluator returned no completion time")
+        return None, status, str(summary.get("error") or "TEN evaluator returned no completion time")
     return float(predicted), "success", ""
 
 

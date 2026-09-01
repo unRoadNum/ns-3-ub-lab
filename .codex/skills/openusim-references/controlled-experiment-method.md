@@ -154,7 +154,7 @@ Use this flow when the claim is to choose an AllReduce algorithm for each compar
 
 1. Plan records the candidate dimension, selection-group rule, TEN prediction target `ordinal_algorithm_ranking`, and evidence plan.
 2. Run `prepare-only` generates or verifies every candidate case and records preparation status; it executes no simulation.
-3. Theory partitions prepared case directories by `selection_group` and invokes `ten_phase_model.py --mode phase-dag --case-dirs ... --algo auto` once per group. Do not rank unrelated groups together.
+3. Theory partitions prepared case directories by `selection_group` and invokes `ten_theory_bound_ranker.py --mode phase-dag --case-dirs ... --algo auto` once per group. Do not rank unrelated groups together. Keep the evaluator's time step, MTU, advancement model, route-selection seed, and endpoint-injection seed fixed within a comparison group.
 4. Each case supplies its own algorithm from `experiment-spec.md`; `--algorithms` is not a supported interface.
 5. TEN `total_time_ns` is an ordering score, not a simulator-time prediction. Keep the ranking artifact group-scoped.
 6. Present every candidate row, including failed candidates, and identify the first-ranked case as a proposal.

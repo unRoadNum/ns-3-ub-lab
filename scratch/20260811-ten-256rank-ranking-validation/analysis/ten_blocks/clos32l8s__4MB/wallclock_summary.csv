@@ -1,4 +1,0 @@
-block_id,time_quantum_ns,run_count,success_count,failed_count,total_wallclock_seconds,mean_wallclock_seconds,median_wallclock_seconds,min_wallclock_seconds,max_wallclock_seconds
-clos32l8s__4MB,1,5,5,0,31.904339274,6.3808678548,2.340192447,2.067129808,13.087588683
-clos32l8s__4MB,10,5,5,0,32.103422101,6.4206844202,3.651370159,2.215489483,12.33462392
-clos32l8s__4MB,100,5,5,0,31.287376444,6.2574752888,2.603096466,1.864790597,12.501263517

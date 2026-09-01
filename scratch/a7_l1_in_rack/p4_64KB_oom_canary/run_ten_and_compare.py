@@ -28,7 +28,7 @@ TEN_SCRIPT = (
     / "skills"
     / "openusim-theory-validate"
     / "scripts"
-    / "ten_phase_model.py"
+    / "ten_theory_bound_ranker.py"
 )
 UB_SUMMARY = PACKAGE_ROOT / "execution-summary-attempt-02.json"
 ANALYSIS_ROOT = PACKAGE_ROOT / "analysis"
@@ -47,7 +47,7 @@ ALGORITHMS = (
 )
 RANK_COUNT = 288
 PAYLOAD_BYTES = 64 * 1024
-TIME_QUANTUM = "1ns"
+TIME_STEP = "1ns"
 CAPACITY_SLOTS = 1
 RANK_MAPPING = "round-robin"
 DEFAULT_TIMEOUT_SECONDS = 7200
@@ -57,7 +57,7 @@ RUN_FIELDS = (
     "algorithm",
     "rank_count",
     "payload_bytes",
-    "time_quantum_ns",
+    "time_step_ns",
     "capacity_slots",
     "rank_mapping",
     "ten_predicted_completion_time_ns",
@@ -123,8 +123,8 @@ def build_command(algorithm: str) -> tuple[list[str], Path, Path]:
         str(RANK_COUNT),
         "--bytes-per-rank",
         str(PAYLOAD_BYTES),
-        "--time-quantum",
-        TIME_QUANTUM,
+        "--time-step-ns",
+        TIME_STEP,
         "--capacity-slots",
         str(CAPACITY_SLOTS),
         "--rank-mapping",
@@ -175,23 +175,18 @@ def terminate(process: subprocess.Popen[str]) -> None:
 
 
 def read_ten_prediction(output_dir: Path, algorithm: str) -> float:
-    required = (
-        "ten_phase_model_manifest.json",
-        "ten_theory_summary.json",
-        "ten_phase_results.csv",
-        "ten_algorithm_ranking.csv",
-    )
+    required = ("ten_summary.json",)
     missing = [name for name in required if not (output_dir / name).is_file()]
     if missing:
         raise FileNotFoundError("missing TEN artifacts: " + ", ".join(missing))
-    summary = json.loads((output_dir / "ten_theory_summary.json").read_text(encoding="utf-8"))
-    results = [item for item in summary.get("results", []) if item.get("algorithm") == algorithm]
-    if len(results) != 1:
+    summary = json.loads((output_dir / "ten_summary.json").read_text(encoding="utf-8"))
+    summary_algorithm = (summary.get("algorithm") or {}).get("id")
+    if summary_algorithm != algorithm:
         raise ValueError(f"TEN summary has no unique result for {algorithm}")
-    result = results[0]
-    if result.get("status") != "completed" or result.get("total_time_ns") is None:
-        raise ValueError(str(result.get("error") or f"TEN did not complete {algorithm}"))
-    return float(result["total_time_ns"])
+    predicted = (summary.get("timing") or {}).get("total_time_ns")
+    if summary.get("status") != "completed" or predicted is None:
+        raise ValueError(str(summary.get("error") or f"TEN did not complete {algorithm}"))
+    return float(predicted)
 
 
 def run_ten_case(run_index: int, algorithm: str, timeout_seconds: int) -> dict[str, Any]:
@@ -247,7 +242,7 @@ def run_ten_case(run_index: int, algorithm: str, timeout_seconds: int) -> dict[s
         "algorithm": algorithm,
         "rank_count": RANK_COUNT,
         "payload_bytes": PAYLOAD_BYTES,
-        "time_quantum_ns": 1,
+        "time_step_ns": 1,
         "capacity_slots": CAPACITY_SLOTS,
         "rank_mapping": RANK_MAPPING,
         "ten_predicted_completion_time_ns": predicted,
@@ -444,7 +439,7 @@ def main() -> int:
     if args.dry_run:
         print(
             f"preflight passed: 5 cases, ranks={RANK_COUNT}, bytes={PAYLOAD_BYTES}, "
-            f"TEN={TIME_QUANTUM}, capacity_slots={CAPACITY_SLOTS}, mapping={RANK_MAPPING}"
+            f"TEN={TIME_STEP}, capacity_slots={CAPACITY_SLOTS}, mapping={RANK_MAPPING}"
         )
         for index, algorithm in enumerate(ALGORITHMS, start=1):
             command, _, _ = build_command(algorithm)
@@ -461,7 +456,7 @@ def main() -> int:
         "model": "paper-ten-phase-dag",
         "rank_count": RANK_COUNT,
         "payload_bytes_per_rank": PAYLOAD_BYTES,
-        "time_quantum_ns": 1,
+        "time_step_ns": 1,
         "capacity_slots": CAPACITY_SLOTS,
         "rank_mapping": RANK_MAPPING,
         "success_count": sum(record["status"] == "success" for record in records),

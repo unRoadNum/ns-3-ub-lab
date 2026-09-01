@@ -1,3 +1,0 @@
-algorithm,domainId,phaseId,phaseKind,dependencies,readyTimeLayer,readyTimeNs,phaseTimeLayers,phaseTimeNs,finishTimeLayer,finishTimeNs,actionCount,chunkCount,logicalBytes,criticalResourceCount,status
-ar_fullmesh,0,d0:p0,ReduceScatter,,0,0.0,16512,165120.0,16512,165120.0,65280,256,16711680,127,completed
-ar_fullmesh,0,d0:p1,AllGather,d0:p0,16512,165120.0,16512,165120.0,33024,330240.0,65280,256,16711680,127,completed

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Run the 20 prepared A7 cases through the independent TEN phase-DAG model."""
+"""Run the 20 prepared A7 cases through the TEN theory-bound ranker."""
 
 from __future__ import annotations
 
 import csv
 import hashlib
 import json
-import os
 import shlex
 import subprocess
 import sys
@@ -27,13 +26,11 @@ from case_matrix import (
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent
 CASES_ROOT = SCRIPT_DIR / "cases"
-TEN_SCRIPT = REPO_ROOT / ".codex" / "skills" / "openusim-theory-validate" / "scripts" / "ten_phase_model.py"
+TEN_SCRIPT = REPO_ROOT / ".codex" / "skills" / "openusim-theory-validate" / "scripts" / "ten_theory_bound_ranker.py"
 WALLCLOCK_PATH = SCRIPT_DIR / "ten_wallclock.csv"
-TIME_QUANTUM = "1ns"
+TIME_STEP = "1ns"
 CAPACITY_SLOTS = 1
 POLL_INTERVAL_SECONDS = 0.05
-OUTPUT_PROFILES = ("summary", "debug")
-OUTPUT_PROFILE = os.environ.get("TEN_OUTPUT_PROFILE", "summary")
 FIELDS = [
     "matrix_order",
     "case_id",
@@ -126,14 +123,12 @@ def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: st
         str(RANK_COUNT),
         "--bytes-per-rank",
         payload_name,
-        "--time-quantum",
-        TIME_QUANTUM,
+        "--time-step-ns",
+        TIME_STEP,
         "--capacity-slots",
         str(CAPACITY_SLOTS),
         "--rank-mapping",
         RANK_MAPPING,
-        "--output-profile",
-        OUTPUT_PROFILE,
     ]
     manifest_command = "python " + shlex.join([relative_script, *args])
     command = [sys.executable, str(TEN_SCRIPT), *args]
@@ -171,27 +166,22 @@ def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: st
                 time.sleep(POLL_INTERVAL_SECONDS)
 
         if return_code == 0:
-            summary_path = output_dir / "ten_theory_summary.json"
-            required = (
-                "ten_phase_model_manifest.json",
-                "ten_theory_summary.json",
-                "ten_phase_results.csv",
-                "ten_algorithm_ranking.csv",
-            )
+            summary_path = output_dir / "ten_summary.json"
+            required = ("ten_summary.json",)
             missing = [name for name in required if not (output_dir / name).is_file()]
             if missing:
                 error_message = "missing TEN artifacts: " + ", ".join(missing)
             elif not summary_path.is_file():
-                error_message = "missing ten_theory_summary.json"
+                error_message = "missing ten_summary.json"
             else:
                 summary = json.loads(summary_path.read_text(encoding="utf-8"))
-                results = [result for result in summary.get("results", []) if result.get("algorithm") == algorithm]
-                if len(results) != 1:
+                summary_algorithm = (summary.get("algorithm") or {}).get("id")
+                if summary_algorithm != algorithm:
                     error_message = "TEN summary does not contain exactly one requested algorithm"
-                elif results[0].get("status") != "completed":
-                    error_message = str(results[0].get("error") or "TEN evaluator did not complete")
+                elif summary.get("status") != "completed":
+                    error_message = str(summary.get("error") or "TEN evaluator did not complete")
                 else:
-                    predicted = float(results[0]["total_time_ns"])
+                    predicted = float(summary["timing"]["total_time_ns"])
                     status = "success"
         if return_code != 0 and not error_message:
             log_text = log_path.read_text(encoding="utf-8", errors="replace").strip()
@@ -209,7 +199,7 @@ def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: st
         "topology": TOPOLOGY_ID,
         "algorithm": algorithm,
         "payload_bytes": payload_bytes,
-        "time_quantum_ns": 1,
+        "time_step_ns": 1,
         "ten_predicted_completion_time_ns": predicted,
         "ten_wallclock_seconds": wallclock_seconds,
         "start_timestamp_utc": start_timestamp,
@@ -221,7 +211,6 @@ def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: st
         "manifest_command": manifest_command,
         "resolved_command": resolved_command,
         "return_code": return_code,
-        "output_profile": OUTPUT_PROFILE,
     }
     (output_dir / "ten_run_record.json").write_text(
         json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -234,11 +223,6 @@ def run_case(run_index: int, matrix_order: int, algorithm: str, payload_name: st
 
 
 def main() -> int:
-    if OUTPUT_PROFILE not in OUTPUT_PROFILES:
-        raise ValueError(
-            f"TEN_OUTPUT_PROFILE must be one of {', '.join(OUTPUT_PROFILES)}; "
-            f"got {OUTPUT_PROFILE!r}"
-        )
     records: list[dict[str, object]] = []
     matrix_order = 0
     started_at = utc_now()

@@ -1,4 +1,0 @@
-block_id,time_quantum_ns,tie_group,predicted_completion_time_ns,algorithms,size
-fullmesh256__256KB,1,2,10610.0,"ar_nhr,ar_rhd",2
-fullmesh256__256KB,10,2,10720.0,"ar_nhr,ar_rhd",2
-fullmesh256__256KB,100,2,11400.0,"ar_nhr,ar_rhd",2

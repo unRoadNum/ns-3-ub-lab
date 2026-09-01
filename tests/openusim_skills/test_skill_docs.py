@@ -200,6 +200,8 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
         self.assertIn("main-repo PR", capture_text)
         self.assertIn("Called by: `openusim-analyze-results`", capture_text)
         self.assertIn("theory_validate.py", theory_text)
+        self.assertIn("ten_theory_bound_ranker.py", theory_text)
+        self.assertIn("endpoint-injection-seed", theory_text)
         self.assertNotIn("domain_experiment_matrix.py", plan_text)
         self.assertNotIn("domain_theory_sweep.py", theory_text)
         self.assertIn("formula-only", theory_text)
@@ -502,7 +504,8 @@ class OpenUSimStageSkillDocsTest(unittest.TestCase):
 
         for marker in (
             "ordinal algorithm ranking",
-            "ten_algorithm_ranking.csv",
+            "ten_summary.json",
+            "group_ranking.json",
             "--case-dirs",
             "--algo auto",
             "Never pass cases from unrelated groups to one global TEN ranking",

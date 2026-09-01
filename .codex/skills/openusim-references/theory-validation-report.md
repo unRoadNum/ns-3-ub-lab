@@ -14,7 +14,7 @@
 - Artifact contract
 - Explicit experiment-group formula reporting
 
-This reference describes the formula-only alpha-beta model and its theory-vs-simulation timing report. It does not define TEN algorithm ranking. TEN reports an ordinal order within an experiment-defined selection group and must be analyzed with its own ranking artifacts.
+This reference describes the formula-only alpha-beta model and its theory-vs-simulation timing report. It does not define TEN algorithm ranking. TEN reports an ordinal order within an experiment-defined selection group and must be analyzed with its own ranking artifacts. The MTU/time-driven TEN output (`ten_summary.json` and `group_ranking.json`) is separate from the formula artifact `theory_summary.json`; its time step, sparse `advancement_model`, and endpoint-injection seed are model metadata, not formula parameters.
 
 ## Pre-run report fields
 

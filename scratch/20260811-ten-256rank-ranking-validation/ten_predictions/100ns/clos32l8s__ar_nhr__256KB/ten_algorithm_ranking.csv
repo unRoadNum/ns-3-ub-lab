@@ -1,2 +1,0 @@
-topologyId,rankCount,payloadBytesPerRank,algorithm,totalTime,criticalPhasePath,rank,status,error
-clos32l8s__ar_nhr__256KB,256,262144,ar_nhr,74800.0,d0:p0 d0:p1 d0:p2 d0:p3 d0:p4 d0:p5 d0:p6 d0:p7 d0:p8 d0:p9 d0:p10 d0:p11 d0:p12 d0:p13 d0:p14 d0:p15,1,completed,

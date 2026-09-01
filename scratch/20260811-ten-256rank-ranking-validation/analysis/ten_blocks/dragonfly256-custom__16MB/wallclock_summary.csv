@@ -1,4 +1,0 @@
-block_id,time_quantum_ns,run_count,success_count,failed_count,total_wallclock_seconds,mean_wallclock_seconds,median_wallclock_seconds,min_wallclock_seconds,max_wallclock_seconds
-dragonfly256-custom__16MB,1,5,5,0,30.948184363,6.1896368726,2.660444448,1.88622533,12.290390089
-dragonfly256-custom__16MB,10,5,5,0,30.498603596000002,6.0997207192000005,2.047058818,1.727174965,13.094540236
-dragonfly256-custom__16MB,100,5,5,0,32.123638495,6.424727699,3.43172624,1.50185518,12.797271844

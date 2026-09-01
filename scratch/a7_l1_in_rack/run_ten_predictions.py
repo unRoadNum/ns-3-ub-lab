@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Run TEN=1ns theory predictions for the 20 two-Pod A7 cases."""
+"""Run TEN=1ns theory-bound predictions for the 20 two-Pod A7 cases."""
 
 from __future__ import annotations
 
 import csv
 import json
-import os
 import shlex
 import subprocess
 import sys
@@ -24,7 +23,7 @@ TEN_SCRIPT = (
     / "skills"
     / "openusim-theory-validate"
     / "scripts"
-    / "ten_phase_model.py"
+    / "ten_theory_bound_ranker.py"
 )
 
 ALGORITHMS = (
@@ -41,12 +40,10 @@ PAYLOADS = (
     ("16MB", 16 * 1024 * 1024),
 )
 RANK_COUNT = 144
-TIME_QUANTUM = "1ns"
+TIME_STEP = "1ns"
 CAPACITY_SLOTS = 1
 RANK_MAPPING = "round-robin"
 CASE_TIMEOUT_SECONDS = 2 * 60 * 60
-OUTPUT_PROFILES = ("summary", "debug")
-OUTPUT_PROFILE = os.environ.get("TEN_OUTPUT_PROFILE", "summary")
 
 RUN_FIELDS = [
     "run_index",
@@ -92,18 +89,17 @@ def case_id(algorithm: str, payload_label: str) -> str:
 
 
 def read_prediction(output_dir: Path, algorithm: str) -> tuple[float, str, str]:
-    summary_path = output_dir / "ten_theory_summary.json"
+    summary_path = output_dir / "ten_summary.json"
     if not summary_path.is_file():
         raise FileNotFoundError(f"missing TEN summary: {summary_path}")
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    results = [item for item in summary.get("results", []) if item.get("algorithm") == algorithm]
-    if len(results) != 1:
+    summary_algorithm = (summary.get("algorithm") or {}).get("id")
+    if summary_algorithm != algorithm:
         raise ValueError(f"TEN summary has no unique result for {algorithm}")
-    result = results[0]
-    status = str(result.get("status", "failed"))
+    status = str(summary.get("status", "failed"))
+    predicted = (summary.get("timing") or {}).get("total_time_ns")
     if status != "completed":
-        raise ValueError(str(result.get("error") or f"TEN status is {status}"))
-    predicted = result.get("total_time_ns")
+        raise ValueError(str(summary.get("error") or f"TEN status is {status}"))
     if predicted is None:
         raise ValueError("TEN result has no total_time_ns")
     return float(predicted), "success", ""
@@ -137,14 +133,12 @@ def run_case(
         str(RANK_COUNT),
         "--bytes-per-rank",
         str(payload_bytes),
-        "--time-quantum",
-        TIME_QUANTUM,
+        "--time-step-ns",
+        TIME_STEP,
         "--capacity-slots",
         str(CAPACITY_SLOTS),
         "--rank-mapping",
         RANK_MAPPING,
-        "--output-profile",
-        OUTPUT_PROFILE,
         "--output-dir",
         str(output_dir),
     ]
@@ -190,7 +184,7 @@ def run_case(
         "payload_label": payload_label,
         "payload_bytes": payload_bytes,
         "rank_count": RANK_COUNT,
-        "time_quantum_ns": 1,
+        "time_step_ns": 1,
         "predicted_completion_time_ns": predicted,
         "wallclock_seconds": (end_ns - start_ns) / 1_000_000_000,
         "start_timestamp_utc": start_timestamp,
@@ -200,7 +194,6 @@ def run_case(
         "return_code": completed.returncode if completed is not None else None,
         "output_dir": str(output_dir),
         "resolved_command": resolved_command,
-        "output_profile": OUTPUT_PROFILE,
     }
     (output_dir / "ten_run_record.json").write_text(
         json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -211,12 +204,6 @@ def run_case(
 def main() -> int:
     if not TEN_SCRIPT.is_file():
         raise FileNotFoundError(f"TEN script not found: {TEN_SCRIPT}")
-    if OUTPUT_PROFILE not in OUTPUT_PROFILES:
-        raise ValueError(
-            f"TEN_OUTPUT_PROFILE must be one of {', '.join(OUTPUT_PROFILES)}; "
-            f"got {OUTPUT_PROFILE!r}"
-        )
-
     records: list[dict[str, Any]] = []
     run_index = 0
     for algorithm in ALGORITHMS:
@@ -234,7 +221,7 @@ def main() -> int:
                     "payload_label": payload_label,
                     "payload_bytes": payload_bytes,
                     "rank_count": RANK_COUNT,
-                    "time_quantum_ns": 1,
+                    "time_step_ns": 1,
                     "predicted_completion_time_ns": None,
                     "wallclock_seconds": 0.0,
                     "start_timestamp_utc": now,
@@ -244,7 +231,6 @@ def main() -> int:
                     "return_code": None,
                     "output_dir": str(CASES_ROOT / current_case_id / "output"),
                     "resolved_command": "",
-                    "output_profile": OUTPUT_PROFILE,
                 }
             records.append(record)
             write_csv(PACKAGE_ROOT / "ten_wallclock.csv", records)
@@ -258,9 +244,9 @@ def main() -> int:
 
     summary = {
         "schema_version": 1,
-        "model": "paper-ten-phase-dag",
+        "model": "ten_theory_bound_ranker",
         "rank_count": RANK_COUNT,
-        "time_quantum_ns": 1,
+        "time_step_ns": 1,
         "capacity_slots": CAPACITY_SLOTS,
         "rank_mapping": RANK_MAPPING,
         "case_count": len(records),

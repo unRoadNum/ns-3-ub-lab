@@ -1,4 +1,0 @@
-block_id,time_quantum_ns,run_count,success_count,failed_count,total_wallclock_seconds,mean_wallclock_seconds,median_wallclock_seconds,min_wallclock_seconds,max_wallclock_seconds
-ring256__4MB,1,5,5,0,153.041285823,30.6082571646,4.216855896,2.057765063,134.667880325
-ring256__4MB,10,5,5,0,148.43686287,29.687372574,3.170389374,1.881106382,132.036006337
-ring256__4MB,100,5,5,0,143.12136093,28.624272186000002,3.420005978,1.193540061,127.540524622

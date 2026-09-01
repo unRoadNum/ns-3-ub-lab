@@ -1,2 +1,0 @@
-block_id,algorithm_a,algorithm_b,relations,reason,status
-fullmesh256__4MB,ar_nhr,ar_rhd,1ns=tie;10ns=tie;100ns=tie,at least one quantum has exact equal predicted completion time,success

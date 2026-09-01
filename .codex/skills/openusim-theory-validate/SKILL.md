@@ -52,7 +52,7 @@ Use this flow when the user wants to select an AllReduce algorithm for prepared 
 6. For each group, invoke the existing evaluator with one case per candidate:
 
 ```bash
-python .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py \
+python .codex/skills/openusim-theory-validate/scripts/ten_theory_bound_ranker.py \
   --mode phase-dag --case-dirs <case_a> <case_b> ... \
   --algo auto --output-dir <group_output_dir>
 ```
@@ -62,9 +62,9 @@ python .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py \
 9. Ask the user which case IDs to execute. Write the complete partition to `execution-selection.yaml`; do not delete matrix rows or manifest commands.
 10. Hand the selected package to Run `execution_mode: execute` only after the user has approved simulation.
 
-TEN ranking outputs are group-scoped. The current evaluator writes `ten_algorithm_ranking.csv` and `ten_algorithm_ranking.json` only for a multi-case invocation. A single case writes its case-level TEN artifacts and does not produce a ranking artifact. Each case may also have `ten_theory_summary.json`, `ten_phase_results.csv`, and `ten_phase_model_manifest.json`. `ten_theory_summary.json` is a TEN result and must not be confused with the formula model's `theory_summary.json`.
+TEN ranking outputs are group-scoped. The current MTU time-driven single-file evaluator writes one case-level `ten_summary.json` and, for a multi-case invocation, one `group_ranking.json` under the group output directory. A single case does not produce a ranking artifact. `group_ranking.json` keeps every case row and records the shared comparison contract. The evaluator accepts `--time-step-ns`, `--mtu-bytes`, `--endpoint-selection-seed`, and `--endpoint-injection-seed`; the last one controls only the stable initial order of device-source flows and is recorded in `ten_summary.json` and `group_ranking.json`. `ten_summary.json` also records the execution-only `advancement_model` and sparse runtime event counters.
 
-The ranking JSON and CSV retain the evaluator's `total_time_ns` field for deterministic ordering and traceability. In user-facing analysis, describe it as a TEN ranking score. Do not compute a TEN-time-to-simulation-time attainment from it.
+The ranking artifact retains the evaluator's `total_time_ns` field for deterministic ordering and traceability. In user-facing analysis, describe it as a TEN ranking score. Do not compute a TEN-time-to-simulation-time attainment from it.
 
 ## Case Preparation Boundary
 
@@ -176,7 +176,7 @@ Formula case-local outputs are:
 
 New formula summaries use schema version 3 with `cost_model: alpha-beta`, `alpha_ns`, `beta_bytes_per_second`, `sequential_rounds`, `communication_volume_bytes_per_rank`, startup and transfer components. Post mode requires a schema version 3 theory summary. For any older schema, require pre mode to regenerate the formula artifacts. Do not rewrite existing artifacts in place.
 
-TEN case-local outputs are `ten_theory_summary.json`, `ten_phase_results.csv`, and `ten_phase_model_manifest.json`, with `debug/ten_diagnostics.json` when the debug profile is selected. A multi-case TEN invocation additionally writes `ten_algorithm_ranking.csv` and `ten_algorithm_ranking.json` under its group output directory. A single-case invocation does not write ranking files.
+TEN case-local output is `ten_summary.json`. A multi-case TEN invocation additionally writes `group_ranking.json` under its group output directory. A single-case invocation does not write ranking files. `ten_summary.json` contains the MTU/time-step model parameters, routing metadata, validation status, runtime wallclock, sparse `advancement_model` metadata, event counters, and the deterministic `total_time_ns` ranking score.
 
 For experiment groups, Plan owns the matrix and command manifest. Run owns case preparation and execution. TEN writes ranking artifacts for prepared selection groups. Formula validation writes only its case-local artifacts and explicit ledger facts. The complete user-approved execution partition remains in `execution-selection.yaml`.
 

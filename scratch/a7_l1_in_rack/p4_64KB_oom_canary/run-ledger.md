@@ -22,11 +22,11 @@
 ## Theory Status
 - pre-run theory: declined; completion-time theory does not classify simulator OOM feasibility
 - post-run TEN=1ns: 5/5 success with `N=288`, `S=65536B/rank`, `capacity-slots=1`, and `rank-mapping=round-robin`
-- `ar_fullmesh`: 4874460ns predicted; TEN wallclock 269.187189s; artifact `cases/a7_l1_in_rack_p4__ar_fullmesh__64KB/output/ten/1ns/ten_theory_summary.json`
-- `ar_ring`: 195160ns predicted; TEN wallclock 40.123491s; artifact `cases/a7_l1_in_rack_p4__ar_ring__64KB/output/ten/1ns/ten_theory_summary.json`
-- `ar_nhr`: 84535ns predicted; TEN wallclock 10.210887s; artifact `cases/a7_l1_in_rack_p4__ar_nhr__64KB/output/ten/1ns/ten_theory_summary.json`
-- `ar_nhr_oneshot`: 74220ns predicted; TEN wallclock 4.095853s; artifact `cases/a7_l1_in_rack_p4__ar_nhr_oneshot__64KB/output/ten/1ns/ten_theory_summary.json`
-- `ar_rhd`: 220782ns predicted; TEN wallclock 6.070670s; artifact `cases/a7_l1_in_rack_p4__ar_rhd__64KB/output/ten/1ns/ten_theory_summary.json`
+- `ar_fullmesh`: 4874460ns predicted; TEN wallclock 269.187189s; artifact `cases/a7_l1_in_rack_p4__ar_fullmesh__64KB/output/ten/1ns/ten_summary.json`
+- `ar_ring`: 195160ns predicted; TEN wallclock 40.123491s; artifact `cases/a7_l1_in_rack_p4__ar_ring__64KB/output/ten/1ns/ten_summary.json`
+- `ar_nhr`: 84535ns predicted; TEN wallclock 10.210887s; artifact `cases/a7_l1_in_rack_p4__ar_nhr__64KB/output/ten/1ns/ten_summary.json`
+- `ar_nhr_oneshot`: 74220ns predicted; TEN wallclock 4.095853s; artifact `cases/a7_l1_in_rack_p4__ar_nhr_oneshot__64KB/output/ten/1ns/ten_summary.json`
+- `ar_rhd`: 220782ns predicted; TEN wallclock 6.070670s; artifact `cases/a7_l1_in_rack_p4__ar_rhd__64KB/output/ten/1ns/ten_summary.json`
 - TEN total tool wallclock: 329.688090s
 - ranking comparison: 2/6 comparable pairs matched (33.33%), 4/6 mismatched, and 4/10 total pairs inconclusive because FullMesh has no UB completion metric
 - ranking evidence: `analysis/ten_vs_ub_pairwise.csv`, `analysis/ten_vs_ub_ranking_summary.json`, and `analysis/ten_vs_ub_ranking_report.md`

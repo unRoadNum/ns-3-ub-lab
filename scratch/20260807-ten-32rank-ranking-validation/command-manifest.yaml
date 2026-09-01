@@ -39,20 +39,20 @@ command_templates:
     - status=ok
   ten_main:
     phase: ten-pre
-    command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag
-      --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 1 --capacity-slots 1 --rank-nodes
-      0,1,...,31 --output-dir {case_dir}/output/ten/1ns
+    command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_theory_bound_ranker.py --case-dir {case_dir} --mode phase-dag
+      --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-step-ns 1ns --capacity-slots 1 --rank-nodes
+      0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31 --output-dir {case_dir}/output/ten/1ns
     expected:
-    - output/ten/1ns/ten_algorithm_ranking.csv
+    - output/ten/1ns/ten_summary.json
     frozen_before_simulation: true
     scope: one independent evaluator process per algorithm case
   ten_convergence:
     phase: ten-pre
-    command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_phase_model.py --case-dir {case_dir} --mode phase-dag
-      --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-quantum 0.5 --capacity-slots 1 --rank-nodes
-      0,1,...,31 --output-dir {case_dir}/output/ten/0.5ns
+    command: python3.12 .codex/skills/openusim-theory-validate/scripts/ten_theory_bound_ranker.py --case-dir {case_dir} --mode phase-dag
+      --algorithm {algorithm} --ranks 32 --bytes-per-rank {payload_bytes} --time-step-ns 0.5ns --capacity-slots 1 --rank-nodes
+      0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31 --output-dir {case_dir}/output/ten/0.5ns
     expected:
-    - output/ten/0.5ns/ten_algorithm_ranking.csv
+    - output/ten/0.5ns/ten_summary.json
     scope: one independent evaluator process per algorithm case
   ten_wallclock:
     phase: ten-pre

@@ -1,0 +1,17 @@
+{
+  "unit_test_command": "python -m unittest discover -s tests/openusim_skills -p test_ten_theory_bound_ranker.py -v",
+  "unit_test_count": 13,
+  "unit_test_exit_code": 0,
+  "diff_check_exit_code": 0,
+  "successful_comparison_invocations": 400,
+  "summaries_verified": 400,
+  "contributor_states_routes_and_bytes_valid": true,
+  "data_fragment_and_logical_byte_counts_unchanged": true,
+  "ack_metadata_valid": true,
+  "ub_records_and_task_csvs_unchanged": true,
+  "ub_earliest_task_start_is_zero": true,
+  "live_source_matches_after_snapshot": true,
+  "cli_group_smoke_completed_candidates": 2,
+  "default_1ns_zero_overestimate_gate_passed": true,
+  "sensitivity_10ns_zero_overestimate_gate_passed": false
+}

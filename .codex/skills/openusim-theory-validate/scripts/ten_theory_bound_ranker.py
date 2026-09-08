@@ -23,6 +23,10 @@ DEFAULT_TIME_STEP_NS = 1.0
 DEFAULT_MAX_LAYERS = 10_000_000
 DEFAULT_ENDPOINT_INJECTION_SEED = 0
 MODEL_NAME = "ten_theory_bound_ranker"
+MODEL_VERSION = 3
+COMPLETION_MODEL = "data_plus_ideal_transaction_ack"
+# Current UB CTP TAACK wire headers: TAACK + EID + UPI + CTP + CNA16 + datalink.
+ACK_PACKET_BYTES = 4 + 5 + 2 + 1 + 10 + 4
 ADVANCEMENT_MODEL = "packed_stream_event_boundary"
 QUEUE_MODEL = "one_ready_index_per_physical_output_port"
 SWITCH_QUEUE_MODEL = "coarse_aggregate"
@@ -2204,6 +2208,8 @@ class PackedActionRuntime:
     delivered_bytes: int = 0
     delivered_fragments: int = 0
     queue_wait_ns: float = 0.0
+    ack_delay_ns: float = 0.0
+    data_finish_ns: float = 0.0
 
 
 @dataclass(slots=True)
@@ -2277,6 +2283,7 @@ class PackedStreamEvaluator:
         self.phase_runtimes: dict[str, PackedPhaseRuntime] = {}
         self.actions: dict[str, PackedActionRuntime] = {}
         self._route_template_cache: dict[tuple[str, ...], tuple[Any, ...]] = {}
+        self._ack_delay_cache: dict[tuple[str, ...], float] = {}
         self.links: dict[str, PackedLinkState] = {
             link_id: PackedLinkState(link)
             for link_id, link in topology.links.items()
@@ -2358,9 +2365,33 @@ class PackedStreamEvaluator:
                         FragmentLayout(action.transfer_bytes, self.mtu_bytes),
                         self.default_priority,
                         endpoint_injection_key=endpoint_injection_key,
+                        ack_delay_ns=self._ack_return_delay_ns(path),
                     )
                     phase_runtime.actions.append(runtime)
                     self.actions[qualified_action_id] = runtime
+
+    def _ack_return_delay_ns(self, forward_path: tuple[Any, ...]) -> float:
+        if not forward_path:
+            return 0.0
+        reverse_path, _ = self.route_policy.resolve(
+            forward_path[-1].dst_node,
+            forward_path[0].src_node,
+            source_port=forward_path[-1].dst_port,
+            destination_port=forward_path[0].src_port,
+        )
+        if not reverse_path:
+            raise ValueError("missing return path for transaction ACK")
+        key = tuple(link.link_id for link in reverse_path)
+        if key not in self._ack_delay_cache:
+            self._ack_delay_cache[key] = sum(
+                link.latency_ns
+                + ACK_PACKET_BYTES / link.bandwidth_bytes_per_second * 1e9
+                for link in reverse_path
+            ) + sum(
+                self.topology.nodes[link.dst_node].forward_delay_ns
+                for link in reverse_path[:-1]
+            )
+        return self._ack_delay_cache[key]
 
     def _phase_activation_order(
         self, phase_runtime: PackedPhaseRuntime
@@ -2424,6 +2455,7 @@ class PackedStreamEvaluator:
                     action_runtime.finish_layer = None
                     action_runtime.delivered_bytes = 0
                     action_runtime.delivered_fragments = 0
+                    action_runtime.data_finish_ns = 0.0
                     if not action_runtime.path:
                         action_runtime.start_layer = phase_runtime.start_layer
                         action_runtime.delivered_bytes = action_runtime.layout.total_bytes
@@ -2961,6 +2993,9 @@ class PackedStreamEvaluator:
         last_slot = (repeats - 1) * pattern_length + position + 1
         last_finish_ns = start_ns + last_slot * mtu_time_ns
         last_arrival_ns = last_finish_ns + link.latency_ns
+        action_runtime.data_finish_ns = max(
+            action_runtime.data_finish_ns, last_arrival_ns
+        )
         action_runtime.delivered_fragments += repeats
         action_runtime.delivered_bytes += repeats * unit_bytes
         if (
@@ -2975,7 +3010,10 @@ class PackedStreamEvaluator:
         if action_runtime.delivered_fragments == action_runtime.layout.count:
             finish_layer = max(
                 layer + 1,
-                ceil_layer(last_arrival_ns, self.time_step_ns),
+                ceil_layer(
+                    action_runtime.data_finish_ns + action_runtime.ack_delay_ns,
+                    self.time_step_ns,
+                ),
             )
             self._complete_action(action_runtime, finish_layer)
         return None
@@ -3132,7 +3170,12 @@ class PackedStreamEvaluator:
                 self.deadlocked = True
                 break
 
-        complete = self._all_phases_completed()
+        if any(
+            phase.finish_layer is not None and phase.finish_layer >= self.max_layers
+            for phase in self.phase_runtimes.values()
+        ):
+            self.max_layers_exceeded = True
+        complete = self._all_phases_completed() and not self.max_layers_exceeded
         critical_path = self._phase_critical_path() if complete else []
         total_layers = (
             max(
@@ -3349,6 +3392,7 @@ def make_summary(
         "schema_version": 1,
         "artifact": "ten_summary",
         "model": MODEL_NAME,
+        "model_version": MODEL_VERSION,
         "status": status,
         "case": {
             "case_id": case_dir.name,
@@ -3366,6 +3410,9 @@ def make_summary(
             "fragment_count_completed": fragment_completed,
         },
         "model_parameters": {
+            "completion_model": COMPLETION_MODEL,
+            "ack_packet_bytes": ACK_PACKET_BYTES,
+            "ack_queueing": False,
             "mtu_bytes": evaluator.mtu_bytes if evaluator else MTU_BYTES,
             "time_step_ns": evaluator.time_step_ns if evaluator else None,
             "advancement_model": ADVANCEMENT_MODEL,
@@ -3445,6 +3492,8 @@ def run_case(
             priority_override=args.routing_priority,
             endpoint_selection_seed=args.endpoint_selection_seed,
         )
+        if context.transport_mode != "RTP" or context.workload_op_types != ("URMA_WRITE",):
+            raise ValueError("ideal transaction ACK requires RTP + URMA_WRITE")
         topology = load_topology(case_dir, args.capacity_slots)
         route_policy = RoutePolicy(
             topology,
@@ -3540,6 +3589,13 @@ def write_group_ranking(
     output_dir: Path,
     records: list[dict[str, Any]],
 ) -> None:
+    if any(
+        record["summary"].get("model_version") != MODEL_VERSION
+        or record["summary"].get("model_parameters", {}).get("completion_model")
+        != COMPLETION_MODEL
+        for record in records
+    ):
+        raise ValueError("cannot rank mixed completion models or model versions")
     completed = [
         record
         for record in records
@@ -3593,6 +3649,7 @@ def write_group_ranking(
         "schema_version": 1,
         "artifact": "group_ranking",
         "model": MODEL_NAME,
+        "model_version": MODEL_VERSION,
         "ranking_status": (
             "complete"
             if len(completed) == len(records)
@@ -3609,6 +3666,9 @@ def write_group_ranking(
             "tie_policy": "same_time_same_rank",
         },
         "comparison_contract": {
+            "completion_model": COMPLETION_MODEL,
+            "ack_packet_bytes": ACK_PACKET_BYTES,
+            "ack_queueing": False,
             "mtu_bytes": args.mtu_bytes,
             "time_step_ns": args.time_step_ns,
             "advancement_model": ADVANCEMENT_MODEL,

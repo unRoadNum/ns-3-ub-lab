@@ -1,0 +1,29 @@
+{
+  "command": [
+    "D:\\Anaconda\\python.exe",
+    "-B",
+    "D:\\Project\\ns-3-ub\\scratch\\20260811-ten-256rank-ranking-validation\\ack-1ns-validation-20260907\\sources\\ten_current.py",
+    "--case-dir",
+    "D:\\Project\\ns-3-ub\\scratch\\20260811-ten-256rank-ranking-validation\\cases\\ring256__ar_ring__256KB",
+    "--algo",
+    "ar_ring",
+    "--ranks",
+    "256",
+    "--bytes-per-rank",
+    "262144",
+    "--rank-mapping",
+    "round-robin",
+    "--time-step-ns",
+    "1",
+    "--mtu-bytes",
+    "4096",
+    "--endpoint-selection-seed",
+    "0",
+    "--endpoint-injection-seed",
+    "0",
+    "--output-dir",
+    "D:\\Project\\ns-3-ub\\scratch\\20260811-ten-256rank-ranking-validation\\ack-1ns-validation-20260907\\1ns\\ring256__ar_ring__256KB"
+  ],
+  "return_code": 0,
+  "elapsed_seconds": 70.71288679999998
+}

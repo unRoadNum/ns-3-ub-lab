@@ -1,0 +1,28 @@
+{
+  "status": "completed",
+  "time_step_ns": 1,
+  "original_case_count": 100,
+  "planned_cases": 93,
+  "reused_cases": 0,
+  "new_invocations": 93,
+  "completed_ten_cases": 93,
+  "comparable_cases": 93,
+  "over_ub_count": 1,
+  "not_over_ub_count": 92,
+  "below_90_count": 11,
+  "max_ratio_percent": 100.76159929112293,
+  "mean_absolute_error_percent": 5.018021361809295,
+  "run_failures": [],
+  "validation_errors": [],
+  "source_inputs_ub_unchanged": true,
+  "simulation_invoked": false,
+  "excluded_ub_cases": {
+    "ring256__ar_fullmesh__4MB": "timeout",
+    "ring256__ar_rhd__4MB": "timeout",
+    "ring256__ar_fullmesh__16MB": "timeout",
+    "ring256__ar_nhr__16MB": "timeout",
+    "ring256__ar_rhd__16MB": "timeout",
+    "dragonfly256-custom__ar_fullmesh__16MB": "timeout",
+    "dragonfly256-custom__ar_rhd__16MB": "timeout"
+  }
+}

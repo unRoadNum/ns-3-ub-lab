@@ -1,9 +1,0 @@
-schema_version: 1
-source: user
-run_case_ids:
-  - a7_l1_in_rack_p4__ar_fullmesh__64KB
-  - a7_l1_in_rack_p4__ar_ring__64KB
-  - a7_l1_in_rack_p4__ar_nhr__64KB
-  - a7_l1_in_rack_p4__ar_nhr_oneshot__64KB
-  - a7_l1_in_rack_p4__ar_rhd__64KB
-skip_case_ids: []

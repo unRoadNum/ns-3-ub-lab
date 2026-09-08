@@ -1,0 +1,31 @@
+{
+  "version": "before",
+  "time_step_ns": 10,
+  "case_id": "fullmesh32__ar_ring__1MB",
+  "command": [
+    "D:\\Anaconda\\python.exe",
+    "D:\\Project\\ns-3-ub\\scratch\\20260807-ten-32rank-ranking-validation\\ack-tail-comparison-20260907\\sources\\ten_before.py",
+    "--case-dir",
+    "D:\\Project\\ns-3-ub\\scratch\\20260807-ten-32rank-ranking-validation\\cases\\fullmesh32__ar_ring__1MB",
+    "--algo",
+    "ar_ring",
+    "--ranks",
+    "32",
+    "--bytes-per-rank",
+    "1048576",
+    "--rank-mapping",
+    "linear",
+    "--time-step-ns",
+    "10",
+    "--mtu-bytes",
+    "4096",
+    "--endpoint-selection-seed",
+    "0",
+    "--endpoint-injection-seed",
+    "0",
+    "--output-dir",
+    "D:\\Project\\ns-3-ub\\scratch\\20260807-ten-32rank-ranking-validation\\ack-tail-comparison-20260907\\before\\10ns\\fullmesh32__ar_ring__1MB"
+  ],
+  "return_code": 0,
+  "elapsed_seconds": 0.26173019999987446
+}

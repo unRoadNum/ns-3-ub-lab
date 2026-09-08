@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "artifact": "ten_summary",
+  "model": "ten_theory_bound_ranker",
+  "model_version": 2,
+  "status": "completed",
+  "case": {
+    "case_id": "ring32__ar_fullmesh__256KB",
+    "topology_id": "ring32",
+    "rank_count": 32,
+    "domain_count": 1,
+    "payload_bytes_per_rank": 262144
+  },
+  "algorithm": {
+    "id": "ar_fullmesh",
+    "phase_count_total": 2,
+    "action_count_total": 1984,
+    "action_count_completed": 1984,
+    "fragment_count_total": 3968,
+    "fragment_count_completed": 3968
+  },
+  "model_parameters": {
+    "completion_model": "data_plus_ideal_transaction_ack",
+    "ack_packet_bytes": 79,
+    "ack_queueing": false,
+    "mtu_bytes": 4096,
+    "time_step_ns": 10.0,
+    "advancement_model": "packed_stream_event_boundary",
+    "stream_representation": "periodic_mtu_segment",
+    "switch_queue_model": "coarse_aggregate",
+    "endpoint_injection_policy": "stable_hash_initial_endpoint_order",
+    "endpoint_injection_seed": 0,
+    "capacity_slots": 1,
+    "forwarding_model": "mtu_store_and_forward",
+    "propagation_model": "separate_from_serialization",
+    "queue_model": "one_ready_index_per_physical_output_port",
+    "scheduler": "ready_mtu_rr_cycle_batch",
+    "switch_port_queueing": true,
+    "buffer_model": "unbounded"
+  },
+  "routing": {
+    "mode": "ub_hash_per_flow",
+    "routing_algorithm": "HASH",
+    "priority": 7,
+    "use_shortest_paths": true,
+    "packet_spray": false,
+    "transport_mode": "RTP",
+    "endpoint_port_encoded_in_ip": true,
+    "hash_includes_transport_ports": false,
+    "endpoint_selection_policy": "stable_flow_hash",
+    "endpoint_selection_seed": 0,
+    "workload_op_types": [
+      "URMA_WRITE"
+    ]
+  },
+  "structure": {
+    "traffic_task_count": 1984,
+    "used_physical_link_count": 64,
+    "source_destination_pair_count": 992,
+    "fragment_hop_transitions": 32768,
+    "logical_bytes_total": 16252928,
+    "serialized_bytes_total": 134217728,
+    "path_logical_byte_load": {
+      "minimum": 2039808,
+      "maximum": 2154496,
+      "mean": 2097152.0
+    }
+  },
+  "route_statistics": {
+    "resolve_calls": 3968,
+    "cache_hits": 2948,
+    "hash_path_builds": 1020,
+    "hash_hop_decisions": 8640,
+    "path_cache_size": 1020,
+    "route_endpoint_canonicalizations": 0,
+    "endpoint_candidate_sets_built": 928,
+    "endpoint_candidate_pairs_considered": 128,
+    "route_endpoint_stable_selections": 64
+  },
+  "timing": {
+    "critical_phase_path": [
+      "d0:p0",
+      "d0:p1"
+    ],
+    "critical_phase_id": "d0:p1",
+    "critical_path_hops": 16,
+    "critical_path_serialization_ns": 2621.44,
+    "critical_path_propagation_ns": 160.0,
+    "critical_path_forward_delay_ns": 0.0,
+    "critical_path_queue_wait_ns": 17881.280000000028,
+    "total_time_ns": 43640.0,
+    "total_time_layers": 4364
+  },
+  "validation": {
+    "plan_valid": true,
+    "route_valid": true,
+    "bytes_conserved": true,
+    "phase_state_valid": true,
+    "deadlocked": false,
+    "duplicate_fragment_count": 0,
+    "missing_fragment_count": 0
+  },
+  "runtime": {
+    "time_layers_scanned": 4336,
+    "active_link_scans": 2053,
+    "event_layers_processed": 459,
+    "lane_transition_events": 1835,
+    "fragment_hop_events": 32768,
+    "service_batch_count": 1835,
+    "partial_cycle_batches": 0,
+    "packed_cycle_count": 3566,
+    "cross_flow_batch_count": 1674,
+    "bulk_downstream_enqueue_count": 14415,
+    "logical_mtu_transmissions": 32768,
+    "serialized_bytes": 134217728,
+    "wallclock_ms": 172.9520999979286
+  },
+  "error": null,
+  "warnings": []
+}

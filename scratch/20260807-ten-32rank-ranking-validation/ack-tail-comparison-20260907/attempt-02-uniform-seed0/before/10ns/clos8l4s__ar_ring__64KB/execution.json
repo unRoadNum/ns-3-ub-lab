@@ -1,0 +1,31 @@
+{
+  "version": "before",
+  "time_step_ns": 10,
+  "case_id": "clos8l4s__ar_ring__64KB",
+  "command": [
+    "D:\\Anaconda\\python.exe",
+    "D:\\Project\\ns-3-ub\\scratch\\20260807-ten-32rank-ranking-validation\\ack-tail-comparison-20260907\\sources\\ten_before.py",
+    "--case-dir",
+    "D:\\Project\\ns-3-ub\\scratch\\20260807-ten-32rank-ranking-validation\\cases\\clos8l4s__ar_ring__64KB",
+    "--algo",
+    "ar_ring",
+    "--ranks",
+    "32",
+    "--bytes-per-rank",
+    "65536",
+    "--rank-mapping",
+    "linear",
+    "--time-step-ns",
+    "10",
+    "--mtu-bytes",
+    "4096",
+    "--endpoint-selection-seed",
+    "0",
+    "--endpoint-injection-seed",
+    "0",
+    "--output-dir",
+    "D:\\Project\\ns-3-ub\\scratch\\20260807-ten-32rank-ranking-validation\\ack-tail-comparison-20260907\\before\\10ns\\clos8l4s__ar_ring__64KB"
+  ],
+  "return_code": 0,
+  "elapsed_seconds": 0.3222786000005726
+}

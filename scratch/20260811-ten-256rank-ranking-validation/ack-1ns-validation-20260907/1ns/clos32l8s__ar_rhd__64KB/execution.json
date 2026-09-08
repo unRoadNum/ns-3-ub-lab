@@ -1,0 +1,29 @@
+{
+  "command": [
+    "D:\\Anaconda\\python.exe",
+    "-B",
+    "D:\\Project\\ns-3-ub\\scratch\\20260811-ten-256rank-ranking-validation\\ack-1ns-validation-20260907\\sources\\ten_current.py",
+    "--case-dir",
+    "D:\\Project\\ns-3-ub\\scratch\\20260811-ten-256rank-ranking-validation\\cases\\clos32l8s__ar_rhd__64KB",
+    "--algo",
+    "ar_rhd",
+    "--ranks",
+    "256",
+    "--bytes-per-rank",
+    "65536",
+    "--rank-mapping",
+    "round-robin",
+    "--time-step-ns",
+    "1",
+    "--mtu-bytes",
+    "4096",
+    "--endpoint-selection-seed",
+    "0",
+    "--endpoint-injection-seed",
+    "0",
+    "--output-dir",
+    "D:\\Project\\ns-3-ub\\scratch\\20260811-ten-256rank-ranking-validation\\ack-1ns-validation-20260907\\1ns\\clos32l8s__ar_rhd__64KB"
+  ],
+  "return_code": 0,
+  "elapsed_seconds": 1.8813122000001385
+}

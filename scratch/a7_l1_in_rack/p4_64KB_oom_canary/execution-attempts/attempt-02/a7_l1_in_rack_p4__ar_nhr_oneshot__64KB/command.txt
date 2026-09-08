@@ -1,1 +1,0 @@
-python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/a7_l1_in_rack/p4_64KB_oom_canary/cases/a7_l1_in_rack_p4__ar_nhr_oneshot__64KB --mtp-threads=1 --dependency-visibility-delay=0ns --RngRun=10'

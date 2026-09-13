@@ -1,0 +1,12 @@
+﻿{
+    "case_id":  "a7_l1_in_rack_p2__ar_rhd__64KB",
+    "algorithm":  "ar_rhd",
+    "payload":  "64KB",
+    "status":  "completed",
+    "exit_code":  0,
+    "predicted_time_ns":  13360.0,
+    "process_wallclock_ms":  1091.3038000000001,
+    "start_utc":  "2026-09-09T03:08:29.3445264Z",
+    "end_utc":  "2026-09-09T03:08:30.4587215Z",
+    "error":  null
+}

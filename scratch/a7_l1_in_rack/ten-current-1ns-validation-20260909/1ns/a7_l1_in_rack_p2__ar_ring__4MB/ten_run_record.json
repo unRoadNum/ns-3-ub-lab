@@ -1,0 +1,12 @@
+﻿{
+    "case_id":  "a7_l1_in_rack_p2__ar_ring__4MB",
+    "algorithm":  "ar_ring",
+    "payload":  "4MB",
+    "status":  "completed",
+    "exit_code":  0,
+    "predicted_time_ns":  396110.0,
+    "process_wallclock_ms":  7977.8436,
+    "start_utc":  "2026-09-09T03:08:04.8003501Z",
+    "end_utc":  "2026-09-09T03:08:12.7999740Z",
+    "error":  null
+}

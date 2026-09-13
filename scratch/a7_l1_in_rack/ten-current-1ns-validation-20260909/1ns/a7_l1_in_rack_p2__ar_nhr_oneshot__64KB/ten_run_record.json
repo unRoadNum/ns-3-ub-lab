@@ -1,0 +1,12 @@
+﻿{
+    "case_id":  "a7_l1_in_rack_p2__ar_nhr_oneshot__64KB",
+    "algorithm":  "ar_nhr_oneshot",
+    "payload":  "64KB",
+    "status":  "completed",
+    "exit_code":  0,
+    "predicted_time_ns":  26568.0,
+    "process_wallclock_ms":  712.8949,
+    "start_utc":  "2026-09-09T03:08:26.4721031Z",
+    "end_utc":  "2026-09-09T03:08:27.2070633Z",
+    "error":  null
+}

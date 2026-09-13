@@ -1,0 +1,12 @@
+﻿{
+    "case_id":  "a7_l1_in_rack_p2__ar_nhr_oneshot__4MB",
+    "algorithm":  "ar_nhr_oneshot",
+    "payload":  "4MB",
+    "status":  "completed",
+    "exit_code":  0,
+    "predicted_time_ns":  1206216.0,
+    "process_wallclock_ms":  678.5904,
+    "start_utc":  "2026-09-09T03:08:27.9441352Z",
+    "end_utc":  "2026-09-09T03:08:28.6427830Z",
+    "error":  null
+}

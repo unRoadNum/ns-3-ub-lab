@@ -1,0 +1,20 @@
+{
+  "case_id": "ring32__ar_fullmesh__4MB",
+  "command": "python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=scratch/20260807-ten-32rank-ranking-validation/cases/ring32__ar_fullmesh__4MB --RngRun=10 --dependency-visibility-delay=0ns'",
+  "elapsed_seconds": 1801.6,
+  "finished_utc": "2026-08-18T06:48:13+00:00",
+  "issues": [
+    "timeout after 1800s"
+  ],
+  "log_path": "execution-logs/ring32__ar_fullmesh__4MB.log",
+  "no_task_warning_threshold": 1000000000,
+  "return_code": -9,
+  "started_utc": "2026-08-18T06:18:24+00:00",
+  "status": "timeout",
+  "ub_case_total_wallclock_seconds": 1801.6,
+  "ub_config_wallclock_seconds": null,
+  "ub_program_total_wallclock_seconds": null,
+  "ub_run_wallclock_seconds": null,
+  "ub_trace_wallclock_seconds": null,
+  "ub_wallclock_scope": "ub-summary-fields; run excludes trace parsing"
+}

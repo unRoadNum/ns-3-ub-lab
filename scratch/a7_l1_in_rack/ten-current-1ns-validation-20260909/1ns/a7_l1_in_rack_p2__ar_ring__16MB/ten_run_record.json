@@ -1,0 +1,12 @@
+﻿{
+    "case_id":  "a7_l1_in_rack_p2__ar_ring__16MB",
+    "algorithm":  "ar_ring",
+    "payload":  "16MB",
+    "status":  "completed",
+    "exit_code":  0,
+    "predicted_time_ns":  842842.0,
+    "process_wallclock_ms":  8064.5599,
+    "start_utc":  "2026-09-09T03:08:12.8049681Z",
+    "end_utc":  "2026-09-09T03:08:20.8875421Z",
+    "error":  null
+}

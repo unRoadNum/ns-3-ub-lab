@@ -1,0 +1,12 @@
+﻿{
+    "case_id":  "a7_l1_in_rack_p2__ar_fullmesh__64KB",
+    "algorithm":  "ar_fullmesh",
+    "payload":  "64KB",
+    "status":  "completed",
+    "exit_code":  0,
+    "predicted_time_ns":  1572.0,
+    "process_wallclock_ms":  10111.751900000001,
+    "start_utc":  "2026-09-09T03:06:20.5292617Z",
+    "end_utc":  "2026-09-09T03:06:30.7009421Z",
+    "error":  null
+}

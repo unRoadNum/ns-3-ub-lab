@@ -14,11 +14,11 @@
 
 本次数据来源：
 
-- 32-rank：[scratch/20260807-ten-32rank-ranking-validation/ten-current-1ns-validation-20260910-1ns](scratch/20260807-ten-32rank-ranking-validation/)。
-- 256-rank：[scratch/20260811-ten-256rank-ranking-validation/ten-current-1ns-validation-20260909/1ns](scratch/20260811-ten-256rank-ranking-validation/ten-current-1ns-validation-20260909/1ns/)。
-- A7 / 144-rank：[scratch/a7_l1_in_rack/ten-current-1ns-validation-20260909/1ns](scratch/a7_l1_in_rack/ten-current-1ns-validation-20260909/1ns/)。
+- 32-rank：`scratch/20260807-ten-32rank-ranking-validation/ten-current-1ns-validation-20260910-1ns`。
+- 256-rank：`scratch/20260811-ten-256rank-ranking-validation/ten-current-1ns-validation-20260909/1ns`。
+- A7 / 144-rank：`scratch/a7_l1_in_rack/ten-current-1ns-validation-20260909/1ns`。
 
-32-rank UB 排序使用新 TEN 目录保留的 `ten_v3_ub_comparison.csv`；256-rank 与 A7 从已完成 case 的 `output/task_statistics.csv` 取最大完成时间，并以各自 UB `status.json` 判断完成状态。32-rank UB wallclock 使用 [20260910-32rank-multipath-audit](scratch/20260910-32rank-multipath-audit/) 的执行记录，详见5.5；其余两组使用各自 UB `status.json` 中的 wallclock 记录。
+32-rank UB 排序使用新 TEN 目录保留的 `ten_v3_ub_comparison.csv`；256-rank 与 A7 从已完成 case 的 `output/task_statistics.csv` 取最大完成时间，并以各自 UB `status.json` 判断完成状态。32-rank UB wallclock 使用 `scratch/20260910-32rank-multipath-audit/` 的执行记录，详见5.5；其余两组使用各自 UB `status.json` 中的 wallclock 记录。
 
 ## 二、TEN 中“理论界”的含义
 
@@ -524,7 +524,7 @@ TEN 数值为排序分数，按 ns/1000 展示；UB 为任务完成时间（us�
 | payload | 64KB、256KB、4MB、16MB，每 rank 计 |
 | case / block 数量 | 20 个 case；4 个 payload block |
 | TEN 参数 | 1ns、capacity_slots=1、MTU fragment 流水化、聚合出口队列、ready-aware/work-conserving 调度、`ub_hash_per_flow`、HASH、`UseShortestPaths=true`、`UsePacketSpray=false`、RTP、priority=7、中间缓冲无限、phase-DAG critical path |
-| TEN 端点选择 | 本轮20个结果的 endpoint/injection seed 均为0 |
+| TEN 端点选择 | RHD / 16MB 的 endpoint selection seed=5，其余19个 case 为0；全部 injection seed=0 |
 | UB 运行 profile | 单线程 `mtp_threads=1`、`dependency_visibility_delay=0ns`、`RngRun=10`、串行执行、单 case timeout 2h |
 | 主指标 | 同一 payload block 内的 pairwise ordering agreement |
 | UB 排序指标 | `task_statistics.csv` 中 `max(taskCompletesTime(us))` |
@@ -558,7 +558,7 @@ TEN 数值为排序分数，按 ns/1000 展示；UB 为任务完成时间（us�
 | 64KB | ar_fullmesh (1.572000) &lt; ar_rhd (13.360000) &lt; ar_nhr (14.870000) &lt; ar_nhr_oneshot (26.568000) &lt; ar_ring (194.766000) | ar_fullmesh (1.631362) &lt; ar_rhd (13.642707) &lt; ar_nhr (15.164196) &lt; ar_nhr_oneshot (27.079187) &lt; ar_ring (199.069957) | 10/10 | match |
 | 256KB | ar_fullmesh (2.432000) &lt; ar_nhr (22.769000) &lt; ar_rhd (31.098000) &lt; ar_nhr_oneshot (82.736000) &lt; ar_ring (223.652000) | ar_fullmesh (2.460490) &lt; ar_nhr (23.224151) &lt; ar_rhd (31.747376) &lt; ar_nhr_oneshot (84.375971) &lt; ar_ring (227.835763) | 10/10 | match |
 | 4MB | ar_fullmesh (16.080000) &lt; ar_nhr (166.170000) &lt; ar_rhd (348.392000) &lt; ar_ring (396.110000) &lt; ar_nhr_oneshot (1206.216000) | ar_fullmesh (19.286812) &lt; ar_nhr (168.838842) &lt; ar_rhd (389.692715) &lt; ar_ring (403.378222) &lt; ar_nhr_oneshot (1230.311651) | 10/10 | match |
-| 16MB | ar_fullmesh (63.331000) &lt; ar_nhr (621.276000) &lt; ar_ring (842.842000) &lt; ar_rhd (1576.021000) &lt; ar_nhr_oneshot (4801.328000) | ar_fullmesh (73.522146) &lt; ar_nhr (638.291609) &lt; ar_ring (859.339302) &lt; ar_rhd (1535.562630) &lt; ar_nhr_oneshot (4897.305827) | 10/10 | match |
+| 16MB | ar_fullmesh (63.331000) &lt; ar_nhr (621.276000) &lt; ar_ring (842.842000) &lt; ar_rhd (1501.197000) &lt; ar_nhr_oneshot (4801.328000) | ar_fullmesh (73.522146) &lt; ar_nhr (638.291609) &lt; ar_ring (859.339302) &lt; ar_rhd (1535.562630) &lt; ar_nhr_oneshot (4897.305827) | 10/10 | match |
 
 | 指标 | 1ns 结果 |
 | --- | --- |
@@ -572,11 +572,11 @@ TEN 数值为排序分数，按 ns/1000 展示；UB 为任务完成时间（us�
 
 | 执行对象 | 计时范围 | 记录数 | 总墙钟时间 | 平均 | 最小 | 最大 |
 | --- | --- | --- | --- | --- | --- | --- |
-| TEN 1ns（全部） | 所选目录的全部有效 case | 20 | 72.270743 s | 3.613537 s | 0.012882 s | 42.186441 s |
-| TEN 1ns（配对） | 仅与 UB 完成 case 配对 | 20 | 72.270743 s | 3.613537 s | 0.012882 s | 42.186441 s |
+| TEN 1ns（全部） | 所选目录的全部有效 case | 20 | 72.423231 s | 3.621162 s | 0.012882 s | 42.186441 s |
+| TEN 1ns（配对） | 仅与 UB 完成 case 配对 | 20 | 72.423231 s | 3.621162 s | 0.012882 s | 42.186441 s |
 | UB wallclock | 20 个完成 case | 20 | 498.553233 s | 24.927662 s | 1.167539 s | 151.464582 s |
 
-按相同 20 个完成 case 配对，UB/TEN = `6.90x`。全部 TEN 与配对 TEN 的统计范围分别列出，不能混用分母。
+按相同 20 个完成 case 配对，UB/TEN = `6.88x`。全部 TEN 与配对 TEN 的统计范围分别列出，不能混用分母。本汇总包含替换后的 RHD / 16MB seed=5 记录，其 TEN wallclock 为 0.738537 s；不包含 seed sweep 的其他运行。
 
 ### 7.6 A7 当前结论
 
@@ -647,9 +647,67 @@ TEN 数值为排序分数，按 ns/1000 展示；UB 为任务完成时间（us�
 | 64KB | 96.36% | 97.84% | 98.06% | 98.11% | 97.93% | — |
 | 256KB | 98.84% | 98.16% | 98.04% | 98.06% | 97.95% | — |
 | 4MB | 83.37% | 98.20% | 98.42% | 98.04% | 89.40% | ar_fullmesh、ar_rhd |
-| 16MB | 86.14% | 98.08% | 97.33% | 98.04% | 102.63% | ar_fullmesh |
+| 16MB | 86.14% | 98.08% | 97.33% | 98.04% | 97.76% | ar_fullmesh |
 
-20 个可比较 case 中，数值比例低于90%的有 3 个，高于100%的有 1 个。
+20 个可比较 case 中，数值比例低于90%的有 3 个，高于100%的有 0 个。
+
+#### 8.3.1 低比例 case 与分析口径
+
+低于90%的是三个 case，涉及 FullMesh 和 RHD 两种算法，而不是三个不同算法。这里比较的是 TEN/UB 完成时间数值比例，不是排序准确率；本组算法排序仍为40/40一致。
+
+| case | TEN（us） | UB（us） | UB − TEN（us） | TEN/UB |
+| --- | --- | --- | --- | --- |
+| FullMesh / 4MB | 16.080000 | 19.286812 | 3.206812 | 83.37% |
+| FullMesh / 16MB | 63.331000 | 73.522146 | 10.191146 | 86.14% |
+| RHD / 4MB | 348.392000 | 389.692715 | 41.300715 | 89.40% |
+
+本次分析读取现有 UB `output/task_statistics.csv`，并用当前 TEN 代码在内存中复算以上三个 case，提取阶段起止时间；复算总时间与现有 `ten_summary.json` 一致。三个 case 均使用1ns、endpoint selection seed=0、injection seed=0。UB 阶段耗时取该阶段最大任务完成时间减最小任务开始时间；TEN 阶段耗时取 `finish_layer − start_layer` 再按1ns换算。诊断未覆盖原始结果文件。
+
+#### 8.3.2 已确认的路径选择与调度差异
+
+同样使用 HASH，不代表 TEN 与 UB 走相同的物理路径。TEN 的 `RoutePolicy.build_route_key()` 使用 case ID、action/flow ID、源宿节点、priority 和 endpoint selection seed 的稳定 hash 选择端点；UB 的 `TpConnectionManager::ReconstructTPs()` 在单路径模式下使用随机数选择候选 TP。因此，即使交换机 HASH 算法兼容，也不能保证两者选中相同的源宿端口和最终路径。A7 有28个平面及大量并行链路，不同选择会改变流之间的链路共享关系与最慢任务耗时。TEN 选择键还包含 case ID，故不同 payload 的 case 不一定保持相同的路径分配。
+
+代码依据：`ten_theory_bound_ranker.py` 中的 `build_route_key()`，以及 `src/unified-bus/model/ub-tp-connection-manager.cc` 中的 `ReconstructTPs()`。这是已确认的实现差异，但现有结果未记录逐流 UB 物理路径，不能据此指定某条链路为已证实的瓶颈。
+
+调度模型也不相同：TEN 按 action/flow 组织物理出口队列并轮转，中间缓冲无限；UB 按入口队列/VOQ 调度，同时检查队列限制、出口队列空间与流控限制。相同出口上的流在两个模型中不一定获得相同的服务顺序与带宽份额。代码依据：TEN 的 `ready_pattern()`、`_service_link()`，以及 `src/unified-bus/model/ub-switch-allocator.cc` 中的 `UbSwitchAllocator::FindNextEligibleIngressQueue()`、`UbRoundRobinAllocator::AllocateNextPacket()`。
+
+#### 8.3.3 FullMesh：大量并发流放大差异，主要差距集中在 AllGather
+
+144-rank FullMesh 每阶段有 `144 × 143 = 20,592` 个传输任务。每个 rank 面向143个对端，而物理端口只有28个，因此结果对端口分配、共享链路和队列调度较敏感。阶段复核如下：
+
+| case / 阶段 | TEN（us） | UB（us） | UB − TEN（us） |
+| --- | --- | --- | --- |
+| FullMesh / 4MB / ReduceScatter | 8.040000 | 9.139388 | 1.099388 |
+| FullMesh / 4MB / AllGather | 8.040000 | 10.147424 | 2.107424 |
+| FullMesh / 16MB / ReduceScatter | 31.658000 | 34.567920 | 2.909920 |
+| FullMesh / 16MB / AllGather | 31.673000 | 38.954226 | 7.281226 |
+
+TEN 两阶段几乎等长，UB 的 AllGather 明显更慢；两个 case 的大部分差距均出现在 AllGather。这不支持仅用统一的报头比例或固定启动延迟解释全部差距。结合上述代码差异，实际路径分配与调度造成的尾部完成时间差异，是优先验证的解释。CBFC 等待也可能参与，但没有队列与 credit trace 时，不能断言其为主因。
+
+#### 8.3.4 RHD / 4MB：主要差距集中在首个核心通信阶段
+
+144不是2的幂，RHD 包含 FoldIn、128个活跃 rank 的核心通信与 FoldOut，共16个阶段。关键阶段对比如下，阶段从0编号：
+
+| 阶段 | TEN（us） | UB（us） | UB − TEN（us） |
+| --- | --- | --- | --- |
+| 0：FoldIn | 75.014000 | 76.516766 | 1.502766 |
+| 1：首个核心通信阶段 | 38.313000 | 77.865060 | 39.552060 |
+| 11 | 10.226000 | 5.651072 | -4.574928 |
+| 15：FoldOut | 75.014000 | 76.516766 | 1.502766 |
+
+第1阶段的差距为39.552060 us，相当于总净差距41.300715 us的约95.77%。这是阶段差额的算术比较，不是某一种机制的因果贡献率；第11阶段存在反向差额，说明阶段间差异会部分抵消。
+
+UB 第1阶段最慢任务为 `118 → 54`，传输2MiB，开始时间76.516766 us，完成时间154.381826 us，耗时77.865060 us。448Gbps下，2MiB的单链路纯串行化时间约37.449 us：TEN 阶段耗时接近一次传输，而 UB 接近两倍。这与关键流承受更多共享链路竞争或发送等待的解释相符，但仍不足以证明具体发生了两流竞争或定位具体端口。
+
+第11阶段反而是 TEN 更慢，说明该 case 不是每个阶段都按同一比例低估。应优先对齐第1阶段的实际端点、路径及关键流服务过程，而不是给整个 RHD 统一乘一个修正系数。
+
+#### 8.3.5 报头与控制报文形成基础差距，但不是完整解释
+
+TEN 的 `_service_link()` 按分片 payload 字节计算串行化时间；UB 的 `UbTransportChannel::GenDataPacket()`（位于 `src/unified-bus/model/protocol/ub-transport.cc`）加入各层报头，再由 `UbPort`（位于 `src/unified-bus/model/ub-port.cc`）按完整 packet 大小计算链路占用。4096B满分片相对几十字节报头的量级，能解释常见的约几个百分点基础差距，但不能单独解释 RHD 第1阶段接近翻倍及 FullMesh 两阶段明显不对称的结果。
+
+TEN 的 `_ack_return_delay_ns()` 已包含26B理想 transaction ACK 返回延迟，不能再将差距解释为“完全没有 ACK”。该模型仍未复现 ACK 排队、控制报文链路竞争及完整 transaction/transport 交互，这些因素可能进一步影响完成时间。
+
+当前证据已定位主要差距所在阶段，并确认路径选择、调度单位、缓冲和报文占用方面的实现差异；尚不能将全部差距唯一归因于某条链路、某个队列或 CBFC 等待。现有 case 的 packet、queue 和 flow-control trace 均关闭。下一步若要确认因果，应优先采集 RHD / 4MB 第1阶段，以及 FullMesh 两个 case 的 AllGather 阶段的实际路径与队列证据，而不是仅凭比例认定根因。
 
 ### 8.4 解释边界
 

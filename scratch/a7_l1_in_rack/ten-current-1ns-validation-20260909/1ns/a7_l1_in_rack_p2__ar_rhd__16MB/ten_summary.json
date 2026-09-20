@@ -48,30 +48,30 @@
     "endpoint_port_encoded_in_ip": true,
     "hash_includes_transport_ports": false,
     "endpoint_selection_policy": "stable_flow_hash",
-    "endpoint_selection_seed": 0,
+    "endpoint_selection_seed": 5,
     "workload_op_types": [
       "URMA_WRITE"
     ]
   },
   "structure": {
     "traffic_task_count": 1824,
-    "used_physical_link_count": 3504,
+    "used_physical_link_count": 3475,
     "source_destination_pair_count": 928,
     "fragment_hop_transitions": 3375104,
     "logical_bytes_total": 4798283776,
     "serialized_bytes_total": 13824425984,
     "path_logical_byte_load": {
       "minimum": 131072,
-      "maximum": 25165824,
-      "mean": 3945327.0502283103
+      "maximum": 24117248,
+      "mean": 3978252.0817266186
     }
   },
   "route_statistics": {
     "resolve_calls": 3648,
-    "cache_hits": 194,
-    "hash_path_builds": 3454,
-    "hash_hop_decisions": 8136,
-    "path_cache_size": 3454,
+    "cache_hits": 210,
+    "hash_path_builds": 3438,
+    "hash_hop_decisions": 8112,
+    "path_cache_size": 3438,
     "route_endpoint_canonicalizations": 0,
     "endpoint_candidate_sets_built": 928,
     "endpoint_candidate_pairs_considered": 51072,
@@ -102,8 +102,8 @@
     "critical_path_propagation_ns": 20.0,
     "critical_path_forward_delay_ns": 0.0,
     "critical_path_queue_wait_ns": 0.8571428570430726,
-    "total_time_ns": 1576021.0,
-    "total_time_layers": 1576021
+    "total_time_ns": 1501197.0,
+    "total_time_layers": 1501197
   },
   "validation": {
     "plan_valid": true,
@@ -115,19 +115,19 @@
     "missing_fragment_count": 0
   },
   "runtime": {
-    "time_layers_scanned": 1276396,
-    "active_link_scans": 22706,
-    "event_layers_processed": 14380,
-    "lane_transition_events": 22706,
+    "time_layers_scanned": 1201572,
+    "active_link_scans": 33026,
+    "event_layers_processed": 13649,
+    "lane_transition_events": 33026,
     "fragment_hop_events": 3375104,
-    "service_batch_count": 22706,
+    "service_batch_count": 33026,
     "partial_cycle_batches": 0,
-    "packed_cycle_count": 3367936,
-    "cross_flow_batch_count": 4,
-    "bulk_downstream_enqueue_count": 6558,
+    "packed_cycle_count": 3362859,
+    "cross_flow_batch_count": 6,
+    "bulk_downstream_enqueue_count": 10738,
     "logical_mtu_transmissions": 3375104,
     "serialized_bytes": 13824425984,
-    "wallclock_ms": 586.048999999548
+    "wallclock_ms": 738.5367000006227
   },
   "error": null,
   "warnings": []

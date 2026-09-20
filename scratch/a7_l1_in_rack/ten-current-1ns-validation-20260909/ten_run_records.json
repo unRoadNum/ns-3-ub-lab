@@ -233,10 +233,15 @@
         "payload":  "16MB",
         "status":  "completed",
         "exit_code":  0,
-        "predicted_time_ns":  1576021.0,
-        "process_wallclock_ms":  1522.2642,
-        "start_utc":  "2026-09-09T03:08:32.7458812Z",
-        "end_utc":  "2026-09-09T03:08:34.2834363Z",
+        "predicted_time_ns":  1501197.0,
+        "process_wallclock_ms":  null,
+        "start_utc":  null,
+        "end_utc":  null,
+        "endpoint_selection_seed":  5,
+        "endpoint_injection_seed":  0,
+        "ten_wallclock_ms":  738.5367000006227,
+        "replacement_source":  "ten-rhd-16mb-1ns-seed-sweep-20260920/seed-05",
+        "timing_note":  "Seed sweep recorded TEN internal wallclock only; process wallclock and run timestamps were not recorded.",
         "error":  null
     }
 ]

@@ -2,6 +2,8 @@
 #include "ub-datalink.h"
 #include "ns3/ub-packet-format.h"
 
+#include <algorithm>
+
 namespace ns3 {
 NS_LOG_COMPONENT_DEFINE("UbDataLink");
 NS_OBJECT_ENSURE_REGISTERED(UbDataLink);
@@ -23,14 +25,14 @@ UbDatalinkControlCreditHeader
 UbDataLink::ConsumeCreditHeaderAndRestoreCredits(Ptr<Packet> packet, Ptr<UbPort> port)
 {
     UbDatalinkControlCreditHeader header;
-    packet->PeekHeader(header);
+    UbPacketFormat::ParseControlCredit(packet, header);
     uint8_t credits[16];
     header.GetAllCreditsVL(credits);
     port->ResetCredits();
     for (int i = 0; i < 16; i++) {
         port->SetCredits(i, credits[i]);
     }
-    packet->RemoveHeader(header);
+    UbPacketFormat::ConsumeControlCreditHeader(packet);
     return header;
 }
 
@@ -46,11 +48,9 @@ Ptr<Packet>
 UbDataLink::BuildControlCreditPacket(const uint8_t credits[16])
 {
     Ptr<Packet> p = Create<Packet>(0);
-    UbDatalinkControlCreditHeader controlCreditHeader;
-    controlCreditHeader.SetAllCreditsVL(credits);
-    controlCreditHeader.SetSD(1);
-    controlCreditHeader.SetType(1);
-    p->AddHeader(controlCreditHeader);
+    UbPacketFormat::ControlCredit description;
+    std::copy_n(credits, description.credits.size(), description.credits.begin());
+    UbPacketFormat::EncodeControlCredit(p, description);
     return p;
 }
 

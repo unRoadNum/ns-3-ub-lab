@@ -20811,6 +20811,19 @@ class UbControlFrameUsesDedicatedAccountingTest : public TestCase
         uint8_t credits[16] = {};
         credits[0] = 1;
         Ptr<Packet> controlPacket = UbDataLink::BuildControlCreditPacket(credits);
+        UbPacketFormat::ControlCredit description;
+        description.credits[0] = 1;
+        NS_TEST_ASSERT_MSG_EQ(controlPacket->GetSize(),
+                              UbPacketFormat::GetControlCreditSize(description),
+                              "Control format size must not add an ordinary LPH");
+        std::vector<uint8_t> before(controlPacket->GetSize());
+        controlPacket->CopyData(before.data(), before.size());
+        UbDatalinkControlCreditHeader parsed;
+        UbPacketFormat::ParseControlCredit(controlPacket, parsed);
+        std::vector<uint8_t> after(controlPacket->GetSize());
+        controlPacket->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "Credit observation must preserve serialized control fields");
         uint32_t controlBytes = controlPacket->GetSize();
         fixture.sw->SendControlFrame(controlPacket, 0);
 

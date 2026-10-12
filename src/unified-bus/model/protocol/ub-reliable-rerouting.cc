@@ -28,81 +28,18 @@ BuildReliableReroutingLastAck(uint32_t sourceNode,
 {
     NS_ABORT_MSG_IF(sourceNode > 65535 || destinationNode > 65535 || destinationPort > 65535,
                     "LastAck identity exceeds the supported address mapping");
-    const uint8_t body[] = {static_cast<uint8_t>(receiveNext >> 8),
-                            static_cast<uint8_t>(receiveNext),
-                            static_cast<uint8_t>(destinationPort >> 8),
-                            static_cast<uint8_t>(destinationPort)};
-    auto packet = Create<Packet>(body, sizeof(body));
-    if (sourceNode <= 4095 && destinationNode <= 4095)
-    {
-        UbCna16NetworkHeader header;
-        header.SetScna(utils::NodeIdToCna16(sourceNode));
-        header.SetDcna(utils::NodeIdToCna16(destinationNode));
-        header.SetServiceLevel(1);
-        header.SetNlp(6);
-        packet->AddHeader(header);
-    }
-    else
-    {
-        UbCna24NetworkHeader header;
-        header.SetScna(utils::NodeIdToCna24(sourceNode));
-        header.SetDcna(utils::NodeIdToCna24(destinationNode));
-        header.SetServiceLevel(1);
-        header.SetNlp(6);
-        packet->AddHeader(header);
-    }
-    UbDatalinkPacketHeader header;
-    header.SetConfig(5);
-    header.SetPacketVL(1);
-    packet->AddHeader(header);
+    const UbPacketFormat::LastAck description{sourceNode, destinationNode,
+                                              static_cast<uint16_t>(destinationPort), receiveNext};
+    const auto body = UbPacketFormat::EncodeLastAckBody(description);
+    auto packet = Create<Packet>(body.data(), body.size());
+    UbPacketFormat::EncodeLastAck(packet, description);
     return packet;
 }
 
 bool
-ParseReliableReroutingLastAck(Ptr<const Packet> packet, UbLastAckMessage& message)
+ParseReliableReroutingLastAck(Ptr<Packet> packet, UbLastAckMessage& message)
 {
-    if (packet == nullptr || (packet->GetSize() != 16 && packet->GetSize() != 18))
-    {
-        return false;
-    }
-    auto copy = packet->Copy();
-    UbDatalinkPacketHeader dl;
-    copy->RemoveHeader(dl);
-    if (dl.GetConfig() != 5 || dl.GetPacketVL() != 1)
-    {
-        return false;
-    }
-    UbLastAckMessage decoded;
-    if (packet->GetSize() == 16)
-    {
-        UbCna16NetworkHeader header;
-        copy->RemoveHeader(header);
-        if (header.GetNlp() != 6 || header.GetServiceLevel() != 1 ||
-            (header.GetScna() & 15) != 0 || (header.GetDcna() & 15) != 0)
-        {
-            return false;
-        }
-        decoded.sourceNode = utils::Cna16ToNodeId(header.GetScna());
-        decoded.destinationNode = utils::Cna16ToNodeId(header.GetDcna());
-    }
-    else
-    {
-        UbCna24NetworkHeader header;
-        copy->RemoveHeader(header);
-        if (header.GetNlp() != 6 || header.GetServiceLevel() != 1 ||
-            (header.GetScna() & 255) != 0 || (header.GetDcna() & 255) != 0)
-        {
-            return false;
-        }
-        decoded.sourceNode = utils::Cna24ToNodeId(header.GetScna());
-        decoded.destinationNode = utils::Cna24ToNodeId(header.GetDcna());
-    }
-    uint8_t body[4];
-    copy->CopyData(body, sizeof(body));
-    decoded.receiveNext = (static_cast<uint16_t>(body[0]) << 8) | body[1];
-    decoded.destinationPort = (static_cast<uint16_t>(body[2]) << 8) | body[3];
-    message = decoded;
-    return true;
+    return UbPacketFormat::ParseLastAck(packet, message);
 }
 
 TypeId
@@ -410,7 +347,7 @@ UbReliableRerouting::OnDetection()
 
 namespace {
 
-void FillLastAckIdentity(UbReliableReroutingEvent& record, Ptr<const Packet> packet)
+void FillLastAckIdentity(UbReliableReroutingEvent& record, Ptr<Packet> packet)
 {
     UbLastAckMessage message;
     UbLastAckTag tag;
@@ -431,7 +368,7 @@ void FillLastAckIdentity(UbReliableReroutingEvent& record, Ptr<const Packet> pac
 } // namespace
 
 void
-TraceReliableReroutingLastAck(Ptr<const Packet> packet, uint32_t node, uint32_t port,
+TraceReliableReroutingLastAck(Ptr<Packet> packet, uint32_t node, uint32_t port,
                               const std::string& event)
 {
     UbReliableReroutingEvent record;
@@ -443,7 +380,7 @@ TraceReliableReroutingLastAck(Ptr<const Packet> packet, uint32_t node, uint32_t 
 }
 
 void
-UbReliableRerouting::ReceiveLastAck(Ptr<const Packet> packet, const UbLastAckMessage& message)
+UbReliableRerouting::ReceiveLastAck(Ptr<Packet> packet, const UbLastAckMessage& message)
 {
     const bool valid = message.sourceNode == m_peerNode &&
                        message.destinationNode == m_port->GetNode()->GetId() &&
@@ -605,7 +542,7 @@ UbReliableRerouting::Publish(const std::string& event,
                              uint64_t attemptId,
                              uint32_t oldOutput,
                              uint32_t newOutput,
-                             Ptr<const Packet> message,
+                             Ptr<Packet> message,
                              bool switchOwned)
 {
     UbReliableReroutingEvent record;

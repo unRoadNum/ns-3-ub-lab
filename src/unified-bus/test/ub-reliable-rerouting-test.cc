@@ -3047,13 +3047,18 @@ class UbReroutingLastAckCodecTest : public TestCase
         {
             auto packet = BuildReliableReroutingLastAck(source, 23, 65535, 0x1234);
             NS_TEST_ASSERT_MSG_EQ(packet->GetSize(), (source == 12 ? 16 : 18), "wire length");
+            const auto before = PacketBytes(packet);
             UbLastAckMessage message;
             NS_TEST_ASSERT_MSG_EQ(ParseReliableReroutingLastAck(packet, message), true, "valid message");
             NS_TEST_ASSERT_MSG_EQ(message.sourceNode, source, "source device");
             NS_TEST_ASSERT_MSG_EQ(message.destinationNode, 23, "destination device");
             NS_TEST_ASSERT_MSG_EQ(message.destinationPort, 65535, "full port range");
             NS_TEST_ASSERT_MSG_EQ(message.receiveNext, 0x1234, "packet boundary");
+            NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::GetLastAckSize(message), packet->GetSize(),
+                                  "Pure LastAck size must match both actual CNA widths");
             const auto bytes = PacketBytes(packet);
+            NS_TEST_ASSERT_MSG_EQ((before == bytes), true,
+                                  "LastAck observation must restore the original packet bytes");
             NS_TEST_ASSERT_MSG_EQ(bytes[bytes.size()-4], 0x12, "boundary network byte order");
             NS_TEST_ASSERT_MSG_EQ(bytes[bytes.size()-3], 0x34, "boundary network byte order");
             packet->RemoveAtEnd(1);

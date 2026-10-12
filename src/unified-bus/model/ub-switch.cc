@@ -1058,13 +1058,11 @@ void UbSwitch::ForwardDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const Par
 
 void UbSwitch::ForceShortestPathRouting(Ptr<Packet> packet, const UbDatalinkPacketHeader &parsedHeader)
 {
-    UbDatalinkPacketHeader modifiedHeader = parsedHeader;
-    modifiedHeader.SetRoutingType(
-        MakeRoutingType(RoutingTypeIsPerPacket(parsedHeader.GetRoutingType()), true));
-
-    UbDatalinkPacketHeader tempHeader;
-    packet->RemoveHeader(tempHeader);
-    packet->AddHeader(modifiedHeader);
+    UbPacketFormat::ModifyLink(packet, [&](UbDatalinkPacketHeader& header) {
+        header = parsedHeader;
+        header.SetRoutingType(
+            MakeRoutingType(RoutingTypeIsPerPacket(parsedHeader.GetRoutingType()), true));
+    });
 }
 
 /**
@@ -1655,16 +1653,13 @@ UbSwitch::ClearOldLinkPiggybackMetadata(Ptr<Packet> packet)
     }
     // A retained packet may carry the failed link's piggyback credit or link-ACK indication. The
     // alternate neighbour must never receive either; the new output attaches its own.
-    UbDatalinkPacketHeader header;
-    packet->RemoveHeader(header);
-    if (header.GetCredit() || header.GetACK())
-    {
-        header.SetCredit(false);
-        header.SetACK(false);
-        packet->AddHeader(header);
-        return;
-    }
-    packet->AddHeader(header);
+    UbPacketFormat::ModifyLink(packet, [](UbDatalinkPacketHeader& header) {
+        if (header.GetCredit() || header.GetACK())
+        {
+            header.SetCredit(false);
+            header.SetACK(false);
+        }
+    });
 }
 
 bool

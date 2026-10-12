@@ -250,6 +250,30 @@ void ParseLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed);
 void ConsumeLdstRequestHeaders(Ptr<Packet> packet, const LdstRequestParsed& parsed);
 void ConsumeLdstResponseHeaders(Ptr<Packet> packet, const LdstResponseParsed& parsed);
 
+void ModifyLink(Ptr<Packet> packet,
+                 const std::function<void(UbDatalinkPacketHeader&)>& modifier);
+struct ControlCredit
+{
+    std::array<uint8_t, 16> credits{};
+};
+void EncodeControlCredit(Ptr<Packet> packet, const ControlCredit& description);
+uint32_t GetControlCreditSize(const ControlCredit& description);
+void ParseControlCredit(Ptr<Packet> packet, UbDatalinkControlCreditHeader& parsed);
+void ConsumeControlCreditHeader(Ptr<Packet> packet);
+
+struct LastAck
+{
+    uint32_t sourceNode{0};
+    uint32_t destinationNode{0};
+    uint16_t destinationPort{0};
+    uint16_t receiveNext{0};
+};
+/** The owner creates the original four-byte body once, then prepends its headers in place. */
+std::array<uint8_t, 4> EncodeLastAckBody(const LastAck& description);
+void EncodeLastAck(Ptr<Packet> packet, const LastAck& description);
+uint32_t GetLastAckSize(const LastAck& description);
+bool ParseLastAck(Ptr<Packet> packet, LastAck& parsed);
+
 } // namespace ns3::UbPacketFormat
 
 #endif

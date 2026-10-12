@@ -64,14 +64,7 @@ struct ParsedLdstHeaders {
 /**
  * @brief Parsed CTP packet headers used by switch dispatch/routing.
  */
-struct ParsedCtpHeaders {
-    UbDatalinkPacketHeader datalinkPacketHeader;
-    UbCna16NetworkHeader cna16NetworkHeader;
-    UbCna24NetworkHeader cna24NetworkHeader;
-    UbCtpHeader ctpHeader;
-    UbCompactEidHeader compactEidHeader;
-    bool isCna24{false};
-};
+using ParsedCtpHeaders = UbPacketFormat::CtpPrefix;
 
 /**
  * @brief 交换机

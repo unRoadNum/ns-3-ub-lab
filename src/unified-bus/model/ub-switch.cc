@@ -681,26 +681,17 @@ UbPacketType_t UbSwitch::GetPacketType(Ptr<Packet> packet)
     if (dlHeader.IsPacketIpv4Header())
         return UB_URMA_DATA_PACKET;
     if (dlHeader.GetConfig() == static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_CNA16)) {
-        Ptr<Packet> copy = CopyPacketView(packet);
-        UbDatalinkPacketHeader packetHeader;
-        UbCna16NetworkHeader cna16Header;
-        copy->RemoveHeader(packetHeader);
-        copy->RemoveHeader(cna16Header);
-        if (cna16Header.GetNlp() == UB_CNA_NLP_CTPH) {
+        if (UbPacketFormat::ParseCnaNextProtocol(packet, false) == UB_CNA_NLP_CTPH) {
             return UB_CTP_DATA_PACKET;
         }
         return UB_LDST_DATA_PACKET;
     }
     if (dlHeader.GetConfig() == static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_CNA24)) {
-        Ptr<Packet> copy = CopyPacketView(packet);
-        UbDatalinkPacketHeader packetHeader;
-        UbCna24NetworkHeader cna24Header;
-        copy->RemoveHeader(packetHeader);
-        copy->RemoveHeader(cna24Header);
-        if (cna24Header.GetNlp() == UB_CNA_NLP_CTPH) {
+        const uint8_t nlp = UbPacketFormat::ParseCnaNextProtocol(packet, true);
+        if (nlp == UB_CNA_NLP_CTPH) {
             return UB_CTP_DATA_PACKET;
         }
-        if (cna24Header.GetNlp() == UB_CNA_NLP_LDST_BYPASS) {
+        if (nlp == UB_CNA_NLP_LDST_BYPASS) {
             return UB_LDST_DATA_PACKET;
         }
     }
@@ -1210,31 +1201,9 @@ void UbSwitch::ParseLdstPacketHeader(Ptr<Packet> packet, ParsedLdstHeaders &head
     view->PeekHeader(headers.dummyTransactionHeader);
 }
 
-void UbSwitch::ParseCtpPacketHeader(Ptr<Packet> packet, ParsedCtpHeaders &headers)
+void UbSwitch::ParseCtpPacketHeader(Ptr<Packet> packet, ParsedCtpHeaders& headers)
 {
-    packet->RemoveHeader(headers.datalinkPacketHeader);
-    headers.isCna24 = headers.datalinkPacketHeader.GetConfig() ==
-                      static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_CNA24);
-    if (headers.isCna24) {
-        packet->RemoveHeader(headers.cna24NetworkHeader);
-    } else {
-        packet->RemoveHeader(headers.cna16NetworkHeader);
-    }
-    packet->RemoveHeader(headers.ctpHeader);
-    if (headers.ctpHeader.GetNlp() == UB_CTPH_NLP_UPI16_EID40_TAH)
-    {
-        UbCompactUpiHeader upiHeader;
-        packet->RemoveHeader(upiHeader);
-        packet->PeekHeader(headers.compactEidHeader);
-        packet->AddHeader(upiHeader);
-    }
-    packet->AddHeader(headers.ctpHeader);
-    if (headers.isCna24) {
-        packet->AddHeader(headers.cna24NetworkHeader);
-    } else {
-        packet->AddHeader(headers.cna16NetworkHeader);
-    }
-    packet->AddHeader(headers.datalinkPacketHeader);
+    UbPacketFormat::ParseCtpPrefix(packet, headers);
 }
 
 void UbSwitch::GetURMARoutingKey(const ParsedURMAHeaders &headers, RoutingKey &rtKey)

@@ -29964,6 +29964,26 @@ class UbCtpBuildDataPacketHeaderTest : public TestCase
                               108u,
                               "64B CTP write should carry the 44B full header stack");
 
+        UbPacketFormat::CtpData description;
+        description.payloadBytes = 64;
+        description.logicalBytes = 64;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::GetCtpDataSize(description), packet->GetSize(),
+                              "Pure CTP size must match the existing production packet");
+        UbFullTaHeader parsedBase;
+        std::string parseError;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseCtpDataBase(packet, parsedBase, parseError), true,
+                              "The complete CTP packet must support staged base parsing");
+        UbPacketFormat::CtpDataParsed parsed;
+        const auto plan = UbTaHeaderPlan::ForRequest(
+            *FindTransactionRule(UbTransactionOpcode::WRITE), {});
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseCtpDataExtensions(packet, plan, parsed), true,
+                              "The resolved request layout must parse without consuming the packet");
+        NS_TEST_ASSERT_MSG_EQ(parsed.payloadBytes, 64u, "Parsed payload excludes carrier padding");
+        std::vector<uint8_t> restored(packet->GetSize());
+        packet->CopyData(restored.data(), restored.size());
+        NS_TEST_ASSERT_MSG_EQ((wire == restored), true,
+                              "Both CTP parse stages must restore the original wire bytes");
+
         UbDatalinkPacketHeader datalinkHeader;
         packet->RemoveHeader(datalinkHeader);
         NS_TEST_ASSERT_MSG_EQ(datalinkHeader.GetConfig(),

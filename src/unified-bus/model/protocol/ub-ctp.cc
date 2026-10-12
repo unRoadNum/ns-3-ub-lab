@@ -2,6 +2,7 @@
 #include "ub-ctp.h"
 
 #include "ub-ta-codec.h"
+#include "ub-packet-format.h"
 #include "ub-transaction-rules.h"
 #include "ub-datalink.h"
 #include "ub-function.h"
@@ -140,68 +141,30 @@ BuildCtpPacket(Ptr<UbWqeSegment> segment,
                                                        : segment->GetType());
     NS_ABORT_MSG_IF(rule == nullptr, "CTP packet requires a supported transaction rule");
     NS_ABORT_MSG_IF(!segment->GetCtpRcid(), "CTP packet requires explicit requester wire identity");
-    const auto plan = isAckResponse
-                          ? UbTaHeaderPlan::ForResponse(*rule)
-                          : UbTaHeaderPlan::ForRequest(
-                                *rule,
-                                DeclareRequestHeaderPresence(*rule, segment->GetTransactionFields()));
-    UbFullTaHeader base;
-    base.isResponse = isAckResponse;
-    base.request.SetUbTransactionOpcode(segment->GetType());
-    base.request.SetIniTaSsn(static_cast<uint16_t>(taSsn));
-    base.request.SetIniRcId(*segment->GetCtpRcid());
-    base.request.SetIniRcType(segment->GetCtpRcType());
-    base.response.SetUbTransactionOpcode(segment->GetType());
-    base.response.SetIniTaSsn(static_cast<uint16_t>(taSsn));
-    base.response.SetIniRcId(*segment->GetCtpRcid());
-    base.response.SetIniRcType(segment->GetCtpRcType());
-    UbMAExtTah memory;
-    memory.SetVirtualAddress(segment->GetRemoteAddress());
-    memory.SetTokenId(segment->GetRemoteTokenId());
-    memory.SetLength(logicalBytes);
-    PrependFullTaHeaders(packet, base, plan, memory, segment->GetTransactionFields());
-
-    UbCompactEidHeader eidHeader;
-    eidHeader.SetSourceEid(key.srcEntityId);
-    eidHeader.SetDestinationEid(key.dstEntityId);
-    packet->AddHeader(eidHeader);
-
-    UbCompactUpiHeader upiHeader;
-    upiHeader.SetUpi(0);
-    packet->AddHeader(upiHeader);
-
-    UbCtpHeader ctpHeader;
-    ctpHeader.SetTPOpcode(CtpOpcode::CTP_DATA);
-    const uint32_t nthBytes = packet->GetSize() + ctpHeader.GetSerializedSize() +
-                              UbCna16NetworkHeader().GetSerializedSize();
-    const uint8_t padding = static_cast<uint8_t>((4 - nthBytes % 4) % 4);
-    const uint8_t zeroPadding[3]{};
-    packet->AddAtEnd(Create<Packet>(zeroPadding, padding));
-    ctpHeader.SetPadding(padding);
-    ctpHeader.SetNlp(UB_CTPH_NLP_UPI16_EID40_TAH);
-    packet->AddHeader(ctpHeader);
-
-    UbCna16NetworkHeader cnaHeader;
-    const uint32_t srcCna = srcPortId == UINT32_MAX
+    UbPacketFormat::CtpData description;
+    description.payloadBytes = payloadBytes;
+    description.logicalBytes = logicalBytes;
+    description.opcode = segment->GetType();
+    description.requestOpcode = segment->GetRequestOpcode();
+    description.response = isAckResponse;
+    description.fields = segment->GetTransactionFields();
+    description.rcId = *segment->GetCtpRcid();
+    description.rcType = segment->GetCtpRcType();
+    description.taSsn = static_cast<uint16_t>(taSsn);
+    description.remoteAddress = segment->GetRemoteAddress();
+    description.remoteTokenId = segment->GetRemoteTokenId();
+    description.sourceEntityId = key.srcEntityId;
+    description.destinationEntityId = key.dstEntityId;
+    description.sourceCna = static_cast<uint16_t>(srcPortId == UINT32_MAX
                                 ? utils::NodeIdToCna16(srcNodeId)
-                                : utils::NodeIdToCna16(srcNodeId, srcPortId);
-    cnaHeader.SetScna(static_cast<uint16_t>(srcCna));
-    const uint32_t dstCna = dstPortId == UINT32_MAX
+                                : utils::NodeIdToCna16(srcNodeId, srcPortId));
+    description.destinationCna = static_cast<uint16_t>(dstPortId == UINT32_MAX
                                 ? utils::NodeIdToCna16(key.dstNodeId)
-                                : utils::NodeIdToCna16(key.dstNodeId, dstPortId);
-    cnaHeader.SetDcna(static_cast<uint16_t>(dstCna));
-    cnaHeader.SetLb(loadBalanceSalt);
-    cnaHeader.SetServiceLevel(key.vl);
-    cnaHeader.SetNlp(UB_CNA_NLP_CTPH);
-    packet->AddHeader(cnaHeader);
-
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                key.vl,
-                                key.vl,
-                                routing.routingType,
-                                UbDatalinkHeaderConfig::PACKET_CNA16);
+                                : utils::NodeIdToCna16(key.dstNodeId, dstPortId));
+    description.loadBalanceSalt = loadBalanceSalt;
+    description.link = {false, false, key.vl, key.vl, routing.routingType,
+                        UbDatalinkHeaderConfig::PACKET_CNA16};
+    UbPacketFormat::EncodeCtpData(packet, description);
     return packet;
 }
 
@@ -710,42 +673,6 @@ UbCtpTransportService::BuildResponsePacketForTest(Ptr<UbWqeSegment> response,
     return BuildDataPacket(response, key);
 }
 
-void
-UbCtpTransportService::AddCtpNetworkHeaders(Ptr<Packet> packet,
-                                            const UbCtpEntityKey& key,
-                                            CtpOpcode opcode,
-                                            uint8_t loadBalanceSalt)
-{
-    AddCtpNetworkHeaders(packet, key, opcode, loadBalanceSalt, m_defaultRoutingPolicy.routingType);
-}
-
-void
-UbCtpTransportService::AddCtpNetworkHeaders(Ptr<Packet> packet,
-                                            const UbCtpEntityKey& key,
-                                            CtpOpcode opcode,
-                                            uint8_t loadBalanceSalt,
-                                            RoutingType routingType)
-{
-    UbCtpRoutingPolicy routing{.routingType = routingType, .nextSprayIndex = 0};
-    Ptr<UbWqeSegment> empty = CreateObject<UbWqeSegment>();
-    empty->SetSegmentKind(UbTransactionSegmentKind::REQUEST);
-    empty->SetType(UbTransactionOpcode::WRITE);
-    empty->SetPayloadBytes(packet->GetSize());
-    empty->SetCarrierBytes(packet->GetSize());
-    Ptr<Packet> headers = BuildCtpPacket(empty,
-                                         m_node->GetId(),
-                                         key,
-                                         UINT32_MAX,
-                                         UINT32_MAX,
-                                         0,
-                                         packet->GetSize(),
-                                         routing,
-                                         loadBalanceSalt);
-    (void)headers;
-    NS_ABORT_MSG_IF(opcode != CtpOpcode::CTP_DATA,
-                    "manual CTP header helper only supports CTP_DATA in the entity path");
-}
-
 bool
 UbCtpTransportService::SendSegment(Ptr<UbWqeSegment> segment, const UbCtpEntityKey& key)
 {
@@ -1119,48 +1046,16 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
         std::cerr << "Rejected CTP packet: " << reason << std::endl;
         return false;
     };
-    Ptr<Packet> copy = CopyPacketView(packet);
-    const auto remove = [&copy](Header& header) {
-        return copy->GetSize() >= header.GetSerializedSize() && copy->RemoveHeader(header) != 0;
-    };
-
-    UbDatalinkPacketHeader linkHeader;
-    if (!remove(linkHeader) ||
-        linkHeader.GetConfig() != static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_CNA16))
+    UbPacketFormat::CtpPrefix carrier;
+    if (!UbPacketFormat::ParseCtpCarrier(packet, carrier))
     {
         return false;
     }
-
-    const uint32_t nthBytes = copy->GetSize();
-    UbCna16NetworkHeader cnaHeader;
-    if (!remove(cnaHeader) || cnaHeader.GetNlp() != UB_CNA_NLP_CTPH)
-    {
-        return false;
-    }
-
-    UbCtpHeader ctpHeader;
-    if (!remove(ctpHeader))
-    {
-        return false;
-    }
-
-    uint32_t srcEntityId = 0;
-    uint32_t dstEntityId = 0;
-    if (ctpHeader.GetNlp() == UB_CTPH_NLP_UPI16_EID40_TAH)
-    {
-        UbCompactUpiHeader upiHeader;
-        UbCompactEidHeader eidHeader;
-        if (!remove(upiHeader) || !remove(eidHeader))
-        {
-            return false;
-        }
-        srcEntityId = eidHeader.GetSourceEid();
-        dstEntityId = eidHeader.GetDestinationEid();
-    }
-    else
-    {
-        return false;
-    }
+    const auto& linkHeader = carrier.datalinkPacketHeader;
+    const auto& cnaHeader = carrier.cna16NetworkHeader;
+    const auto& ctpHeader = carrier.ctpHeader;
+    const uint32_t srcEntityId = carrier.compactEidHeader.GetSourceEid();
+    const uint32_t dstEntityId = carrier.compactEidHeader.GetDestinationEid();
 
     const uint32_t wireSrcNodeId = utils::Cna16ToNodeId(cnaHeader.GetScna());
     const uint32_t wireDstNodeId = utils::Cna16ToNodeId(cnaHeader.GetDcna());
@@ -1219,20 +1114,10 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
     }
     if (ctpHeader.GetTPOpcode() != static_cast<uint8_t>(CtpOpcode::CTP_DATA))
         return false;
-    const uint32_t padding = ctpHeader.GetPadding();
-    if (nthBytes % 4 != 0 || padding > 3 || copy->GetSize() < padding)
-        return reject("invalid carrier padding length");
-    if (padding != 0)
-    {
-        uint8_t tail[3]{};
-        copy->CreateFragment(copy->GetSize() - padding, padding)->CopyData(tail, padding);
-        if (std::any_of(tail, tail + padding, [](uint8_t byte) { return byte != 0; }))
-            return reject("nonzero carrier padding");
-        copy->RemoveAtEnd(padding);
-    }
     UbFullTaHeader base;
-    if (!DecodeFullTaBase(copy, base).IsSuccess())
-        return reject("truncated full TA base");
+    std::string formatError;
+    if (!UbPacketFormat::ParseCtpDataBase(packet, base, formatError))
+        return reject(formatError);
     if (base.isResponse)
     {
         const auto& ack = base.response;
@@ -1265,15 +1150,15 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
                                   : rule->responseOpcode;
         if (ack.GetUbTransactionOpcode() != static_cast<uint8_t>(expected))
             return reject("response opcode mismatch");
-        UbTransactionFields fields;
-        UbMAExtTah memory;
-        if (!DecodeFullTaExtensions(copy, UbTaHeaderPlan::ForResponse(*rule), memory, fields)
-                 .IsSuccess())
+        UbPacketFormat::CtpDataParsed parsed;
+        if (!UbPacketFormat::ParseCtpDataExtensions(packet, UbTaHeaderPlan::ForResponse(*rule),
+                                                    parsed))
             return reject("malformed response extension layout");
+        const auto& fields = parsed.fields;
         const uint32_t expectedBytes = request->HasTransactionResolved()
                                          ? request->GetTransactionResolved().responsePayloadBytes
                                          : request->GetResponseBytes();
-        if (!IsAcceptedResponsePayloadBytes(request->GetType(), expectedBytes, copy->GetSize()) ||
+        if (!IsAcceptedResponsePayloadBytes(request->GetType(), expectedBytes, parsed.payloadBytes) ||
             (request->GetType() == UbTransactionOpcode::ATOMIC_SYNC &&
              fields.taskId != request->GetTransactionFields().taskId))
             return reject("response payload or TAID mismatch");
@@ -1293,16 +1178,16 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
         response->SetCtpRequesterIdentity(ack.GetIniRcId(), ack.GetIniRcType());
         response->SetTransactionFields(fields);
         response->SetTransactionCorrelation(request->GetTransactionCorrelation());
-        response->SetPayloadBytes(copy->GetSize());
-        response->SetLogicalBytes(copy->GetSize());
-        response->SetResponseBytes(copy->GetSize());
-        response->SetSize(std::max(1u, copy->GetSize()));
-        response->SetCarrierBytes(std::max(1u, copy->GetSize()));
+        response->SetPayloadBytes(parsed.payloadBytes);
+        response->SetLogicalBytes(parsed.payloadBytes);
+        response->SetResponseBytes(parsed.payloadBytes);
+        response->SetSize(std::max(1u, parsed.payloadBytes));
+        response->SetCarrierBytes(std::max(1u, parsed.payloadBytes));
         response->SetNeedsTransactionResponse(false);
         UbPacketTraceTag traceTag;
         packet->PeekPacketTag(traceTag);
         CtpRecvNotify(packet->GetUid(), localKey, request->GetTaSsn(), PacketType::ACK,
-                      copy->GetSize(), request->GetTaskId(), traceTag);
+                      parsed.payloadBytes, request->GetTaskId(), traceTag);
         ++GetOrCreateEntityState(localKey).Rx().receivedPackets;
         CompleteFromTaAck(ownerKey, request->GetTaSsn(), response);
         return true;
@@ -1320,10 +1205,11 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
     presence.messageTarget = taHeader.GetMtEn();
     presence.userData = taHeader.GetUdFlg();
     const auto plan = UbTaHeaderPlan::ForRequest(*rule, presence);
-    UbMAExtTah maHeader;
-    UbTransactionFields transactionFields;
-    if (!DecodeFullTaExtensions(copy, plan, maHeader, transactionFields).IsSuccess())
+    UbPacketFormat::CtpDataParsed parsed;
+    if (!UbPacketFormat::ParseCtpDataExtensions(packet, plan, parsed))
         return reject("malformed request extension layout");
+    const auto& maHeader = parsed.memory;
+    auto& transactionFields = parsed.fields;
     const bool maetahPlanned = plan.Contains(UbTransactionHeaderKind::MAETAH);
     if (maetahPlanned)
     {
@@ -1337,13 +1223,13 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
     UbPacketTraceTag traceTag;
     packet->PeekPacketTag(traceTag);
     CtpRecvNotify(packet->GetUid(), localKey, taHeader.GetIniTaSsn(), PacketType::PACKET,
-                  copy->GetSize(), flowTag.GetFlowId(), traceTag);
+                  parsed.payloadBytes, flowTag.GetFlowId(), traceTag);
 
     Ptr<const Packet> explicitPayload;
     UbExplicitPayloadTag explicitPayloadTag;
-    if (copy->PeekPacketTag(explicitPayloadTag))
+    if (packet->PeekPacketTag(explicitPayloadTag))
     {
-        Ptr<Packet> headerFreePayload = copy->Copy();
+        Ptr<Packet> headerFreePayload = packet->CreateFragment(parsed.headerBytes, parsed.payloadBytes);
         headerFreePayload->RemovePacketTag(explicitPayloadTag);
         explicitPayload = headerFreePayload;
     }
@@ -1356,7 +1242,7 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
                                                         wireSrcNodeId,
                                                         wireDstNodeId,
                                                         localKey.vl,
-                                                        copy->GetSize(),
+                                                        parsed.payloadBytes,
                                                         flowTag.GetFlowId(),
                                                         flowTag.GetFlowSize(),
                                                         explicitPayload);

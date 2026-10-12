@@ -152,6 +152,58 @@ uint32_t GetRtpCnpSize(const RtpCnp& description);
 void ModifyRtpNetwork(Ptr<Packet> packet,
                       const std::function<void(UbIpBasedNetworkHeader&)>& modifier);
 
+/** CFG6 DATA fields. Payload preparation and request lookup stay with the owner. */
+struct CtpData
+{
+    uint32_t payloadBytes{0};
+    uint32_t logicalBytes{0};
+    UbTransactionOpcode opcode{UbTransactionOpcode::WRITE};
+    UbTransactionOpcode requestOpcode{UbTransactionOpcode::WRITE};
+    bool response{false};
+    UbTransactionFields fields;
+    uint32_t rcId{0};
+    uint8_t rcType{0};
+    uint16_t taSsn{0};
+    uint64_t remoteAddress{0};
+    uint32_t remoteTokenId{0};
+    uint32_t sourceEntityId{0};
+    uint32_t destinationEntityId{0};
+    uint16_t sourceCna{0};
+    uint16_t destinationCna{0};
+    uint8_t loadBalanceSalt{0};
+    Link link;
+};
+void EncodeCtpData(Ptr<Packet> packet, const CtpData& description);
+uint32_t GetCtpDataSize(const CtpData& description);
+
+struct CtpPrefix
+{
+    UbDatalinkPacketHeader datalinkPacketHeader;
+    UbCna16NetworkHeader cna16NetworkHeader;
+    UbCna24NetworkHeader cna24NetworkHeader;
+    UbCtpHeader ctpHeader;
+    UbCompactEidHeader compactEidHeader;
+    bool isCna24{false};
+};
+/** Switch observation retains its existing CNA16/CNA24 and optional EID handling. */
+void ParseCtpPrefix(Ptr<Packet> packet, CtpPrefix& parsed);
+/** Endpoint CFG6 carrier checks; CNP can return before DATA-specific parsing. */
+bool ParseCtpCarrier(Ptr<Packet> packet, CtpPrefix& parsed);
+uint8_t ParseCnaNextProtocol(Ptr<Packet> packet, bool cna24);
+
+struct CtpDataParsed
+{
+    UbFullTaHeader transaction;
+    UbMAExtTah memory;
+    UbTransactionFields fields;
+    uint32_t payloadBytes{0};
+    uint32_t headerBytes{0};
+};
+/** DATA padding/base checks occur before the owner resolves a response's request. */
+bool ParseCtpDataBase(Ptr<Packet> packet, UbFullTaHeader& parsed, std::string& error);
+bool ParseCtpDataExtensions(Ptr<Packet> packet, const UbTaHeaderPlan& plan,
+                             CtpDataParsed& parsed);
+
 } // namespace ns3::UbPacketFormat
 
 #endif

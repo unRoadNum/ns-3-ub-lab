@@ -44,6 +44,8 @@ build_lib(
 	model/protocol/ub-transaction.cc
 	model/protocol/ub-transaction-rules.cc
 	model/protocol/ub-ta-codec.cc
+    model/protocol/ub-packet-format-rtp.cc
+    model/protocol/ub-packet-format-control.cc
 	model/protocol/ub-function.cc
 	model/protocol/ub-transport.cc
 	model/protocol/ub-retrans.cc
@@ -93,6 +95,7 @@ build_lib(
 	model/protocol/ub-transaction.h
 	model/protocol/ub-transaction-rules.h
 	model/protocol/ub-ta-codec.h
+    model/protocol/ub-packet-format.h
 	model/protocol/ub-function.h
 	model/protocol/ub-transport.h
 	model/protocol/ub-retrans.h

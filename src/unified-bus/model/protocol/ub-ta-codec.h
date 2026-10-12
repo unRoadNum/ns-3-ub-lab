@@ -160,6 +160,13 @@ UbTaDecodeResult DecodeFullTaExtensions(Ptr<Packet> packet,
                                       UbMAExtTah& memory,
                                       UbTransactionFields& fields);
 
+/** Parse the existing full extension layout, restoring the decoded Header objects in reverse. */
+UbTaDecodeResult ParseFullTaExtensions(Ptr<Packet> packet,
+                                      const UbTaHeaderPlan& plan,
+                                      UbMAExtTah& memory,
+                                      UbTransactionFields& fields,
+                                      uint32_t& bytes);
+
 } // namespace ns3
 
 #endif

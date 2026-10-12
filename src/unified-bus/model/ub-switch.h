@@ -2,6 +2,7 @@
 #ifndef UB_SWITCH_H
 #define UB_SWITCH_H
 #include "ns3/ub-ldst-packet-utils.h"
+#include "ns3/ub-packet-format.h"
 
 #include <optional>
 #include <unordered_map>
@@ -49,13 +50,7 @@ typedef enum {
 /**
  * @brief Parsed URMA packet headers (for efficient single-pass parsing)
  */
-struct ParsedURMAHeaders {
-    UbDatalinkPacketHeader datalinkPacketHeader;
-    UbIpBasedNetworkHeader networkHeader;  // Must remove to access inner headers
-    Ipv4Header ipv4Header;
-    UdpHeader udpHeader;
-    UbTransportHeader transportHeader;
-};
+using ParsedURMAHeaders = UbPacketFormat::RtpPrefix;
 
 /**
  * @brief Parsed LDST packet headers (for efficient single-pass parsing)

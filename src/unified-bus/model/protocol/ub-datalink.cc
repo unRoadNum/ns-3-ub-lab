@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ub-datalink.h"
+#include "ns3/ub-packet-format.h"
 
 namespace ns3 {
 NS_LOG_COMPONENT_DEFINE("UbDataLink");
@@ -62,18 +63,7 @@ UbDataLink::AddPacketHeader(Ptr<Packet> packet,
                             RoutingType routingType,
                             UbDatalinkHeaderConfig config)
 {
-    NS_ABORT_MSG_IF(config != UbDatalinkHeaderConfig::CONTROL && packetVl == 0,
-                    "Unified-bus reserves priority 0 for locally generated control frames in the "
-                    "simulator model. Data packets must use priority 1..15.");
-
-    UbDatalinkPacketHeader linkPacketHeader;
-    linkPacketHeader.SetCredit(credit);             // 报文是否返回信用证
-    linkPacketHeader.SetACK(ack);                   // 报文是否释放retry buffer空间
-    linkPacketHeader.SetCreditTargetVL(creditTargetVl); // 4 bits: 指定接收credit的VL
-    linkPacketHeader.SetPacketVL(packetVl);             // 4 bits: 数据包的VL
-    linkPacketHeader.SetRoutingType(routingType);
-    linkPacketHeader.SetConfig(static_cast<uint8_t>(config));
-    packet->AddHeader(linkPacketHeader);
+    UbPacketFormat::PrependLink(packet, {credit, ack, creditTargetVl, packetVl, routingType, config});
 }
 
 } // namespace ns3

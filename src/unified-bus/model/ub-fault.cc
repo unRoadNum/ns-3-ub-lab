@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ns3/ub-fault.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/node-list.h"
 #include "ns3/node.h"
 #include "ns3/udp-header.h"
@@ -525,39 +526,12 @@ UbFault::TryGetRetransFaultPacketInfo(Ptr<Packet> packet,
                                       uint32_t taskId,
                                       RetransFaultPacketInfo &info)
 {
-    Ptr<Packet> copy = CopyPacketView(packet);
-    UbDatalinkPacketHeader dataLinkHeader;
-    if (copy->GetSize() < dataLinkHeader.GetSerializedSize()) {
+    UbPacketFormat::RtpPrefix prefix;
+    if (!UbPacketFormat::TryParseRtpPrefix(packet, prefix))
+    {
         return false;
     }
-    copy->RemoveHeader(dataLinkHeader);
-    if (dataLinkHeader.GetConfig() != static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_IPV4)) {
-        return false;
-    }
-
-    UbIpBasedNetworkHeader networkHeader;
-    if (copy->GetSize() < networkHeader.GetSerializedSize()) {
-        return false;
-    }
-    copy->RemoveHeader(networkHeader);
-
-    Ipv4Header ipv4Header;
-    if (copy->GetSize() < ipv4Header.GetSerializedSize()) {
-        return false;
-    }
-    copy->RemoveHeader(ipv4Header);
-
-    UdpHeader udpHeader;
-    if (copy->GetSize() < udpHeader.GetSerializedSize()) {
-        return false;
-    }
-    copy->RemoveHeader(udpHeader);
-
-    UbTransportHeader transportHeader;
-    if (copy->GetSize() < transportHeader.GetSerializedSize()) {
-        return false;
-    }
-    copy->PeekHeader(transportHeader);
+    const auto& transportHeader = prefix.transportHeader;
 
     RetransFaultPacketType packetType = DecodeRetransFaultPacketType(
         transportHeader.GetTPOpcode(), transportHeader.GetRspSt());

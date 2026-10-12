@@ -20,6 +20,7 @@
 #include "ns3/test.h"
 #include "ns3/ub-app.h"
 #include "ns3/ub-ta-codec.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/ub-transaction-rules.h"
 #include "ns3/ub-caqm.h"
 #include "ns3/ub-congestion-control.h"
@@ -4272,6 +4273,17 @@ public:
         NS_TEST_ASSERT_MSG_EQ(CreateObject<UbFault>()->TryGetRetransFaultPacketInfo(
                                   buildPacket(TpOpcode::TP_OPCODE_RESERVED1, 3), 2, 1, 9001, info),
                               false, "reserved TPOpcode 0x4 must not classify as TPNAK");
+        const uint8_t credits[16] = {1, 2, 3, 4};
+        auto control = UbDataLink::BuildControlCreditPacket(credits);
+        std::vector<uint8_t> before(control->GetSize());
+        control->CopyData(before.data(), before.size());
+        NS_TEST_ASSERT_MSG_EQ(CreateObject<UbFault>()->TryGetRetransFaultPacketInfo(
+                                  control, 2, 1, 9001, info),
+                              false, "credit is outside the RTP fault classification");
+        std::vector<uint8_t> after(control->GetSize());
+        control->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "fault classification preserves rejected control frames");
     }
 };
 
@@ -33711,6 +33723,8 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         senderTp->UpDateMsnCnt(1);
         senderTp->PushWqeSegment(segment);
         const uint32_t estimatedSize = senderTp->GetNextPacketSize();
+        NS_TEST_ASSERT_MSG_EQ(senderTp->GetNextPacketSize(), estimatedSize,
+                              "a repeated size query leaves the next packet unchanged");
         Ptr<Packet> packet = senderTp->GetNextPacketForTest();
         NS_TEST_ASSERT_MSG_NE(packet, nullptr, "RTP packet is generated");
         NS_TEST_ASSERT_MSG_EQ(estimatedSize,
@@ -33742,6 +33756,26 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
              "10000000001000000200002000000000000000000000000000000000000000000000000000000000"
              "00000000"},
         };
+        // Characterize restoring parses at the existing production-builder seam. The old frozen
+        // TA literals below and the owner receive assertions remain independent acceptance checks.
+        std::vector<uint8_t> beforeParse(packet->GetSize());
+        packet->CopyData(beforeParse.data(), beforeParse.size());
+        UbPacketFormat::RtpDataBase parsedBase;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpDataBase(packet, parsedBase).IsSuccess(),
+                              true, "the full DATA base parses without consuming payload");
+        const auto& base = parsedBase.transaction.request;
+        const auto plan = UbTaHeaderPlan::ForRequest(
+            *FindTransactionRule(opcode), {base.GetTvEn(), base.GetMtEn(), base.GetUdFlg()});
+        UbPacketFormat::RtpDataExtensions parsedExtensions;
+        NS_TEST_ASSERT_MSG_EQ(
+            UbPacketFormat::ParseRtpDataExtensions(packet, plan, parsedExtensions).IsSuccess(),
+            true, "the owner-selected extension plan parses");
+        NS_TEST_ASSERT_MSG_EQ(parsedExtensions.payloadBytes, payloadBytes,
+                              "restoring parsing records payload length separately");
+        std::vector<uint8_t> afterParse(packet->GetSize());
+        packet->CopyData(afterParse.data(), afterParse.size());
+        NS_TEST_ASSERT_MSG_EQ((beforeParse == afterParse), true,
+                              "supported production DATA bytes survive both parse stages");
         auto taCopy = StripRtpCarrier(packet->Copy());
         std::vector<uint8_t> captured(taCopy->GetSize());
         taCopy->CopyData(captured.data(), captured.size());
@@ -33770,6 +33804,9 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         const uint32_t extensionBytes = ConsumeExpectedHeaders(body, expected);
         NS_TEST_ASSERT_MSG_EQ(body->GetSize(), payloadBytes,
                               "the declared headers never leak into the packet payload");
+        NS_TEST_ASSERT_MSG_EQ(parsedBase.transaction.request.GetUbTransactionOpcode(),
+                              static_cast<uint8_t>(opcode),
+                              "parsed values remain valid after consuming the original packet");
         NS_TEST_ASSERT_MSG_GT(extensionBytes, 0u, "the plan declares its extension bytes");
 
         for (uint32_t length = 0; length < UB_TA_FULL_BASE_HEADER_BYTES + extensionBytes;
@@ -33921,7 +33958,7 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         senderTp->SetRetransmissionMode(UbRetransmissionMode::GBN);
         senderTp->SetRetransEnable(true);
 
-        constexpr uint32_t segmentBytes = 2 * UB_MTU_BYTE;
+        constexpr uint32_t segmentBytes = UB_MTU_BYTE + 17;
         Ptr<UbWqeSegment> segment = BuildRequestSegment(topo,
                                                         senderTp,
                                                         UbTransactionOpcode::WRITE,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ns3/ub-port.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/ub-cbfc.h"
 #include "ns3/ub-link.h"
 #include "ns3/ub-pfc.h"
@@ -964,42 +965,22 @@ uint32_t UbPort::ParseHeader(Ptr<Packet> p, Header& h)
 
 void UbPort::AddUdpHeader(Ptr<Packet> p, Ptr<UbTransportChannel> tp)
 {
-    UdpHeader udpHeader;
-    udpHeader.SetDestinationPort(tp->GetDport());
-    udpHeader.SetSourcePort(tp->GetUdpSport());
-    p->AddHeader(udpHeader);
+    UbPacketFormat::PrependUdp(p, tp->GetUdpSport(), tp->GetDport());
 }
 
 void UbPort::AddUdpHeader(Ptr<Packet> p, uint16_t sPort, uint16_t dPort)
 {
-    UdpHeader udpHeader;
-    udpHeader.SetDestinationPort(dPort);
-    udpHeader.SetSourcePort(sPort);
-    p->AddHeader(udpHeader);
+    UbPacketFormat::PrependUdp(p, sPort, dPort);
 }
 
 void UbPort::AddIpv4Header(Ptr<Packet> p, Ptr<UbTransportChannel> tp)
 {
-    Ipv4Header ipHeader;
-    ipHeader.SetSource(tp->GetSip());
-    ipHeader.SetDestination(tp->GetDip());
-    ipHeader.SetProtocol(0x11);
-    ipHeader.SetPayloadSize(p->GetSize());
-    ipHeader.SetTtl(TIME_TO_LIVE);
-    ipHeader.SetTos(0);
-    p->AddHeader(ipHeader);
+    UbPacketFormat::PrependIpv4(p, tp->GetSip(), tp->GetDip());
 }
 
 void UbPort::AddIpv4Header(Ptr<Packet> p, Ipv4Address sIp, Ipv4Address dIp)
 {
-    Ipv4Header ipHeader;
-    ipHeader.SetSource(sIp);
-    ipHeader.SetDestination(dIp);
-    ipHeader.SetProtocol(0x11);
-    ipHeader.SetPayloadSize(p->GetSize());
-    ipHeader.SetTtl(TIME_TO_LIVE);
-    ipHeader.SetTos(0);
-    p->AddHeader(ipHeader);
+    UbPacketFormat::PrependIpv4(p, sIp, dIp);
 }
 
 void UbPort::AddNetHeader(Ptr<Packet> p)

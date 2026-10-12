@@ -1206,17 +1206,7 @@ UbSwitch::ReportForwardingRouteFailure(const RoutingKey& key, uint32_t inPort)
 
 void UbSwitch::ParseURMAPacketHeader(Ptr<Packet> packet, ParsedURMAHeaders &headers)
 {
-    // Parse headers needed by switch (store all that must be removed anyway)
-    // Order: DLH -> NH -> IPv4 -> UDP -> TP -> ...
-    packet->RemoveHeader(headers.datalinkPacketHeader);
-    packet->RemoveHeader(headers.networkHeader);
-    packet->RemoveHeader(headers.ipv4Header);
-    packet->RemoveHeader(headers.udpHeader);
-    packet->PeekHeader(headers.transportHeader);
-    packet->AddHeader(headers.udpHeader);
-    packet->AddHeader(headers.ipv4Header);
-    packet->AddHeader(headers.networkHeader);
-    packet->AddHeader(headers.datalinkPacketHeader);
+    UbPacketFormat::ParseRtpPrefix(packet, headers);
 }
 
 void UbSwitch::ParseLdstPacketHeader(Ptr<Packet> packet, ParsedLdstHeaders &headers)

@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#ifndef UB_PACKET_FORMAT_H
+#define UB_PACKET_FORMAT_H
+
+#include "ns3/ipv4-header.h"
+#include "ns3/ub-ta-codec.h"
+#include "ns3/udp-header.h"
+
+namespace ns3::UbPacketFormat
+{
+/** Values for the ordinary LPH. Protocol owners choose credit, VL and routing policy. */
+struct Link
+{
+    bool credit{false};
+    bool ack{false};
+    uint8_t creditTargetVl{1};
+    uint8_t packetVl{1};
+    RoutingType routingType{RoutingType::PER_FLOW_ALL_PATHS};
+    UbDatalinkHeaderConfig config{UbDatalinkHeaderConfig::PACKET_IPV4};
+};
+
+void PrependLink(Ptr<Packet> packet, const Link& fields);
+void PrependUdp(Ptr<Packet> packet, uint16_t source, uint16_t destination);
+void PrependIpv4(Ptr<Packet> packet, Ipv4Address source, Ipv4Address destination);
+
+/** Full RTP prefix, shared by data and response observers. No packet ownership. */
+struct RtpPrefix
+{
+    UbDatalinkPacketHeader datalinkPacketHeader;
+    UbIpBasedNetworkHeader networkHeader;
+    Ipv4Header ipv4Header;
+    UdpHeader udpHeader;
+    UbTransportHeader transportHeader;
+};
+
+/** Read from the complete LPH packet and restore its prefix synchronously. */
+void ParseRtpPrefix(Ptr<Packet> packet, RtpPrefix& parsed);
+/** The fault observer's existing length and CFG checks, without a packet snapshot. */
+bool TryParseRtpPrefix(Ptr<Packet> packet, RtpPrefix& parsed);
+
+/** One DATA layout, also used for transaction responses carried by RTP DATA. */
+struct RtpData
+{
+    uint32_t payloadBytes{0};
+    UbTransactionOpcode opcode{UbTransactionOpcode::SEND};
+    UbTransactionOpcode requestOpcode{UbTransactionOpcode::SEND};
+    bool response{false};
+    UbTransactionFields fields;
+    uint64_t remoteAddress{0};
+    uint32_t remoteTokenId{0};
+    uint32_t memoryBytes{0};
+    uint16_t taSsn{0};
+    uint32_t rcId{0};
+    OrderType order{OrderType::ORDER_NO};
+    uint32_t sourceTpn{0};
+    uint32_t destinationTpn{0};
+    uint32_t psn{0};
+    uint32_t msn{0};
+    bool lastPacket{false};
+    uint16_t sourcePort{0};
+    uint16_t destinationPort{0};
+    Ipv4Address source;
+    Ipv4Address destination;
+    UbIpBasedNetworkHeader network;
+    Link link;
+};
+
+/** Prepend to the caller's payload in place; tags and payload ownership stay with the caller. */
+void EncodeRtpData(Ptr<Packet> packet, const RtpData& description);
+/** Pure layout query: no Packet allocation or protocol callbacks. */
+uint32_t GetRtpDataSize(const RtpData& description);
+
+struct RtpDataBase
+{
+    RtpPrefix prefix;
+    UbFullTaHeader transaction;
+};
+
+struct RtpDataExtensions
+{
+    UbMAExtTah memory;
+    UbTransactionFields fields;
+    uint32_t payloadBytes{0};
+    uint32_t headerBytes{0};
+};
+
+/** Owner resolves request-dependent response rules between these two complete-packet parses. */
+UbTaDecodeResult ParseRtpDataBase(Ptr<Packet> packet, RtpDataBase& parsed);
+UbTaDecodeResult ParseRtpDataExtensions(Ptr<Packet> packet,
+                                      const UbTaHeaderPlan& plan,
+                                      RtpDataExtensions& parsed);
+/** Explicit terminal consumption, separate from the restoring parse operations above. */
+void ConsumeRtpDataHeaders(Ptr<Packet> packet, const RtpDataExtensions& parsed);
+} // namespace ns3::UbPacketFormat
+
+#endif

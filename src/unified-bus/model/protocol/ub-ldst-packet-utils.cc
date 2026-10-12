@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ub-ldst-packet-utils.h"
-#include "ub-packet-format.h"
 
 #include "ns3/ub-network-address.h"
 
@@ -67,16 +66,4 @@ DecodeLdstAddress(uint8_t config, uint32_t cna)
     return address;
 }
 
-void
-AddLdstNetworkHeader(Ptr<Packet> packet, const UbLdstNetworkFields& fields,
-                     UbDatalinkHeaderConfig config)
-{
-    UbPacketFormat::PrependLdstNetwork(packet, fields, config);
-}
-
-UbLdstNetworkFields
-RemoveLdstNetworkHeader(Ptr<Packet> packet, uint8_t config)
-{
-    return UbPacketFormat::ConsumeLdstNetwork(packet, config);
-}
 } // namespace ns3

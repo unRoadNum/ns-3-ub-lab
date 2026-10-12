@@ -612,14 +612,15 @@ private:
     Ptr<UbTransaction> GetTransaction();
     Ptr<UbWqeSegment> TrackInboundTaPacket(const BufferedInboundPacket& packet);
     /**
-     * Bytes one outgoing RTP data packet carries outside its payload.
+     * Complete size of one outgoing RTP data packet, including its prepared payload.
      *
      * The transaction part is the rule-driven header plan that BuildRtpDataPacket serializes for
      * this opcode, role, and field set; the stack part is the network stack the packet traverses.
      */
-    uint32_t GetDataPacketHeaderBytes(UbTransactionOpcode opcode,
-                                      UbTransactionSegmentKind segmentKind,
-                                      const UbTransactionFields& fields) const;
+    uint32_t GetDataPacketSize(uint32_t payloadBytes,
+                               UbTransactionOpcode opcode,
+                               UbTransactionSegmentKind segmentKind,
+                               const UbTransactionFields& fields) const;
     bool ShouldCompleteOnTpAck(const Ptr<UbWqeSegment>& segment) const;
     uint64_t GetCumulativeAckPsn() const;
     TpOpcode GetResponseOpcode(bool selectiveAck) const;

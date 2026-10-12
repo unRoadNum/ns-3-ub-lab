@@ -25,7 +25,6 @@ Ptr<Packet> BuildReliableReroutingLastAck(uint32_t sourceNode,
                                          uint32_t destinationNode,
                                          uint32_t destinationPort,
                                          uint16_t receiveNext);
-bool ParseReliableReroutingLastAck(Ptr<Packet> packet, UbLastAckMessage& message);
 
 /** Simulator-only source-copy identity, never a substitute for wire validation. */
 class UbLastAckTag : public Tag

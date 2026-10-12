@@ -492,13 +492,9 @@ class LdstObservationTest : public TestCase
                 networkPacket->RemoveHeader(nth);
                 packet->AddHeader(nth);
             }
-            UbDataLink::AddPacketHeader(packet,
-                                        false,
-                                        false,
-                                        7,
-                                        7,
-                                        RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                        cfg);
+            UbPacketFormat::PrependLink(packet,
+                {false, false, 7, 7,
+                 RoutingType::PER_FLOW_SHORTEST_PATHS, cfg});
             packet->AddPacketTag(UbFlowTag(41, 64));
             const auto before = PacketHex(packet);
             auto sw = CreateObject<UbSwitch>();
@@ -649,13 +645,9 @@ class LdstDispatchTest : public TestCase
             UbCna24NetworkHeader nth;
             nth.SetNlp(nlp);
             packet->AddHeader(nth);
-            UbDataLink::AddPacketHeader(packet,
-                                        false,
-                                        false,
-                                        7,
-                                        7,
-                                        RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_CNA24);
+            UbPacketFormat::PrependLink(packet,
+                {false, false, 7, 7,
+                 RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_CNA24});
             const auto expected =
                 nlp == 0 ? UB_CTP_DATA_PACKET : (nlp == 4 ? UB_LDST_DATA_PACKET : UNKOWN_TYPE);
             NS_TEST_ASSERT_MSG_EQ(sw->GetPacketTypeForTest(packet), expected, "Exact NLP dispatch");
@@ -666,25 +658,17 @@ class LdstDispatchTest : public TestCase
             UbCna16NetworkHeader nth;
             nth.SetNlp(nlp);
             packet->AddHeader(nth);
-            UbDataLink::AddPacketHeader(packet,
-                                        false,
-                                        false,
-                                        7,
-                                        7,
-                                        RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_CNA16);
+            UbPacketFormat::PrependLink(packet,
+                {false, false, 7, 7,
+                 RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_CNA16});
             NS_TEST_ASSERT_MSG_EQ(sw->GetPacketTypeForTest(packet),
                                   (nlp == 0 ? UB_CTP_DATA_PACKET : UB_LDST_DATA_PACKET),
                                   "Historical CFG6 branch unchanged");
         }
         auto ipv4 = Create<Packet>(64);
-        UbDataLink::AddPacketHeader(ipv4,
-                                    false,
-                                    false,
-                                    7,
-                                    7,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(ipv4,
+            {false, false, 7, 7,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         NS_TEST_ASSERT_MSG_EQ(sw->GetPacketTypeForTest(ipv4),
                               UB_URMA_DATA_PACKET,
                               "IPv4 RTP dispatch unchanged");
@@ -798,7 +782,7 @@ class LdstIndependentEntriesTest : public TestCase
         auto view = packet->Copy();
         UbDatalinkPacketHeader header;
         view->RemoveHeader(header);
-        RemoveLdstNetworkHeader(view, header.GetConfig());
+        UbPacketFormat::ConsumeLdstNetwork(view, header.GetConfig());
         UbDummyTransactionHeader dummy;
         view->PeekHeader(dummy);
         uint16_t requestId = 0;

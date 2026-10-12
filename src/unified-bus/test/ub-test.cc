@@ -194,13 +194,9 @@ BuildCtpCnpPacket(uint32_t srcNodeId, const UbCtpEntityKey& key)
     cnaHeader.SetNlp(UB_CNA_NLP_CTPH);
     packet->AddHeader(cnaHeader);
 
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                key.vl,
-                                key.vl,
-                                RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                UbDatalinkHeaderConfig::PACKET_CNA16);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, key.vl, key.vl,
+         RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_CNA16});
     return packet;
 }
 
@@ -559,17 +555,13 @@ BuildReceiverDataPacketWithSequences(const LocalTpTopology& topo,
 
     UdpHeader udpHeader;
     data->AddHeader(udpHeader);
-    UbPort::AddIpv4Header(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
+    UbPacketFormat::PrependIpv4(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
 
     UbIpBasedNetworkHeader networkHeader;
     data->AddHeader(networkHeader);
-    UbDataLink::AddPacketHeader(data,
-                                false,
-                                false,
-                                kUrmaWriteRegressionPriority,
-                                kUrmaWriteRegressionPriority,
-                                routingType,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::PrependLink(data,
+        {false, false, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+         routingType, UbDatalinkHeaderConfig::PACKET_IPV4});
     return data;
 }
 
@@ -609,18 +601,14 @@ BuildInboundTpPacket(const LocalTpTopology& topo,
     transportHeader.SetLastPacket(true);
     packet->AddHeader(transportHeader);
 
-    UbPort::AddUdpHeader(packet, 0, topo.receiverPort->GetIfIndex());
-    UbPort::AddIpv4Header(packet, sourceIp, destinationIp);
+    UbPacketFormat::PrependUdp(packet, 0, topo.receiverPort->GetIfIndex());
+    UbPacketFormat::PrependIpv4(packet, sourceIp, destinationIp);
 
     UbIpBasedNetworkHeader networkHeader;
     packet->AddHeader(networkHeader);
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                priority,
-                                priority,
-                                RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, priority, priority,
+         RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
     return packet;
 }
 
@@ -677,12 +665,11 @@ DeliverRtpResponseBody(Ptr<UbTransportChannel> receiver, Ptr<Packet> packet)
 {
     UdpHeader udp;
     packet->AddHeader(udp);
-    UbPort::AddIpv4Header(packet, Ipv4Address(), Ipv4Address());
+    UbPacketFormat::PrependIpv4(packet, Ipv4Address(), Ipv4Address());
     packet->AddHeader(UbIpBasedNetworkHeader());
-    UbDataLink::AddPacketHeader(packet, false, true, kUrmaWriteRegressionPriority,
-                                kUrmaWriteRegressionPriority,
-                                RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::PrependLink(packet,
+        {false, true, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+         RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
     receiver->RecvTpAck(packet);
 }
 
@@ -4255,15 +4242,11 @@ public:
             transportHeader.SetRspSt(rspSt);
             packet->AddHeader(transportHeader);
             packet->AddHeader(UdpHeader());
-            UbPort::AddIpv4Header(packet, NodeIdToIp(0), NodeIdToIp(1));
+            UbPacketFormat::PrependIpv4(packet, NodeIdToIp(0), NodeIdToIp(1));
             packet->AddHeader(UbIpBasedNetworkHeader());
-            UbDataLink::AddPacketHeader(packet,
-                                        false,
-                                        true,
-                                        UB_PRIORITY_DEFAULT,
-                                        UB_PRIORITY_DEFAULT,
-                                        RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+            UbPacketFormat::PrependLink(packet,
+                {false, true, UB_PRIORITY_DEFAULT, UB_PRIORITY_DEFAULT,
+                 RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
             return packet;
         };
         const auto verifyType = [this, &buildPacket](TpOpcode opcode, uint8_t rspSt,
@@ -4483,17 +4466,13 @@ public:
 
         UdpHeader udpHeader;
         data->AddHeader(udpHeader);
-        UbPort::AddIpv4Header(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
+        UbPacketFormat::PrependIpv4(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
 
         UbIpBasedNetworkHeader networkHeader;
         data->AddHeader(networkHeader);
-        UbDataLink::AddPacketHeader(data,
-                                    false,
-                                    false,
-                                    kUrmaWriteRegressionPriority,
-                                    kUrmaWriteRegressionPriority,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(data,
+            {false, false, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         rxTp->RecvDataPacket(data);
         Ptr<Packet> ack = rxTp->GetNextPacketForTest();
@@ -4973,18 +4952,14 @@ public:
         Ptr<Packet> packet = BuildTpsackForSender(0, true, false);
         UdpHeader udpHeader;
         packet->AddHeader(udpHeader);
-        UbPort::AddIpv4Header(packet,
+        UbPacketFormat::PrependIpv4(packet,
                               NodeIdToIp(topo.receiver->GetId(), topo.receiverPort->GetIfIndex()),
                               NodeIdToIp(topo.sender->GetId(), topo.senderPort->GetIfIndex()));
         UbIpBasedNetworkHeader networkHeader;
         packet->AddHeader(networkHeader);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    true,
-                                    kUrmaWriteRegressionPriority,
-                                    kUrmaWriteRegressionPriority,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, true, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         topo.sender->GetObject<UbSwitch>()->SwitchHandlePacket(topo.senderPort, packet);
 
@@ -5021,13 +4996,13 @@ public:
         tpHeader.SetDestTpn(kUrmaWriteRegressionSenderTpn);
         packet->AddHeader(tpHeader);
         packet->AddHeader(UdpHeader());
-        UbPort::AddIpv4Header(packet,
+        UbPacketFormat::PrependIpv4(packet,
                               NodeIdToIp(topo.receiver->GetId(), topo.receiverPort->GetIfIndex()),
                               NodeIdToIp(topo.sender->GetId(), topo.senderPort->GetIfIndex()));
         packet->AddHeader(UbIpBasedNetworkHeader());
-        UbDataLink::GenPacketHeader(packet, false, true, kUrmaWriteRegressionPriority,
-                                    kUrmaWriteRegressionPriority, RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, true, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         txTp->SetPsnSndUnaForTest(7);
         txTp->SetPsnRecvNxtForTest(11);
         topo.sender->GetObject<UbSwitch>()->SwitchHandlePacket(topo.senderPort, packet);
@@ -20281,16 +20256,12 @@ class UbLifecycleFaultParserViewPreservesPacketTest : public TestCase
         packet->AddHeader(transportHeader);
         UdpHeader udpHeader;
         packet->AddHeader(udpHeader);
-        UbPort::AddIpv4Header(packet, NodeIdToIp(0), NodeIdToIp(1));
+        UbPacketFormat::PrependIpv4(packet, NodeIdToIp(0), NodeIdToIp(1));
         UbIpBasedNetworkHeader networkHeader;
         packet->AddHeader(networkHeader);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    UB_PRIORITY_DEFAULT,
-                                    UB_PRIORITY_DEFAULT,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, UB_PRIORITY_DEFAULT, UB_PRIORITY_DEFAULT,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         std::vector<uint8_t> originalBytes(packet->GetSize());
         packet->CopyData(originalBytes.data(), originalBytes.size());
@@ -20867,13 +20838,9 @@ class UbDataPacketHeaderRejectsPriorityZeroTest : public TestCase
     {
         int status = RunInChildProcess([]() {
             Ptr<Packet> packet = Create<Packet>(0);
-            UbDataLink::AddPacketHeader(packet,
-                                        false,
-                                        false,
-                                        0,
-                                        0,
-                                        RoutingType::PER_FLOW_ALL_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+            UbPacketFormat::PrependLink(packet,
+                {false, false, 0, 0,
+                 RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         });
 
         NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(status),
@@ -20907,13 +20874,9 @@ class UbSendControlFrameRejectsDataPacketTest : public TestCase
                                                         {});
 
             Ptr<Packet> dataPacket = Create<Packet>(0);
-            UbDataLink::AddPacketHeader(dataPacket,
-                                        false,
-                                        false,
-                                        1,
-                                        1,
-                                        RoutingType::PER_FLOW_ALL_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+            UbPacketFormat::PrependLink(dataPacket,
+                {false, false, 1, 1,
+                 RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
             fixture.sw->SendControlFrame(dataPacket, 0);
         });
 
@@ -22158,13 +22121,9 @@ class UbCbfcPiggybackTargetVlCanDifferFromPacketVlTest : public TestCase
         }
 
         Ptr<Packet> packet = Create<Packet>(256);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    /*creditTargetVl*/ 1,
-                                    /*packetVl*/ 2,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, /*creditTargetVl*/ 1, /*packetVl*/ 2,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         Ptr<UbPacketQueue> ingressQueue = CreateObject<UbPacketQueue>();
         ingressQueue->SetIngressPriority(2);
         ingressQueue->SetInPortId(1);
@@ -22225,13 +22184,9 @@ class UbCbfcPiggybackRestoreClearsLocalCreditBitTest : public TestCase
 
         const int32_t before = probe->GetTxFreeCells(6);
         Ptr<Packet> packet = Create<Packet>(128);
-        UbDataLink::AddPacketHeader(packet,
-                                    true,
-                                    false,
-                                    /*creditTargetVl*/ 6,
-                                    /*packetVl*/ 3,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {true, false, /*creditTargetVl*/ 6, /*packetVl*/ 3,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         probe->OnDataPacketReceived(packet);
 
@@ -22526,13 +22481,9 @@ class UbCbfcForwardedReleaseUsesIngressPortThresholdStateTest : public TestCase
                               "egress-side flow control should stay below the ctrl-credit-return threshold in this setup");
 
         Ptr<Packet> packet = Create<Packet>(128);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    /*creditTargetVl*/ 1,
-                                    /*packetVl*/ 5,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, /*creditTargetVl*/ 1, /*packetVl*/ 5,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         Ptr<UbPacketQueue> ingressQueue = CreateObject<UbPacketQueue>();
         ingressQueue->SetIngressPriority(5);
         ingressQueue->SetInPortId(ingressPort->GetIfIndex());
@@ -22600,13 +22551,9 @@ class UbCbfcForwardedIngressEnqueueDoesNotAccumulateReturnCreditTest : public Te
         fixture.ports[kIngressPort]->m_flowControl = ingressProbe;
 
         Ptr<Packet> packet = Create<Packet>(kPayloadBytes);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    /*creditTargetVl*/ kPriority,
-                                    /*packetVl*/ kPriority,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, /*creditTargetVl*/ kPriority, /*packetVl*/ kPriority,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         fixture.sw->SendPacket(packet, kIngressPort, kEgressPort, kPriority);
 
@@ -32888,13 +32835,9 @@ class UbSwitchLdstRoutingKeyKeepsLegacySourcePortTest : public TestCase
         cnaHeader.SetNlp(UB_CNA_NLP_RTPH);
         packet->AddHeader(cnaHeader);
 
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    priority,
-                                    priority,
-                                    RoutingType::PER_PACKET_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_UB_MEM);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, priority, priority,
+             RoutingType::PER_PACKET_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_UB_MEM});
 
         Ptr<UbSwitch> sw = CreateObject<UbSwitch>();
         const RoutingKey rtKey = sw->GetLdstRoutingKeyForTest(packet);
@@ -32946,13 +32889,9 @@ class UbSwitchClassifiesCtpCnaPacketTest : public TestCase
         cna24Header.SetServiceLevel(key.vl);
         cna24Header.SetNlp(UB_CNA_NLP_CTPH);
         ctp24Packet->AddHeader(cna24Header);
-        UbDataLink::AddPacketHeader(ctp24Packet,
-                                    false,
-                                    false,
-                                    key.vl,
-                                    key.vl,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_CNA24);
+        UbPacketFormat::PrependLink(ctp24Packet,
+            {false, false, key.vl, key.vl,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_CNA24});
         NS_TEST_ASSERT_MSG_EQ(sw->GetPacketTypeForTest(ctp24Packet),
                               UB_CTP_DATA_PACKET,
                               "CNA24 CTPH packet should classify as CTP data");

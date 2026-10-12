@@ -36,12 +36,6 @@ BuildReliableReroutingLastAck(uint32_t sourceNode,
     return packet;
 }
 
-bool
-ParseReliableReroutingLastAck(Ptr<Packet> packet, UbLastAckMessage& message)
-{
-    return UbPacketFormat::ParseLastAck(packet, message);
-}
-
 TypeId
 UbReliableRerouting::GetTypeId()
 {
@@ -351,7 +345,7 @@ void FillLastAckIdentity(UbReliableReroutingEvent& record, Ptr<Packet> packet)
 {
     UbLastAckMessage message;
     UbLastAckTag tag;
-    if (ParseReliableReroutingLastAck(packet, message))
+    if (UbPacketFormat::ParseLastAck(packet, message))
     {
         record.sourceNode = message.sourceNode;
         record.destinationNode = message.destinationNode;

@@ -167,14 +167,15 @@ void
 ParseLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed)
 {
     const uint32_t wireBytes = packet->GetSize();
-    packet->RemoveHeader(parsed.link);
+    UbDatalinkPacketHeader link;
+    packet->RemoveHeader(link);
     NetworkHeaders network;
-    parsed.network = RemoveNetwork(packet, parsed.link.GetConfig(), network);
+    parsed.network = RemoveNetwork(packet, link.GetConfig(), network);
     packet->RemoveHeader(parsed.transaction);
     parsed.headerBytes = wireBytes - packet->GetSize();
     packet->AddHeader(parsed.transaction);
     RestoreNetwork(packet, network);
-    packet->AddHeader(parsed.link);
+    packet->AddHeader(link);
 }
 
 void

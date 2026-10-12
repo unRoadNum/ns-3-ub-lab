@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ns3/ub-port.h"
-#include "ns3/ub-packet-format.h"
 #include "ns3/ub-cbfc.h"
 #include "ns3/ub-link.h"
 #include "ns3/ub-pfc.h"
@@ -957,37 +956,6 @@ void UbPort::NotifyLinkUp (void)
     m_linkUp = true;
 }
 
-
-uint32_t UbPort::ParseHeader(Ptr<Packet> p, Header& h)
-{
-    return p->RemoveHeader(h);
-}
-
-void UbPort::AddUdpHeader(Ptr<Packet> p, Ptr<UbTransportChannel> tp)
-{
-    UbPacketFormat::PrependUdp(p, tp->GetUdpSport(), tp->GetDport());
-}
-
-void UbPort::AddUdpHeader(Ptr<Packet> p, uint16_t sPort, uint16_t dPort)
-{
-    UbPacketFormat::PrependUdp(p, sPort, dPort);
-}
-
-void UbPort::AddIpv4Header(Ptr<Packet> p, Ptr<UbTransportChannel> tp)
-{
-    UbPacketFormat::PrependIpv4(p, tp->GetSip(), tp->GetDip());
-}
-
-void UbPort::AddIpv4Header(Ptr<Packet> p, Ipv4Address sIp, Ipv4Address dIp)
-{
-    UbPacketFormat::PrependIpv4(p, sIp, dIp);
-}
-
-void UbPort::AddNetHeader(Ptr<Packet> p)
-{
-    UbIpBasedNetworkHeader netHeader;
-    p->AddHeader(netHeader);
-}
 
 Ptr<Channel> UbPort::GetChannel(void) const
 {

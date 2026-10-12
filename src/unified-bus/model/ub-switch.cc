@@ -744,7 +744,7 @@ void UbSwitch::HandleURMADataPacket(Ptr<UbPort> port, Ptr<Packet> packet)
 {
     // Parse headers once for efficient reuse
     ParsedURMAHeaders headers;
-    ParseURMAPacketHeader(packet, headers);
+    UbPacketFormat::ParseRtpPrefix(packet, headers);
 
     switch (GetNodeType()) {
         case UB_DEVICE:
@@ -767,7 +767,7 @@ void UbSwitch::HandleLdstDataPacket(Ptr<UbPort> port, Ptr<Packet> packet)
 {
     // Parse headers once for efficient reuse
     ParsedLdstHeaders headers;
-    ParseLdstPacketHeader(packet, headers);
+    UbPacketFormat::ParseLdstPrefix(packet, headers);
 
     switch (GetNodeType()) {
         case UB_DEVICE:
@@ -789,7 +789,7 @@ void UbSwitch::HandleLdstDataPacket(Ptr<UbPort> port, Ptr<Packet> packet)
 void UbSwitch::HandleCtpDataPacket(Ptr<UbPort> port, Ptr<Packet> packet)
 {
     ParsedCtpHeaders headers;
-    ParseCtpPacketHeader(packet, headers);
+    UbPacketFormat::ParseCtpPrefix(packet, headers);
 
     switch (GetNodeType()) {
         case UB_DEVICE:
@@ -1185,21 +1185,6 @@ UbSwitch::ReportForwardingRouteFailure(const RoutingKey& key, uint32_t inPort)
     NS_LOG_WARN("The route cannot be found. Packet Dropped!");
 }
 
-void UbSwitch::ParseURMAPacketHeader(Ptr<Packet> packet, ParsedURMAHeaders &headers)
-{
-    UbPacketFormat::ParseRtpPrefix(packet, headers);
-}
-
-void UbSwitch::ParseLdstPacketHeader(Ptr<Packet> packet, ParsedLdstHeaders &headers)
-{
-    UbPacketFormat::ParseLdstPrefix(packet, headers);
-}
-
-void UbSwitch::ParseCtpPacketHeader(Ptr<Packet> packet, ParsedCtpHeaders& headers)
-{
-    UbPacketFormat::ParseCtpPrefix(packet, headers);
-}
-
 void UbSwitch::GetURMARoutingKey(const ParsedURMAHeaders &headers, RoutingKey &rtKey)
 {
     rtKey.sip = headers.ipv4Header.GetSource().Get();
@@ -1287,7 +1272,7 @@ void
 UbSwitch::SendLastAck(Ptr<Packet> packet)
 {
     UbLastAckMessage message;
-    NS_ABORT_MSG_IF(!ParseReliableReroutingLastAck(packet, message), "Invalid local LastAck");
+    NS_ABORT_MSG_IF(!UbPacketFormat::ParseLastAck(packet, message), "Invalid local LastAck");
     RoutingKey key{};
     key.sip = utils::NodeIdToIp(message.sourceNode).Get();
     key.dip = utils::NodeIdToIp(message.destinationNode).Get();
@@ -1307,7 +1292,7 @@ UbSwitch::HandleLastAck(Ptr<UbPort> port, Ptr<Packet> packet)
     const auto node = GetObject<Node>();
     TraceReliableReroutingLastAck(packet, node->GetId(), port->GetIfIndex(), "lastack_hop_receive");
     UbLastAckMessage message;
-    if (!ParseReliableReroutingLastAck(packet, message))
+    if (!UbPacketFormat::ParseLastAck(packet, message))
     {
         TraceReliableReroutingLastAck(packet, node->GetId(), port->GetIfIndex(), "lastack_format_rejected");
         return;
@@ -1680,7 +1665,7 @@ UbSwitch::ResolveRecoveryOutput(Ptr<Packet> packet,
     case UB_URMA_DATA_PACKET:
     {
         ParsedURMAHeaders headers;
-        ParseURMAPacketHeader(packet, headers);
+        UbPacketFormat::ParseRtpPrefix(packet, headers);
         packetFamily = "RTP/URMA";
         resolved = ResolveURMAOutput(packet, headers, inPort, rtKey, selectedShortestPath);
         break;
@@ -1688,7 +1673,7 @@ UbSwitch::ResolveRecoveryOutput(Ptr<Packet> packet,
     case UB_LDST_DATA_PACKET:
     {
         ParsedLdstHeaders headers;
-        ParseLdstPacketHeader(packet, headers);
+        UbPacketFormat::ParseLdstPrefix(packet, headers);
         packetFamily = "LDST";
         resolved = ResolveLdstOutput(packet, headers, inPort, rtKey, selectedShortestPath);
         break;
@@ -1696,7 +1681,7 @@ UbSwitch::ResolveRecoveryOutput(Ptr<Packet> packet,
     case UB_CTP_DATA_PACKET:
     {
         ParsedCtpHeaders headers;
-        ParseCtpPacketHeader(packet, headers);
+        UbPacketFormat::ParseCtpPrefix(packet, headers);
         packetFamily = "CTP";
         resolved = ResolveCtpOutput(packet, headers, inPort, rtKey, selectedShortestPath);
         break;
@@ -1874,7 +1859,7 @@ RoutingKey
 UbSwitch::GetLdstRoutingKeyForTest(Ptr<Packet> packet)
 {
     ParsedLdstHeaders headers;
-    ParseLdstPacketHeader(packet, headers);
+    UbPacketFormat::ParseLdstPrefix(packet, headers);
 
     RoutingKey rtKey;
     GetLdstRoutingKey(headers, rtKey);
@@ -1885,7 +1870,7 @@ RoutingKey
 UbSwitch::GetCtpRoutingKeyForTest(Ptr<Packet> packet)
 {
     ParsedCtpHeaders headers;
-    ParseCtpPacketHeader(packet, headers);
+    UbPacketFormat::ParseCtpPrefix(packet, headers);
 
     RoutingKey rtKey;
     GetCtpRoutingKey(headers, rtKey);

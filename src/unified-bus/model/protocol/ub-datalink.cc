@@ -36,14 +36,6 @@ UbDataLink::ConsumeCreditHeaderAndRestoreCredits(Ptr<Packet> packet, Ptr<UbPort>
     return header;
 }
 
-UbDatalinkPacketHeader
-UbDataLink::RemovePacketHeader(Ptr<Packet> packet)
-{
-    UbDatalinkPacketHeader header;
-    packet->RemoveHeader(header);
-    return header;
-}
-
 Ptr<Packet>
 UbDataLink::BuildControlCreditPacket(const uint8_t credits[16])
 {
@@ -52,18 +44,6 @@ UbDataLink::BuildControlCreditPacket(const uint8_t credits[16])
     std::copy_n(credits, description.credits.size(), description.credits.begin());
     UbPacketFormat::EncodeControlCredit(p, description);
     return p;
-}
-
-void
-UbDataLink::AddPacketHeader(Ptr<Packet> packet,
-                            bool credit,
-                            bool ack,
-                            uint8_t creditTargetVl,
-                            uint8_t packetVl,
-                            RoutingType routingType,
-                            UbDatalinkHeaderConfig config)
-{
-    UbPacketFormat::PrependLink(packet, {credit, ack, creditTargetVl, packetVl, routingType, config});
 }
 
 } // namespace ns3

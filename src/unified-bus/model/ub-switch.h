@@ -262,9 +262,6 @@ private:
     bool SinkTpDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const ParsedURMAHeaders &headers);
     bool SinkLdstDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const ParsedLdstHeaders &headers);
     bool SinkCtpDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const ParsedCtpHeaders &headers);
-    void ParseURMAPacketHeader(Ptr<Packet> packet, ParsedURMAHeaders &headers);
-    void ParseLdstPacketHeader(Ptr<Packet> packet, ParsedLdstHeaders &headers);
-    void ParseCtpPacketHeader(Ptr<Packet> packet, ParsedCtpHeaders &headers);
     void GetURMARoutingKey(const ParsedURMAHeaders &headers, RoutingKey &rtKey);
     void GetLdstRoutingKey(const ParsedLdstHeaders &headers, RoutingKey &rtKey);
     void GetCtpRoutingKey(const ParsedCtpHeaders &headers, RoutingKey &rtKey);

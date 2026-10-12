@@ -128,7 +128,8 @@ RestoreCarrier(Ptr<Packet> packet, const CarrierHeaders& carrier)
 }
 
 bool
-ReadData(Ptr<Packet> packet, const UbTaHeaderPlan* plan, CtpDataParsed& parsed,
+ReadData(Ptr<Packet> packet, const UbTaHeaderPlan* plan, UbFullTaHeader& transaction,
+         CtpDataParsed& parsed,
          std::string& error)
 {
     const uint32_t wireBytes = packet->GetSize();
@@ -162,7 +163,7 @@ ReadData(Ptr<Packet> packet, const UbTaHeaderPlan* plan, CtpDataParsed& parsed,
         }
         packet->RemoveAtEnd(padding);
     }
-    bool success = DecodeFullTaBase(packet, parsed.transaction).IsSuccess();
+    bool success = DecodeFullTaBase(packet, transaction).IsSuccess();
     if (!success)
     {
         error = "truncated full TA base";
@@ -180,13 +181,13 @@ ReadData(Ptr<Packet> packet, const UbTaHeaderPlan* plan, CtpDataParsed& parsed,
             parsed.payloadBytes = packet->GetSize() - extensionBytes;
             parsed.headerBytes = wireBytes - padding - parsed.payloadBytes;
         }
-        if (parsed.transaction.isResponse)
+        if (transaction.isResponse)
         {
-            packet->AddHeader(parsed.transaction.response);
+            packet->AddHeader(transaction.response);
         }
         else
         {
-            packet->AddHeader(parsed.transaction.request);
+            packet->AddHeader(transaction.request);
         }
     }
     if (paddingTail != nullptr)
@@ -297,15 +298,14 @@ bool
 ParseCtpDataBase(Ptr<Packet> packet, UbFullTaHeader& parsed, std::string& error)
 {
     CtpDataParsed data;
-    const bool success = ReadData(packet, nullptr, data, error);
-    parsed = data.transaction;
-    return success;
+    return ReadData(packet, nullptr, parsed, data, error);
 }
 
 bool
 ParseCtpDataExtensions(Ptr<Packet> packet, const UbTaHeaderPlan& plan, CtpDataParsed& parsed)
 {
     std::string error;
-    return ReadData(packet, &plan, parsed, error);
+    UbFullTaHeader transaction;
+    return ReadData(packet, &plan, transaction, parsed, error);
 }
 } // namespace ns3::UbPacketFormat

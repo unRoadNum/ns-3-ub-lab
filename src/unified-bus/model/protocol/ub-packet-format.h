@@ -194,7 +194,6 @@ uint8_t ParseCnaNextProtocol(Ptr<Packet> packet, bool cna24);
 
 struct CtpDataParsed
 {
-    UbFullTaHeader transaction;
     UbMAExtTah memory;
     UbTransactionFields fields;
     uint32_t payloadBytes{0};
@@ -240,7 +239,6 @@ struct LdstRequestParsed
 };
 struct LdstResponseParsed
 {
-    UbDatalinkPacketHeader link;
     UbLdstNetworkFields network;
     UbCompactAckTransactionHeader transaction;
     uint32_t headerBytes{0};

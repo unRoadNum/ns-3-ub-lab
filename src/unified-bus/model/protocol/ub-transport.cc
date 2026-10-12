@@ -928,17 +928,19 @@ UbTransportChannel::BuildDcqcnCnp(uint8_t ecn, bool location) const
 }
 
 /**
- * Bytes the single outgoing data packet carries outside its payload.
+ * Complete size of the single outgoing data packet, with its prepared payload length.
  *
  * The transaction part is exactly the rule-driven header plan that BuildRtpDataPacket serializes;
  * the stack part is the network stack that packet actually traverses.
  */
 uint32_t
-UbTransportChannel::GetDataPacketHeaderBytes(UbTransactionOpcode opcode,
-                                             UbTransactionSegmentKind segmentKind,
-                                             const UbTransactionFields& fields) const
+UbTransportChannel::GetDataPacketSize(uint32_t payloadBytes,
+                                      UbTransactionOpcode opcode,
+                                      UbTransactionSegmentKind segmentKind,
+                                      const UbTransactionFields& fields) const
 {
     UbPacketFormat::RtpData description;
+    description.payloadBytes = payloadBytes;
     description.opcode = opcode;
     description.requestOpcode = opcode;
     description.response = segmentKind == UbTransactionSegmentKind::RESPONSE;
@@ -959,13 +961,12 @@ UbTransportChannel::GetNextPacketSize()
         const UbGbnPacketDescriptor* descriptor =
             m_retrans->GetNextGbnRetransmissionDescriptor();
         NS_ABORT_MSG_IF(descriptor == nullptr, "pending GBN retransmission requires a descriptor");
-        return descriptor->payloadBytes +
-               GetDataPacketHeaderBytes(descriptor->segmentKind ==
-                                                UbTransactionSegmentKind::RESPONSE
-                                            ? descriptor->requestOpcode
-                                            : descriptor->taOpcode,
-                                        descriptor->segmentKind,
-                                        descriptor->transactionFields);
+        return GetDataPacketSize(descriptor->payloadBytes,
+                                 descriptor->segmentKind == UbTransactionSegmentKind::RESPONSE
+                                     ? descriptor->requestOpcode
+                                     : descriptor->taOpcode,
+                                 descriptor->segmentKind,
+                                 descriptor->transactionFields);
     }
     const uint32_t selectiveRetransmissionSize =
         HasPendingSelectiveRetransmissionWork()
@@ -985,9 +986,10 @@ UbTransportChannel::GetNextPacketSize()
             currentSegment->GetSegmentKind() == UbTransactionSegmentKind::RESPONSE
                 ? currentSegment->GetRequestOpcode()
                 : currentSegment->GetType();
-        return payloadSize + GetDataPacketHeaderBytes(wireOpcode,
-                                                      currentSegment->GetSegmentKind(),
-                                                      currentSegment->GetTransactionFields());
+        return GetDataPacketSize(payloadSize,
+                                 wireOpcode,
+                                 currentSegment->GetSegmentKind(),
+                                 currentSegment->GetTransactionFields());
     }
     return 0;
 }

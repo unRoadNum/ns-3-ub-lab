@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+#include "ns3/ub-packet-format.h"
 //
 // Focused suite for UB 2.1 packet-level reliable rerouting
 // (.scratch/ub21-reliable-rerouting/design.md). Link-only checks stay at the opaque-byte
@@ -190,20 +191,16 @@ BuildUrmaPacket(uint32_t payloadBytes,
     transportHeader.SetLastPacket(true);
     packet->AddHeader(transportHeader);
 
-    UbPort::AddUdpHeader(packet, 0, 1);
-    UbPort::AddIpv4Header(packet,
+    UbPacketFormat::PrependUdp(packet, 0, 1);
+    UbPacketFormat::PrependIpv4(packet,
                           utils::NodeIdToIp(sourceNodeId),
                           utils::NodeIdToIp(destinationNodeId));
 
     UbIpBasedNetworkHeader networkHeader;
     packet->AddHeader(networkHeader);
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                priority,
-                                priority,
-                                routingType,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, priority, priority,
+         routingType, UbDatalinkHeaderConfig::PACKET_IPV4});
     return packet;
 }
 
@@ -258,19 +255,15 @@ BuildRoutedTpAckPacket(uint32_t payloadBytes,
     transportHeader.SetLastPacket(true);
     packet->AddHeader(transportHeader);
 
-    UbPort::AddUdpHeader(packet, 1, 0);
-    UbPort::AddIpv4Header(packet,
+    UbPacketFormat::PrependUdp(packet, 1, 0);
+    UbPacketFormat::PrependIpv4(packet,
                           utils::NodeIdToIp(sourceNodeId),
                           utils::NodeIdToIp(destinationNodeId));
     UbIpBasedNetworkHeader networkHeader;
     packet->AddHeader(networkHeader);
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                priority,
-                                priority,
-                                routingType,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, priority, priority,
+         routingType, UbDatalinkHeaderConfig::PACKET_IPV4});
     return packet;
 }
 
@@ -298,13 +291,9 @@ BuildCompactTransportPacket(uint32_t payloadBytes,
     cnaHeader.SetDcna(utils::NodeIdToCna16(destinationNodeId));
     cnaHeader.SetNlp(UB_CNA_NLP_CTPH);
     packet->AddHeader(cnaHeader);
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                priority,
-                                priority,
-                                routingType,
-                                UbDatalinkHeaderConfig::PACKET_CNA16);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, priority, priority,
+         routingType, UbDatalinkHeaderConfig::PACKET_CNA16});
     return packet;
 }
 
@@ -326,16 +315,12 @@ BuildLdstMemoryPacket(uint32_t payloadBytes,
     UbLdstNetworkFields fields;
     fields.source.nodeId = sourceNodeId;
     fields.destination.nodeId = destinationNodeId;
-    AddLdstNetworkHeader(packet,
+    UbPacketFormat::PrependLdstNetwork(packet,
                                             fields,
                                             UbDatalinkHeaderConfig::PACKET_UB_MEM);
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                priority,
-                                priority,
-                                routingType,
-                                UbDatalinkHeaderConfig::PACKET_UB_MEM);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, priority, priority,
+         routingType, UbDatalinkHeaderConfig::PACKET_UB_MEM});
     return packet;
 }
 
@@ -2913,7 +2898,7 @@ class UbReroutingAttemptIdentityTest : public TestCase
 void CountLastAckSerialization(uint32_t* count, Ptr<Packet> packet, Time)
 {
     UbLastAckMessage message;
-    if (ParseReliableReroutingLastAck(packet, message))
+    if (UbPacketFormat::ParseLastAck(packet, message))
     {
         ++*count;
     }
@@ -2929,7 +2914,7 @@ struct LastAckLoss
 void ReceiveWithLastAckLoss(LastAckLoss* loss, Ptr<UbPort> port, Ptr<Packet> packet)
 {
     UbLastAckMessage message;
-    if (ParseReliableReroutingLastAck(packet, message))
+    if (UbPacketFormat::ParseLastAck(packet, message))
     {
         if (++loss->seen <= loss->drop)
         {
@@ -3049,7 +3034,7 @@ class UbReroutingLastAckCodecTest : public TestCase
             NS_TEST_ASSERT_MSG_EQ(packet->GetSize(), (source == 12 ? 16 : 18), "wire length");
             const auto before = PacketBytes(packet);
             UbLastAckMessage message;
-            NS_TEST_ASSERT_MSG_EQ(ParseReliableReroutingLastAck(packet, message), true, "valid message");
+            NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseLastAck(packet, message), true, "valid message");
             NS_TEST_ASSERT_MSG_EQ(message.sourceNode, source, "source device");
             NS_TEST_ASSERT_MSG_EQ(message.destinationNode, 23, "destination device");
             NS_TEST_ASSERT_MSG_EQ(message.destinationPort, 65535, "full port range");
@@ -3062,7 +3047,7 @@ class UbReroutingLastAckCodecTest : public TestCase
             NS_TEST_ASSERT_MSG_EQ(bytes[bytes.size()-4], 0x12, "boundary network byte order");
             NS_TEST_ASSERT_MSG_EQ(bytes[bytes.size()-3], 0x34, "boundary network byte order");
             packet->RemoveAtEnd(1);
-            NS_TEST_ASSERT_MSG_EQ(ParseReliableReroutingLastAck(packet, message), false, "truncated");
+            NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseLastAck(packet, message), false, "truncated");
         }
     }
 };

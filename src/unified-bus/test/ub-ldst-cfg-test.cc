@@ -6,6 +6,7 @@
 #include "ns3/ub-ldst-endpoint.h"
 #include "ns3/ub-ldst-instance.h"
 #include "ns3/ub-ldst-packet-utils.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/ub-link.h"
 #include "ns3/ub-utils.h"
 #ifndef _WIN32
@@ -126,6 +127,29 @@ class LdstRoundTripTest : public TestCase
         const bool request = tah.GetUbTransactionOpcode() == uint8_t(UbTransactionOpcode::WRITE) ||
                              tah.GetUbTransactionOpcode() == uint8_t(UbTransactionOpcode::READ);
         const uint32_t expectedPayload = request ? (m_load ? 64 : 512) : (m_load ? 512 : 0);
+        UbPacketFormat::LdstPacket description;
+        description.payloadBytes = expectedPayload;
+        description.response = !request;
+        description.link.config = static_cast<UbDatalinkHeaderConfig>(m_config);
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::GetLdstSize(description), packet->GetSize(),
+                              "Pure format size must match each actual request/response");
+        const auto beforeParse = PacketHex(packet);
+        if (request)
+        {
+            UbPacketFormat::LdstRequestParsed parsed;
+            UbPacketFormat::ParseLdstRequest(packet, parsed);
+            NS_TEST_ASSERT_MSG_EQ(packet->GetSize() - parsed.headerBytes, expectedPayload,
+                                  "Request payload offset must preserve original LOAD/STORE bytes");
+        }
+        else
+        {
+            UbPacketFormat::LdstResponseParsed parsed;
+            UbPacketFormat::ParseLdstResponse(packet, parsed);
+            NS_TEST_ASSERT_MSG_EQ(packet->GetSize() - parsed.headerBytes, expectedPayload,
+                                  "Response payload offset must match the queued production packet");
+        }
+        NS_TEST_ASSERT_MSG_EQ(PacketHex(packet), beforeParse,
+                              "LDST parse must restore the actual decoded headers");
         if (request)
         {
             UbCompactTransactionHeader compact;

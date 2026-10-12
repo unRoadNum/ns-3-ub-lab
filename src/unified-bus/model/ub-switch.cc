@@ -1194,11 +1194,7 @@ void UbSwitch::ParseURMAPacketHeader(Ptr<Packet> packet, ParsedURMAHeaders &head
 
 void UbSwitch::ParseLdstPacketHeader(Ptr<Packet> packet, ParsedLdstHeaders &headers)
 {
-    // Use a read-only view: reconstructing from decoded fields would lose CCI bits.
-    Ptr<Packet> view = CopyPacketView(packet);
-    view->RemoveHeader(headers.datalinkPacketHeader);
-    headers.network = RemoveLdstNetworkHeader(view, headers.datalinkPacketHeader.GetConfig());
-    view->PeekHeader(headers.dummyTransactionHeader);
+    UbPacketFormat::ParseLdstPrefix(packet, headers);
 }
 
 void UbSwitch::ParseCtpPacketHeader(Ptr<Packet> packet, ParsedCtpHeaders& headers)

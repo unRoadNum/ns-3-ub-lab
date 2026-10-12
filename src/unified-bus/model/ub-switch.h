@@ -55,11 +55,7 @@ using ParsedURMAHeaders = UbPacketFormat::RtpPrefix;
 /**
  * @brief Parsed LDST packet headers (for efficient single-pass parsing)
  */
-struct ParsedLdstHeaders {
-    UbDatalinkPacketHeader datalinkPacketHeader;
-    UbLdstNetworkFields network;
-    UbDummyTransactionHeader dummyTransactionHeader;  // Compatible with both Compact and CompactAck
-};
+using ParsedLdstHeaders = UbPacketFormat::LdstPrefix;
 
 /**
  * @brief Parsed CTP packet headers used by switch dispatch/routing.

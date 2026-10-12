@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ub-ldst-packet-utils.h"
+#include "ub-packet-format.h"
 
 #include "ns3/ub-network-address.h"
 
@@ -66,65 +67,16 @@ DecodeLdstAddress(uint8_t config, uint32_t cna)
     return address;
 }
 
-namespace
-{
-template <typename Header>
 void
-AddNetworkHeader(Ptr<Packet> packet,
-                 const UbLdstNetworkFields& fields,
-                 uint32_t scna,
-                 uint32_t dcna,
-                 uint8_t nlp)
-{
-    Header header;
-    header.SetScna(scna);
-    header.SetDcna(dcna);
-    header.SetLb(fields.lb);
-    header.SetServiceLevel(fields.serviceLevel);
-    header.SetNlp(nlp);
-    packet->AddHeader(header);
-}
-
-template <typename Header>
-UbLdstNetworkFields
-RemoveNetworkHeader(Ptr<Packet> packet, uint8_t config)
-{
-    Header header;
-    packet->RemoveHeader(header);
-    UbLdstNetworkFields fields;
-    fields.source = DecodeLdstAddress(config, header.GetScna());
-    fields.destination = DecodeLdstAddress(config, header.GetDcna());
-    fields.lb = header.GetLb();
-    fields.serviceLevel = header.GetServiceLevel();
-    return fields;
-}
-} // namespace
-
-void
-AddLdstNetworkHeader(Ptr<Packet> packet,
-                     const UbLdstNetworkFields& fields,
+AddLdstNetworkHeader(Ptr<Packet> packet, const UbLdstNetworkFields& fields,
                      UbDatalinkHeaderConfig config)
 {
-    uint32_t scna = 0;
-    uint32_t dcna = 0;
-    NS_ABORT_MSG_IF(
-        !TryEncodeLdstAddress(static_cast<uint8_t>(config), fields.source, scna) ||
-            !TryEncodeLdstAddress(static_cast<uint8_t>(config), fields.destination, dcna),
-        "LDST address cannot be encoded for HeaderConfig " << unsigned(config));
-    if (config == UbDatalinkHeaderConfig::PACKET_CNA24)
-    {
-        AddNetworkHeader<UbCna24NetworkHeader>(packet, fields, scna, dcna, UB_CNA_NLP_LDST_BYPASS);
-    }
-    else
-    {
-        AddNetworkHeader<UbCna16NetworkHeader>(packet, fields, scna, dcna, 0);
-    }
+    UbPacketFormat::PrependLdstNetwork(packet, fields, config);
 }
 
 UbLdstNetworkFields
 RemoveLdstNetworkHeader(Ptr<Packet> packet, uint8_t config)
 {
-    return config == 7 ? RemoveNetworkHeader<UbCna24NetworkHeader>(packet, config)
-                       : RemoveNetworkHeader<UbCna16NetworkHeader>(packet, config);
+    return UbPacketFormat::ConsumeLdstNetwork(packet, config);
 }
 } // namespace ns3

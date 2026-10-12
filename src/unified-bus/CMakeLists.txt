@@ -46,6 +46,7 @@ build_lib(
 	model/protocol/ub-ta-codec.cc
     model/protocol/ub-packet-format-rtp.cc
     model/protocol/ub-packet-format-ctp.cc
+    model/protocol/ub-packet-format-ldst.cc
     model/protocol/ub-packet-format-control.cc
 	model/protocol/ub-function.cc
 	model/protocol/ub-transport.cc

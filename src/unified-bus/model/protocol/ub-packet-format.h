@@ -4,6 +4,7 @@
 
 #include "ns3/ipv4-header.h"
 #include "ns3/ub-ta-codec.h"
+#include "ns3/ub-ldst-packet-utils.h"
 #include "ns3/udp-header.h"
 
 #include <functional>
@@ -203,6 +204,51 @@ struct CtpDataParsed
 bool ParseCtpDataBase(Ptr<Packet> packet, UbFullTaHeader& parsed, std::string& error);
 bool ParseCtpDataExtensions(Ptr<Packet> packet, const UbTaHeaderPlan& plan,
                              CtpDataParsed& parsed);
+
+struct LdstPacket
+{
+    uint32_t payloadBytes{0};
+    bool response{false};
+    UbTransactionOpcode opcode{UbTransactionOpcode::WRITE};
+    uint16_t requestId{0};
+    uint8_t encodedLength{0};
+    std::optional<uint64_t> physicalAddress;
+    UbLdstNetworkFields network;
+    Link link;
+};
+void EncodeLdst(Ptr<Packet> packet, const LdstPacket& description);
+uint32_t GetLdstSize(const LdstPacket& description);
+void PrependLdstNetwork(Ptr<Packet> packet, const UbLdstNetworkFields& fields,
+                        UbDatalinkHeaderConfig config);
+UbLdstNetworkFields ConsumeLdstNetwork(Ptr<Packet> packet, uint8_t config);
+
+struct LdstPrefix
+{
+    UbDatalinkPacketHeader datalinkPacketHeader;
+    UbLdstNetworkFields network;
+    UbDummyTransactionHeader dummyTransactionHeader;
+};
+void ParseLdstPrefix(Ptr<Packet> packet, LdstPrefix& parsed);
+struct LdstRequestParsed
+{
+    UbDatalinkPacketHeader link;
+    UbLdstNetworkFields network;
+    UbCompactTransactionHeader transaction;
+    UbCompactMAExtTah memory;
+    uint32_t headerBytes{0};
+    uint32_t tracePacketSize{0};
+};
+struct LdstResponseParsed
+{
+    UbDatalinkPacketHeader link;
+    UbLdstNetworkFields network;
+    UbCompactAckTransactionHeader transaction;
+    uint32_t headerBytes{0};
+};
+void ParseLdstRequest(Ptr<Packet> packet, LdstRequestParsed& parsed);
+void ParseLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed);
+void ConsumeLdstRequestHeaders(Ptr<Packet> packet, const LdstRequestParsed& parsed);
+void ConsumeLdstResponseHeaders(Ptr<Packet> packet, const LdstResponseParsed& parsed);
 
 } // namespace ns3::UbPacketFormat
 

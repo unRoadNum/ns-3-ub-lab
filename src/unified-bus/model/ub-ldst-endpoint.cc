@@ -9,6 +9,7 @@
 #include "ns3/ub-datalink.h"
 #include "ns3/ub-header.h"
 #include "ns3/ub-ldst-packet-utils.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/ub-port.h"
 #include "ns3/ub-switch.h"
 
@@ -204,31 +205,20 @@ UbLdstEndpoint::BuildAndSendRequestPacket(const UbLdstRequest& request, uint8_t 
                              ? request.payload->Copy()
                              : Create<Packet>(payloadBytes);
 
-    UbCompactMAExtTah maHeader;
-    maHeader.SetLength(encodedLength);
+    UbPacketFormat::LdstPacket description;
+    description.payloadBytes = payloadBytes;
+    description.encodedLength = encodedLength;
     if (request.hasPaddr)
     {
-        maHeader.SetVirtualAddress(request.paddr);
+        description.physicalAddress = request.paddr;
     }
-    packet->AddHeader(maHeader);
-
-    UbCompactTransactionHeader taHeader;
-    taHeader.SetUbTransactionOpcode(request.type == UbMemOperationType::STORE ? UbTransactionOpcode::WRITE
-                                                                   : UbTransactionOpcode::READ);
-    taHeader.SetIniTaSsn(request.requestId);
-    packet->AddHeader(taHeader);
-
-    AddLdstNetworkHeader(packet,
-                         {{m_nodeId, 0, false}, {request.destNode, 0, false}, 0, request.priority},
-                         m_headerConfig);
-
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                request.priority,
-                                request.priority,
-                                RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                m_headerConfig);
+    description.opcode = request.type == UbMemOperationType::STORE ? UbTransactionOpcode::WRITE
+                                                                  : UbTransactionOpcode::READ;
+    description.requestId = request.requestId;
+    description.network = {{m_nodeId, 0, false}, {request.destNode, 0, false}, 0, request.priority};
+    description.link = {false, false, request.priority, request.priority,
+                        RoutingType::PER_FLOW_SHORTEST_PATHS, m_headerConfig};
+    UbPacketFormat::EncodeLdst(packet, description);
 
     sw->PushPacketToVoq(packet, request.port, request.priority, request.port);
     Simulator::ScheduleNow(&UbPort::TriggerTransmit, port);

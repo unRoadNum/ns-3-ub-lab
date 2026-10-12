@@ -477,6 +477,9 @@ private:
     inline static std::string trace_path;
 
     inline static std::map<std::string, TraceFileState> files;
+    // Open sinks only; filenames retain the full registry's lexical eviction order.
+    // Updated under files_mutex together with stream open/close and trace_open_files.
+    inline static std::map<std::string, TraceFileState*> trace_open_sinks;
     inline static std::map<uint32_t, TraceOwnerState> trace_owners;
     inline static std::mutex files_mutex;
     inline static TraceWriterConfig trace_writer_config{64 * 1024,

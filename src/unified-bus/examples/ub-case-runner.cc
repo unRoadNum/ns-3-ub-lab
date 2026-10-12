@@ -775,9 +775,17 @@ uint32_t ActivateTrafficFromConfig(const std::string& configPath,
                    (!record.hasDstPortId || destinationPort == record.dstPortId);
         };
 
-        for (const auto& [unusedKey, reserved] : driverOwnedConnections)
+        const uint32_t firstNodeId = std::min(record.sourceNode, record.destNode);
+        const uint32_t secondNodeId = std::max(record.sourceNode, record.destNode);
+        const PlannedConnectionKey firstKey{firstNodeId, secondNodeId, false, 0, false, 0, 0};
+        // The canonical node pair is the leading map key, so its entries form one
+        // contiguous range in the same order as the original full-map traversal.
+        for (auto entry = driverOwnedConnections.lower_bound(firstKey);
+             entry != driverOwnedConnections.end() && std::get<0>(entry->first) == firstNodeId &&
+             std::get<1>(entry->first) == secondNodeId;
+             ++entry)
         {
-            (void)unusedKey;
+            const auto& reserved = entry->second;
             for (const auto& identity : reserved)
             {
                 Ptr<Node> ownerNode = NodeList::GetNode(identity.ownerNodeId);

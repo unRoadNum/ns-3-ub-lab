@@ -22947,6 +22947,11 @@ class UbTpConnectionManagerPublicLookupCompatibilityTest : public TestCase
                               2u,
                               "Two wildcards should return both same-priority endpoint pairs");
 
+        NS_TEST_ASSERT_MSG_EQ(trafficBothWildcard[0].first, 101u, "Preserve first TPN");
+        NS_TEST_ASSERT_MSG_EQ(trafficBothWildcard[0].second, 7u, "Preserve first metric");
+        NS_TEST_ASSERT_MSG_EQ(trafficBothWildcard[1].first, 102u, "Preserve second TPN");
+        NS_TEST_ASSERT_MSG_EQ(trafficBothWildcard[1].second, 5u, "Preserve second metric");
+
         const auto plannedWildcard = sender->ReservePlannedTpnsForTraffic(
             true, topo.sender->GetId(), topo.receiver->GetId(), 3, UINT32_MAX, UINT32_MAX);
         NS_TEST_ASSERT_MSG_EQ(plannedWildcard.empty(),
@@ -23027,6 +23032,32 @@ class UbTpConnectionManagerPublicLookupCompatibilityTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(receiver->GetAllConnections().empty(),
                               true,
                               "Clearing a node should invalidate the public list");
+
+        NS_TEST_ASSERT_MSG_EQ(receiver
+                                  ->GetTpnsByTrafficCriteria(topo.receiver->GetId(),
+                                                             topo.sender->GetId(),
+                                                             UINT32_MAX,
+                                                             UINT32_MAX,
+                                                             3)
+                                  .empty(),
+                              true,
+                              "Clearing a node must erase traffic lookup candidates");
+#ifndef _WIN32
+        const int duplicateStatus = RunInChildProcess([sender, first]() {
+            Connection duplicate = first;
+            duplicate.priority = 4;
+            sender->AddUnilateralConnection(duplicate, duplicate.node1);
+        });
+        NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(duplicateStatus),
+                              1,
+                              "Duplicate local TPN binding must abort in Release too");
+        if (WIFSIGNALED(duplicateStatus))
+        {
+            NS_TEST_ASSERT_MSG_EQ(WTERMSIG(duplicateStatus),
+                                  SIGABRT,
+                                  "Duplicate binding must fail through the explicit abort check");
+        }
+#endif
 
         Simulator::Destroy();
         Config::Reset();
@@ -24228,6 +24259,24 @@ class UbExplicitConnectionDestroyAggregatesBothEndpointsTest : public TestCase
                               "Owner record should erase after both slots retire");
 
         const Connection retiredConnection = m_connection;
+        NS_TEST_ASSERT_MSG_EQ(m_senderManager
+                                  ->GetTpnsByTrafficCriteria(topo.sender->GetId(),
+                                                             topo.receiver->GetId(),
+                                                             UINT32_MAX,
+                                                             UINT32_MAX,
+                                                             kUrmaWriteRegressionPriority)
+                                  .empty(),
+                              true,
+                              "Retired sender connection must leave the traffic lookup index");
+        NS_TEST_ASSERT_MSG_EQ(m_receiverManager
+                                  ->GetTpnsByTrafficCriteria(topo.receiver->GetId(),
+                                                             topo.sender->GetId(),
+                                                             UINT32_MAX,
+                                                             UINT32_MAX,
+                                                             kUrmaWriteRegressionPriority)
+                                  .empty(),
+                              true,
+                              "Retired receiver connection must leave the traffic lookup index");
         const Ipv4Address retiredSourceIp =
             NodeIdToIp(topo.sender->GetId(), topo.senderPort->GetIfIndex());
         const Ipv4Address retiredDestinationIp =
@@ -25479,6 +25528,20 @@ class UbTraceWriterDescriptorLruTest : public TestCase
                               reopenedRecord,
                               "Reopened sink must append instead of truncating old bytes");
 
+        input.close();
+        const std::string nextRunRecord(1100, 'E');
+        UbUtils::AppendTraceInfoNoTs(UbUtils::ResolveTraceSink(firstFile.string()), nextRunRecord);
+        UbUtils::Get()->Destroy();
+        std::ifstream nextInput(firstFile);
+        std::string nextLine;
+        std::getline(nextInput, nextLine);
+        NS_TEST_ASSERT_MSG_EQ(nextLine, firstRecord, "Reset must preserve raw trace bytes");
+        std::getline(nextInput, nextLine);
+        NS_TEST_ASSERT_MSG_EQ(nextLine, reopenedRecord, "Reset must preserve appended bytes");
+        std::getline(nextInput, nextLine);
+        NS_TEST_ASSERT_MSG_EQ(nextLine, nextRunRecord, "New lifecycle must reopen the sink");
+        nextInput.close();
+
 #ifndef _WIN32
         const int openStatus = RunInChildProcess([]() {
             UbUtils::Get()->Destroy();
@@ -25774,6 +25837,74 @@ class UbSlidingBitmapWindowReusesSlotsWithoutGhostMarksTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(window.Contains(14),
                               true,
                               "Future out-of-order marks should remain visible after partial advance");
+    }
+};
+
+class UbSlidingBitmapWindowBoundaryTest : public TestCase
+{
+  public:
+    UbSlidingBitmapWindowBoundaryTest()
+        : TestCase("UnifiedBus - sliding bitmap preserves word boundaries and reset semantics")
+    {
+    }
+
+    void DoRun() override
+    {
+        for (uint32_t width : {63u, 64u, 65u})
+        {
+            UbSlidingBitmapWindow window(width);
+            window.Reset(62);
+            for (uint64_t sequence : {63u, 64u, 65u})
+            {
+                NS_TEST_ASSERT_MSG_EQ(window.Mark(sequence), true, "Mark across word boundary");
+                NS_TEST_ASSERT_MSG_EQ(window.Contains(sequence), true, "Marked sequence visible");
+            }
+            NS_TEST_ASSERT_MSG_EQ(window.Mark(64), true, "Duplicate mark remains accepted");
+            const std::vector<uint64_t> expected{63, 64, 65};
+            NS_TEST_ASSERT_MSG_EQ((window.GetMarkedSequences() == expected),
+                                  true,
+                                  "Enumeration must preserve sequence order");
+            NS_TEST_ASSERT_MSG_EQ(window.Mark(61), false, "Reject before window");
+            NS_TEST_ASSERT_MSG_EQ(window.Mark(62 + width), false, "Reject after window");
+            NS_TEST_ASSERT_MSG_EQ(window.Mark(62), true, "Close base gap");
+            NS_TEST_ASSERT_MSG_EQ(window.AdvanceContiguous(), 4u, "Consume contiguous marks");
+            NS_TEST_ASSERT_MSG_EQ(window.GetBase(), 66u, "Advance base");
+            for (uint64_t sequence : {63u, 64u, 65u})
+            {
+                NS_TEST_ASSERT_MSG_EQ(window.Contains(sequence + width),
+                                      false,
+                                      "Reused slots must not revive consumed marks");
+            }
+            NS_TEST_ASSERT_MSG_EQ(window.Mark(64 + width), true, "Reused slot accepts new mark");
+            for (uint32_t resized : {63u, 0u, 65u})
+            {
+                window.Resize(resized);
+                NS_TEST_ASSERT_MSG_EQ(window.GetWindowSize(), resized, "Resize changes width");
+                NS_TEST_ASSERT_MSG_EQ(window.GetBase(), 66u, "Resize preserves base");
+                NS_TEST_ASSERT_MSG_EQ(window.GetMarkedSequences().empty(),
+                                      true,
+                                      "Resize clears marks");
+                NS_TEST_ASSERT_MSG_EQ(window.Mark(66), (resized != 0), "Zero window rejects marks");
+            }
+            window.Reset(100);
+            NS_TEST_ASSERT_MSG_EQ(window.GetBase(), 100u, "Reset replaces base");
+            NS_TEST_ASSERT_MSG_EQ(window.GetWindowSize(), 65u, "Reset preserves width");
+            NS_TEST_ASSERT_MSG_EQ(window.GetMarkedSequences().empty(), true, "Reset clears marks");
+        }
+        UbSlidingBitmapWindow window(4);
+        const uint64_t start = std::numeric_limits<uint64_t>::max() - 5;
+        window.Reset(start);
+        NS_TEST_ASSERT_MSG_EQ(window.Mark(start), true, "Mark near sequence limit");
+        NS_TEST_ASSERT_MSG_EQ(window.Mark(start + 2), true, "Keep future mark near limit");
+        NS_TEST_ASSERT_MSG_EQ(window.AdvanceContiguous(), 1u, "Advance to first gap");
+        NS_TEST_ASSERT_MSG_EQ(window.Mark(start + 1), true, "Close near-limit gap");
+        NS_TEST_ASSERT_MSG_EQ(window.AdvanceContiguous(), 1u, "Preserve unsigned range behavior");
+        const std::vector<uint64_t> pending{start + 2};
+        NS_TEST_ASSERT_MSG_EQ((window.GetMarkedSequences() == pending),
+                              true,
+                              "Enumeration retains pending marks when upper bound wraps");
+        NS_TEST_ASSERT_MSG_EQ(window.Contains(start + 2), false, "Wrapped range remains empty");
+        NS_TEST_ASSERT_MSG_EQ(window.AdvanceContiguous(), 0u, "Wrapped range stops advancement");
     }
 };
 
@@ -33512,6 +33643,7 @@ UbTestSuite::UbTestSuite()
     AddTestCase(new UbQueueManagerIngressPortOccupancyViewTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSlidingBitmapWindowAdvancesWithoutLosingOutOfOrderMarksTest(),
                 TestCase::Duration::QUICK);
+    AddTestCase(new UbSlidingBitmapWindowBoundaryTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSlidingBitmapWindowReusesSlotsWithoutGhostMarksTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbBusyPortArrivalPrefetchesNextPacketTest(), TestCase::Duration::QUICK);
@@ -34409,6 +34541,7 @@ UbRuntimeToolsTestSuite::UbRuntimeToolsTestSuite()
     AddTestCase(new UbSwitchLocalRuntimeConfigTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSlidingBitmapWindowAdvancesWithoutLosingOutOfOrderMarksTest(),
                 TestCase::Duration::QUICK);
+    AddTestCase(new UbSlidingBitmapWindowBoundaryTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSlidingBitmapWindowReusesSlotsWithoutGhostMarksTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbBusyPortArrivalPrefetchesNextPacketTest(), TestCase::Duration::QUICK);

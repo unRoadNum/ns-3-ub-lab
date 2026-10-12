@@ -1606,6 +1606,7 @@ UbUtils::CloseTraceFile(TraceFileState& fileState, bool lruClose)
     fileState.stream.close();
     NS_ABORT_MSG_IF(fileState.stream.fail(), "Failed to close trace file: " << fileState.fileName);
     fileState.open = false;
+    trace_open_sinks.erase(fileState.fileName);
     --trace_open_files;
     ++trace_writer_stats.closeCount;
     if (lruClose)
@@ -1630,9 +1631,10 @@ UbUtils::CommitTraceChunk(TraceFileState& fileState, std::string& chunk)
             while (trace_open_files >= trace_writer_config.effectiveMaxOpenFiles)
             {
                 TraceFileState* candidate = nullptr;
-                for (auto& [name, state] : files)
+                for (auto& [name, openState] : trace_open_sinks)
                 {
                     (void)name;
+                    TraceFileState& state = *openState;
                     if (state.open && state.activeWrites == 0 && &state != &fileState &&
                         (candidate == nullptr || state.lastUse < candidate->lastUse))
                     {
@@ -1665,6 +1667,7 @@ UbUtils::CommitTraceChunk(TraceFileState& fileState, std::string& chunk)
             NS_ABORT_MSG_IF(!fileState.stream.is_open(),
                             "Cannot open trace file: " << fileState.fileName);
             fileState.open = true;
+            trace_open_sinks.emplace(fileState.fileName, &fileState);
             ++trace_open_files;
             ++trace_writer_stats.openCount;
             trace_writer_stats.peakOpenFiles =
@@ -2045,6 +2048,7 @@ void UbUtils::Destroy()
                       << " peakOpenFiles=" << trace_writer_stats.peakOpenFiles
                       << " peakBufferedBytes=" << trace_writer_stats.peakBufferedBytes << '\n';
         }
+        trace_open_sinks.clear();
         files.clear();
         trace_owners.clear();
         trace_writer_config = {};

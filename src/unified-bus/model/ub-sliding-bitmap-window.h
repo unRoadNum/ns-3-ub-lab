@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <limits>
 #include <vector>
 
 namespace ns3 {
@@ -20,13 +19,14 @@ class UbSlidingBitmapWindow
     void Resize(uint32_t windowSize)
     {
         m_windowSize = windowSize;
-        m_slots.assign(windowSize, kInvalidSequence);
+        m_words.assign((static_cast<uint64_t>(windowSize) + kWordBits - 1) / kWordBits,
+                       uint64_t{0});
     }
 
     void Reset(uint64_t baseSequence = 0)
     {
         m_baseSequence = baseSequence;
-        std::fill(m_slots.begin(), m_slots.end(), kInvalidSequence);
+        std::fill(m_words.begin(), m_words.end(), uint64_t{0});
     }
 
     [[nodiscard]] uint32_t GetWindowSize() const
@@ -44,7 +44,8 @@ class UbSlidingBitmapWindow
         if (!IsInWindow(sequence) || m_windowSize == 0) {
             return false;
         }
-        m_slots[GetSlotIndex(sequence)] = sequence;
+        const uint32_t slot = GetSlotIndex(sequence);
+        m_words[slot / kWordBits] |= uint64_t{1} << (slot % kWordBits);
         return true;
     }
 
@@ -53,7 +54,8 @@ class UbSlidingBitmapWindow
         if (!IsInWindow(sequence) || m_windowSize == 0) {
             return false;
         }
-        return m_slots[GetSlotIndex(sequence)] == sequence;
+        const uint32_t slot = GetSlotIndex(sequence);
+        return (m_words[slot / kWordBits] & (uint64_t{1} << (slot % kWordBits))) != 0;
     }
 
     uint32_t AdvanceContiguous()
@@ -64,7 +66,8 @@ class UbSlidingBitmapWindow
 
         uint32_t advanced = 0;
         while (Contains(m_baseSequence)) {
-            m_slots[GetSlotIndex(m_baseSequence)] = kInvalidSequence;
+            const uint32_t slot = GetSlotIndex(m_baseSequence);
+            m_words[slot / kWordBits] &= ~(uint64_t{1} << (slot % kWordBits));
             ++m_baseSequence;
             ++advanced;
         }
@@ -74,11 +77,13 @@ class UbSlidingBitmapWindow
     [[nodiscard]] std::vector<uint64_t> GetMarkedSequences() const
     {
         std::vector<uint64_t> sequences;
-        for (uint64_t sequence : m_slots)
+        for (uint64_t slot = 0; slot < m_windowSize; ++slot)
         {
-            if (sequence != kInvalidSequence)
+            if ((m_words[slot / kWordBits] & (uint64_t{1} << (slot % kWordBits))) != 0)
             {
-                sequences.push_back(sequence);
+                const uint64_t offset =
+                    (slot + m_windowSize - m_baseSequence % m_windowSize) % m_windowSize;
+                sequences.push_back(m_baseSequence + offset);
             }
         }
         std::sort(sequences.begin(), sequences.end());
@@ -86,8 +91,10 @@ class UbSlidingBitmapWindow
     }
 
   private:
-    static constexpr uint64_t kInvalidSequence = std::numeric_limits<uint64_t>::max();
+    static constexpr uint32_t kWordBits = 64;
 
+    // Sequences in a window have distinct circular slots. Advancing clears each
+    // consumed slot before it can represent a later sequence, so one bit suffices.
     [[nodiscard]] bool IsInWindow(uint64_t sequence) const
     {
         return sequence >= m_baseSequence && sequence < m_baseSequence + m_windowSize;
@@ -100,7 +107,7 @@ class UbSlidingBitmapWindow
 
     uint64_t m_baseSequence{0};
     uint32_t m_windowSize{0};
-    std::vector<uint64_t> m_slots;
+    std::vector<uint64_t> m_words;
 };
 
 } // namespace ns3

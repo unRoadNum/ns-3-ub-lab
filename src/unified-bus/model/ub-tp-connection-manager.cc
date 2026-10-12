@@ -446,8 +446,9 @@ TpConnectionManager::GetTpnsByTrafficCriteria(uint32_t localNodeId,
 {
     std::vector<std::pair<uint32_t, uint32_t>> tpns;
     std::lock_guard<std::mutex> lock(m_stateLock);
-    const auto it = m_nodeConnections.find(localNodeId);
-    if (it == m_nodeConnections.end())
+    // This existing bucket preserves the order of its entries in the node index.
+    const auto it = m_peerNodePriorityIndex.find({localNodeId, peerNodeId, priority});
+    if (it == m_peerNodePriorityIndex.end())
     {
         return tpns;
     }
@@ -456,7 +457,7 @@ TpConnectionManager::GetTpnsByTrafficCriteria(uint32_t localNodeId,
     {
         const Connection* connection = ResolveConnectionRefLocked(ref);
         NS_ABORT_MSG_IF(connection == nullptr,
-                        "Node index contains a stale connection view");
+                        "Peer-node priority index contains a stale connection view");
         uint32_t localTpn = 0;
         bool matches = false;
         if (connection->node1 == localNodeId && connection->node2 == peerNodeId)
@@ -1634,6 +1635,12 @@ TpConnectionManager::BuildIndexesForNode(uint32_t localNodeId, Connection conn)
     conn.port2 = peerPort;
     conn.tpn1 = localTpn;
     conn.tpn2 = peerTpn;
+    // Reject duplicate bindings before overwriting a view or appending index entries.
+    NS_ABORT_MSG_IF(m_localTpnIndex.find({localNodeId, localTpn}) != m_localTpnIndex.end(),
+                    "Local TPN already has a connection binding");
+    NS_ABORT_MSG_IF(m_reservedTpns.find(localTpn) == m_reservedTpns.end() &&
+                        m_allocatedTpns.find(localTpn) != m_allocatedTpns.end(),
+                    "Tpn already exists!");
     const LocalConnectionRef ref{localNodeId, localTpn, conn.reservationGeneration};
     m_localConnectionViews[ref] = conn;
     // 建立各种索引
@@ -1657,11 +1664,7 @@ TpConnectionManager::BuildIndexesForNode(uint32_t localNodeId, Connection conn)
     // 索引6: 本地 TPN
     m_localTpnIndex[{localNodeId, localTpn}] = ref;
 
-    if (m_reservedTpns.erase(localTpn) == 0)
-    {
-        NS_ASSERT_MSG(m_allocatedTpns.find(localTpn) == m_allocatedTpns.end(),
-                      "Tpn already exists!");
-    }
+    m_reservedTpns.erase(localTpn);
     m_allocatedTpns.insert(localTpn);
     return ref;
 }

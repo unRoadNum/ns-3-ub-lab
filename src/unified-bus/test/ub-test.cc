@@ -6818,7 +6818,21 @@ public:
         uint32_t before = txTp->GetPsnSndUnaForTest();
 
         Ptr<Packet> cnpPacket = txTp->BuildDcqcnCnp(0x1, false);
-        DeliverRtpResponseBody(txTp, cnpPacket);
+        UbPacketFormat::RtpCnp description;
+        NS_TEST_ASSERT_MSG_EQ(cnpPacket->GetSize(), UbPacketFormat::GetRtpCnpSize(description),
+                              "CNP size must describe the complete production packet");
+        std::vector<uint8_t> wireBefore(cnpPacket->GetSize());
+        cnpPacket->CopyData(wireBefore.data(), wireBefore.size());
+        UbPacketFormat::RtpResponseParsed parsed;
+        std::string error;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpResponse(cnpPacket, parsed, error), true,
+                              "Production CNP must parse through the complete response boundary");
+        NS_TEST_ASSERT_MSG_EQ(parsed.cnpHeader.GetEcn(), 1u, "CNP ECN must survive full parsing");
+        std::vector<uint8_t> wireAfter(cnpPacket->GetSize());
+        cnpPacket->CopyData(wireAfter.data(), wireAfter.size());
+        NS_TEST_ASSERT_MSG_EQ((wireBefore == wireAfter), true,
+                              "CNP parsing must restore the complete wire packet");
+        txTp->RecvTpAck(cnpPacket);
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               before,

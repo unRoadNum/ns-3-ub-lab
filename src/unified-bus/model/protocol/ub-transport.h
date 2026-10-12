@@ -581,7 +581,6 @@ private:
     struct TransportResponseContext : UbPacketFormat::RtpResponseParsed
     {
         Ptr<Packet> packet;
-        UbCnpExtTph cnpHeader;
     };
 
     struct NewDataSendContext

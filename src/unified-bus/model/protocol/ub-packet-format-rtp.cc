@@ -288,7 +288,9 @@ ParseRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& err
                     parsed.transportHeader.GetRspSt() == 3;
     if (parsed.isCnp)
     {
+        packet->RemoveHeader(parsed.cnpHeader);
         parsed.headerBytes = wireBytes - packet->GetSize();
+        packet->AddHeader(parsed.cnpHeader);
         RestorePrefix(packet, prefix);
         return true;
     }
@@ -332,6 +334,54 @@ void
 ConsumeRtpResponseHeaders(Ptr<Packet> packet, const RtpResponseParsed& parsed)
 {
     packet->RemoveAtStart(parsed.headerBytes);
+}
+
+uint32_t
+GetRtpCnpSize(const RtpCnp& description)
+{
+    (void)description;
+    return UbCnpExtTph().GetSerializedSize() + UbTransportHeader().GetSerializedSize() +
+           UdpHeader().GetSerializedSize() + Ipv4Header().GetSerializedSize() +
+           UbIpBasedNetworkHeader().GetSerializedSize() + UbDatalinkPacketHeader().GetSerializedSize();
+}
+
+void
+EncodeRtpCnp(Ptr<Packet> packet, const RtpCnp& description)
+{
+    UbCnpExtTph cnpHeader;
+    cnpHeader.SetEcn(description.ecn);
+    cnpHeader.SetLocation(description.location);
+    packet->AddHeader(cnpHeader);
+
+    UbTransportHeader tpHeader;
+    tpHeader.SetLastPacket(false);
+    tpHeader.SetTPOpcode(TpOpcode::TP_OPCODE_CNP);
+    tpHeader.SetNLP(0x0);
+    tpHeader.SetSrcTpn(description.sourceTpn);
+    tpHeader.SetDestTpn(description.destinationTpn);
+    tpHeader.SetAckRequest(0);
+    tpHeader.SetErrorFlag(0);
+    tpHeader.SetPsn(0);
+    tpHeader.SetTpMsn(0);
+    packet->AddHeader(tpHeader);
+
+    PrependUdp(packet, description.sourcePort, description.destinationPort);
+    PrependIpv4(packet, description.source, description.destination);
+    packet->AddHeader(UbIpBasedNetworkHeader());
+    PrependLink(packet, description.link);
+}
+
+void
+ModifyRtpNetwork(Ptr<Packet> packet,
+                  const std::function<void(UbIpBasedNetworkHeader&)>& modifier)
+{
+    UbDatalinkPacketHeader link;
+    UbIpBasedNetworkHeader network;
+    packet->RemoveHeader(link);
+    packet->RemoveHeader(network);
+    modifier(network);
+    packet->AddHeader(network);
+    packet->AddHeader(link);
 }
 
 } // namespace ns3::UbPacketFormat

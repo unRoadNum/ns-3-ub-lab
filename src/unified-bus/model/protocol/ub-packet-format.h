@@ -6,6 +6,7 @@
 #include "ns3/ub-ta-codec.h"
 #include "ns3/udp-header.h"
 
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -119,6 +120,7 @@ struct RtpResponseParsed
     UbAckTransactionHeader ackTransactionHeader;
     UbCongestionExtTph congestionHeader;
     UbSelectiveAckExtTph selectiveAckHeader;
+    UbCnpExtTph cnpHeader;
     TpOpcode opcode{TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH};
     bool hasCetph{false};
     bool hasSaetph{false};
@@ -127,9 +129,28 @@ struct RtpResponseParsed
     uint32_t headerBytes{0};
 };
 
-/** Complete-packet parse. A CNP stops after its transport prefix until its owner handles it. */
+/** Complete-packet ACK/NAK/SACK/CNP parse with synchronous header restoration. */
 bool ParseRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& error);
 void ConsumeRtpResponseHeaders(Ptr<Packet> packet, const RtpResponseParsed& parsed);
+
+struct RtpCnp
+{
+    uint8_t ecn{0};
+    bool location{false};
+    uint32_t sourceTpn{0};
+    uint32_t destinationTpn{0};
+    uint16_t sourcePort{0};
+    uint16_t destinationPort{0};
+    Ipv4Address source;
+    Ipv4Address destination;
+    Link link;
+};
+
+void EncodeRtpCnp(Ptr<Packet> packet, const RtpCnp& description);
+uint32_t GetRtpCnpSize(const RtpCnp& description);
+/** The owner callback runs once synchronously; no callback/header reference escapes. */
+void ModifyRtpNetwork(Ptr<Packet> packet,
+                      const std::function<void(UbIpBasedNetworkHeader&)>& modifier);
 
 } // namespace ns3::UbPacketFormat
 

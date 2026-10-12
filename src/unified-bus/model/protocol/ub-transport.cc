@@ -893,22 +893,6 @@ void
 UbTransportChannel::EnqueueDcqcnCnp(uint8_t ecn, bool location)
 {
     Ptr<Packet> cnp = BuildDcqcnCnp(ecn, location);
-    const uint8_t packetVl = std::max<uint8_t>(m_priority, 1);
-
-    UbPort::AddUdpHeader(cnp, this);
-    UbPort::AddIpv4Header(cnp, this);
-
-    UbIpBasedNetworkHeader networkHeader;
-    cnp->AddHeader(networkHeader);
-
-    UbDataLink::AddPacketHeader(cnp,
-                                false,
-                                false,
-                                packetVl,
-                                packetVl,
-                                m_routingType,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
-
     if (m_cnpQ.empty() && m_ackQ.empty() && m_wqeSegmentVector.empty()) {
         m_headArrivalTime = Simulator::Now();
     }
@@ -926,22 +910,19 @@ UbTransportChannel::BuildDcqcnCnp(uint8_t ecn, bool location) const
 {
     Ptr<Packet> cnp = Create<Packet>(0);
 
-    UbCnpExtTph cnpHeader;
-    cnpHeader.SetEcn(ecn);
-    cnpHeader.SetLocation(location);
-    cnp->AddHeader(cnpHeader);
-
-    UbTransportHeader tpHeader;
-    tpHeader.SetLastPacket(false);
-    tpHeader.SetTPOpcode(TpOpcode::TP_OPCODE_CNP);
-    tpHeader.SetNLP(0x0);
-    tpHeader.SetSrcTpn(m_tpn);
-    tpHeader.SetDestTpn(m_dstTpn);
-    tpHeader.SetAckRequest(0);
-    tpHeader.SetErrorFlag(0);
-    tpHeader.SetPsn(0);
-    tpHeader.SetTpMsn(0);
-    cnp->AddHeader(tpHeader);
+    UbPacketFormat::RtpCnp description;
+    description.ecn = ecn;
+    description.location = location;
+    description.sourceTpn = m_tpn;
+    description.destinationTpn = m_dstTpn;
+    description.sourcePort = GetUdpSport();
+    description.destinationPort = GetDport();
+    description.source = GetSip();
+    description.destination = GetDip();
+    const uint8_t packetVl = std::max<uint8_t>(m_priority, 1);
+    description.link = {false, false, packetVl, packetVl, m_routingType,
+                        UbDatalinkHeaderConfig::PACKET_IPV4};
+    UbPacketFormat::EncodeRtpCnp(cnp, description);
 
     return cnp;
 }
@@ -1454,11 +1435,6 @@ UbTransportChannel::ParseTransportResponsePacket(Ptr<Packet> packet,
         return false;
     }
     UbPacketFormat::ConsumeRtpResponseHeaders(packet, ctx);
-    if (ctx.isCnp)
-    {
-        // The CNP extension stays on the old branch until the congestion-format migration.
-        packet->RemoveHeader(ctx.cnpHeader);
-    }
     return true;
 }
 

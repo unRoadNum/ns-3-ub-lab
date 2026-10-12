@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ns3/ub-dcqcn.h"
+#include "ns3/ub-packet-format.h"
 
 #include "ns3/double.h"
 #include "ns3/log.h"
@@ -746,48 +747,44 @@ UbSwitchDcqcn::MaybeMarkPacket(uint32_t outPort, Ptr<Packet> p)
         return;
     }
 
-    UbDatalinkPacketHeader dlPacketHeader;
-    UbIpBasedNetworkHeader networkHeader;
-    p->RemoveHeader(dlPacketHeader);
-    p->RemoveHeader(networkHeader);
-
-    const auto restoreHeaders = [&]() {
-        p->AddHeader(networkHeader);
-        p->AddHeader(dlPacketHeader);
-    };
-
-    if (networkHeader.GetMode() == DCQCN_FECN_MODE && networkHeader.GetFecn() != 0)
-    {
-        restoreHeaders();
-        return;
-    }
-
-    const uint64_t totalQueueOccupancy = GetOutPortBacklogBytes(outPort);
-    if (totalQueueOccupancy <= m_kminBytes)
-    {
-        restoreHeaders();
-        return;
-    }
-
+    uint64_t totalQueueOccupancy = 0;
     double markProbability = 1.0;
-    if (m_kmaxBytes > m_kminBytes && totalQueueOccupancy <= m_kmaxBytes)
-    {
-        const double occupancySpan = static_cast<double>(m_kmaxBytes - m_kminBytes);
-        markProbability =
-            m_pmax * (static_cast<double>(totalQueueOccupancy - m_kminBytes) / occupancySpan);
-    }
+    bool marked = false;
+    UbPacketFormat::ModifyRtpNetwork(p, [&](UbIpBasedNetworkHeader& networkHeader) {
+        if (networkHeader.GetMode() == DCQCN_FECN_MODE && networkHeader.GetFecn() != 0)
+        {
+            return;
+        }
 
-    if (m_random->GetValue() > markProbability)
+        totalQueueOccupancy = GetOutPortBacklogBytes(outPort);
+        if (totalQueueOccupancy <= m_kminBytes)
+        {
+            return;
+        }
+
+        if (m_kmaxBytes > m_kminBytes && totalQueueOccupancy <= m_kmaxBytes)
+        {
+            const double occupancySpan = static_cast<double>(m_kmaxBytes - m_kminBytes);
+            markProbability =
+                m_pmax * (static_cast<double>(totalQueueOccupancy - m_kminBytes) / occupancySpan);
+        }
+
+        if (m_random->GetValue() > markProbability)
+        {
+            return;
+        }
+
+        networkHeader.SetMode(DCQCN_FECN_MODE);
+        networkHeader.SetLocation(false);
+        networkHeader.SetFecn(DCQCN_FECN_LEVEL_MARKED);
+
+        marked = true;
+
+    });
+    if (!marked)
     {
-        restoreHeaders();
         return;
     }
-
-    networkHeader.SetMode(DCQCN_FECN_MODE);
-    networkHeader.SetLocation(false);
-    networkHeader.SetFecn(DCQCN_FECN_LEVEL_MARKED);
-
-    restoreHeaders();
 
     utils::UbUtils::DcqcnMarkNotify(m_switch->GetObject<Node>()->GetId(),
                                     outPort,

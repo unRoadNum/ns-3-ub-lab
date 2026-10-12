@@ -3,6 +3,7 @@
 #define UB_SWITCH_H
 #include "ns3/ub-ldst-packet-utils.h"
 
+#include <cstddef>
 #include <optional>
 #include <unordered_map>
 #include <vector>
@@ -353,6 +354,7 @@ private:
     uint32_t m_vlNum = 16;
     Time m_inPortProcessingDelay {NanoSeconds(0)};
     std::vector<InPortProcessingEvent> m_inPortProcessingEvents;
+    std::size_t m_resolvedInPortEventCount{0};
     uint32_t m_forcedInPortEventResidue = 0;
     uint64_t m_forcedInPortByteResidue = 0;
     uint64_t m_forcedVoqPacketResidue = 0;

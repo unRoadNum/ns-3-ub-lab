@@ -28213,6 +28213,53 @@ class UbAllocatorWakeupBeforeInitAndAfterDisposeIsIgnoredTest : public TestCase
     }
 };
 
+class UbSwitchCompletedIngressEventsDoNotBecomeResidueTest : public TestCase
+{
+  public:
+    UbSwitchCompletedIngressEventsDoNotBecomeResidueTest()
+        : TestCase("UnifiedBus - completed ingress events do not affect pending or dispose residue")
+    {
+    }
+
+  private:
+    void DoRun() override
+    {
+        // Changing the delay reverses event completion order. Exercise both many completions
+        // before one pending packet and one completion before many pending packets.
+        for (const uint32_t longPackets : {1u, 8u}) {
+            Config::Reset();
+            auto fixture = CreateMultiPortSwitchFixture(FcType::NONE, 2, 256, 0, 0, 16, 0, {});
+            constexpr uint32_t kPacketBytes = 8;
+            const uint32_t shortPackets = 9 - longPackets;
+            fixture.sw->SetAttribute("InPortProcessingDelay", TimeValue(NanoSeconds(100)));
+            for (uint32_t i = 0; i < longPackets; ++i) {
+                fixture.sw->SendPacket(Create<Packet>(kPacketBytes), 0, 1, 1);
+            }
+            fixture.sw->SetAttribute("InPortProcessingDelay", TimeValue(NanoSeconds(10)));
+            for (uint32_t i = 0; i < shortPackets; ++i) {
+                fixture.sw->SendPacket(Create<Packet>(kPacketBytes), 0, 1, 1);
+            }
+            Simulator::Stop(NanoSeconds(11));
+            Simulator::Run();
+            NS_TEST_ASSERT_MSG_EQ(fixture.sw->GetPendingInPortProcessingEventCountForTest(),
+                                  longPackets,
+                                  "Only long-delay packets may remain pending after short completions");
+            fixture.sw->Dispose();
+            NS_TEST_ASSERT_MSG_EQ(fixture.sw->GetForcedInPortEventResidueForTest(),
+                                  longPackets,
+                                  "Completed events must not be counted or canceled as pending work");
+            NS_TEST_ASSERT_MSG_EQ(fixture.sw->GetForcedInPortByteResidueForTest(),
+                                  static_cast<uint64_t>(longPackets * kPacketBytes),
+                                  "Only pending packets contribute to forced processing bytes");
+            NS_TEST_ASSERT_MSG_EQ(fixture.sw->GetForcedVoqPacketResidueForTest(),
+                                  shortPackets,
+                                  "Completed packets must remain in the forwarded queue");
+            Simulator::Destroy();
+            Config::Reset();
+        }
+    }
+};
+
 class UbSwitchDisposeCancelsOwnedQueueEventsAndRecordsResidueTest : public TestCase
 {
   public:
@@ -33690,6 +33737,8 @@ UbTestSuite::UbTestSuite()
                 TestCase::Duration::QUICK);
     AddTestCase(new UbAllocatorWakeupBeforeInitAndAfterDisposeIsIgnoredTest(),
                 TestCase::Duration::QUICK);
+    AddTestCase(new UbSwitchCompletedIngressEventsDoNotBecomeResidueTest(),
+                TestCase::Duration::QUICK);
     AddTestCase(new UbSwitchDisposeCancelsOwnedQueueEventsAndRecordsResidueTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbVoqAllocatorPreservesIngressQueueSlotPhaseTest(), TestCase::Duration::QUICK);
@@ -34603,6 +34652,8 @@ UbSwitchVoqTestSuite::UbSwitchVoqTestSuite()
     AddTestCase(new UbAllocatorSummaryPreservesBurstFollowupTest("DWRR", "DWRR"),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbAllocatorWakeupBeforeInitAndAfterDisposeIsIgnoredTest(),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbSwitchCompletedIngressEventsDoNotBecomeResidueTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbSwitchDisposeCancelsOwnedQueueEventsAndRecordsResidueTest(),
                 TestCase::Duration::QUICK);

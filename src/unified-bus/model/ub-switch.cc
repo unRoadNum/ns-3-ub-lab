@@ -531,7 +531,14 @@ UbSwitch::CompleteInPortProcessing(Ptr<Packet> packet,
                                    uint32_t outPort,
                                    uint32_t priority)
 {
-    PruneResolvedInPortEvents();
+    // Retain individual event ownership, but amortize compaction over completed callbacks.
+    // Pending-event queries still use EventId::IsPending, including fault and dispose scans.
+    ++m_resolvedInPortEventCount;
+    if (m_resolvedInPortEventCount >=
+        m_inPortProcessingEvents.size() - m_resolvedInPortEventCount)
+    {
+        PruneResolvedInPortEvents();
+    }
 
     if (outPort == m_detectedFailedOutput)
     {
@@ -563,6 +570,7 @@ UbSwitch::PruneResolvedInPortEvents()
                            return !pending.event.IsPending();
                        }),
         m_inPortProcessingEvents.end());
+    m_resolvedInPortEventCount = 0;
 }
 
 bool

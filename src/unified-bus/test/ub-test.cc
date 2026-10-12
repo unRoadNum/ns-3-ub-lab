@@ -672,6 +672,20 @@ DecodeReceiverAck(Ptr<Packet> ack)
     return decoded;
 }
 
+void
+DeliverRtpResponseBody(Ptr<UbTransportChannel> receiver, Ptr<Packet> packet)
+{
+    UdpHeader udp;
+    packet->AddHeader(udp);
+    UbPort::AddIpv4Header(packet, Ipv4Address(), Ipv4Address());
+    packet->AddHeader(UbIpBasedNetworkHeader());
+    UbDataLink::AddPacketHeader(packet, false, true, kUrmaWriteRegressionPriority,
+                                kUrmaWriteRegressionPriority,
+                                RoutingType::PER_FLOW_SHORTEST_PATHS,
+                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    receiver->RecvTpAck(packet);
+}
+
 Ptr<Packet>
 BuildTpsackForSender(uint32_t ackPsn, bool ackBaseReceived, bool withCetph)
 {
@@ -4847,7 +4861,25 @@ public:
         rxTp->PopAckForTest();
         rxTp->RecvDataPacket(BuildReceiverDataPacket(topo, 2, true));
 
-        DecodedReceiverAck ack = DecodeReceiverAck(rxTp->PopAckForTest());
+        Ptr<Packet> response = rxTp->PopAckForTest();
+        std::vector<uint8_t> before(response->GetSize());
+        response->CopyData(before.data(), before.size());
+        UbPacketFormat::RtpResponseParsed parsed;
+        std::string error;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpResponse(response, parsed, error), true,
+                              "The actual queued SACK response must parse from its complete packet");
+        UbPacketFormat::RtpResponse description;
+        UbPacketFormat::ParseRtpPrefix(response, description.received);
+        description.selectiveAck = parsed.hasSaetph;
+        description.selectiveAckHeader = parsed.selectiveAckHeader;
+        description.congestionHeader = parsed.congestionHeader;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::GetRtpResponseSize(description), response->GetSize(),
+                              "Size query must match the actual response layout");
+        std::vector<uint8_t> after(response->GetSize());
+        response->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "Complete response parsing must restore transmitted bytes");
+        DecodedReceiverAck ack = DecodeReceiverAck(response);
         NS_TEST_ASSERT_MSG_EQ(ack.tpHeader.GetTPOpcode(),
                               static_cast<uint8_t>(TpOpcode::TP_OPCODE_SACK_WITH_CETPH),
                               "CAQM-enabled selective gap response should use TPSACK with CETPH");
@@ -4887,20 +4919,29 @@ public:
         txTp->RetainSentPsnForTest(0, 16);
         txTp->RetainSentPsnForTest(1, 16);
         txTp->SetPsnSndUnaForTest(0);
-        txTp->RecvTpAck(BuildTpsackForSender(0, false, false));
+        DeliverRtpResponseBody(txTp, BuildTpsackForSender(0, false, false));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               0u,
                               "First-packet-loss TPSACK must not move cumulative sender ACK state");
 
-        txTp->RecvTpAck(BuildTpsackForSender(0, true, false));
+        DeliverRtpResponseBody(txTp, BuildTpsackForSender(0, true, false));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               1u,
                               "TPSACK with BitMap[0]=1 may advance cumulative sender ACK state");
 
-        txTp->RecvTpAck(BuildTpsackForSender(1, true, true));
+        DeliverRtpResponseBody(txTp, BuildTpsackForSender(1, true, true));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               2u,
                               "TPSACK-CC should remove CETPH and SAETPH before TAACK");
+
+        const uint8_t malformed[] = {5, 0, 0, 0};
+        Ptr<Packet> invalid = Create<Packet>(malformed, sizeof(malformed));
+        UbTransportHeader invalidTransport;
+        invalidTransport.SetTPOpcode(TpOpcode::TP_OPCODE_SACK_WITHOUT_CETPH);
+        invalid->AddHeader(invalidTransport);
+        DeliverRtpResponseBody(txTp, invalid);
+        NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(), 2u,
+                              "Malformed SAETPH must retain the original rejection behavior");
 
         Simulator::Destroy();
         Config::Reset();
@@ -5112,7 +5153,7 @@ public:
         txTp->RetainSentPsnForTest(7, 100);
         txTp->RetainSentPsnForTest(8, 200);
         txTp->SetPsnSndUnaForTest(7);
-        txTp->RecvTpAck(BuildTpnakForSender(7, true, 23));
+        DeliverRtpResponseBody(txTp, BuildTpnakForSender(7, true, 23));
         NS_TEST_ASSERT_MSG_EQ(senderCc->notificationCount, 1u,
                               "sender CC should consume TPNAK-CC feedback");
         NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(senderCc->lastOpcode),
@@ -5156,7 +5197,7 @@ public:
         }
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(11),
                               true,
@@ -5200,8 +5241,8 @@ public:
         }
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(11),
                               true,
@@ -5258,7 +5299,7 @@ public:
         txTp->TraceConnectWithoutContext("SelectiveRetransmitNotify",
                                          MakeCallback(&RecordSelectiveRetransmitForTest));
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 12, {0, 2}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 12, {0, 2}));
 
         while (txTp->GetPendingSelectiveRetransmissionCountForTest() > 0)
         {
@@ -5320,7 +5361,7 @@ public:
         txTp->RetainSentPsnForTest(64, 16);
         txTp->SetPsnSndUnaForTest(0);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(0, 64, {0, 63}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(0, 64, {0, 63}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(64),
                               false,
@@ -5359,7 +5400,7 @@ public:
         txTp->RetainSentPsnForTest(12, 16);
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(11),
                               true,
@@ -5401,7 +5442,7 @@ public:
         }
         txTp->SetPsnSndUnaForTest(ackBase);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(static_cast<uint32_t>(ackBase),
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(static_cast<uint32_t>(ackBase),
                                                    static_cast<uint32_t>(ackBase + 3),
                                                    {0, 1, 3},
                                                    64));
@@ -5447,7 +5488,7 @@ public:
         txTp->SetPsnSndUnaForTest(0x1000000ull);
         txTp->SetPsnSndNxtForTest(0x1000002ull);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(3, 3, {0}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(3, 3, {0}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               0x1000000ull,
@@ -5490,7 +5531,7 @@ public:
         txTp->SetPsnSndUnaForTest(11);
         txTp->SetPsnSndNxtForTest(12);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               11u,
@@ -5531,7 +5572,7 @@ public:
         txTp->SetPsnSndUnaForTest(0x1000000ull);
         txTp->SetPsnSndNxtForTest(0x1000002ull);
 
-        txTp->RecvTpAck(BuildTpackForSender(1));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(1));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               0x1000002ull,
@@ -5574,7 +5615,7 @@ public:
         {
             txTp->RetainGbnDescriptorForTest(psn);
         }
-        txTp->RecvTpAck(BuildTpnakForSender(1));
+        DeliverRtpResponseBody(txTp, BuildTpnakForSender(1));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndNxtForTest(),
                               0x1000004ull,
@@ -5783,7 +5824,7 @@ class UbGbnSenderCumulativeAckRetiresDescriptorsTest : public TestCase
             txTp->RetainGbnDescriptorForTest(psn);
         }
 
-        txTp->RecvTpAck(BuildTpackForSender(11));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(11));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetGbnDescriptorCountForTest(),
                               2u,
                               "Cumulative ACK should retire only the exact GBN prefix");
@@ -5794,7 +5835,7 @@ class UbGbnSenderCumulativeAckRetiresDescriptorsTest : public TestCase
                               true,
                               "ACK through PSN 11 should retain PSN 12");
 
-        txTp->RecvTpAck(BuildTpackForSender(13));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(13));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetGbnDescriptorCountForTest(),
                               0u,
                               "Final cumulative ACK should retire all GBN descriptors");
@@ -5900,7 +5941,7 @@ class UbGbnFinalAckWithPendingTaResponseLeavesTimerStoppedTest : public TestCase
                               beforeSend.activeTrackedEventLeases + 1,
                               "Running RTO should hold one tracked-event lease");
 
-        txTp->RecvTpAck(BuildTpackForSender(0));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(0));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetGbnDescriptorCountForTest(),
                               0u,
@@ -5947,7 +5988,7 @@ public:
         }
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpackForSender(13));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(13));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               14u,
@@ -5983,7 +6024,7 @@ public:
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {1}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {1}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->HasRetainedPsnForTest(11),
                               true,
@@ -6070,7 +6111,7 @@ public:
                               17u,
                               "initial missing PSN should carry the original CC hint");
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(0, 3, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(0, 3, {0, 2, 3}));
         NS_TEST_ASSERT_MSG_EQ(txTp->IsEmpty(),
                               false,
                               "pending selective retransmission should make TP non-empty before dequeue");
@@ -6161,7 +6202,7 @@ public:
 
         txTp->RetainSentPsnForTest(11, 128);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->IsEmpty(),
                               false,
@@ -6204,12 +6245,12 @@ public:
 
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetRawSelectiveRetransmissionQueueCountForTest(),
                               1u,
                               "TPSACK should create one raw queue entry before ACK cleanup");
 
-        txTp->RecvTpAck(BuildTpackForSender(11));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(11));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPendingSelectiveRetransmissionCountForTest(),
                               0u,
@@ -6246,7 +6287,7 @@ public:
 
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
         txTp->EnqueueAckForTest(BuildTpackForSender(10));
         txTp->EnqueueCnpForTest(Create<Packet>(1));
 
@@ -6470,7 +6511,7 @@ public:
         (void)cc->IsCcLimited(1);
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
 
         const Time beforeRetransmit = cc->GetNextAvailableSendTimeForTest();
         Ptr<Packet> retransmission = txTp->GetNextPacketForTest();
@@ -6511,7 +6552,7 @@ public:
         txTp->RetainSentPsnForTest(11, 0);
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}, 64, true, 1000));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}, 64, true, 1000));
 
         NS_TEST_ASSERT_MSG_EQ(cc->congestionNotificationCount,
                               1u,
@@ -6701,12 +6742,12 @@ public:
         senderTp->RetainSentPsnForTest(11, 1000);
 
         Ptr<Packet> sack = BuildTpsackBitmapForSender(10, 11, {0}, 64, true, 1000);
-        senderTp->RecvTpAck(sack->Copy());
+        DeliverRtpResponseBody(senderTp, sack->Copy());
         NS_TEST_ASSERT_MSG_EQ(caqm->GetDataByteSentForTest(),
                               1000u,
                               "first TPSACK should report newly missing bytes");
 
-        senderTp->RecvTpAck(sack->Copy());
+        DeliverRtpResponseBody(senderTp, sack->Copy());
         NS_TEST_ASSERT_MSG_EQ(caqm->GetDataByteSentForTest(),
                               1000u,
                               "duplicate TPSACK should not report the same missing PSN twice");
@@ -6777,7 +6818,7 @@ public:
         uint32_t before = txTp->GetPsnSndUnaForTest();
 
         Ptr<Packet> cnpPacket = txTp->BuildDcqcnCnp(0x1, false);
-        txTp->RecvTpAck(cnpPacket);
+        DeliverRtpResponseBody(txTp, cnpPacket);
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               before,
@@ -14186,7 +14227,7 @@ class UbLifecycleTpgRetransmissionPinsResolvedTpGenerationTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(initialPacket->PeekPacketTag(initialFlow),
                               true,
                               "Initial packet should carry its flow tag");
-        m_resolvedTp->RecvTpAck(BuildTpnakForSender(0));
+        DeliverRtpResponseBody(m_resolvedTp, BuildTpnakForSender(0));
         NS_TEST_ASSERT_MSG_EQ(m_resolvedTp->GetPsnSndNxtForTest(),
                               1u,
                               "TPNAK must not rewind the first-never-sent PSN");
@@ -14446,7 +14487,7 @@ class UbLifecycleGbnRetransmissionTraceCleanupTest : public TestCase
         {
             std::_Exit(4);
         }
-        m_tp->RecvTpAck(BuildTpnakForSender(0));
+        DeliverRtpResponseBody(m_tp, BuildTpnakForSender(0));
         m_tp->TraceConnectWithoutContext(
             "FirstPacketSendsNotify",
             MakeCallback(&UbLifecycleGbnRetransmissionTraceCleanupTest::ObserveFirstTrace, this));
@@ -14634,7 +14675,7 @@ class UbLifecycleSelectiveRetransmissionTraceCleanupTest : public TestCase
         {
             std::_Exit(4);
         }
-        m_tp->RecvTpAck(BuildTpsackBitmapForSender(0, 0, {}, 64));
+        DeliverRtpResponseBody(m_tp, BuildTpsackBitmapForSender(0, 0, {}, 64));
         if (m_tp->GetPendingSelectiveRetransmissionCountForTest() != 1)
         {
             std::_Exit(5);

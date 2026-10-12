@@ -864,14 +864,6 @@ bool UbSwitch::SinkTpDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const Pars
     const uint8_t tpOpcode = headers.transportHeader.GetTPOpcode();
     if (UbTransportChannel::IsTransportResponseOpcode(tpOpcode)) {
         NS_LOG_DEBUG("[UbPort recv] is ACK");
-        UbDatalinkPacketHeader tempDlHeader;
-        UbIpBasedNetworkHeader tempNetHeader;
-        Ipv4Header tempIpv4Header;
-        UdpHeader tempUdpHeader;
-        packet->RemoveHeader(tempDlHeader);
-        packet->RemoveHeader(tempNetHeader);
-        packet->RemoveHeader(tempIpv4Header);
-        packet->RemoveHeader(tempUdpHeader);
         targetTp->RecvTpAck(packet);
     } else if (tpOpcode == static_cast<uint8_t>(TpOpcode::TP_OPCODE_UNRELIABLE_TA) ||
                tpOpcode == static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA)) {

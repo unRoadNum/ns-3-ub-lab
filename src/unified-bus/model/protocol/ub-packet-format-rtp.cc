@@ -2,6 +2,8 @@
 #include "ub-packet-format.h"
 
 #include <algorithm>
+#include <stdexcept>
+#include "ns3/assert.h"
 
 namespace ns3::UbPacketFormat
 {
@@ -221,4 +223,115 @@ ConsumeRtpDataHeaders(Ptr<Packet> packet, const RtpDataExtensions& parsed)
 {
     packet->RemoveAtStart(parsed.headerBytes);
 }
+uint32_t
+GetRtpResponseSize(const RtpResponse& description)
+{
+    return UbDatalinkPacketHeader().GetSerializedSize() +
+           description.received.networkHeader.GetSerializedSize() +
+           Ipv4Header().GetSerializedSize() + description.received.udpHeader.GetSerializedSize() +
+           description.received.transportHeader.GetSerializedSize() +
+           UbAckTransactionHeader().GetSerializedSize() +
+           (description.congestionHeader ? description.congestionHeader->GetSerializedSize() : 0) +
+           (description.selectiveAck ? description.selectiveAckHeader->GetSerializedSize() : 0);
+}
+
+void
+EncodeRtpResponse(Ptr<Packet> packet, const RtpResponse& description)
+{
+    UbAckTransactionHeader ack;
+    ack.SetUbTransactionOpcode(UbTransactionOpcode::TAACK);
+    ack.SetIniTaSsn(description.taSsn);
+    ack.SetIniRcId(description.rcId);
+    UbTransportHeader transport = description.received.transportHeader;
+    transport.SetTPOpcode(description.opcode);
+    transport.SetRspSt(description.status);
+    transport.SetRspInfo(0);
+    transport.SetPsn(description.psn);
+    transport.SetSrcTpn(description.sourceTpn);
+    transport.SetDestTpn(description.destinationTpn);
+    packet->AddHeader(ack);
+    if (description.selectiveAck)
+    {
+        NS_ASSERT_MSG(description.selectiveAckHeader.has_value(),
+                      "Selective response requires SAETPH.");
+        packet->AddHeader(*description.selectiveAckHeader);
+    }
+    if (description.congestionHeader)
+    {
+        packet->AddHeader(*description.congestionHeader);
+    }
+    packet->AddHeader(transport);
+    packet->AddHeader(description.received.udpHeader);
+    PrependIpv4(packet, description.received.ipv4Header.GetDestination(),
+                description.received.ipv4Header.GetSource());
+    packet->AddHeader(description.received.networkHeader);
+    const auto& link = description.received.datalinkPacketHeader;
+    PrependLink(packet, {false, true, link.GetCreditTargetVL(), link.GetPacketVL(),
+                        link.GetRoutingType(), UbDatalinkHeaderConfig::PACKET_IPV4});
+}
+
+bool
+ParseRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& error)
+{
+    const uint32_t wireBytes = packet->GetSize();
+    RtpPrefix prefix;
+    RemovePrefix(packet, prefix);
+    parsed.transportHeader = prefix.transportHeader;
+    parsed.opcode = static_cast<TpOpcode>(parsed.transportHeader.GetTPOpcode());
+    parsed.isCnp = parsed.opcode == TpOpcode::TP_OPCODE_CNP;
+    parsed.hasCetph = parsed.opcode == TpOpcode::TP_OPCODE_ACK_WITH_CETPH ||
+                      parsed.opcode == TpOpcode::TP_OPCODE_SACK_WITH_CETPH;
+    parsed.hasSaetph = parsed.opcode == TpOpcode::TP_OPCODE_SACK_WITHOUT_CETPH ||
+                       parsed.opcode == TpOpcode::TP_OPCODE_SACK_WITH_CETPH;
+    parsed.isTpnak = (parsed.opcode == TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH ||
+                     parsed.opcode == TpOpcode::TP_OPCODE_ACK_WITH_CETPH) &&
+                    parsed.transportHeader.GetRspSt() == 3;
+    if (parsed.isCnp)
+    {
+        parsed.headerBytes = wireBytes - packet->GetSize();
+        RestorePrefix(packet, prefix);
+        return true;
+    }
+    if (parsed.hasCetph)
+    {
+        packet->RemoveHeader(parsed.congestionHeader);
+    }
+    if (parsed.hasSaetph)
+    {
+        try
+        {
+            packet->RemoveHeader(parsed.selectiveAckHeader);
+        }
+        catch (const std::invalid_argument& exception)
+        {
+            error = exception.what();
+            if (parsed.hasCetph)
+            {
+                packet->AddHeader(parsed.congestionHeader);
+            }
+            RestorePrefix(packet, prefix);
+            return false;
+        }
+    }
+    packet->RemoveHeader(parsed.ackTransactionHeader);
+    parsed.headerBytes = wireBytes - packet->GetSize();
+    packet->AddHeader(parsed.ackTransactionHeader);
+    if (parsed.hasSaetph)
+    {
+        packet->AddHeader(parsed.selectiveAckHeader);
+    }
+    if (parsed.hasCetph)
+    {
+        packet->AddHeader(parsed.congestionHeader);
+    }
+    RestorePrefix(packet, prefix);
+    return true;
+}
+
+void
+ConsumeRtpResponseHeaders(Ptr<Packet> packet, const RtpResponseParsed& parsed)
+{
+    packet->RemoveAtStart(parsed.headerBytes);
+}
+
 } // namespace ns3::UbPacketFormat

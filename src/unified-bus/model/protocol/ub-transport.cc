@@ -1447,37 +1447,18 @@ UbTransportChannel::ParseTransportResponsePacket(Ptr<Packet> packet,
     }
 
     ctx.packet = packet;
-    packet->RemoveHeader(ctx.transportHeader);
-    ctx.opcode = static_cast<TpOpcode>(ctx.transportHeader.GetTPOpcode());
-    ctx.isCnp = ctx.opcode == TpOpcode::TP_OPCODE_CNP;
-    ctx.hasCetph = ctx.opcode == TpOpcode::TP_OPCODE_ACK_WITH_CETPH ||
-                   ctx.opcode == TpOpcode::TP_OPCODE_SACK_WITH_CETPH;
-    ctx.hasSaetph = ctx.opcode == TpOpcode::TP_OPCODE_SACK_WITHOUT_CETPH ||
-                    ctx.opcode == TpOpcode::TP_OPCODE_SACK_WITH_CETPH;
-    ctx.isTpnak = (ctx.opcode == TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH ||
-                   ctx.opcode == TpOpcode::TP_OPCODE_ACK_WITH_CETPH) &&
-                  ctx.transportHeader.GetRspSt() == 3;
-
-    if (ctx.isCnp) {
+    std::string error;
+    if (!UbPacketFormat::ParseRtpResponse(packet, ctx, error))
+    {
+        NS_LOG_WARN("Dropping malformed TPSACK: " << error);
+        return false;
+    }
+    UbPacketFormat::ConsumeRtpResponseHeaders(packet, ctx);
+    if (ctx.isCnp)
+    {
+        // The CNP extension stays on the old branch until the congestion-format migration.
         packet->RemoveHeader(ctx.cnpHeader);
-        return true;
     }
-
-    if (ctx.hasCetph) {
-        packet->RemoveHeader(ctx.congestionHeader);
-    }
-    if (ctx.hasSaetph) {
-        try
-        {
-            packet->RemoveHeader(ctx.selectiveAckHeader);
-        }
-        catch (const std::invalid_argument& e)
-        {
-            NS_LOG_WARN("Dropping malformed TPSACK: " << e.what());
-            return false;
-        }
-    }
-    packet->RemoveHeader(ctx.ackTransactionHeader);
     return true;
 }
 
@@ -1968,41 +1949,20 @@ UbTransportChannel::BuildTransportResponsePacket(const ReceivedDataPacketContext
         responsePacket->AddPacketTag(correlationTag);
     }
 
-    UbAckTransactionHeader ackTaHeader;
-    ackTaHeader.SetUbTransactionOpcode(UbTransactionOpcode::TAACK);
-    ackTaHeader.SetIniTaSsn(ctx.transactionHeader.GetIniTaSsn());
-    ackTaHeader.SetIniRcId(ctx.transactionHeader.GetIniRcId());
-
-    UbTransportHeader tpHeader = ctx.transportHeader;
-    tpHeader.SetTPOpcode(response.opcode);
-    tpHeader.SetRspSt(response.rspSt);
-    tpHeader.SetRspInfo(0);
-    tpHeader.SetPsn(UbTpPsnSequence::ToWire(response.psn));
-    tpHeader.SetSrcTpn(m_tpn);
-    tpHeader.SetDestTpn(m_dstTpn);
-
-    responsePacket->AddHeader(ackTaHeader);
-    if (response.selectiveAck) {
-        NS_ASSERT_MSG(response.selectiveAckHeader.has_value(),
-                      "Selective response requires SAETPH.");
-        responsePacket->AddHeader(*response.selectiveAckHeader);
-    }
-    if (response.congestionHeader.has_value()) {
-        responsePacket->AddHeader(*response.congestionHeader);
-    }
-    responsePacket->AddHeader(tpHeader);
-    responsePacket->AddHeader(ctx.udpHeader);
-    UbPort::AddIpv4Header(responsePacket,
-                          ctx.ipv4Header.GetDestination(),
-                          ctx.ipv4Header.GetSource());
-    responsePacket->AddHeader(ctx.networkHeader);
-    UbDataLink::AddPacketHeader(responsePacket,
-                                false,
-                                true,
-                                ctx.dataLinkHeader.GetCreditTargetVL(),
-                                ctx.dataLinkHeader.GetPacketVL(),
-                                ctx.dataLinkHeader.GetRoutingType(),
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::RtpResponse description;
+    description.received = {ctx.dataLinkHeader, ctx.networkHeader, ctx.ipv4Header,
+                            ctx.udpHeader, ctx.transportHeader};
+    description.taSsn = ctx.transactionHeader.GetIniTaSsn();
+    description.rcId = ctx.transactionHeader.GetIniRcId();
+    description.opcode = response.opcode;
+    description.status = response.rspSt;
+    description.psn = UbTpPsnSequence::ToWire(response.psn);
+    description.sourceTpn = m_tpn;
+    description.destinationTpn = m_dstTpn;
+    description.selectiveAck = response.selectiveAck;
+    description.selectiveAckHeader = response.selectiveAckHeader;
+    description.congestionHeader = response.congestionHeader;
+    UbPacketFormat::EncodeRtpResponse(responsePacket, description);
     return responsePacket;
 }
 

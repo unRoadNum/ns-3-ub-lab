@@ -6,6 +6,9 @@
 #include "ns3/ub-ta-codec.h"
 #include "ns3/udp-header.h"
 
+#include <optional>
+#include <string>
+
 namespace ns3::UbPacketFormat
 {
 /** Values for the ordinary LPH. Protocol owners choose credit, VL and routing policy. */
@@ -91,6 +94,43 @@ UbTaDecodeResult ParseRtpDataExtensions(Ptr<Packet> packet,
                                       RtpDataExtensions& parsed);
 /** Explicit terminal consumption, separate from the restoring parse operations above. */
 void ConsumeRtpDataHeaders(Ptr<Packet> packet, const RtpDataExtensions& parsed);
+/** ACK/NAK/SACK fields; inherited headers keep the received wire values. */
+struct RtpResponse
+{
+    RtpPrefix received;
+    uint16_t taSsn{0};
+    uint32_t rcId{0};
+    TpOpcode opcode{TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH};
+    uint8_t status{0};
+    uint32_t psn{0};
+    uint32_t sourceTpn{0};
+    uint32_t destinationTpn{0};
+    bool selectiveAck{false};
+    std::optional<UbSelectiveAckExtTph> selectiveAckHeader;
+    std::optional<UbCongestionExtTph> congestionHeader;
+};
+
+void EncodeRtpResponse(Ptr<Packet> packet, const RtpResponse& description);
+uint32_t GetRtpResponseSize(const RtpResponse& description);
+
+struct RtpResponseParsed
+{
+    UbTransportHeader transportHeader;
+    UbAckTransactionHeader ackTransactionHeader;
+    UbCongestionExtTph congestionHeader;
+    UbSelectiveAckExtTph selectiveAckHeader;
+    TpOpcode opcode{TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH};
+    bool hasCetph{false};
+    bool hasSaetph{false};
+    bool isTpnak{false};
+    bool isCnp{false};
+    uint32_t headerBytes{0};
+};
+
+/** Complete-packet parse. A CNP stops after its transport prefix until its owner handles it. */
+bool ParseRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& error);
+void ConsumeRtpResponseHeaders(Ptr<Packet> packet, const RtpResponseParsed& parsed);
+
 } // namespace ns3::UbPacketFormat
 
 #endif

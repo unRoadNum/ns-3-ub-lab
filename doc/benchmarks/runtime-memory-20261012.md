@@ -113,10 +113,44 @@ same-host observations, not dedicated-machine throughput guarantees.
 | 512 hosts × 64 peers × 4 KiB (32,768 tasks) | 1582.5 | 516.7 | 67.35% |
 | 512 hosts × 1 peer × 1 MiB (512 tasks) | 137.5 | 121.6 | 11.61% |
 
-The approximately 1.01× and 1.02× results do not establish a meaningful runtime improvement;
-the long-transfer run remains dominated by packet processing. The 33.15% reduction applies to
+The approximately 1.01× and 1.02× results do not establish a meaningful runtime improvement.
+The 33.15% reduction applies to
 the measured sparse 16K workload, not every 16K topology or traffic pattern. RSS values above
 are medians of process peaks, not the bitmap allocation size alone.
+
+### Long-transfer scope and interpretation
+
+The long-transfer case has **512 hosts, one peer and one 1 MiB task per host**: 512 tasks
+and 512 MiB of application payload. At a 4 KiB payload MTU, each task requires 256 data
+packets, or 131,072 data packets in total, excluding control packets. This is a sparse
+512-host case; no 16K-host long-transfer result is established here.
+
+The combined optimizations reduce median wall-clock time from 10.833 to 10.651 seconds
+(1.02×), with overlapping observed timing ranges. Peak RSS falls from 137.5 to 121.6 MiB
+(11.61%). The implementation suggests the following explanation for the small timing benefit:
+
+- Connection indexes reduce setup and task-activation searches. With one peer per host,
+  candidate sets are small; sending more bytes on an existing connection does not
+  proportionally increase connection setup work. Activation savings may also apply later
+  in a run when new tasks become eligible, so they are not exclusively startup savings.
+- Packed windows reduce connection-state storage. A longer transfer does not require a
+  proportionally larger configured window, and lower RSS does not guarantee faster execution.
+- The trace index reduces searches during open-file eviction. Packet traces are disabled
+  in this experiment, so additional data packets do not directly create per-packet trace
+  output or a proportional increase in eviction work.
+
+Every data packet still requires scheduling, queue/link handling and protocol processing.
+The changes do not remove those operations. As their share of total runtime increases,
+savings in setup and lookup work contribute less to end-to-end speedup. For illustration,
+eliminating a component that occupies 2% of runtime would yield only about 1.02× overall.
+This is an illustration, not a measured phase breakdown: these runs did not profile the
+individual runtime components or isolate each optimization's contribution.
+
+The 6.96× sparse-16K result and this 1.02× result differ in both host count and task size;
+their difference cannot be attributed to transfer length alone. A controlled follow-up
+should vary task size at fixed topology, host/peer counts and configuration, and profile
+event dispatch, packet allocation and protocol processing before choosing further
+long-transfer optimizations.
 
 ## Reproducing the retained integration package
 

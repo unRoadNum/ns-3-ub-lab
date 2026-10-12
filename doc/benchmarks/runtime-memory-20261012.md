@@ -134,4 +134,3 @@ build and preparation commands. `final-evidence.json` contains aggregate counts 
 codes, load, library resolution, task records, timing, RSS, canonical files and original traces.
 The performance pipeline completed with exit code 0; the full-suite exit code is 1 for the
 baseline-reproduced cross-mode example assertion described above.
-

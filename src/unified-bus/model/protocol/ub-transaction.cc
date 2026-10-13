@@ -698,7 +698,7 @@ UbTransaction::TryContinueJettyTransmission(uint32_t jettyNum)
         OperationRecord& record = operation->second;
         Ptr<UbWqe> wqe = record.wqe;
         if (record.ctp || !record.dispatchReady || record.awaitingTpSegmentCleanup ||
-            wqe == nullptr || wqe->GetBytesLeft() == 0 || wqe->IsSentCompleted() ||
+            wqe == nullptr || wqe->IsSentCompleted() ||
             (!wqe->CanSend() && !IsOrderedByInitiator(jettyNum, wqe)))
         {
             continue;

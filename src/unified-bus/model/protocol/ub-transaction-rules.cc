@@ -65,7 +65,7 @@ constexpr UbTransactionRule Resp(O o, T t, uint32_t min, uint32_t max)
     return {o, t, S::RESPONSE, ACK, 1, min, max, min != 0, false, o, nullptr, 0, 0, 0, false};
 }
 constexpr std::array<UbTransactionRule,28> RULES={{
- Q(O::SEND,T::MESSAGE,SND,std::size(SND),true),Q(O::SEND_WITH_IMMEDIATE,T::MESSAGE,SIM,std::size(SIM),true),
+ Q(O::SEND,T::MESSAGE,SND,std::size(SND),false,false),Q(O::SEND_WITH_IMMEDIATE,T::MESSAGE,SIM,std::size(SIM),false,false),
  Q(O::WRITE,T::MEMORY,W,std::size(W),true),Q(O::WRITE_WITH_IMMEDIATE,T::MESSAGE,WI,std::size(WI),true),
  Q(O::WRITE_WITH_NOTIFY,T::MEMORY,N,std::size(N),true),Q(O::READ,T::MEMORY,R,std::size(R)),
  Q(O::ATOMIC_COMPARE_SWAP,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),Q(O::ATOMIC_SWAP,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),

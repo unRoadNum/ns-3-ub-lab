@@ -297,8 +297,9 @@ UbFunction::SubmitCtpWqe(Ptr<UbWqe> wqe,
     request.fields = fields;
     request.atomicOptions = wqe->GetAtomicOptions();
     request.maxPayloadBytes =
-        IsAtomicTransaction(wqe->GetType()) ? UbCtpTransportConstraints{}.maxSegmentBytes
-                                            : UINT32_MAX;
+        (IsAtomicTransaction(wqe->GetType()) || IsSendTransaction(wqe->GetType()))
+            ? UbCtpTransportConstraints{}.maxSegmentBytes
+            : UINT32_MAX;
     request.origin = UbTransactionRequestOrigin::LOCAL_SUBMISSION;
     const auto ruleResult = ValidateTransactionRequest(request);
     if (!ruleResult.IsValid())
@@ -1181,8 +1182,11 @@ UbJetty::CanReserveCtpWqe(Ptr<UbWqe> wqe, uint32_t maxSegmentBytes) const
 {
     const uint32_t limit = std::min(m_taSegmentBytes, maxSegmentBytes);
     if (wqe == nullptr || limit == 0) return false;
-    const uint64_t demand = IsAtomicTransaction(wqe->GetType())
-                                ? 1 : (uint64_t{wqe->GetSize()} + limit - 1) / limit;
+    if (IsSendTransaction(wqe->GetType()) && wqe->GetSize() > maxSegmentBytes) return false;
+    const uint64_t demand = (IsAtomicTransaction(wqe->GetType()) ||
+                             IsSendTransaction(wqe->GetType()))
+                                ? 1
+                                : (uint64_t{wqe->GetSize()} + limit - 1) / limit;
     return demand > 0 && uint64_t{m_taSsnCnt} + demand <= UINT32_MAX;
 }
 
@@ -1280,7 +1284,8 @@ Ptr<UbWqeSegment> UbJetty::PrepareNextWqeSegment(Ptr<UbWqe> expectedWqe,
 
     uint64_t segmentSize = currentWqe->GetBytesLeft();
     const uint32_t segmentLimit = std::min(m_taSegmentBytes, maxSegmentBytes);
-    if (segmentSize > segmentLimit && !IsAtomicTransaction(currentWqe->GetType()))
+    if (segmentSize > segmentLimit && !IsAtomicTransaction(currentWqe->GetType()) &&
+        !IsSendTransaction(currentWqe->GetType()))
     {
         segmentSize = segmentLimit;
     }
@@ -1385,7 +1390,7 @@ Ptr<UbWqeSegment> UbJetty::GenWqeSegment(Ptr<UbWqe> wqe, uint32_t segmentSize)
         return nullptr;
     }
 
-    if (segmentSize == 0) {
+    if (segmentSize == 0 && !IsSendTransaction(wqe->GetType())) {
         NS_LOG_ERROR("Segment size is zero");
         return nullptr;
     }
@@ -1437,7 +1442,9 @@ Ptr<UbWqeSegment> UbJetty::GenWqeSegment(Ptr<UbWqe> wqe, uint32_t segmentSize)
     segment->SetTransactionFields(wqe->GetTransactionFields());
     segment->SetResLenBytes(segmentSize);
     segment->SetPayloadBytes(wqe->GetType() == UbTransactionOpcode::READ ? 0 : segmentSize);
-    segment->SetCarrierBytes(wqe->GetType() == UbTransactionOpcode::READ ? 1 : segmentSize);
+    segment->SetCarrierBytes(wqe->GetType() == UbTransactionOpcode::READ
+                                 ? 1
+                                 : std::max(1u, segmentSize));
     const bool atomic = IsAtomicTransaction(wqe->GetType());
     if (atomic)
     {
@@ -1502,9 +1509,9 @@ void UbJetty::PushWqe(Ptr<UbWqe> ubWqe, uint32_t maxSegmentBytes)
     ubWqe->SetTaSsnStart(m_taSsnCnt);
     const uint32_t segmentLimit = std::min(m_taSegmentBytes, maxSegmentBytes);
     const bool atomic = IsAtomicTransaction(ubWqe->GetType());
-    const uint64_t ssnSize = atomic ? 1 : IsCtpRequester()
-        ? (uint64_t{ubWqe->GetSize()} + segmentLimit - 1) / segmentLimit
-        : (ubWqe->GetSize() + segmentLimit - 1) / segmentLimit;
+    const uint64_t ssnSize = (atomic || IsSendTransaction(ubWqe->GetType()))
+                                 ? 1
+                                 : (uint64_t{ubWqe->GetSize()} + segmentLimit - 1) / segmentLimit;
     ubWqe->SetTaSsnSize(ssnSize);
     // Assign request identity only after Jetty binding is known.
     ubWqe->SetSegmentKind(UbTransactionSegmentKind::REQUEST);

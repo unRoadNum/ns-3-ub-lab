@@ -55,11 +55,11 @@ GetProgressBytesThisPacket(const Ptr<UbWqeSegment>& segment)
 uint32_t
 GetPayloadBytesThisPacket(const Ptr<UbWqeSegment>& segment, uint32_t progressBytes)
 {
-    if (segment->GetSegmentKind() == UbTransactionSegmentKind::RESPONSE &&
-        segment->GetPayloadBytes() == 0)
+    if (segment->GetPayloadBytes() == 0 &&
+        (segment->GetSegmentKind() == UbTransactionSegmentKind::RESPONSE ||
+         (IsSendTransaction(segment->GetType()) && segment->GetSize() == 0)))
     {
-        // Zero-payload TA responses retain one byte of carrier progress for scheduling, but the
-        // response packet must not acquire a fake payload byte on the wire.
+        // Zero-data messages and responses retain carrier progress, never a fake payload byte.
         return 0;
     }
     return IsZeroPayloadReadRequest(segment) ? 0 : progressBytes;
@@ -701,7 +701,9 @@ UbTransportChannel::BuildGbnPacketDescriptor(const NewDataSendContext& ctx,
     UbGbnPacketDescriptor descriptor;
     descriptor.logicalPsn = logicalPsn;
     descriptor.packetOffsetBytes =
-        static_cast<uint32_t>((IsAtomicTransaction(ctx.segment->GetType()) ? ctx.totalProgressBytes
+        IsSendTransaction(ctx.segment->GetType()) && ctx.segment->GetSize() == 0
+            ? 0
+            : static_cast<uint32_t>((IsAtomicTransaction(ctx.segment->GetType()) ? ctx.totalProgressBytes
                                                                        : ctx.segment->GetSize()) -
                               ctx.segment->GetBytesLeft());
     descriptor.progressBytes = ctx.progressBytes;
@@ -719,7 +721,11 @@ UbTransportChannel::BuildGbnPacketDescriptor(const NewDataSendContext& ctx,
     if (ctx.segment->HasExplicitPayload())
     {
         descriptor.explicitPayload = ctx.segment->GetExplicitPayload();
-        NS_ABORT_MSG_IF(descriptor.explicitPayload->GetSize() != ctx.totalProgressBytes,
+        const uint32_t expectedBytes = IsSendTransaction(ctx.segment->GetType()) &&
+                                               ctx.segment->GetSize() == 0
+                                           ? 0
+                                           : ctx.totalProgressBytes;
+        NS_ABORT_MSG_IF(descriptor.explicitPayload->GetSize() != expectedBytes,
                         "Explicit WQE segment payload must match the segment transfer size");
     }
     descriptor.taskId = ctx.segment->GetTaskId();

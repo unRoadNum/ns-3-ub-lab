@@ -106,9 +106,10 @@ BuildCtpPacket(Ptr<UbWqeSegment> segment,
     const bool isAckResponse = segment->GetSegmentKind() == UbTransactionSegmentKind::RESPONSE;
     const bool isReadRequest = segment->GetType() == UbTransactionOpcode::READ &&
                                segment->GetSegmentKind() == UbTransactionSegmentKind::REQUEST;
+    const bool emptySend = IsSendTransaction(segment->GetType()) && segment->GetSize() == 0;
     const uint32_t payloadBytes = isAckResponse
                                       ? segment->GetPayloadBytes()
-                                      : (isReadRequest ? 0 : progressBytes);
+                                      : (isReadRequest || emptySend ? 0 : progressBytes);
     const uint32_t logicalBytes =
         segment->GetLogicalBytes() == 0 ? payloadBytes : segment->GetLogicalBytes();
     NS_ABORT_MSG_IF(payloadBytes > UB_MTU_BYTE,

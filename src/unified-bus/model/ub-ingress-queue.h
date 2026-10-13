@@ -39,6 +39,15 @@ public:
     virtual Ptr<Packet> GetNextPacket();
     virtual uint32_t GetNextPacketSize();
 
+    // Allocator calls this only after successful source-to-egress transfer.
+    // The owner may register deferred work; it must not run user callbacks here.
+    virtual void NotifyPacketHandedOff(Ptr<const Packet> packet)
+    {
+        if (!m_handoff.IsNull()) m_handoff(packet);
+    }
+    void SetHandoffCallback(Callback<void, Ptr<const Packet>> callback) { m_handoff = callback; }
+
+
     void SetInPortId(uint32_t inPortId)
     {
         NS_ABORT_MSG_IF(m_allocatorOwner != nullptr && m_inPortId != inPortId,
@@ -83,6 +92,7 @@ private:
   uint32_t m_outPortId;
   UbSwitchAllocator* m_allocatorOwner{nullptr};
   bool m_reportedNonEmpty{false};
+  Callback<void, Ptr<const Packet>> m_handoff;
 };
 
 /**

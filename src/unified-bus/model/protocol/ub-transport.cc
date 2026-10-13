@@ -40,9 +40,9 @@ using UbTaSsnSequence = UbModuloSequence<16, uint32_t>;
 constexpr uint32_t kShallowPipelineActiveSendDepth = 2;
 
 bool
-IsZeroPayloadReadRequest(const Ptr<UbWqeSegment>& segment)
+IsZeroPayloadRequest(const Ptr<UbWqeSegment>& segment)
 {
-    return segment != nullptr && segment->GetType() == UbTransactionOpcode::READ &&
+    return segment != nullptr && IsPayloadFreeRequest(segment->GetType()) &&
            segment->GetSegmentKind() == UbTransactionSegmentKind::REQUEST;
 }
 
@@ -62,7 +62,7 @@ GetPayloadBytesThisPacket(const Ptr<UbWqeSegment>& segment, uint32_t progressByt
         // Zero-data messages and responses retain carrier progress, never a fake payload byte.
         return 0;
     }
-    return IsZeroPayloadReadRequest(segment) ? 0 : progressBytes;
+    return IsZeroPayloadRequest(segment) ? 0 : progressBytes;
 }
 
 uint32_t
@@ -71,7 +71,7 @@ GetWireLengthBytes(const Ptr<UbWqeSegment>& segment, uint32_t payloadBytes)
     const bool isWriteRequest = segment != nullptr &&
                                 segment->GetType() == UbTransactionOpcode::WRITE &&
                                 segment->GetSegmentKind() == UbTransactionSegmentKind::REQUEST;
-    return IsZeroPayloadReadRequest(segment) || isWriteRequest ||
+    return IsZeroPayloadRequest(segment) || isWriteRequest ||
                    IsAtomicTransaction(segment->GetType())
                ? segment->GetLogicalBytes()
                : payloadBytes;
@@ -701,7 +701,8 @@ UbTransportChannel::BuildGbnPacketDescriptor(const NewDataSendContext& ctx,
     UbGbnPacketDescriptor descriptor;
     descriptor.logicalPsn = logicalPsn;
     descriptor.packetOffsetBytes =
-        IsSendTransaction(ctx.segment->GetType()) && ctx.segment->GetSize() == 0
+        (ctx.segment->GetType() == UbTransactionOpcode::PREFETCH_TGT ||
+         (IsSendTransaction(ctx.segment->GetType()) && ctx.segment->GetSize() == 0))
             ? 0
             : static_cast<uint32_t>((IsAtomicTransaction(ctx.segment->GetType()) ? ctx.totalProgressBytes
                                                                        : ctx.segment->GetSize()) -
@@ -868,6 +869,23 @@ UbTransportChannel::TryGetNextNewDataPacket()
     }
 
     return SendNewDataPacket(ctx);
+}
+
+void
+UbTransportChannel::NotifyPacketHandedOff(Ptr<const Packet> packet)
+{
+    UbTransactionCorrelationTag tag;
+    if (packet == nullptr || !packet->PeekPacketTag(tag)) return;
+    for (const auto& segment : m_wqeSegmentVector)
+    {
+        if (segment->GetType() == UbTransactionOpcode::PREFETCH_TGT &&
+            segment->HasTransactionCorrelation() &&
+            segment->GetTransactionCorrelation() == tag.GetIdentity())
+        {
+            GetTransaction()->NotifyLocalHandoff(segment);
+            return;
+        }
+    }
 }
 
 Ptr<Packet> UbTransportChannel::GetNextPacket()
@@ -1087,17 +1105,20 @@ UbTransportChannel::TrackInboundTaPacket(const BufferedInboundPacket& packet)
 {
     const uint32_t srcTpn = packet.tpHeader.GetSrcTpn();
     const auto taOpcode = static_cast<UbTransactionOpcode>(packet.taHeader.GetUbTransactionOpcode());
-    // A Send belongs to this exact remote TP. A corrupt source TPN must not create
-    // a second assembly that can reinterpret the original message's tail.
+    // Send and Prefetch belong to this exact remote TP. A corrupt source TPN must not
+    // create a second assembly that can reinterpret the original message's tail.
     const auto peerReference = m_inboundTpMsnReferences.find(m_dstTpn);
     const uint64_t peerMsn = UbTpMsnSequence::Unwrap(
         packet.tpHeader.GetTpMsn(),
         peerReference == m_inboundTpMsnReferences.end() ? 0 : peerReference->second);
     const auto existing = m_inboundTaUnits.find(std::make_pair(m_dstTpn, peerMsn));
-    const bool existingSend = existing != m_inboundTaUnits.end() &&
+    const bool existingBoundMessage = existing != m_inboundTaUnits.end() &&
         (existing->second.discarding ||
          (existing->second.segment != nullptr && IsSendTransaction(existing->second.segment->GetType())));
-    const uint32_t assemblyTpn = IsSendTransaction(taOpcode) || existingSend ? m_dstTpn : srcTpn;
+    const uint32_t assemblyTpn = IsSendTransaction(taOpcode) ||
+                                         taOpcode == UbTransactionOpcode::PREFETCH_TGT ||
+                                         existingBoundMessage
+                                     ? m_dstTpn : srcTpn;
     uint64_t& tpMsnReference = m_inboundTpMsnReferences[assemblyTpn];
     const uint64_t logicalTpMsn =
         UbTpMsnSequence::Unwrap(packet.tpHeader.GetTpMsn(), tpMsnReference);
@@ -1111,6 +1132,17 @@ UbTransportChannel::TrackInboundTaPacket(const BufferedInboundPacket& packet)
     taSsnReference = std::max<uint32_t>(taSsnReference, logicalTaSsn + 1);
     if (state.discarding)
     {
+        if (packet.tpHeader.GetLastPacket())
+            m_inboundTaUnits.erase(key);
+        return nullptr;
+    }
+    const bool prefetchMessage = taOpcode == UbTransactionOpcode::PREFETCH_TGT ||
+        (state.segment != nullptr && state.segment->GetType() == UbTransactionOpcode::PREFETCH_TGT);
+    if (prefetchMessage && (state.segment != nullptr || !packet.tpHeader.GetLastPacket() ||
+                            packet.payloadBytes != 0 || srcTpn != m_dstTpn))
+    {
+        state = InboundTaUnitState{};
+        state.discarding = true;
         if (packet.tpHeader.GetLastPacket())
             m_inboundTaUnits.erase(key);
         return nullptr;
@@ -1243,7 +1275,7 @@ UbTransportChannel::TrackInboundTaPacket(const BufferedInboundPacket& packet)
         state.segment->SetPayloadBytes(state.bytesReceived);
         state.segment->SetCarrierBytes(state.bytesReceived);
     }
-    else if (isReadRequest)
+    else if (isReadRequest || taOpcode == UbTransactionOpcode::PREFETCH_TGT)
     {
         state.segment->SetSize(packet.resLenBytes);
         state.segment->SetWqeSize(packet.resLenBytes);

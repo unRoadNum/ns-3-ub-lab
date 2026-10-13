@@ -240,6 +240,12 @@ enum class UbTransactionOpcode : uint8_t {
     MAX_OPCODE = 0x1E               // 无效的TA OPCODE
 };
 
+/** Requests whose logical memory range is not request data. */
+constexpr bool IsPayloadFreeRequest(UbTransactionOpcode opcode)
+{
+    return opcode == UbTransactionOpcode::READ || opcode == UbTransactionOpcode::PREFETCH_TGT;
+}
+
 /** Whether an opcode carries one complete Send message. */
 constexpr bool IsSendTransaction(UbTransactionOpcode opcode)
 {
@@ -799,7 +805,7 @@ public:
           m_priority(priority),
           m_taMsn(0),
           m_taSsnStart(0),
-          m_taSsnSize(IsSendTransaction(type) ? 1 :
+          m_taSsnSize((IsSendTransaction(type) || type == UbTransactionOpcode::PREFETCH_TGT) ? 1 :
               (uint64_t{m_size} + UB_WQE_TA_SEGMENT_BYTE - 1) / UB_WQE_TA_SEGMENT_BYTE),
           m_bytesLeft(size)
     {
@@ -942,7 +948,7 @@ public:
         m_size = size;
         m_bytesLeft = size;
         // 计算TA层分段数
-        m_taSsnSize = IsSendTransaction(m_type) ? 1 :
+        m_taSsnSize = (IsSendTransaction(m_type) || m_type == UbTransactionOpcode::PREFETCH_TGT) ? 1 :
             (uint64_t{m_size} + UB_WQE_TA_SEGMENT_BYTE - 1) / UB_WQE_TA_SEGMENT_BYTE;
     }
 
@@ -1628,7 +1634,9 @@ public:
      */
     void Reset()
     {
-        m_bytesLeft = IsSendTransaction(m_type) && m_size == 0 ? m_carrierBytes : m_size;
+        m_bytesLeft = m_type == UbTransactionOpcode::PREFETCH_TGT ||
+                              (IsSendTransaction(m_type) && m_size == 0)
+                          ? m_carrierBytes : m_size;
     }
 
     /**

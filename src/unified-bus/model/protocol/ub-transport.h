@@ -140,6 +140,7 @@ public:
      * @param port Port to send through
      */
     Ptr<Packet> GetNextPacket() override;
+    void NotifyPacketHandedOff(Ptr<const Packet> packet) override;
     uint32_t GetNextPacketSize() override;
     bool IsEmpty() override;
     bool IsLimited() override;

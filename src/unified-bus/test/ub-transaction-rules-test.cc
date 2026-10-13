@@ -124,6 +124,34 @@ class UbTransactionRulesTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(result.resolved.requiresResponse, true,
                               "READ waits for its response");
 
+        for (uint32_t bytes : {64u, 4096u, 4097u, 65536u, 131072u})
+        {
+            fields.memoryAccess = UbMemoryAccessFields{0x10000, 7, bytes};
+            for (auto request : {LocalRequest(UbTransactionOpcode::PREFETCH_TGT, bytes, 0, fields),
+                                 InboundRequest(UbTransactionOpcode::PREFETCH_TGT, bytes, 0, fields)})
+            {
+                result = ValidateTransactionRequest(request);
+                NS_TEST_ASSERT_MSG_EQ(result.IsValid(), true, "Prefetch retains a positive range");
+                NS_TEST_ASSERT_MSG_EQ(result.resolved.requestPayloadBytes, 0u, "no data");
+                NS_TEST_ASSERT_MSG_EQ(result.resolved.requiresResponse, false, "no TA response");
+                request.fields.memoryAccess->length = bytes - 1;
+                NS_TEST_EXPECT_MSG_EQ(ValidateTransactionRequest(request).IsValid(), false,
+                                      "Prefetch rejects an inconsistent MAETAH range");
+                request.fields.memoryAccess->length = bytes;
+                request.fields.memoryAccess->address = UINT64_MAX - bytes + 1;
+                NS_TEST_EXPECT_MSG_EQ(ValidateTransactionRequest(request).IsValid(), false,
+                                      "Prefetch rejects an overflowing address range");
+                request.fields.memoryAccess->address = 0x10000;
+                request.payloadBytes = 1;
+                NS_TEST_ASSERT_MSG_EQ(ValidateTransactionRequest(request).IsValid(), false,
+                                      "Prefetch rejects explicit data at either boundary");
+                request.payloadBytes = request.logicalBytes = 0;
+                NS_TEST_ASSERT_MSG_EQ(ValidateTransactionRequest(request).IsValid(), false,
+                                      "zero range is not introduced");
+            }
+        }
+        fields.memoryAccess = UbMemoryAccessFields{0, 0, 8};
+
         result = ValidateTransactionRequest(
             InboundRequest(UbTransactionOpcode::ATOMIC_STORE, 8, 8, fields));
         NS_TEST_ASSERT_MSG_EQ(result.IsValid(), true, "Atomic Store remains valid");

@@ -1205,12 +1205,14 @@ UbTrackedEventSet::HasEvents(const UbLifecycleResourceIdentity& owner) const
 }
 
 std::vector<Callback<void>>
-UbTrackedEventSet::CancelPending(const UbLifecycleResourceIdentity& owner)
+UbTrackedEventSet::CancelPending(const UbLifecycleResourceIdentity& owner,
+                                  std::optional<uint64_t> token)
 {
     std::vector<Callback<void>> cancelCleanups;
     for (auto tracked = m_records.begin(); tracked != m_records.end();)
     {
-        if (tracked->second.owner != owner || tracked->second.phase == Phase::RUNNING)
+        if (tracked->second.owner != owner || tracked->second.phase == Phase::RUNNING ||
+            (token && tracked->first != *token))
         {
             ++tracked;
             continue;

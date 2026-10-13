@@ -35176,6 +35176,8 @@ UbCtpTransactionTestSuite::UbCtpTransactionTestSuite()
     : TestSuite("unified-bus-ctp-transaction", Type::UNIT)
 {
     AddTestCase(new UbCtpWireTaAckCompletesJettyTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpOutOfOrderWireTaAckCompletesContiguousJettyRangeTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpOutOfOrderWireTaAckTracesArrivalTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpTerminalRetiresWaitingJettyWqesTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpRequesterPreparationTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpSequenceAndConfigurationBoundaryTest(65535), TestCase::Duration::QUICK);

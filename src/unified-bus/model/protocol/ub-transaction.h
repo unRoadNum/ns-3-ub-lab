@@ -228,6 +228,11 @@ namespace ns3 {
         // tp调用
         std::optional<uint32_t> GetCtpRequesterRcid(uint32_t jettyNum) const;
         const UbLifecycleResourceIdentity* FindCtpRequester(uint32_t rcid) const;
+        Ptr<UbWqeSegment> FindCtpAdmitted(uint32_t rcid, uint16_t wireSsn,
+                                          UbCtpEntityKey& key, std::string& rejection);
+        void NotifyCtpPacketHandedOff(Ptr<const Packet> packet);
+        void NotifyLocalHandoff(Ptr<UbWqeSegment> segment);
+        void SetLocalCompletionDelayForTest(Time delay) { m_localCompletionDelay = delay; }
         Ptr<UbWqeSegment> FindCtpOutstanding(uint32_t rcid,
                                               uint16_t wireSsn,
                                               UbCtpEntityKey& key,
@@ -613,6 +618,9 @@ namespace ns3 {
             bool dispatchReady{false};
             bool dispatchEventPending{false};
             EventId dispatchEvent;
+            bool localCompletionRegistered{false};
+            bool localCompletionReady{false};
+            std::optional<uint64_t> localCompletionEvent;
             bool ctp{false};
             UbCtpEntityKey ctpKey;
             struct SegmentRecord
@@ -633,6 +641,10 @@ namespace ns3 {
         mutable uint64_t m_rtpResolutionCount{0};
         uint64_t m_rtpTpgMaterializationCount{0};
         UbTargetExecutor m_targetExecutor;
+        void RunLocalCompletion(Ptr<UbWqeSegment> segment,
+                                UbLifecycleResourceIdentity requester, uint64_t token);
+        void CancelLocalCompletion(OperationRecord& operation);
+        Time m_localCompletionDelay{NanoSeconds(0)};
         Time m_targetExecutionDelay{NanoSeconds(0)};
         bool m_targetExecutionStarted{false};
     };

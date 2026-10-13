@@ -74,7 +74,7 @@ constexpr std::array<UbTransactionRule,28> RULES={{
  Q(O::ATOMIC_FETCH_AND,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),Q(O::ATOMIC_FETCH_OR,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),
  Q(O::ATOMIC_FETCH_XOR,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),Resp(O::TAACK,T::MEMORY,0,0),
  {O::READ_RESPONSE,T::MEMORY,S::RESPONSE,RR,std::size(RR),1,UINT32_MAX,true,false},{O::ATOMIC_RESPONSE,T::MEMORY,S::RESPONSE,AR,std::size(AR),1,UB_MTU_BYTE,true,false},
- Q(O::PREFETCH_TGT,T::MAINTENANCE,P,std::size(P)),
+ Q(O::PREFETCH_TGT,T::MAINTENANCE,P,std::size(P),false,true,0,false),
  Q(O::WRITEBACK,T::MEMORY,W,std::size(W),true),
  Q(O::MANAGEMENT,T::MANAGEMENT,M,std::size(M),false,false,1024),
  Q(O::WRITE_WITH_BE,T::MEMORY,WB,std::size(WB),true,true,1024),
@@ -391,6 +391,15 @@ UbTransactionValidationResult ValidateTransactionRequest(const UbTransactionRequ
     }
     if (!CheckRequiredFields(request.opcode, result.fields, request.payloadBytes, result))
     {
+        return result;
+    }
+    if (request.opcode == O::PREFETCH_TGT && result.fields.memoryAccess &&
+        (result.fields.memoryAccess->length != request.logicalBytes ||
+         request.logicalBytes > UINT64_MAX - result.fields.memoryAccess->address))
+    {
+        result.code = UbTransactionErrorCode::INVALID_LENGTH;
+        result.field = "memoryAccess";
+        result.message = "Prefetch requires a consistent, non-overflowing address range";
         return result;
     }
     if (result.fields.memoryAccess &&

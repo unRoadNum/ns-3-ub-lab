@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <memory>
 #include <ostream>
 #include <vector>
@@ -339,7 +340,8 @@ class UbTrackedEventSet
     bool Begin(const UbLifecycleResourceIdentity& owner, uint64_t token);
     void Resolve(const UbLifecycleResourceIdentity& owner, uint64_t token);
     bool HasEvents(const UbLifecycleResourceIdentity& owner) const;
-    std::vector<Callback<void>> CancelPending(const UbLifecycleResourceIdentity& owner);
+    std::vector<Callback<void>> CancelPending(const UbLifecycleResourceIdentity& owner,
+                                               std::optional<uint64_t> token = std::nullopt);
     bool IsEmpty() const;
     void Clear();
 

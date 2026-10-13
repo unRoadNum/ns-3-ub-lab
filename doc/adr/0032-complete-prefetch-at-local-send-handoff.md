@@ -1,6 +1,7 @@
 # Complete Prefetch at local send handoff
 
-Status: Accepted; implementation pending.
+Status: Implemented. Validation and lifecycle evidence are recorded in
+[ticket03 closeout](../implementation/send-prefetch-03.md).
 
 Prefetch_tgt carries one request packet without data payload and does not require
 a transaction response. Preserve its logical prefetch range in the transaction

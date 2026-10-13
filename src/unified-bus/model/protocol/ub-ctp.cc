@@ -109,7 +109,8 @@ BuildCtpPacket(Ptr<UbWqeSegment> segment,
     const bool emptySend = IsSendTransaction(segment->GetType()) && segment->GetSize() == 0;
     const uint32_t payloadBytes = isAckResponse
                                       ? segment->GetPayloadBytes()
-                                      : (isReadRequest || emptySend ? 0 : progressBytes);
+                                      : (isReadRequest || segment->GetType() == UbTransactionOpcode::PREFETCH_TGT || emptySend
+                                             ? 0 : progressBytes);
     const uint32_t logicalBytes =
         segment->GetLogicalBytes() == 0 ? payloadBytes : segment->GetLogicalBytes();
     NS_ABORT_MSG_IF(payloadBytes > UB_MTU_BYTE,
@@ -166,6 +167,13 @@ BuildCtpPacket(Ptr<UbWqeSegment> segment,
     description.link = {false, false, key.vl, key.vl, routing.routingType,
                         UbDatalinkHeaderConfig::PACKET_CNA16};
     UbPacketFormat::EncodeCtpData(packet, description);
+    if (!isAckResponse && segment->GetType() == UbTransactionOpcode::PREFETCH_TGT &&
+        segment->HasTransactionCorrelation())
+    {
+        UbTransactionCorrelationTag tag;
+        tag.SetIdentity(segment->GetTransactionCorrelation());
+        packet->AddPacketTag(tag);
+    }
     return packet;
 }
 
@@ -614,6 +622,8 @@ UbCtpTransportService::GetOrCreateQueue(const UbCtpEntityKey& key,
     queue->SetOutPortId(outPort);
     queue->SetInPortId(outPort);
     queue->SetIngressPriority(priority);
+    queue->SetHandoffCallback(MakeCallback(&UbTransaction::NotifyCtpPacketHandedOff,
+                                           GetTransactionOwner()));
     m_queues.emplace(queueKey, queue);
     state.AddOutPort(outPort);
     return queue;
@@ -682,7 +692,7 @@ UbCtpTransportService::SendSegment(Ptr<UbWqeSegment> segment, const UbCtpEntityK
         !segment->GetCtpRcid() || !segment->HasTransactionCorrelation()) return false;
     UbCtpEntityKey ownerKey;
     std::string reason;
-    auto current = GetTransactionOwner()->FindCtpOutstanding(
+    auto current = GetTransactionOwner()->FindCtpAdmitted(
         *segment->GetCtpRcid(), static_cast<uint16_t>(segment->GetTaSsn()), ownerKey, reason);
     if (current != segment || !(ownerKey == key)) return false;
     auto& state = GetOrCreateEntityState(key);
@@ -1366,7 +1376,7 @@ UbCtpTransportService::BuildInboundTaOperation(const UbTransactionHeader& taHead
     operation->SetSize(logicalBytes);
     operation->SetLogicalBytes(logicalBytes);
     operation->SetPayloadBytes(payloadBytes);
-    operation->SetCarrierBytes(isReadRequest ? 1 : payloadBytes);
+    operation->SetCarrierBytes(IsPayloadFreeRequest(taOpcode) ? 1 : payloadBytes);
     if (explicitPayload != nullptr)
     {
         operation->SetExplicitPayload(explicitPayload);
@@ -1767,6 +1777,7 @@ UbCtpTransportService::DoDispose()
         }
     }
     m_registeredQueues.clear();
+    for (auto& [key, queue] : m_queues) queue->SetHandoffCallback({});
     m_queues.clear();
     m_keyJettys.clear();
     m_keyJettyRrIndex.clear();

@@ -1,6 +1,7 @@
 # Send packet format and complete-message receive validation
 
-Status: implementation and ticket acceptance passed; commit closeout follows.
+Status: complete. Implementation commit: `e941806f`.
+This document records ticket02 closeout; Prefetch ticket03 follows separately.
 Baseline: `2a28408b`; follows ticket01 implementation `0cbff1af` and closeout `2a28408b`.
 Local specification: `.scratch/send-prefetch-fix/design.md` section B, ticket02.
 

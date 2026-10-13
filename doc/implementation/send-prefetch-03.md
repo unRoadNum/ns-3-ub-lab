@@ -1,6 +1,6 @@
 # Prefetch single-packet requests and local completion
 
-Status: implementation and validation complete; commit closeout pending.
+Status: complete. Implementation commit: `6c42d275`.
 Baseline: `74380cbd`, following Send ticket01 and ticket02 implementation and closeout.
 Local specification: `.scratch/send-prefetch-fix/design.md` section C and ticket03.
 
@@ -120,4 +120,6 @@ substantive issue. No alternate packet builder/parser, ownership ledger, reliabi
 or cleanup framework was introduced. `git diff --check` passed. The full run generated two
 CSV outputs under the sample case; they were moved into the ignored execution evidence
 directory, preserving the case input and leaving no generated files in the tracked change.
-No push or PR was made. The implementation commit is recorded in the closeout commit.
+No push or PR was made. This closeout records implementation commit `6c42d275`; together
+with Send implementations `0cbff1af` and `e941806f`, it completes all three approved tickets.
+The unrelated missing pcap fixture remains an explicit full-test limitation.

@@ -1,6 +1,7 @@
 # Send message boundaries and zero-length requests
 
-Status: implemented and ticket acceptance passed; commit closeout follows.
+Status: complete. Implementation commit: `0cbff1af`.
+This document records the ticket closeout; tickets 02 and 03 remain separate work.
 Baseline: `7d569d914b64040644de8e378d94a5c2143b4f1d`.
 Local specification: `.scratch/send-prefetch-fix/design.md`, section A; ticket 01.
 

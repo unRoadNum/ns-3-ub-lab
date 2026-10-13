@@ -1,6 +1,8 @@
 # Preserve Send message boundaries and per-packet wire format
 
-Status: Accepted; implementation pending.
+Status: Accepted; implemented in Send tickets 01 and 02.
+Evidence: [message boundaries](../implementation/send-prefetch-01.md) and
+[packet format](../implementation/send-prefetch-02.md).
 
 One Send or Send_with_immediate message remains one transaction segment on one
 RTP TP channel, even when its payload spans multiple transport packets or exceeds

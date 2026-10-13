@@ -3,6 +3,7 @@
 #include "ns3/node.h"
 #include "ns3/ub-ctp.h"
 #include "ns3/ub-function.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/ub-header.h"
 #include "ns3/ub-ta-codec.h"
 #include "ns3/ub-transaction-rules.h"
@@ -12,6 +13,71 @@
 
 namespace ns3
 {
+class UbSendOffsetCodecTest : public TestCase
+{
+  public:
+    UbSendOffsetCodecTest() : TestCase("Send offset uses KiB wire units and reserved fields stay zero") {}
+    void DoRun() override
+    {
+        for (uint64_t bytes : {0ull, 4096ull, 4294963200ull, 17179868160ull})
+        {
+            UbTransactionFields fields;
+            fields.offset = bytes;
+            UbTransactionExtensionHeader offset(UbTransactionHeaderKind::OFSTETAH);
+            NS_TEST_ASSERT_MSG_EQ(WriteTransactionExtension(fields, offset), true, "aligned offset fits");
+            Packet packet;
+            packet.AddHeader(offset);
+            uint8_t raw[4]{};
+            packet.CopyData(raw, 4);
+            NS_TEST_ASSERT_MSG_EQ(raw[0], 0u, "reserved byte is zero");
+            const uint32_t wire = (uint32_t(raw[1]) << 16) | (uint32_t(raw[2]) << 8) | raw[3];
+            NS_TEST_ASSERT_MSG_EQ(wire, bytes / 1024, "independent big-endian KiB wire field");
+            UbTransactionFields decoded;
+            ReadTransactionExtension(offset, decoded);
+            NS_TEST_ASSERT_MSG_EQ(*decoded.offset, bytes, "all 24 wire bits survive byte conversion");
+        }
+        for (uint64_t bytes : {1ull, 4095ull, 17179869184ull})
+        {
+            UbTransactionFields fields;
+            fields.offset = bytes;
+            UbTransactionExtensionHeader offset(UbTransactionHeaderKind::OFSTETAH);
+            NS_TEST_ASSERT_MSG_EQ(WriteTransactionExtension(fields, offset), false,
+                                  "unaligned or over-width offsets are rejected without truncation");
+        }
+        for (auto opcode : {UbTransactionOpcode::SEND, UbTransactionOpcode::SEND_WITH_IMMEDIATE})
+        {
+            UbTransactionFields fields;
+            fields.messageTarget = UbMessageTargetFields{};
+            fields.offset = 4096;
+            if (opcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE)
+                fields.immediate = UbImmediateFields{0x1122334455667788ull, 0xaabbccdd, 0x01020304};
+            UbPacketFormat::RtpData data{fields};
+            data.opcode = opcode;
+            auto packet = Create<Packet>();
+            UbPacketFormat::EncodeRtpData(packet, data);
+            NS_TEST_ASSERT_MSG_EQ(
+                packet->GetSize(),
+                UbPacketFormat::GetRtpDataSize(data.payloadBytes, opcode, data.response, fields),
+                "estimated wire size");
+            UbPacketFormat::RtpPrefix prefix;
+            UbPacketFormat::ParseRtpPrefix(packet, prefix);
+            packet->RemoveAtStart(prefix.datalinkPacketHeader.GetSerializedSize() +
+                prefix.networkHeader.GetSerializedSize() + prefix.ipv4Header.GetSerializedSize() +
+                prefix.udpHeader.GetSerializedSize() + prefix.transportHeader.GetSerializedSize());
+            const uint32_t expected = opcode == UbTransactionOpcode::SEND ? 16 : 32;
+            NS_TEST_ASSERT_MSG_EQ(packet->GetSize(), expected, "normative full TA size with optional heads off");
+            std::vector<uint8_t> raw(packet->GetSize());
+            packet->CopyData(raw.data(), raw.size());
+            NS_TEST_ASSERT_MSG_EQ(raw[15], 4u, "offset at byte 12 is 4 KiB units");
+            if (opcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE)
+            {
+                for (uint32_t i = 24; i < 32; ++i)
+                    NS_TEST_ASSERT_MSG_EQ(raw[i], 0u, "reserved token and length serialize as zero");
+            }
+        }
+    }
+};
+
 class UbTransactionExtensionCodecTest : public TestCase
 {
  public: UbTransactionExtensionCodecTest() : TestCase("transaction extension headers encode in declared order") {}
@@ -64,6 +130,9 @@ class UbTaHeaderPlanTest : public TestCase
                 break;
             case K::TVETAH:
                 text += "TVETAH";
+                break;
+            case K::OFSTETAH:
+                text += "OFSTETAH";
                 break;
             case K::IMMETAH:
                 text += "IMMETAH";
@@ -126,14 +195,14 @@ class UbTaHeaderPlanTest : public TestCase
                               std::string("MTETAH,MAETAH,IMMETAH"),
                               "write-with-immediate keeps the rule layout order");
         NS_TEST_ASSERT_MSG_EQ(Kinds(PlanFor(UbTransactionOpcode::SEND_WITH_IMMEDIATE, true)),
-                              std::string("MTETAH,IMMETAH"),
+                              std::string("MTETAH,OFSTETAH,IMMETAH"),
                               "message request plans both headers");
 
         // A flag-driven header exists only when the wire flag is set.
-        NS_TEST_ASSERT_MSG_EQ(Kinds(PlanFor(UbTransactionOpcode::SEND)), std::string(""),
-                              "SEND plans no header while MT_EN is off");
+        NS_TEST_ASSERT_MSG_EQ(Kinds(PlanFor(UbTransactionOpcode::SEND)), std::string("OFSTETAH"),
+                              "SEND keeps mandatory offset while MT_EN is off");
         NS_TEST_ASSERT_MSG_EQ(Kinds(PlanFor(UbTransactionOpcode::SEND, true)),
-                              std::string("MTETAH"), "SEND plans MTETAH when MT_EN is set");
+                              std::string("MTETAH,OFSTETAH"), "SEND plans MTETAH when MT_EN is set");
         NS_TEST_ASSERT_MSG_EQ(Kinds(PlanFor(UbTransactionOpcode::WRITE_WITH_IMMEDIATE, false)),
                               std::string("MAETAH,IMMETAH"),
                               "WRITE_WITH_IMMEDIATE keeps its operation-required headers");
@@ -195,7 +264,7 @@ class UbTaHeaderPlanTest : public TestCase
                               "compact UDETAH presence stays with the UD flag");
         NS_TEST_ASSERT_MSG_EQ(Kinds(UbTaHeaderPlan::ForRequest(
                                   *sendRule, CompactHeaderPresence(*sendRule))),
-                              std::string("MTETAH"),
+                              std::string("MTETAH,OFSTETAH"),
                               "compact SEND parser consumes the rule-owned MTETAH");
 
         // The shared field codec round-trips every active extension header.
@@ -398,6 +467,8 @@ class UbCtpRuleDrivenLayoutTest : public TestCase
     {
         if (name == "MTETAH")
             return K::MTETAH;
+        if (name == "OFSTETAH")
+            return K::OFSTETAH;
         if (name == "IMMETAH")
             return K::IMMETAH;
         if (name == "NTFETAH")
@@ -461,8 +532,8 @@ class UbCtpRuleDrivenLayoutTest : public TestCase
     void DoRun() override
     {
         // Operation-required headers follow the rule layout; message requests never carry MAETAH.
-        CheckRequestLayout("MTETAH", UbTransactionOpcode::SEND, 32, 32);
-        CheckRequestLayout("MTETAH,IMMETAH", UbTransactionOpcode::SEND_WITH_IMMEDIATE, 32, 32);
+        CheckRequestLayout("MTETAH,OFSTETAH", UbTransactionOpcode::SEND, 32, 32);
+        CheckRequestLayout("MTETAH,OFSTETAH,IMMETAH", UbTransactionOpcode::SEND_WITH_IMMEDIATE, 32, 32);
         CheckRequestLayout("MTETAH,MAETAH,IMMETAH", UbTransactionOpcode::WRITE_WITH_IMMEDIATE, 32,
                            32);
         CheckRequestLayout("MAETAH,NTFETAH", UbTransactionOpcode::WRITE_WITH_NOTIFY, 32, 32);
@@ -593,6 +664,7 @@ class UbTransactionExtensionCodecSuite : public TestSuite
     {
         AddTestCase(new UbFullTaDecodeBoundsTest, TestCase::Duration::QUICK);
         AddTestCase(new UbTransactionExtensionCodecTest, TestCase::Duration::QUICK);
+        AddTestCase(new UbSendOffsetCodecTest, TestCase::Duration::QUICK);
         AddTestCase(new UbTaHeaderPlanTest, TestCase::Duration::QUICK);
         AddTestCase(new UbCtpRuleDrivenLayoutTest, TestCase::Duration::QUICK);
     }

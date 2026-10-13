@@ -547,6 +547,8 @@ private:
         Ptr<UbWqeSegment> segment;
         uint32_t bytesReceived{0};
         Ptr<Packet> explicitPayload;
+        uint8_t requesterType{0};
+        bool discarding{false};
     };
 
     struct BufferedInboundPacket

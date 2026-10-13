@@ -232,7 +232,10 @@ EncodeCtpData(Ptr<Packet> packet, const CtpData& description)
     memory.SetVirtualAddress(description.remoteAddress);
     memory.SetTokenId(description.remoteTokenId);
     memory.SetLength(description.logicalBytes);
-    PrependFullTaHeaders(packet, base, plan, memory, description.fields);
+    auto fields = description.fields;
+    if (!description.response && IsSendTransaction(description.opcode))
+        fields.offset = 0;
+    PrependFullTaHeaders(packet, base, plan, memory, fields);
 
     UbCompactEidHeader eid;
     eid.SetSourceEid(description.sourceEntityId);

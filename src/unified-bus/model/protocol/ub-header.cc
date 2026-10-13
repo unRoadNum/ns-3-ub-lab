@@ -3260,7 +3260,7 @@ static void Put(std::vector<uint8_t>&b,uint64_t v){for(int i=static_cast<int>(b.
 static uint64_t Get(const std::vector<uint8_t>&b,size_t off,size_t n){uint64_t v=0;for(size_t i=0;i<n&&off+i<b.size();i++)v=(v<<8)|b[off+i];return v;}
 void UbTransactionExtensionHeader::SetTokenValue(uint32_t v){m_raw.resize(4);Put(m_raw,v);}uint32_t UbTransactionExtensionHeader::GetTokenValue()const{return Get(m_raw,0,4);}
 void UbTransactionExtensionHeader::SetTaskId(uint16_t v){m_raw.resize(4);Put(m_raw,v);}uint16_t UbTransactionExtensionHeader::GetTaskId()const{return Get(m_raw,2,2);}
-void UbTransactionExtensionHeader::SetOffset(uint32_t v){m_raw.resize(4);Put(m_raw,v&0xffffff);}uint32_t UbTransactionExtensionHeader::GetOffset()const{return Get(m_raw,1,3);}
+void UbTransactionExtensionHeader::SetOffset(uint32_t v){NS_ABORT_MSG_IF(v > 0xffffff, "OFSTETAH Offset exceeds 24 bits");m_raw.resize(4);Put(m_raw,v);}uint32_t UbTransactionExtensionHeader::GetOffset()const{return Get(m_raw,1,3);}
 void UbTransactionExtensionHeader::SetUserData(uint8_t t,uint8_t o,uint8_t off,uint8_t r){m_raw={t,o,off,r};}
 uint8_t UbTransactionExtensionHeader::GetUserDataType()const{return m_raw.size()>0?m_raw[0]:0;}
 uint8_t UbTransactionExtensionHeader::GetUserDataOpcode()const{return m_raw.size()>1?m_raw[1]:0;}

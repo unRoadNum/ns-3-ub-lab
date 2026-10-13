@@ -15,8 +15,8 @@ constexpr K RS[]={K::BTAH,K::UDETAH,K::MAETAH};
 constexpr K RSB[]={K::BTAH,K::UDETAH,K::MAETAH,K::BEETAH};
 constexpr K AS[]={K::BTAH,K::UDETAH,K::MAETAH,K::TAIDETAH};
 constexpr K ASR[]={K::ATAH,K::TAIDETAH};
-constexpr K SND[]={K::BTAH,K::UDETAH,K::MTETAH};
-constexpr K SIM[]={K::BTAH,K::UDETAH,K::MTETAH,K::IMMETAH};
+constexpr K SND[]={K::BTAH,K::UDETAH,K::MTETAH,K::OFSTETAH};
+constexpr K SIM[]={K::BTAH,K::UDETAH,K::MTETAH,K::OFSTETAH,K::IMMETAH};
 constexpr K WI[]={K::BTAH,K::UDETAH,K::MTETAH,K::MAETAH,K::IMMETAH};
 constexpr K P[]={K::BTAH,K::UDETAH,K::MAETAH};
 constexpr K M[]={K::BTAH,K::UDETAH,K::MGMTETAH};
@@ -272,6 +272,8 @@ bool CheckRequiredFields(UbTransactionOpcode opcode, const UbTransactionFields& 
     default:
         break;
     }
+    if (missing.empty() && IsSendTransaction(opcode) && !fields.offset)
+        missing = "offset";
     if (!missing.empty())
     {
         result.code = UbTransactionErrorCode::MISSING_FIELD;
@@ -375,6 +377,17 @@ UbTransactionValidationResult ValidateTransactionRequest(const UbTransactionRequ
     if (request.origin == UbTransactionRequestOrigin::LOCAL_SUBMISSION)
     {
         ApplyRequiredFieldDefaults(request.opcode, result.fields, request.payloadBytes);
+    }
+    if (IsSendTransaction(request.opcode) &&
+        request.origin == UbTransactionRequestOrigin::LOCAL_SUBMISSION && !result.fields.offset)
+    {
+        result.fields.offset = 0;
+    }
+    // These IMMETAH fields are reserved only for Send_with_immediate (Appendix B.2).
+    if (request.opcode == O::SEND_WITH_IMMEDIATE && result.fields.immediate)
+    {
+        result.fields.immediate->tokenValue = 0;
+        result.fields.immediate->messageLength = 0;
     }
     if (!CheckRequiredFields(request.opcode, result.fields, request.payloadBytes, result))
     {

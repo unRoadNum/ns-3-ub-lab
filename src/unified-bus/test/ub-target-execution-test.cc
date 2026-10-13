@@ -20,7 +20,9 @@
 #include "ns3/ub-transport.h"
 
 #include <iostream>
+#include <map>
 #include <set>
+#include <vector>
 
 namespace ns3
 {
@@ -169,6 +171,7 @@ class UbTargetExecutionInboundPathTest : public TestCase
     {
         TargetExecutionPair pair = BuildTargetExecutionPair(group);
         m_observed = ObservedTargetRequest{};
+        m_expectedOpcode = opcode;
         NS_TEST_ASSERT_MSG_EQ(
             pair.receiverTransaction->SetTargetExecutor(UbTargetExecutor(
                 [this](Ptr<const UbWqeSegment> request,
@@ -184,6 +187,11 @@ class UbTargetExecutionInboundPathTest : public TestCase
                     m_observed.hasMessageTarget = fields.messageTarget.has_value();
                     m_observed.hasImmediate = fields.immediate.has_value();
                     m_observed.immediateData = fields.immediate ? fields.immediate->data : 0;
+                    if (request->GetType() == UbTransactionOpcode::SEND_WITH_IMMEDIATE && fields.immediate)
+                    {
+                        NS_TEST_EXPECT_MSG_EQ(fields.immediate->tokenValue, 0u, "RTP ignores reserved token");
+                        NS_TEST_EXPECT_MSG_EQ(fields.immediate->messageLength, 0u, "RTP ignores reserved length");
+                    }
                     m_observed.hasNotify = fields.notify.has_value();
                     m_observed.hasManagement = fields.management.has_value();
                     m_observed.hasMemoryAccess = fields.memoryAccess.has_value();
@@ -214,7 +222,7 @@ class UbTargetExecutionInboundPathTest : public TestCase
         if (opcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE)
         {
             auto fields = wqe->GetTransactionFields();
-            fields.immediate = UbImmediateFields{0x1122334455667788ull, 0, 0};
+            fields.immediate = UbImmediateFields{0x1122334455667788ull, 0xabcdef01, 99};
             wqe->SetTransactionFields(fields);
         }
         NS_TEST_ASSERT_MSG_EQ(
@@ -313,10 +321,44 @@ class UbTargetExecutionInboundPathTest : public TestCase
                     UbPacketFormat::RtpDataExtensions data;
                     NS_TEST_EXPECT_MSG_EQ(UbPacketFormat::ParseRtpDataExtensions(packet, plan, data).IsSuccess(),
                                           true, "decode actual request payload");
+                    NS_TEST_EXPECT_MSG_EQ(data.fields.offset.has_value(), true,
+                                          "Send carries its required OFSTETAH");
+                    if (data.fields.offset)
+                    {
+                        NS_TEST_EXPECT_MSG_EQ(*data.fields.offset, m_packetBytes,
+                                              "byte offset matches accumulated payload");
+                    }
+                    const bool immediate = m_expectedOpcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE &&
+                                           prefix.transportHeader.GetLastPacket();
+                    NS_TEST_EXPECT_MSG_EQ(static_cast<unsigned>(opcode),
+                        static_cast<unsigned>(immediate ? UbTransactionOpcode::SEND_WITH_IMMEDIATE
+                                                        : UbTransactionOpcode::SEND),
+                        "only the final packet carries Immediate opcode");
+                    NS_TEST_EXPECT_MSG_EQ(data.fields.immediate.has_value(), immediate,
+                                          "only the final packet carries IMMETAH");
+                    if (data.fields.immediate)
+                    {
+                        NS_TEST_EXPECT_MSG_EQ(data.fields.immediate->tokenValue, 0u,
+                                              "Send Immediate token is reserved");
+                        NS_TEST_EXPECT_MSG_EQ(data.fields.immediate->messageLength, 0u,
+                                              "Send Immediate length is reserved");
+                    }
                     ++m_packets;
                     m_packetBytes += data.payloadBytes;
                     m_tpns.insert(prefix.transportHeader.GetSrcTpn());
                     m_tassns.insert(request.GetIniTaSsn());
+                    std::cout << "Send packet psn=" << prefix.transportHeader.GetPsn()
+                              << " opcode=" << unsigned(opcode) << " offset="
+                              << data.fields.offset.value_or(UINT64_MAX) << " payload=" << data.payloadBytes
+                              << " wire=" << packet->GetSize() << " immediate=" << immediate << '\n';
+                    if (data.fields.immediate)
+                    {
+                        std::vector<uint8_t> raw(packet->GetSize());
+                        packet->CopyData(raw.data(), raw.size());
+                        for (uint32_t i = data.headerBytes - 8; i < data.headerBytes; ++i) raw[i] = 0xff;
+                        packet->RemoveAtStart(packet->GetSize());
+                        packet->AddAtEnd(Create<Packet>(raw.data(), raw.size()));
+                    }
                 }
             }
         }
@@ -359,6 +401,7 @@ class UbTargetExecutionInboundPathTest : public TestCase
     uint32_t m_packets{0}, m_packetBytes{0};
     std::set<uint32_t> m_tpns, m_tassns;
     ObservedTargetRequest m_observed;
+    UbTransactionOpcode m_expectedOpcode{UbTransactionOpcode::MAX_OPCODE};
     uint32_t m_completions{0};
     uint32_t m_responseCount{0};
 };
@@ -605,8 +648,14 @@ class UbCtpSendMessageBoundaryTest : public TestCase
             [this](Ptr<const UbWqeSegment> request, const UbTransactionRule&, UbTargetCompletion done) {
                 ++m_calls;
                 m_payload += request->GetPayloadBytes();
+                NS_TEST_EXPECT_MSG_EQ(request->GetTransactionFields().offset.value_or(UINT64_MAX),
+                                      0u, "CTP ignores nonzero reserved wire offset");
                 if (request->GetType() == UbTransactionOpcode::SEND_WITH_IMMEDIATE)
                 {
+                    NS_TEST_EXPECT_MSG_EQ(request->GetTransactionFields().immediate->tokenValue,
+                                          0u, "received Send Immediate token is ignored");
+                    NS_TEST_EXPECT_MSG_EQ(request->GetTransactionFields().immediate->messageLength,
+                                          0u, "received Send Immediate length is ignored");
                     NS_TEST_EXPECT_MSG_EQ(request->GetTransactionFields().immediate->data,
                                           0x1122334455667788ull, "Immediate survives even empty Send");
                 }
@@ -621,12 +670,13 @@ class UbCtpSendMessageBoundaryTest : public TestCase
             wqe->SetSport(0);
             wqe->SetDport(0);
             wqe->SetPriority(kTargetExecutionPriority);
+            auto fields = wqe->GetTransactionFields();
+            fields.offset = 123; // Reserved for CTP, including a deliberately unaligned input.
             if (opcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE)
             {
-                auto fields = wqe->GetTransactionFields();
-                fields.immediate = UbImmediateFields{0x1122334455667788ull, 0, 0};
-                wqe->SetTransactionFields(fields);
+                fields.immediate = UbImmediateFields{0x1122334455667788ull, 0xabcdef01, 99};
             }
+            wqe->SetTransactionFields(fields);
             return wqe;
         };
         auto wqe = makeWqe(bytes);
@@ -693,6 +743,29 @@ class UbCtpSendMessageBoundaryTest : public TestCase
                 UbPacketFormat::CtpDataParsed data;
                 NS_TEST_EXPECT_MSG_EQ(UbPacketFormat::ParseCtpDataExtensions(packet, plan, data),
                                       true, "parse complete CTP payload and padding");
+                NS_TEST_EXPECT_MSG_EQ(data.fields.offset.value_or(UINT64_MAX), 0u,
+                                      "CTP output offset is zero");
+                UbPacketFormat::CtpData description;
+                description.opcode = opcode;
+                description.payloadBytes = data.payloadBytes;
+                description.fields = data.fields;
+                NS_TEST_EXPECT_MSG_EQ(packet->GetSize(), UbPacketFormat::GetCtpDataSize(description),
+                                      "CTP estimate includes only actual headers, payload and padding");
+                if (data.fields.immediate)
+                {
+                    NS_TEST_EXPECT_MSG_EQ(data.fields.immediate->tokenValue, 0u, "reserved wire token zero");
+                    NS_TEST_EXPECT_MSG_EQ(data.fields.immediate->messageLength, 0u, "reserved wire length zero");
+                }
+                // Corrupt only reserved raw fields after observing conformant local output.
+                // Preserve packet tags while replacing the bytes delivered to the real receiver.
+                std::vector<uint8_t> raw(packet->GetSize());
+                packet->CopyData(raw.data(), raw.size());
+                const uint32_t offsetAt = data.headerBytes - (data.fields.immediate ? 16 : 0) - 4;
+                raw[offsetAt + 1] = raw[offsetAt + 2] = raw[offsetAt + 3] = 0xff;
+                if (data.fields.immediate)
+                    for (uint32_t i = data.headerBytes - 8; i < data.headerBytes; ++i) raw[i] = 0xff;
+                packet->RemoveAtStart(packet->GetSize());
+                packet->AddAtEnd(Create<Packet>(raw.data(), raw.size()));
                 ++m_packets;
                 m_wireBytes += data.payloadBytes;
             }
@@ -776,6 +849,9 @@ class UbSendGeometryBoundaryTest : public TestCase
                 NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpDataExtensions(packet, plan, data).IsSuccess(),
                                       true, "decode final payload through the production parser");
                 NS_TEST_ASSERT_MSG_EQ(data.payloadBytes, tailBytes, "exact final payload length");
+                NS_TEST_ASSERT_MSG_EQ(data.fields.offset.has_value(), true, "extreme tail has offset");
+                if (data.fields.offset)
+                    NS_TEST_ASSERT_MSG_EQ(*data.fields.offset, tailOffset, "real descriptor offset does not wrap");
                 NS_TEST_ASSERT_MSG_EQ(uint64_t(tailOffset) + data.payloadBytes, bytes,
                                       "accumulated message bytes do not wrap");
                 segment->UpdateSentBytes(bytes == 0 ? 1 : tailBytes);
@@ -848,11 +924,212 @@ class UbSendMissingTailTest : public TestCase
     uint32_t m_calls{0}, m_completed{0}, m_dropped{0};
 };
 
+class UbSendMalformedMessageTest : public TestCase
+{
+  public:
+    UbSendMalformedMessageTest() : TestCase("malformed Send messages discard through their tail") {}
+  private:
+    int ObserveResponse(Ptr<Packet> packet, uint32_t, uint32_t, Ptr<UbPort> port)
+    {
+        UbPacketFormat::RtpPrefix prefix;
+        if (UbPacketFormat::TryParseRtpPrefix(packet, prefix) &&
+            prefix.transportHeader.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA))
+            ++m_responses;
+        Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+        return 0;
+    }
+    void Inject(const TargetExecutionPair& pair, UbPacketFormat::RtpData data)
+    {
+        auto packet = Create<Packet>(data.payloadBytes);
+        UbPacketFormat::EncodeRtpData(packet, data);
+        pair.receiverTp->RecvDataPacket(packet);
+    }
+    void RunCallbacks()
+    {
+        Simulator::Stop(MicroSeconds(1));
+        Simulator::Run();
+    }
+    void DoRun() override
+    {
+        for (uint32_t defect = 0; defect < 11; ++defect)
+        {
+            auto pair = BuildTargetExecutionPair();
+            m_calls = m_responses = 0;
+            pair.receiverPort->SetFaultCallBack(
+                MakeCallback(&UbSendMalformedMessageTest::ObserveResponse, this));
+            pair.receiverTransaction->SetTargetExecutor(UbTargetExecutor(
+                [this](Ptr<const UbWqeSegment>, const UbTransactionRule&, UbTargetCompletion done) {
+                    ++m_calls;
+                    done(UbWorkExecutionResult{});
+                }));
+            UbTransactionFields fields;
+            UbPacketFormat::RtpData data{fields};
+            data.opcode = UbTransactionOpcode::SEND;
+            data.sourceTpn = 101;
+            data.destinationTpn = 202;
+            data.link.packetVl = data.link.creditTargetVl = kTargetExecutionPriority;
+            data.rcId = kTargetExecutionJettyNum;
+            data.source = pair.senderTp->GetSip();
+            data.destination = pair.senderTp->GetDip();
+            fields.messageTarget = UbMessageTargetFields{};
+            fields.offset = defect == 0 ? 1024 : 0;
+            data.payloadBytes = 4096;
+            Inject(pair, data);
+            data.psn = 1;
+            fields.offset = defect == 1 ? 8192 : 4096;
+            if (defect == 2) data.taSsn = 1;
+            if (defect == 3) data.rcId = 4;
+            if (defect == 4) data.sourceTpn = 102;
+            if (defect == 5)
+            {
+                data.opcode = UbTransactionOpcode::SEND_WITH_IMMEDIATE;
+                fields.immediate = UbImmediateFields{42, 0, 0};
+            }
+            if (defect == 6) data.payloadBytes = 1024;
+            if (defect == 8) data.opcode = UbTransactionOpcode::WRITE;
+            if (defect >= 9)
+            {
+                data.opcode = UbTransactionOpcode::WRITE;
+                data.sourceTpn = 102;
+                data.lastPacket = defect == 10;
+            }
+            Inject(pair, data);
+            RunCallbacks();
+            NS_TEST_ASSERT_MSG_EQ(m_calls, 0u, "nonfinal malformed input never executes");
+            NS_TEST_ASSERT_MSG_EQ(pair.receiverTp->GetInboundTaUnitCountForTest(), (defect == 10 ? 0u : 1u),
+                                  "one assembly or discard marker waits for its tail");
+            data.psn = 2;
+            fields.offset = 8192;
+            data.payloadBytes = defect == 7 ? 0 : 1;
+            data.taSsn = 0;
+            data.rcId = kTargetExecutionJettyNum;
+            data.sourceTpn = 101;
+            data.opcode = UbTransactionOpcode::SEND;
+            fields.immediate.reset();
+            data.lastPacket = true;
+            Inject(pair, data);
+            RunCallbacks();
+            NS_TEST_ASSERT_MSG_EQ(m_calls, 0u, "bad message tail cannot become a new request");
+            NS_TEST_ASSERT_MSG_EQ(m_responses, 0u, "malformed messages generate no TA response");
+            NS_TEST_ASSERT_MSG_EQ(pair.receiverTp->GetInboundTaUnitCountForTest(), 0u,
+                                  "tail removes the discard marker");
+            const uint32_t badCalls = m_calls;
+            data.psn = 3;
+            data.msn = 1;
+            data.taSsn = 1;
+            fields.offset = 0;
+            data.payloadBytes = 1;
+            Inject(pair, data);
+            RunCallbacks();
+            NS_TEST_ASSERT_MSG_EQ(m_calls, 1u, "the next independent valid message executes");
+            NS_TEST_ASSERT_MSG_EQ(m_responses, 1u, "only the valid message receives a TA response");
+            std::cout << "Malformed Send defect=" << defect << " bad-executions=" << badCalls << " next-executions="
+                      << m_calls << " assemblies=" << pair.receiverTp->GetInboundTaUnitCountForTest() << '\n';
+            Simulator::Destroy();
+        }
+    }
+    uint32_t m_calls{0}, m_responses{0};
+};
+
+class UbSendRetransmittedWireTest : public TestCase
+{
+  public:
+    UbSendRetransmittedWireTest() : TestCase("GBN and Selective preserve Send packet headers and one target execution") {}
+  private:
+    int OnWire(Ptr<Packet> packet, uint32_t, uint32_t, Ptr<UbPort> port)
+    {
+        UbPacketFormat::RtpDataBase base;
+        if (UbPacketFormat::ParseRtpDataBase(packet, base).IsSuccess() && !base.transaction.isResponse)
+        {
+            const auto& prefix = base.prefix;
+            const uint32_t prefixBytes = prefix.datalinkPacketHeader.GetSerializedSize() +
+                prefix.networkHeader.GetSerializedSize() + prefix.ipv4Header.GetSerializedSize() +
+                prefix.udpHeader.GetSerializedSize() + prefix.transportHeader.GetSerializedSize();
+            auto ta = packet->CreateFragment(prefixBytes, packet->GetSize() - prefixBytes);
+            std::vector<uint8_t> bytes(ta->GetSize());
+            ta->CopyData(bytes.data(), bytes.size());
+            const uint32_t psn = prefix.transportHeader.GetPsn();
+            auto [it, inserted] = m_packets.emplace(psn, bytes);
+            if (!inserted)
+            {
+                ++m_retransmissions;
+                NS_TEST_EXPECT_MSG_EQ((it->second == bytes), true,
+                                      "TA and payload bytes match the first transmission");
+            }
+            if (psn == 1 && !m_dropped)
+            {
+                m_dropped = true;
+                Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+                return 0;
+            }
+        }
+        port->TransmitPacket(packet, Time(0));
+        return 0;
+    }
+    void OnComplete(uint32_t, uint32_t) { ++m_completions; }
+    void DoRun() override
+    {
+        for (auto mode : {UbRetransmissionMode::GBN, UbRetransmissionMode::SELECTIVE})
+            for (auto opcode : {UbTransactionOpcode::SEND, UbTransactionOpcode::SEND_WITH_IMMEDIATE})
+            {
+                auto pair = BuildTargetExecutionPair();
+                m_packets.clear();
+                m_dropped = false;
+                m_retransmissions = m_calls = m_completions = 0;
+                for (auto tp : {pair.senderTp, pair.receiverTp})
+                {
+                    tp->SetRetransEnable(true);
+                    tp->SetRetransmissionMode(mode);
+                    tp->SetBaseRto(MicroSeconds(5));
+                }
+                pair.senderPort->SetFaultCallBack(MakeCallback(&UbSendRetransmittedWireTest::OnWire, this));
+                pair.senderJetty->SetClientCallback(MakeCallback(&UbSendRetransmittedWireTest::OnComplete, this));
+                pair.receiverTransaction->SetTargetExecutor(UbTargetExecutor(
+                    [this, opcode](Ptr<const UbWqeSegment> request, const UbTransactionRule&, UbTargetCompletion done) {
+                        ++m_calls;
+                        NS_TEST_EXPECT_MSG_EQ(request->GetPayloadBytes(), 8193u, "ordered complete message");
+                        NS_TEST_EXPECT_MSG_EQ(static_cast<unsigned>(request->GetType()),
+                                              static_cast<unsigned>(opcode), "final opcode merged");
+                        if (opcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE)
+                            NS_TEST_EXPECT_MSG_EQ(request->GetTransactionFields().immediate->data,
+                                                  0x1122334455667788ull, "final Immediate merged");
+                        done(UbWorkExecutionResult{});
+                    }));
+                auto wqe = pair.senderFunction->CreateWqe(pair.sender->GetId(), pair.receiver->GetId(),
+                                                           8193, 909, opcode);
+                if (opcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE)
+                {
+                    UbTransactionFields fields;
+                    fields.immediate = UbImmediateFields{0x1122334455667788ull, 0, 0};
+                    wqe->SetTransactionFields(fields);
+                }
+                NS_TEST_ASSERT_MSG_EQ(static_cast<unsigned>(pair.senderFunction->SubmitWqe(wqe,
+                    kTargetExecutionJettyNum).status), 0u, "submit real message");
+                Simulator::Stop(MilliSeconds(1));
+                Simulator::Run();
+                NS_TEST_ASSERT_MSG_EQ(m_dropped, true, "middle packet was withheld once");
+                NS_TEST_ASSERT_MSG_GT(m_retransmissions, 0u, "transport actually recovered the loss");
+                NS_TEST_ASSERT_MSG_EQ(m_packets.size(), 3u, "three distinct PSNs");
+                NS_TEST_ASSERT_MSG_EQ(m_calls, 1u, "only one complete target execution");
+                NS_TEST_ASSERT_MSG_EQ(m_completions, 1u, "only one transaction completion");
+                std::cout << "Send recovery mode=" << unsigned(mode) << " opcode=" << unsigned(opcode)
+                          << " retransmissions=" << m_retransmissions << " executions=" << m_calls
+                          << " completions=" << m_completions << '\n';
+                Simulator::Destroy();
+            }
+    }
+    std::map<uint32_t, std::vector<uint8_t>> m_packets;
+    bool m_dropped{false};
+    uint32_t m_retransmissions{0}, m_calls{0}, m_completions{0};
+};
+
 class UbTargetExecutionSeamSuite : public TestSuite
 {
   public:
     UbTargetExecutionSeamSuite() : TestSuite("unified-bus-target-execution", Type::UNIT)
     {
+        AddTestCase(new UbSendRetransmittedWireTest, TestCase::Duration::QUICK);
+        AddTestCase(new UbSendMalformedMessageTest, TestCase::Duration::QUICK);
         AddTestCase(new UbSendGeometryBoundaryTest, TestCase::Duration::QUICK);
         AddTestCase(new UbSendMissingTailTest, TestCase::Duration::QUICK);
         AddTestCase(new UbCtpSendMessageBoundaryTest, TestCase::Duration::QUICK);

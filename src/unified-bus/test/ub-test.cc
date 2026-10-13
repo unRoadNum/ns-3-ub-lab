@@ -34140,7 +34140,7 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(estimatedSize,
                               packet->GetSize(),
                               "the packet size estimate equals the built packet size");
-        // Frozen from the pre-extraction RTP builder at a4e7025844dd.
+        // Non-Send literals preserve a4e7025844dd; Send follows ADR0033: offset plus reserved zeros.
         const std::map<uint8_t, std::string> expectedTaBytes{
             {3,
              "03000000001000000000000000001000000042000000004000000000000000000000000000000000"
@@ -34151,11 +34151,9 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
             {8,
              "0800000000100000000000000000100000004200000000080000000000000000"},
             {0,
-             "00000000081000000211234500000000000000000000000000000000000000000000000000000000"
-             "00000000"},
+             "000000000810000002112345000000000000000000000000000000000000000000000000000000000000000000000000"},
             {1,
-             "01000000081000000211234511121314151617180000009900000020000000000000000000000000"
-             "0000000000000000000000000000000000000000"},
+             "01000000081000000211234500000000111213141516171800000000000000000000000000000000000000000000000000000000000000000000000000000000"},
             {4,
              "04000000081000000211234500000000000010000000420000000020111213141516171800000099"
              "000000200000000000000000000000000000000000000000000000000000000000000000"},
@@ -34211,7 +34209,7 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
             capturedHex << std::hex << std::setfill('0') << std::setw(2) << unsigned(byte);
         }
         NS_TEST_ASSERT_MSG_EQ(capturedHex.str(), expectedTaBytes.at(static_cast<uint8_t>(opcode)),
-                              "valid RTP TA and payload bytes preserve the frozen baseline");
+                              "valid RTP bytes match the independently specified operation layout");
         Ptr<Packet> decodeCopy = packet->Copy();
         const uint32_t carrierBytes = packet->GetSize() - taCopy->GetSize();
         auto carrierPrefix = packet->CreateFragment(0, carrierBytes);
@@ -34344,8 +34342,9 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         }
         if (decoded.immediate.has_value())
         {
-            NS_TEST_ASSERT_MSG_EQ(decoded.immediate->messageLength, 32u,
-                                  "decoded IMMETAH message length matches the sent value");
+            const uint32_t expectedLength = opcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE ? 0 : 32;
+            NS_TEST_ASSERT_MSG_EQ(decoded.immediate->messageLength, expectedLength,
+                                  "Send reserves message length; Write preserves its effective value");
             NS_TEST_ASSERT_MSG_EQ(decoded.immediate->data, 0x1112131415161718ull,
                                   "decoded IMMETAH data matches the sent value");
         }
@@ -34365,7 +34364,7 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
                                                 Ptr<UbTransportChannel> senderTp,
                                                 Ptr<UbTransportChannel> receiverTp)
     {
-        // A field-less SEND declares no MTETAH, so only its two payload bytes remain.
+        // A field-less SEND omits MTETAH but retains its mandatory offset header.
         Ptr<UbWqeSegment> segment =
             BuildRequestSegment(topo,
                                 senderTp,
@@ -34392,7 +34391,7 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         UbTransactionHeader taHeader;
         NS_TEST_ASSERT_MSG_NE(packet->RemoveHeader(taHeader), 0u, "RTP basic header decodes");
         NS_TEST_ASSERT_MSG_EQ(taHeader.GetMtEn(), false, "field-less SEND declares no MTETAH");
-        NS_TEST_ASSERT_MSG_EQ(packet->GetSize(), 2u, "only the payload remains");
+        NS_TEST_ASSERT_MSG_EQ(packet->GetSize(), 6u, "offset and two payload bytes remain");
 
         // Claim the required header without carrying its bytes.
         taHeader.SetMtEn(true);
@@ -34412,7 +34411,7 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
      * GBN retransmission reuses the recorded descriptor, so the estimate must match the packet the
      * retransmission path rebuilds rather than a fixed header constant.
      */
-    void CheckGbnRetransmissionEstimate()
+    void CheckRetransmissionEstimate(UbTransactionOpcode opcode, UbRetransmissionMode mode)
     {
         Config::Reset();
         GlobalValue::Bind("UB_CC_ENABLED", BooleanValue(false));
@@ -34423,20 +34422,21 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
                 ->GetTransportChannelManager()
                 ->GetTp(kUrmaWriteRegressionSenderTpn);
         NS_TEST_ASSERT_MSG_NE(senderTp, nullptr, "Sender TP should exist");
-        senderTp->SetRetransmissionMode(UbRetransmissionMode::GBN);
+        senderTp->SetRetransmissionMode(mode);
         senderTp->SetRetransEnable(true);
 
         constexpr uint32_t segmentBytes = UB_MTU_BYTE + 17;
         Ptr<UbWqeSegment> segment = BuildRequestSegment(topo,
                                                         senderTp,
-                                                        UbTransactionOpcode::WRITE,
+                                                        opcode,
                                                         segmentBytes,
                                                         segmentBytes,
-                                                        RequestFields(UbTransactionOpcode::WRITE));
+                                                        RequestFields(opcode));
         senderTp->UpdatePsnCnt(segment->GetPsnSize());
         senderTp->UpDateMsnCnt(1);
         senderTp->PushWqeSegment(segment);
 
+        std::array<uint32_t, 2> sizes{};
         for (uint32_t packetIndex = 0; packetIndex < 2; ++packetIndex)
         {
             const uint32_t estimated = senderTp->GetNextPacketSize();
@@ -34445,20 +34445,33 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
             NS_TEST_ASSERT_MSG_EQ(estimated,
                                   packet->GetSize(),
                                   "the new data packet estimate equals the built packet size");
+            sizes[packetIndex] = packet->GetSize();
+            if (IsSendTransaction(opcode))
+            {
+                const uint32_t taBytes = opcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE && packetIndex == 1
+                                             ? 32 : 16;
+                NS_TEST_ASSERT_MSG_EQ(packet->GetSize(), (54 + taBytes + (packetIndex == 0 ? 4096 : 17)),
+                                      "fixed RTP prefix plus normative Send TA and payload bytes");
+            }
         }
 
         // A timeout prepares a GBN retransmission from the sender UNA and records its descriptor.
         senderTp->ReTxTimeout();
-        NS_TEST_ASSERT_MSG_EQ(senderTp->HasPendingGbnRetransmissionForTest(), true,
-                              "the timeout prepares one GBN retransmission");
-        const uint32_t retransmissionEstimate = senderTp->GetNextPacketSize();
-        Ptr<Packet> retransmission = senderTp->GetNextPacketForTest();
-        NS_TEST_ASSERT_MSG_NE(retransmission, nullptr, "GBN retransmission packet is rebuilt");
-        if (retransmission != nullptr)
+        if (mode == UbRetransmissionMode::GBN)
+            NS_TEST_ASSERT_MSG_EQ(senderTp->HasPendingGbnRetransmissionForTest(), true,
+                                  "timeout prepares GBN retransmission");
+        else
+            NS_TEST_ASSERT_MSG_EQ(senderTp->GetPendingSelectiveRetransmissionCountForTest(), 2u,
+                                  "timeout prepares both Selective retransmissions");
+        for (uint32_t packetIndex = 0; packetIndex < 2; ++packetIndex)
         {
-            NS_TEST_ASSERT_MSG_EQ(retransmissionEstimate,
-                                  retransmission->GetSize(),
-                                  "the GBN retransmission estimate equals the rebuilt packet size");
+            const uint32_t estimated = senderTp->GetNextPacketSize();
+            Ptr<Packet> retransmission = senderTp->GetNextPacketForTest();
+            NS_TEST_ASSERT_MSG_NE(retransmission, nullptr, "retransmission packet is rebuilt");
+            NS_TEST_ASSERT_MSG_EQ(estimated, retransmission->GetSize(),
+                                  "retransmission estimate matches the actual packet");
+            NS_TEST_ASSERT_MSG_EQ(retransmission->GetSize(), sizes[packetIndex],
+                                  "retransmission preserves the per-packet new-send size");
         }
         Simulator::Destroy();
     }
@@ -34487,9 +34500,9 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         CheckRequestLayout(topo, senderTp, receiverTp, UbTransactionOpcode::ATOMIC_SWAP, 8, 8,
                            {K::MAETAH}, false, false, false);
         CheckRequestLayout(topo, senderTp, receiverTp, UbTransactionOpcode::SEND, 32, 32,
-                           {K::MTETAH}, true, false, false);
+                           {K::MTETAH, K::OFSTETAH}, true, false, false);
         CheckRequestLayout(topo, senderTp, receiverTp, UbTransactionOpcode::SEND_WITH_IMMEDIATE, 32,
-                           32, {K::MTETAH, K::IMMETAH}, true, false, false);
+                           32, {K::MTETAH, K::OFSTETAH, K::IMMETAH}, true, false, false);
         CheckRequestLayout(topo, senderTp, receiverTp, UbTransactionOpcode::WRITE_WITH_IMMEDIATE,
                            32, 32, {K::MTETAH, K::MAETAH, K::IMMETAH}, true, false, false);
         CheckRequestLayout(topo, senderTp, receiverTp, UbTransactionOpcode::WRITE_WITH_NOTIFY, 32,
@@ -34536,7 +34549,10 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
 
         CheckClaimedHeaderWithoutBytesRejected(topo, senderTp, receiverTp);
 
-        CheckGbnRetransmissionEstimate();
+        for (auto opcode : {UbTransactionOpcode::WRITE, UbTransactionOpcode::SEND,
+                            UbTransactionOpcode::SEND_WITH_IMMEDIATE})
+            for (auto mode : {UbRetransmissionMode::GBN, UbRetransmissionMode::SELECTIVE})
+                CheckRetransmissionEstimate(opcode, mode);
 
         Simulator::Destroy();
         Config::Reset();

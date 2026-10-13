@@ -251,12 +251,37 @@ class UbTransactionRequiredFieldDefaultsTest : public TestCase
                               "local SEND_WITH_IMMEDIATE receives both required headers");
         NS_TEST_ASSERT_MSG_EQ(immediate.fields.immediate.has_value(), true,
                               "local immediate header is filled");
-        NS_TEST_ASSERT_MSG_EQ(immediate.fields.immediate->messageLength, 64u,
-                              "IMMETAH message length follows the transaction payload length");
+        NS_TEST_ASSERT_MSG_EQ(immediate.fields.immediate->messageLength, 0u,
+                              "Send Immediate message length is reserved");
         NS_TEST_ASSERT_MSG_EQ(immediate.fields.immediate->data, 0ull,
                               "IMMETAH immediate data defaults to zero");
         NS_TEST_ASSERT_MSG_EQ(immediate.fields.immediate->tokenValue, 0u,
                               "IMMETAH token defaults to zero");
+
+        UbTransactionFields reserved;
+        reserved.messageTarget = UbMessageTargetFields{};
+        reserved.offset = 4096;
+        reserved.immediate = UbImmediateFields{0x1122334455667788ull, 0xabcdef01, 99};
+        for (auto origin : {UbTransactionRequestOrigin::LOCAL_SUBMISSION,
+                            UbTransactionRequestOrigin::INBOUND_DECODE})
+        {
+            auto input = InboundRequest(UbTransactionOpcode::SEND_WITH_IMMEDIATE, 1, 1, reserved);
+            input.origin = origin;
+            const auto normalized = ValidateTransactionRequest(input);
+            NS_TEST_ASSERT_MSG_EQ(normalized.IsValid(), true, "nonzero reserved fields do not reject Send");
+            NS_TEST_ASSERT_MSG_EQ(normalized.fields.immediate->data, reserved.immediate->data,
+                                  "Immediate data remains effective");
+            NS_TEST_ASSERT_MSG_EQ(normalized.fields.immediate->tokenValue, 0u, "reserved token ignored");
+            NS_TEST_ASSERT_MSG_EQ(normalized.fields.immediate->messageLength, 0u, "reserved length ignored");
+            NS_TEST_ASSERT_MSG_EQ(*normalized.fields.offset, 4096u, "RTP offset remains effective");
+        }
+        reserved.memoryAccess = UbMemoryAccessFields{0, 0, 1};
+        auto writeReserved = ValidateTransactionRequest(
+            LocalRequest(UbTransactionOpcode::WRITE_WITH_IMMEDIATE, 1, 1, reserved));
+        NS_TEST_ASSERT_MSG_EQ(writeReserved.fields.immediate->tokenValue, 0xabcdef01u,
+                              "Write Immediate token remains effective");
+        NS_TEST_ASSERT_MSG_EQ(writeReserved.fields.immediate->messageLength, 99u,
+                              "Write Immediate length remains effective");
 
         auto writeImmediate = ValidateTransactionRequest(
             LocalRequest(UbTransactionOpcode::WRITE_WITH_IMMEDIATE, 32, 32));

@@ -169,8 +169,8 @@ struct UbTransactionFields
     std::optional<UbMessageTargetFields> messageTarget;
     /** Optional wire task identifier. */
     std::optional<uint16_t> taskId;
-    /** Optional byte offset. */
-    std::optional<uint32_t> offset;
+    /** Byte offset; wide enough to preserve every decoded 24-bit KiB wire value. */
+    std::optional<uint64_t> offset;
     /** IMMETAH: immediate value, token, and message length. */
     std::optional<UbImmediateFields> immediate;
     /** NTFETAH: notify address, token, and payload. */

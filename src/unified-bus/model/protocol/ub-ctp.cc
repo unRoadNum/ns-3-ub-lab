@@ -1324,6 +1324,8 @@ UbCtpTransportService::BuildInboundTaOperation(const UbTransactionHeader& taHead
     request.logicalBytes = logicalBytes;
     request.payloadBytes = payloadBytes;
     request.fields = fields;
+    if (IsSendTransaction(taOpcode))
+        request.fields.offset = 0;
     request.maxPayloadBytes = GetTransactionConstraints().maxSegmentBytes;
     request.origin = UbTransactionRequestOrigin::INBOUND_DECODE;
     const auto validation = ValidateTransactionRequest(request);
@@ -1358,7 +1360,7 @@ UbCtpTransportService::BuildInboundTaOperation(const UbTransactionHeader& taHead
     operation->SetRemoteTokenId(maHeader.GetTokenId());
     operation->SetResponseBytes(resolved.responsePayloadBytes);
     operation->SetNeedsTransactionResponse(resolved.requiresResponse);
-    operation->SetTransactionFields(fields);
+    operation->SetTransactionFields(validation.fields);
     operation->SetTransactionResolved(resolved);
 
     operation->SetSize(logicalBytes);

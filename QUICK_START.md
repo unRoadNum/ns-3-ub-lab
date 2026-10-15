@@ -97,6 +97,10 @@ python3.12 ./ns3 build -j "$BUILD_JOBS" ub-quick-example
 
 如果需要开发或验证 ns-3 其他模块，再使用不带 `--enable-modules` 的全量配置。
 
+### 运行性能配置
+
+MTP 默认关闭，LTO 为可选构建优化。开启命令、适用场景及复测边界见 [运行优化说明](doc/benchmarks/runtime-options-20261015.md)。
+
 ### （可选）启用 Unison 多线程并行仿真
 
 如需启用 Unison for ns-3 的多线程并行仿真（MTP），请在配置阶段加入 `--enable-mtp`（可同时启用示例）：

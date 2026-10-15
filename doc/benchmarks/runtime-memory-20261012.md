@@ -4,6 +4,9 @@ The changes reduce connection-search work, sequence-window storage, and trace-fi
 work. They preserve the packet model, event scheduling, simulated time, public interfaces and
 trace output for valid inputs. Integration base: `89b96eb8` (GitCode main, 2026-10-12).
 
+See [runtime build options and qualification results](runtime-options-20261015.md)
+for the existing MTP/LTO controls and the subsequent event-wrapper evaluation.
+
 ## Changes and applicable workloads
 
 - Connection lookup uses the existing peer/priority index and the canonical node-pair range in

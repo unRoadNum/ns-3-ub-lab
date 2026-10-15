@@ -98,6 +98,10 @@ available, CMake reports the missing generator during configuration.
 
 If you need to develop or validate other ns-3 modules, use a full configuration without `--enable-modules`.
 
+### Runtime performance options
+
+MTP is disabled by default; LTO is an optional build optimization. See the [runtime optimization guide](doc/benchmarks/runtime-options-20261015.md) for activation commands, intended workloads, and measured limitations.
+
 ### (Optional) Enable Unison multi-threaded simulation
 
 To enable Unison for ns-3 multi-threaded parallel simulation (MTP), add `--enable-mtp` during configuration (you may also enable examples):

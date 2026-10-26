@@ -21,6 +21,10 @@ void
 RoceQueuePair::DoDispose()
 {
     m_executionEvent.Cancel();
+    for (auto& ack : m_completedAcks)
+    {
+        ack.expiryEvent.Cancel();
+    }
     Object::DoDispose();
 }
 } // namespace ns3

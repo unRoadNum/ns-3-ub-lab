@@ -184,6 +184,7 @@ class RoceWritePathTest : public TestCase
                                                 target,
                                                 Ipv4Address("10.0.0.2"),
                                                 Mac48Address::ConvertFrom(swRight->GetAddress()));
+        requester->SetAttribute("SendWindow", UintegerValue(1));
         responder->SetAttribute("ExecutionDelay", TimeValue(NanoSeconds(50)));
         responder->SetExecutor(MakeCallback(&RoceWritePathTest::Execute, this));
         requester->SetCompletionCallback(MakeCallback(&RoceWritePathTest::Completed, this));

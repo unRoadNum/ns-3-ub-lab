@@ -7,11 +7,14 @@
 #include "ns3/object.h"
 #include "ns3/packet.h"
 
+#include <cstdint>
+#include <deque>
+
 namespace ns3
 {
 class RoceTransportService;
 
-/** Local preconfigured RC connection state; one outstanding Write in ticket 02. */
+/** Local preconfigured RC connection state and Write replay records. */
 class RoceQueuePair : public Object
 {
   public:
@@ -29,7 +32,13 @@ class RoceQueuePair : public Object
 
     bool IsIdle() const
     {
-        return !m_requestPending && !m_executionPending;
+        return m_requests.empty() && !m_executionPending && !m_incoming.active &&
+               m_incomingQueue.empty() && m_completedAcks.empty();
+    }
+
+    bool IsClosed() const
+    {
+        return m_closed;
     }
 
   protected:
@@ -37,17 +46,53 @@ class RoceQueuePair : public Object
 
   private:
     friend class RoceTransportService;
+
+    struct WriteRequest
+    {
+        uint64_t workRequestId{0};
+        uint64_t address{0};
+        uint32_t rkey{0};
+        uint32_t bytes{0};
+        uint32_t firstPsn{0};
+        uint32_t lastPsn{0};
+        uint32_t segmentCount{0};
+        uint32_t retries{0};
+        Ptr<Packet> payload;
+        EventId retryEvent;
+    };
+
+    struct IncomingWrite
+    {
+        bool active{false};
+        uint32_t firstPsn{0};
+        uint32_t lastPsn{0};
+        uint32_t nextPsn{0};
+        uint32_t totalBytes{0};
+        uint64_t address{0};
+        uint32_t rkey{0};
+        Ptr<Packet> data;
+    };
+
+    struct CompletedAck
+    {
+        uint32_t psn{0};
+        bool success{false};
+        EventId expiryEvent;
+    };
+
+    std::deque<WriteRequest> m_requests;
+    IncomingWrite m_incoming;
+    std::deque<IncomingWrite> m_incomingQueue;
+    IncomingWrite m_execution;
+    std::deque<CompletedAck> m_completedAcks;
+    bool m_closed{false};
     uint32_t m_localQpn{0};
     uint32_t m_peerQpn{0};
     Ipv4Address m_peerAddress;
     uint32_t m_sendPsn{0};
     uint32_t m_receivePsn{0};
-    uint32_t m_pendingPsn{0};
-    uint64_t m_workRequestId{0};
-    uint32_t m_bytes{0};
     uint32_t m_msn{0};
     uint16_t m_udpSourcePort{0};
-    bool m_requestPending{false};
     bool m_executionPending{false};
     EventId m_executionEvent;
 };

@@ -17,4 +17,5 @@ build_lib(
   LIBRARIES_TO_LINK ${libunified-bus} ${libinternet} ${libpoint-to-point}
   TEST_SOURCES
     test/roce-single-write-test.cc
+    test/roce-write-recovery-test.cc
 )

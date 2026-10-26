@@ -9,10 +9,13 @@
 namespace ns3
 {
 
-/** Base Transport Header for the ticket-02 RC Write/ACK path. */
+/** Base transport header for the RoCE RC Write and ACK messages. */
 class RoceBthHeader : public Header
 {
   public:
+    static constexpr uint8_t RC_RDMA_WRITE_FIRST = 0x00;
+    static constexpr uint8_t RC_RDMA_WRITE_MIDDLE = 0x01;
+    static constexpr uint8_t RC_RDMA_WRITE_LAST = 0x02;
     static constexpr uint8_t RC_RDMA_WRITE_ONLY = 0x0a;
     static constexpr uint8_t RC_ACK = 0x11;
 

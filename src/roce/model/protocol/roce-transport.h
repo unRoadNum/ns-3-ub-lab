@@ -8,8 +8,10 @@
 #include "ns3/roce-queue-pair.h"
 #include "ns3/udp-header.h"
 
+#include <cstdint>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace ns3
 {
@@ -22,6 +24,7 @@ enum class RoceCompletionStatus : uint8_t
 {
     SUCCESS,
     EXECUTION_ERROR,
+    RETRY_EXHAUSTED,
     ABORTED
 };
 
@@ -53,7 +56,7 @@ struct RoceCompletion
     Ptr<Packet> data;
 };
 
-/** Node-local RC service. This stage accepts one unsegmented Write per QP at a time. */
+/** Node-local RC service for segmented Write, replay and completion. */
 class RoceTransportService : public Object
 {
   public:
@@ -68,6 +71,23 @@ class RoceTransportService : public Object
                                        Ipv4Address peerAddress,
                                        uint32_t sendPsn = 0,
                                        uint32_t receivePsn = 0);
+    Ptr<RoceQueuePair> CreateQueuePair(uint32_t localQpn,
+                                       uint32_t peerQpn,
+                                       Ipv4Address peerAddress,
+                                       uint32_t sendPsn = 0,
+                                       uint32_t receivePsn = 0);
+
+    bool CloseQueuePair(uint32_t qpn);
+
+    void SetDropNextDataPackets(uint32_t count)
+    {
+        m_dropDataPackets = count;
+    }
+
+    void SetDropNextAckPackets(uint32_t count)
+    {
+        m_dropAckPackets = count;
+    }
 
     void SetExecutor(Executor executor)
     {
@@ -96,18 +116,36 @@ class RoceTransportService : public Object
     bool SendTransport(Ptr<RoceQueuePair> qp, RoceBthHeader bth, Ptr<Packet> body);
     void BeginExecution(uint32_t qpn, uint32_t psn, RoceExecutionRequest request);
     void CompleteExecution(uint32_t qpn, uint32_t psn, const RoceExecutionResult& result);
-    void CompleteRequest(Ptr<RoceQueuePair> qp, RoceCompletionStatus status);
+    void CompleteRequest(Ptr<RoceQueuePair> qp, RoceCompletionStatus status, uint32_t psn);
     void SendAck(Ptr<RoceQueuePair> qp, uint32_t psn, bool success);
+    void StartNextExecution(Ptr<RoceQueuePair> qp);
+    void RetryRequest(uint32_t qpn, uint64_t workRequestId, uint32_t firstPsn);
+    void ExpireCompletedAck(uint32_t qpn, uint32_t psn);
+    void MaybeReleaseQueuePair(uint32_t qpn, Ptr<RoceQueuePair> qp);
+    bool SendWriteSegment(Ptr<RoceQueuePair> qp,
+                          const RoceQueuePair::WriteRequest& request,
+                          uint32_t segment);
+    bool SendWriteRequest(Ptr<RoceQueuePair> qp, const RoceQueuePair::WriteRequest& request);
+    RoceQueuePair::WriteRequest* FindRequest(Ptr<RoceQueuePair> qp,
+                                             uint64_t workRequestId,
+                                             uint32_t firstPsn);
 
     Ptr<RoceNetDevice> m_device;
     Ipv4Address m_address;
     Mac48Address m_nextHop;
     Time m_executionDelay{NanoSeconds(0)};
     uint32_t m_pmtu{4096};
+    Time m_retryTimeout{MicroSeconds(1)};
+    uint32_t m_maxRetries{3};
+    uint32_t m_sendWindow{16};
     uint32_t m_nextQpn{3};
+    bool m_qpnExhausted{false};
+    uint32_t m_dropDataPackets{0};
+    uint32_t m_dropAckPackets{0};
     Executor m_executor;
     CompletionCallback m_completion;
     std::unordered_map<uint32_t, Ptr<RoceQueuePair>> m_queuePairs;
+    std::unordered_set<uint32_t> m_usedQpns;
     std::shared_ptr<bool> m_alive{std::make_shared<bool>(true)};
     TracedCallback<uint32_t, uint32_t> m_executionCompleted;
     TracedCallback<uint32_t, uint32_t> m_transportAcknowledged;

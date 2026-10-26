@@ -5,8 +5,9 @@ RoCE module model
 
 ``src/roce/`` is an independent ns-3 module with a one-way dependency on
 ``unified-bus``.  The current implementation sends a preconfigured Reliable
-Connection (RC) QP's single-packet Write through Ethernet ports, an IPv4
-switch, and a target executor.  The requester completes after receiving the
+Connection (RC) QP's Write through Ethernet ports, an IPv4 switch, and a
+target executor.  Writes larger than the configured path MTU use First,
+Middle, and Last packets; the requester completes after receiving the final
 wire RC ACK or an executor-error NAK.
 
 Code organization
@@ -26,9 +27,12 @@ The layout follows the responsibilities in ``src/unified-bus/``:
   execution/completion interfaces.
 * ``helper/roce-network-helper.*`` installs ports, switches, and transport
   services.
-* ``test/roce-single-write-test.cc`` covers public submission, network
-  delivery, wire format, queue behavior, lifecycle, dispatch, and executor
-  failure.
+* ``test/roce-single-write-test.cc`` covers the single-packet compatibility
+  path, network delivery, wire format, queue behavior, lifecycle, dispatch,
+  and executor failure.
+* ``test/roce-write-recovery-test.cc`` covers segmentation, PSN wraparound,
+  duplicate suppression, data/ACK loss recovery, retry exhaustion, and a
+  multi-Write send window.
 * ``examples/`` contains the runnable configuration and workload entry.
 
 Public headers retain their ``roce-`` filename when exported as
@@ -61,8 +65,13 @@ Execution and completion
 
 ``RoceTransportService::Write`` accepts a local QPN, caller work-request ID,
 remote address, rkey, and payload.  Synchronous admission rejection returns
-``false``.  This stage permits one outstanding Write per QP, up to the
-configured RDMA payload PMTU.
+``false``.  This stage accepts up to ``SendWindow`` outstanding Writes per QP.
+Each Write is segmented at ``PathMtu`` bytes and retains its first and final
+PSN until a matching final ACK or NAK arrives.  The default send window is 16;
+callers can set it to 1 for serialized submission.
+Once a Write is admitted, temporary egress backpressure keeps the request in
+the QP replay record until its segments can be sent; it does not discard an
+already sent prefix.
 
 An executor receives a ``RoceExecutionRequest`` and an asynchronous callback
 accepting ``RoceExecutionResult``.  The service applies its fixed execution
@@ -77,7 +86,14 @@ callback is ignored after the operation reaches its terminal state.
 status, payload length, and an optional returned data reference.  A workload
 callback consumes this record; a later CQ can use the same boundary.  Disposing
 the service cancels scheduled execution and reports ``ABORTED`` for accepted
-pending requests.  A late external executor callback becomes inert.
+pending requests.  A late external executor callback becomes inert.  Closing
+a QP rejects new Writes while accepted operations are allowed to drain.
+
+When a retry timeout expires, the service replays the complete Write up to
+``MaxRetries`` times.  A duplicate segment is ignored, and a duplicate final
+segment replays the saved ACK/NAK without invoking the executor again.  Once
+the retry limit is reached, the requester emits one
+``RoceCompletionStatus::RETRY_EXHAUSTED`` completion.
 
 ``TransportAcknowledged`` records the requester accepting a successful RC ACK;
 it is distinct from ``ExecutionCompleted``.  Delaying final success ACK until
@@ -87,9 +103,11 @@ that RC ACK universally implies memory visibility.
 Wire format and byte accounting
 -------------------------------
 
-The current path emits RC RDMA Write Only (``0x0a``) with BTH and RETH, and RC
-ACK (``0x11``) with AETH.  BTH QPN/PSN are 24-bit network-order fields.  AETH
-uses syndrome ``0x1f`` for success and ``0x63`` for remote operation error.
+The current path emits RC RDMA Write Only (``0x0a``) for a one-packet Write,
+or RC Write First (``0x00``), Middle (``0x01``), and Last (``0x02``) for a
+segmented Write.  RETH is carried by Only and First.  RC ACK (``0x11``) carries
+an AETH.  BTH QPN/PSN are 24-bit network-order fields.  AETH uses syndrome
+``0x1f`` for success and ``0x63`` for remote operation error.
 IPv4 uses DF and UDP destination port 4791, with a stable source port per QP
 and zero UDP checksum.  A request's source IP and destination QPN identify its
 configured peer context; RC BTH contains no source QPN.
@@ -109,17 +127,20 @@ Current network-resource scope
 ------------------------------
 
 Ports compose the existing byte-limited FIFO queue and opaque link without
-inheriting ``UbPort``.  A full egress queue rejects a new submission and does
-not remove previously accepted frames.  The switch decrements TTL and rewrites
-Ethernet next-hop addresses while RC fields remain opaque in transit.
+inheriting ``UbPort``.  A direct device submission is rejected when the egress
+queue is full and does not remove previously accepted frames.  An admitted
+transport Write keeps its replay record and waits for later retry opportunities.
+The switch decrements TTL and rewrites Ethernet next-hop addresses while RC
+fields remain opaque in transit.
 Forwarding drops expose malformed input, missing route, TTL expiry, and egress
 rejection.
 
-This stage uses FIFO service for the single-packet path.  Multi-source
-VOQ/SP/DWRR integration, shared buffer/headroom admission, retries, and loss
-recovery follow in subsequent tickets.  The existing UB runner and UB protocol
-algorithms keep their current code paths.  Send, Read, Atomic, full MR/RQ/CQ,
-ECN/CNP, and Ethernet PFC are later tickets.
+The RoCE port reuses the existing byte-limited FIFO egress queue.  The
+transport send window provides per-QP admission and preserves PSN order while
+the queue serializes frames.  Traffic-class SP/DWRR arbitration and shared
+buffer/headroom policies remain outside this ticket.  The existing UB runner
+and UB protocol algorithms keep their current code paths.  Send, Read, Atomic,
+full MR/RQ/CQ, ECN/CNP, and Ethernet PFC are later tickets.
 
 Specification sources
 ---------------------

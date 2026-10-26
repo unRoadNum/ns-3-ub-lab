@@ -10,6 +10,7 @@
 
 #ifdef NS3_MPI
 #include "ns3/mpi-interface.h"
+#include "ns3/mpi-receiver.h"
 #endif
 
 #ifdef NS3_MTP
@@ -92,11 +93,31 @@ UbLink::UbLink() : PointToPointChannel()
 
 void UbLink::Attach(Ptr<UbPort> device)
 {
-    NS_LOG_FUNCTION(this << device);
-    NS_ASSERT_MSG(m_nDevices < nDevices, "Only two devices permitted");
-    NS_ASSERT(device != nullptr);
+    AttachEndpoint(device, MakeCallback(&UbPort::Receive, device));
+}
 
-    m_link[m_nDevices++].m_src = device;
+void
+UbLink::AttachEndpoint(Ptr<NetDevice> device, Callback<void, Ptr<Packet>> receive)
+{
+    NS_LOG_FUNCTION(this << device);
+    NS_ABORT_MSG_IF(m_nDevices >= nDevices, "Only two devices permitted");
+    NS_ABORT_MSG_IF(device == nullptr || receive.IsNull(), "A link endpoint needs a device and receiver");
+    NS_ABORT_MSG_IF(m_nDevices != 0 && m_link[0].m_src == device, "A device cannot attach twice");
+
+    m_link[m_nDevices].m_src = device;
+    m_link[m_nDevices++].m_receive = receive;
+#ifdef NS3_MPI
+    if (IsRemote())
+    {
+        Ptr<MpiReceiver> receiver = device->GetObject<MpiReceiver>();
+        if (receiver == nullptr)
+        {
+            receiver = CreateObject<MpiReceiver>();
+            device->AggregateObject(receiver);
+        }
+        receiver->SetReceiveCallback(receive);
+    }
+#endif
     //
     // If we have both devices connected to the link, then finish introducing
     // the two halves and set the links to IDLE.
@@ -122,8 +143,12 @@ void UbLink::ArmEndpointsIfEligible()
     // recovery, so host access links keep their ordinary behavior.
     for (int32_t index = 0; index < nDevices; ++index)
     {
-        Ptr<UbPort> port = m_link[index].m_src;
-        NS_ABORT_MSG_IF(port == nullptr || port->GetNode() == nullptr,
+        Ptr<UbPort> port = DynamicCast<UbPort>(m_link[index].m_src);
+        if (port == nullptr)
+        {
+            return;
+        }
+        NS_ABORT_MSG_IF(port->GetNode() == nullptr,
                         "Reliable rerouting requires attached ports");
         Ptr<UbSwitch> sw = port->GetNode()->GetObject<UbSwitch>();
         if (sw == nullptr || sw->GetNodeType() != UB_SWITCH)
@@ -142,7 +167,7 @@ void UbLink::ArmEndpointsIfEligible()
 
     for (int32_t index = 0; index < nDevices; ++index)
     {
-        Ptr<UbPort> port = m_link[index].m_src;
+        Ptr<UbPort> port = DynamicCast<UbPort>(m_link[index].m_src);
         port->GetReliableRerouting()->Arm(port, this, m_failureDetectionDelay, m_lastAckTimeout);
     }
     m_armedFailureDetectionDelay = m_failureDetectionDelay;
@@ -183,24 +208,46 @@ bool UbLink::TransmitStart(Ptr<Packet> p, Ptr<UbPort> src, Time txTime, uint64_t
 
     if (!m_reroutingArmed)
     {
-        Simulator::ScheduleWithContext(m_link[wire].m_dst->GetNode()->GetId(),
-                                       txTime + m_delay,
-                                       &UbPort::Receive,
-                                       m_link[wire].m_dst,
-                                       p);
-        return true;
+        return TransmitPacket(p, src, txTime);
     }
 
     Simulator::ScheduleWithContext(m_link[wire].m_dst->GetNode()->GetId(),
                                    txTime + m_delay,
                                    &UbLink::Deliver,
                                    this,
-                                   m_link[wire].m_dst,
-                                   m_link[wire].m_src,
+                                   DynamicCast<UbPort>(m_link[wire].m_dst),
+                                   DynamicCast<UbPort>(m_link[wire].m_src),
                                    p,
                                    attemptToken);
 
     return true;
+}
+
+bool
+UbLink::TransmitPacket(Ptr<Packet> packet, Ptr<NetDevice> source, Time txTime)
+{
+    NS_ABORT_MSG_IF(m_reroutingArmed,
+                    "Opaque transmission cannot bypass armed UB reliable rerouting");
+    Ptr<NetDevice> peer = GetPeerDevice(source);
+    NS_ABORT_MSG_IF(packet == nullptr || txTime.IsStrictlyNegative() || peer->GetNode() == nullptr,
+                    "Opaque transmission requires a packet, non-negative duration and peer node");
+    const uint32_t destination = peer == m_link[0].m_src ? 0 : 1;
+    Simulator::ScheduleWithContext(peer->GetNode()->GetId(),
+                                   txTime + m_delay,
+                                   [receive = m_link[destination].m_receive, packet]() {
+                                       receive(packet);
+                                   });
+    return true;
+}
+
+Ptr<NetDevice>
+UbLink::GetPeerDevice(Ptr<NetDevice> source) const
+{
+    NS_ABORT_MSG_IF(m_nDevices != nDevices, "Transmission requires two attached endpoints");
+    NS_ABORT_MSG_IF(source == nullptr ||
+                        (source != m_link[0].m_src && source != m_link[1].m_src),
+                    "Source device is not attached to this link");
+    return source == m_link[0].m_src ? m_link[0].m_dst : m_link[1].m_dst;
 }
 
 void
@@ -236,7 +283,7 @@ UbLink::Fail()
                     "before traffic starts");
     for (int32_t index = 0; index < nDevices; ++index)
     {
-        AbortIfUnsupportedRuntime(m_link[index].m_src);
+        AbortIfUnsupportedRuntime(DynamicCast<UbPort>(m_link[index].m_src));
     }
     NS_ABORT_MSG_IF(m_failureDetectionDelay != m_armedFailureDetectionDelay ||
                         m_lastAckTimeout != m_armedLastAckTimeout,
@@ -273,7 +320,7 @@ UbLink::Fail()
                                    << m_link[0].m_src->GetIfIndex());
     for (int32_t index = 0; index < nDevices; ++index)
     {
-        Ptr<UbPort> port = m_link[index].m_src;
+        Ptr<UbPort> port = DynamicCast<UbPort>(m_link[index].m_src);
         port->GetReliableRerouting()->OnPhysicalFailure();
     }
 }
@@ -295,13 +342,14 @@ Ptr<UbPort> UbLink::GetUbPort(uint32_t i) const
 {
     NS_LOG_FUNCTION_NOARGS();
     NS_ASSERT(i < nDevices);
-    return m_link[i].m_src;
+    return DynamicCast<UbPort>(m_link[i].m_src);
 }
 
 Ptr<NetDevice> UbLink::GetDevice(std::size_t i) const
 {
     NS_LOG_FUNCTION_NOARGS();
-    return GetUbPort(i);
+    NS_ASSERT(i < static_cast<std::size_t>(m_nDevices));
+    return m_link[i].m_src;
 }
 
 Time UbLink::GetDelay(void) const
@@ -311,18 +359,18 @@ Time UbLink::GetDelay(void) const
 
 Ptr<UbPort> UbLink::GetSource(uint32_t i) const
 {
-    return m_link[i].m_src;
+    return DynamicCast<UbPort>(m_link[i].m_src);
 }
 
 Ptr<UbPort> UbLink::GetDestination(uint32_t i) const
 {
-    return m_link[i].m_dst;
+    return DynamicCast<UbPort>(m_link[i].m_dst);
 }
 
 Ptr<UbPort> UbLink::GetDestination(Ptr<UbPort> src) const
 {
     uint32_t wire = src == m_link[0].m_src ? 0 : 1;
-    return m_link[wire].m_dst;
+    return DynamicCast<UbPort>(m_link[wire].m_dst);
 }
 
 bool UbLink::IsRemote(void) const

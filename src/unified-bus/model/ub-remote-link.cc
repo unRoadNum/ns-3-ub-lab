@@ -6,6 +6,7 @@
 #include "ns3/packet.h"
 #include "ns3/simulator.h"
 #include "ns3/ub-lifecycle.h"
+#include "ns3/ub-port.h"
 
 namespace ns3 {
 
@@ -34,20 +35,31 @@ UbRemoteLink::TransmitStart(Ptr<Packet> p, Ptr<UbPort> src, Time txTime)
 {
     NS_LOG_FUNCTION(this << p << src);
     NS_LOG_LOGIC("UID is " << p->GetUid() << ")");
+    return TransmitPacket(p, src, txTime);
+}
 
+bool
+UbRemoteLink::TransmitPacket(Ptr<Packet> packet, Ptr<NetDevice> source, Time txTime)
+{
+    NS_LOG_FUNCTION(this << packet << source);
     IsInitialized();
-
-    Ptr<UbPort> dst = GetDestination(src);
+    Ptr<NetDevice> destination = GetPeerDevice(source);
+    NS_ABORT_MSG_IF(packet == nullptr || txTime.IsStrictlyNegative() || destination->GetNode() == nullptr,
+                    "Remote transmission requires a packet, non-negative duration and peer node");
     if (!m_transmitObserver.IsNull())
     {
-        m_transmitObserver(CopyPacketView(p), src, dst);
+        Ptr<UbPort> ubSource = DynamicCast<UbPort>(source);
+        Ptr<UbPort> ubDestination = DynamicCast<UbPort>(destination);
+        NS_ABORT_MSG_IF(ubSource == nullptr || ubDestination == nullptr,
+                        "The UB transmit observer requires UB endpoints");
+        m_transmitObserver(CopyPacketView(packet), ubSource, ubDestination);
     }
 
     Time rxTime = Simulator::Now() + txTime + GetDelay();
-    MpiInterface::SendPacket(CopyPacketTransfer(p),
+    MpiInterface::SendPacket(CopyPacketTransfer(packet),
                              rxTime,
-                             dst->GetNode()->GetId(),
-                             dst->GetIfIndex());
+                             destination->GetNode()->GetId(),
+                             destination->GetIfIndex());
     return true;
 }
 

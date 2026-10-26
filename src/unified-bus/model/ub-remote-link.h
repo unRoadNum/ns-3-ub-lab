@@ -29,6 +29,8 @@ class UbRemoteLink : public UbLink
      */
     bool TransmitStart(Ptr<Packet> p, Ptr<UbPort> src, Time txTime, uint64_t attemptToken) override;
 
+    bool TransmitPacket(Ptr<Packet> packet, Ptr<NetDevice> source, Time txTime) override;
+
     bool IsRemote(void) const override;
 
     void SetTransmitObserver(TransmitObserver observer);

@@ -11,7 +11,8 @@
 #include "ns3/traced-callback.h"
 #include "ns3/simulator.h"
 #include "ns3/packet.h"
-#include "ns3/ub-port.h"
+#include "ns3/callback.h"
+#include "ns3/net-device.h"
 
 namespace ns3 {
 
@@ -51,6 +52,19 @@ public:
      * @param device pointer to the ubdevice to attach to the link
      */
     virtual void Attach(Ptr<UbPort> device);
+
+    /** Attach an opaque frame receiver without depending on a UB port or parser. */
+    void AttachEndpoint(Ptr<NetDevice> device, Callback<void, Ptr<Packet>> receive);
+
+    /**
+     * Deliver opaque bytes after serialization and propagation in the peer node context.
+     * The caller owns serialization/port-busy policy. This entry excludes UB rerouting attempts.
+     * Remote carriers override it to use their cross-process delivery path.
+     */
+    virtual bool TransmitPacket(Ptr<Packet> packet, Ptr<NetDevice> source, Time txTime);
+
+    /** Get the opposite endpoint without assuming its protocol. */
+    Ptr<NetDevice> GetPeerDevice(Ptr<NetDevice> source) const;
     
     /**
     * @brief Transmit a packet over this link (UbPort version)
@@ -192,8 +206,9 @@ private:
     public:
         Link() : m_state(WireState::INITIALIZING), m_src(0), m_dst(0) {}
         WireState m_state;
-        Ptr<UbPort> m_src;
-        Ptr<UbPort> m_dst;
+        Ptr<NetDevice> m_src;
+        Ptr<NetDevice> m_dst;
+        Callback<void, Ptr<Packet>> m_receive;
     };
 
     Link m_link[nDevices];

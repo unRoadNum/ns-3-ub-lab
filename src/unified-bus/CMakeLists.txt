@@ -87,6 +87,7 @@ build_lib(
 	model/ub-lifecycle-trace.h
 	model/ub-modulo-sequence.h
 	model/ub-port.h
+    model/ub-egress-queue.h
 	model/ub-small-fifo-queue.h
 	model/ub-sliding-bitmap-window.h
 	model/ub-switch.h
@@ -129,6 +130,7 @@ build_lib(
                     ${mtp_libraries}
                     ${mpi_libraries}
   TEST_SOURCES
+    test/ub-network-resource-test.cc
     test/ub-test.cc
     test/ub-transaction-rules-test.cc
     test/ub-transaction-header-extension-test.cc

@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#ifndef ROCE_HEADERS_H
+#define ROCE_HEADERS_H
+
+#include "ns3/header.h"
+
+#include <cstdint>
+
+namespace ns3
+{
+
+/** Base Transport Header for the ticket-02 RC Write/ACK path. */
+class RoceBthHeader : public Header
+{
+  public:
+    static constexpr uint8_t RC_RDMA_WRITE_ONLY = 0x0a;
+    static constexpr uint8_t RC_ACK = 0x11;
+
+    void SetOpcode(uint8_t opcode)
+    {
+        m_opcode = opcode;
+    }
+
+    uint8_t GetOpcode() const
+    {
+        return m_opcode;
+    }
+
+    void SetDestinationQp(uint32_t qpn)
+    {
+        m_destinationQp = qpn & 0x00ffffff;
+    }
+
+    uint32_t GetDestinationQp() const
+    {
+        return m_destinationQp;
+    }
+
+    void SetPsn(uint32_t psn)
+    {
+        m_psn = psn & 0x00ffffff;
+    }
+
+    uint32_t GetPsn() const
+    {
+        return m_psn;
+    }
+
+    void SetPadCount(uint8_t count)
+    {
+        m_padCount = count & 3;
+    }
+
+    uint8_t GetPadCount() const
+    {
+        return m_padCount;
+    }
+
+    void SetAckRequest(bool value)
+    {
+        m_ackRequest = value;
+    }
+
+    bool GetAckRequest() const
+    {
+        return m_ackRequest;
+    }
+
+    uint32_t GetSerializedSize() const override
+    {
+        return 12;
+    }
+
+    void Serialize(Buffer::Iterator start) const override;
+    uint32_t Deserialize(Buffer::Iterator start) override;
+    void Print(std::ostream& os) const override;
+    static TypeId GetTypeId();
+    TypeId GetInstanceTypeId() const override;
+
+  private:
+    uint8_t m_opcode{0};
+    uint8_t m_padCount{0};
+    bool m_ackRequest{false};
+    uint32_t m_destinationQp{0};
+    uint32_t m_psn{0};
+};
+
+/** Remote Extended Transport Header carrying remote address, rkey placeholder and length. */
+class RoceRethHeader : public Header
+{
+  public:
+    void SetVirtualAddress(uint64_t address)
+    {
+        m_address = address;
+    }
+
+    uint64_t GetVirtualAddress() const
+    {
+        return m_address;
+    }
+
+    void SetRkey(uint32_t rkey)
+    {
+        m_rkey = rkey;
+    }
+
+    uint32_t GetRkey() const
+    {
+        return m_rkey;
+    }
+
+    void SetLength(uint32_t length)
+    {
+        m_length = length;
+    }
+
+    uint32_t GetLength() const
+    {
+        return m_length;
+    }
+
+    uint32_t GetSerializedSize() const override
+    {
+        return 16;
+    }
+
+    void Serialize(Buffer::Iterator start) const override;
+    uint32_t Deserialize(Buffer::Iterator start) override;
+    void Print(std::ostream& os) const override;
+    static TypeId GetTypeId();
+    TypeId GetInstanceTypeId() const override;
+
+  private:
+    uint64_t m_address{0};
+    uint32_t m_rkey{0};
+    uint32_t m_length{0};
+};
+
+/** AETH-shaped ACK extension. Ticket 02 emits the RC ACK syndrome and MSN fields. */
+class RoceAethHeader : public Header
+{
+  public:
+    void SetSyndrome(uint8_t syndrome)
+    {
+        m_syndrome = syndrome;
+    }
+
+    uint8_t GetSyndrome() const
+    {
+        return m_syndrome;
+    }
+
+    void SetMsn(uint32_t msn)
+    {
+        m_msn = msn & 0xffffff;
+    }
+
+    uint32_t GetMsn() const
+    {
+        return m_msn;
+    }
+
+    uint32_t GetSerializedSize() const override
+    {
+        return 4;
+    }
+
+    void Serialize(Buffer::Iterator start) const override;
+    uint32_t Deserialize(Buffer::Iterator start) override;
+    void Print(std::ostream& os) const override;
+    static TypeId GetTypeId();
+    TypeId GetInstanceTypeId() const override;
+
+  private:
+    uint8_t m_syndrome{0x1f}; // ACK, credit field invalid
+    uint32_t m_msn{0};
+};
+
+} // namespace ns3
+
+#endif // ROCE_HEADERS_H

@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include "../../unified-bus/examples/ub-case-runner.h"
+
+#include "ns3/command-line.h"
+#include "ns3/node.h"
+#include "ns3/roce-network-helper.h"
+
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using namespace ns3;
+
+int
+main(int argc, char* argv[])
+{
+    // Select once, before any topology is installed. Existing UB runner/defaults remain active.
+    std::string protocol = "UB";
+    std::vector<char*> ubArgs{argv[0]};
+    for (int i = 1; i < argc; ++i)
+    {
+        std::string argument(argv[i]);
+        if (argument.rfind("--NetworkProtocol=", 0) == 0)
+        {
+            protocol = argument.substr(18);
+        }
+        else
+        {
+            ubArgs.push_back(argv[i]);
+        }
+    }
+    if (protocol == "UB")
+    {
+        return RunUbCaseRunner(ubArgs.size(), ubArgs.data());
+    }
+    if (protocol != "ROCE_V2")
+    {
+        std::cerr << "NetworkProtocol must be UB or ROCE_V2\n";
+        return 1;
+    }
+    std::string casePath;
+    CommandLine cmd(__FILE__);
+    cmd.AddValue("NetworkProtocol", "Whole-network protocol: UB (default) or ROCE_V2", protocol);
+    cmd.AddValue("case-path", "RoCE single-Write case directory containing roce.conf", casePath);
+    cmd.Parse(argc, argv);
+    uint32_t payloadBytes = 5, psn = 0x040506;
+    uint32_t executionDelayNs = 50, linkDelayNs = 7, switchDelayNs = 11;
+    std::string rate = "8Gbps";
+    if (casePath.empty())
+    {
+        std::cerr << "missing --case-path\n";
+        return 1;
+    }
+    std::ifstream config(casePath + "/roce.conf");
+    if (!config)
+    {
+        std::cerr << "cannot open " << casePath << "/roce.conf\n";
+        return 1;
+    }
+    std::string line;
+    while (std::getline(config, line))
+    {
+        if (line.empty() || line[0] == '#')
+        {
+            continue;
+        }
+        std::istringstream row(line);
+        std::string key, value, extra;
+        if (!(row >> key >> value) || row >> extra)
+        {
+            std::cerr << "invalid config line\n";
+            return 1;
+        }
+        if (key == "DataRate")
+        {
+            rate = value;
+            continue;
+        }
+        std::istringstream number(value);
+        uint64_t parsed;
+        if (!(number >> parsed) || parsed > UINT32_MAX || number.peek() != EOF)
+        {
+            std::cerr << "invalid numeric value for " << key << '\n';
+            return 1;
+        }
+        if (key == "PayloadBytes")
+        {
+            payloadBytes = parsed;
+        }
+        else if (key == "InitialPsn")
+        {
+            psn = parsed;
+        }
+        else if (key == "ExecutionDelayNs")
+        {
+            executionDelayNs = parsed;
+        }
+        else if (key == "LinkDelayNs")
+        {
+            linkDelayNs = parsed;
+        }
+        else if (key == "SwitchDelayNs")
+        {
+            switchDelayNs = parsed;
+        }
+        else
+        {
+            std::cerr << "unknown RoCE case key: " << key << '\n';
+            return 1;
+        }
+    }
+    if (payloadBytes > 4096 || psn > 0xffffff)
+    {
+        std::cerr << "single-Write case requires PayloadBytes <= 4096 and 24-bit InitialPsn\n";
+        return 1;
+    }
+    RoceNetworkHelper helper;
+    auto source = CreateObject<Node>();
+    auto target = CreateObject<Node>();
+    auto swNode = CreateObject<Node>();
+    auto left = helper.AddPort(source, Mac48Address("00:00:00:00:00:01"), DataRate(rate));
+    auto swLeft = helper.AddPort(swNode, Mac48Address("00:00:00:00:00:02"), DataRate(rate));
+    auto swRight = helper.AddPort(swNode, Mac48Address("00:00:00:00:00:03"), DataRate(rate));
+    auto right = helper.AddPort(target, Mac48Address("00:00:00:00:00:04"), DataRate(rate));
+    helper.Connect(left, swLeft, NanoSeconds(linkDelayNs));
+    helper.Connect(swRight, right, NanoSeconds(linkDelayNs));
+    auto sw = helper.InstallSwitch(swNode);
+    sw->SetAttribute("InPortProcessingDelay", TimeValue(NanoSeconds(switchDelayNs)));
+    sw->AddRoute(Ipv4Address("10.0.0.1"), swLeft, Mac48Address::ConvertFrom(left->GetAddress()));
+    sw->AddRoute(Ipv4Address("10.0.0.2"), swRight, Mac48Address::ConvertFrom(right->GetAddress()));
+    auto requester = helper.InstallEndpoint(source,
+                                            left,
+                                            Ipv4Address("10.0.0.1"),
+                                            Mac48Address::ConvertFrom(swLeft->GetAddress()));
+    auto responder = helper.InstallEndpoint(target,
+                                            right,
+                                            Ipv4Address("10.0.0.2"),
+                                            Mac48Address::ConvertFrom(swRight->GetAddress()));
+    auto qp = requester->CreateQueuePair(3, Ipv4Address("10.0.0.2"), psn);
+    responder->CreateQueuePair(qp->GetQpn(), Ipv4Address("10.0.0.1"), 0, psn);
+    responder->SetAttribute("ExecutionDelay", TimeValue(NanoSeconds(executionDelayNs)));
+    uint32_t completed = 0;
+    requester->SetCompletionCallback(
+        RoceTransportService::CompletionCallback([&completed](const RoceCompletion& completion) {
+            if (completion.status == RoceCompletionStatus::SUCCESS)
+            {
+                ++completed;
+                std::cout << "WRITE completed qpn=" << completion.qpn
+                          << " wr=" << completion.workRequestId << " bytes=" << completion.bytes
+                          << " time_ns=" << Simulator::Now().GetNanoSeconds() << '\n';
+            }
+        }));
+    Simulator::ScheduleWithContext(source->GetId(), NanoSeconds(100), [=]() {
+        bool accepted = requester->Write(qp->GetQpn(), 1, 0x1000, 0, Create<Packet>(payloadBytes));
+        NS_ABORT_MSG_IF(!accepted, "Write submission rejected");
+    });
+    Simulator::Run();
+    bool success = completed == 1;
+    Simulator::Destroy();
+    return success ? 0 : 1;
+}

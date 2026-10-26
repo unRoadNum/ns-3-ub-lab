@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include "roce-queue-pair.h"
+
+#include "ns3/log.h"
+
+namespace ns3
+{
+NS_OBJECT_ENSURE_REGISTERED(RoceQueuePair);
+
+TypeId
+RoceQueuePair::GetTypeId()
+{
+    static TypeId tid = TypeId("ns3::RoceQueuePair")
+                            .SetParent<Object>()
+                            .SetGroupName("Roce")
+                            .AddConstructor<RoceQueuePair>();
+    return tid;
+}
+
+void
+RoceQueuePair::DoDispose()
+{
+    m_executionEvent.Cancel();
+    Object::DoDispose();
+}
+} // namespace ns3

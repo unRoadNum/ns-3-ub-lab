@@ -291,6 +291,114 @@ class RocePortQueueTest : public TestCase
     uint32_t m_received{0};
 };
 
+class RoceExecutionFailureTest : public TestCase
+{
+  public:
+    RoceExecutionFailureTest()
+        : TestCase("executor failure sends one NAK and one EXECUTION_ERROR completion")
+    {
+    }
+
+  private:
+    void Execute(const RoceExecutionRequest& request, RoceTransportService::ExecutionDone done)
+    {
+        ++m_executions;
+        NS_TEST_ASSERT_MSG_EQ(request.qpn, 3, "failure applies to the target QP");
+        NS_TEST_ASSERT_MSG_EQ(request.bytes, 5, "failure request preserves payload length");
+        RoceExecutionResult failure;
+        failure.success = false;
+        done(failure);
+        Simulator::Schedule(NanoSeconds(1), [done]() {
+            RoceExecutionResult duplicateFailure;
+            duplicateFailure.success = false;
+            done(duplicateFailure);
+        });
+    }
+
+    void Completed(const RoceCompletion& completion)
+    {
+        ++m_completions;
+        NS_TEST_ASSERT_MSG_EQ(completion.qpn, 3, "requester QP");
+        NS_TEST_ASSERT_MSG_EQ(completion.workRequestId, 777, "request identity reaches completion");
+        NS_TEST_ASSERT_MSG_EQ((completion.status == RoceCompletionStatus::EXECUTION_ERROR),
+                              true,
+                              "executor failure maps to EXECUTION_ERROR");
+        NS_TEST_ASSERT_MSG_EQ(completion.bytes, 5, "failed completion preserves payload length");
+    }
+
+    void NakFrame(Ptr<const Packet> frame)
+    {
+        ++m_naks;
+        NS_TEST_ASSERT_MSG_EQ(frame->GetSize(), 66, "RC NAK frame size");
+        Ptr<Packet> copy = frame->Copy();
+        EthernetHeader ethernet(false);
+        copy->RemoveHeader(ethernet);
+        Ipv4Header ipv4;
+        copy->RemoveHeader(ipv4);
+        UdpHeader udp;
+        copy->RemoveHeader(udp);
+        NS_TEST_ASSERT_MSG_EQ(udp.GetDestinationPort(), 4791, "RoCEv2 UDP destination");
+        RoceBthHeader bth;
+        copy->RemoveHeader(bth);
+        NS_TEST_ASSERT_MSG_EQ(bth.GetOpcode(), 0x11, "failure response is an RC ACK/NAK");
+        RoceAethHeader aeth;
+        copy->RemoveHeader(aeth);
+        NS_TEST_ASSERT_MSG_EQ(aeth.GetSyndrome(), 0x63, "remote operation error NAK");
+    }
+
+    void Acknowledged(uint32_t, uint32_t)
+    {
+        ++m_successAcks;
+    }
+
+    void DoRun() override
+    {
+        RoceNetworkHelper helper;
+        auto sourceNode = CreateObject<Node>();
+        auto targetNode = CreateObject<Node>();
+        auto source =
+            helper.AddPort(sourceNode, Mac48Address("00:00:00:00:03:01"), DataRate("8Gbps"));
+        auto target =
+            helper.AddPort(targetNode, Mac48Address("00:00:00:00:03:02"), DataRate("8Gbps"));
+        helper.Connect(source, target, NanoSeconds(7));
+        auto requester = helper.InstallEndpoint(sourceNode,
+                                                source,
+                                                Ipv4Address("10.0.0.1"),
+                                                Mac48Address::ConvertFrom(target->GetAddress()));
+        auto responder = helper.InstallEndpoint(targetNode,
+                                                target,
+                                                Ipv4Address("10.0.0.2"),
+                                                Mac48Address::ConvertFrom(source->GetAddress()));
+        requester->CreateQueuePair(3, Ipv4Address("10.0.0.2"), 0, 0);
+        responder->CreateQueuePair(3, Ipv4Address("10.0.0.1"), 0, 0);
+        responder->SetExecutor(MakeCallback(&RoceExecutionFailureTest::Execute, this));
+        requester->SetCompletionCallback(MakeCallback(&RoceExecutionFailureTest::Completed, this));
+        source->TraceConnectWithoutContext("PhyRxEnd",
+                                           MakeCallback(&RoceExecutionFailureTest::NakFrame, this));
+        requester->TraceConnectWithoutContext(
+            "TransportAcknowledged",
+            MakeCallback(&RoceExecutionFailureTest::Acknowledged, this));
+        Simulator::ScheduleWithContext(sourceNode->GetId(), Seconds(0), [this, requester]() {
+            NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 777, 0x1000, 0x1234, Create<Packet>(5)),
+                                  true,
+                                  "submit Write for failing executor");
+        });
+        Simulator::Run();
+        NS_TEST_ASSERT_MSG_EQ(m_executions, 1, "executor called once");
+        NS_TEST_ASSERT_MSG_EQ(m_naks, 1, "one NAK reaches requester");
+        NS_TEST_ASSERT_MSG_EQ(m_completions,
+                              1,
+                              "one failure completion despite duplicate callback");
+        NS_TEST_ASSERT_MSG_EQ(m_successAcks, 0, "failure does not emit successful ACK trace");
+        Simulator::Destroy();
+    }
+
+    uint32_t m_executions{0};
+    uint32_t m_naks{0};
+    uint32_t m_completions{0};
+    uint32_t m_successAcks{0};
+};
+
 class LifetimeRoceNetDevice : public RoceNetDevice
 {
   public:
@@ -479,6 +587,7 @@ class RoceTestSuite : public TestSuite
         AddTestCase(new RoceWritePathTest(0), TestCase::Duration::QUICK);
         AddTestCase(new RoceWritePathTest(30), TestCase::Duration::QUICK);
         AddTestCase(new RocePortQueueTest, TestCase::Duration::QUICK);
+        AddTestCase(new RoceExecutionFailureTest, TestCase::Duration::QUICK);
         AddTestCase(new RoceInFlightDisposeTest, TestCase::Duration::QUICK);
         AddTestCase(new RoceDispatchTest, TestCase::Duration::QUICK);
     }

@@ -206,7 +206,7 @@ struct Experiment
             Fail("RTP data decode failed");
             return;
         }
-        auto opcode = decoded.transactionHeader.GetUbTransactionOpcode();
+        auto opcode = decoded.base.transaction.request.GetUbTransactionOpcode();
         const bool ack = opcode == static_cast<unsigned>(UbTransactionOpcode::TAACK);
         Record(atA ? "A" : "B",
                ack ? (transmit ? "taack_tx" : "taack_rx")
@@ -214,7 +214,7 @@ struct Experiment
                std::to_string(decoded.flowTag.GetFlowId()), std::to_string(opcode),
                ack ? "" : Hex(decoded.maExtHeader.GetVirtualAddress()),
                std::to_string(decoded.payloadBytes),
-               ack ? "" : std::to_string(decoded.transactionHeader.GetOrder()),
+               ack ? "" : std::to_string(decoded.base.transaction.request.GetOrder()),
                std::to_string(packet->GetSize()));
     }
     void ATx(Ptr<Packet> p, Time) { PacketEvent(true, true, p); }

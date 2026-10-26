@@ -482,6 +482,32 @@ class UbFullTaDecodeBoundsTest : public TestCase
     {
     }
 
+    void CheckObserver(Ptr<Packet> packet, const UbTaHeaderPlan& plan)
+    {
+        std::vector<uint8_t> before(packet->GetSize());
+        packet->CopyData(before.data(), before.size());
+        auto consumed = packet->Copy();
+        UbMAExtTah observedMemory;
+        UbTransactionFields observedFields;
+        uint32_t bytes = 0;
+        const auto observed =
+            ParseFullTaExtensions(packet, plan, observedMemory, observedFields, bytes);
+        UbMAExtTah consumedMemory;
+        UbTransactionFields consumedFields;
+        const auto decoded =
+            DecodeFullTaExtensions(consumed, plan, consumedMemory, consumedFields);
+        NS_TEST_ASSERT_MSG_EQ(static_cast<int>(observed.error), static_cast<int>(decoded.error),
+                              "observer and consumer must report the same structural error");
+        NS_TEST_ASSERT_MSG_EQ(static_cast<int>(observed.header), static_cast<int>(decoded.header),
+                              "observer and consumer must identify the same failing header");
+        NS_TEST_ASSERT_MSG_EQ(bytes, before.size() - consumed->GetSize(),
+                              "observer byte count includes only successfully decoded headers");
+        std::vector<uint8_t> after(packet->GetSize());
+        packet->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "observer restores exact bytes on success and later decode failure");
+    }
+
     void DoRun() override
     {
         // Independently specified full ATAH bytes: Atomic response, version 2, SV/poison,
@@ -523,6 +549,7 @@ class UbFullTaDecodeBoundsTest : public TestCase
             for (uint32_t length = 0; length < complete->GetSize(); ++length)
             {
                 auto shortPacket = complete->CreateFragment(0, length);
+                CheckObserver(shortPacket, plan);
                 UbMAExtTah memory;
                 UbTransactionFields fields;
                 auto result = DecodeFullTaExtensions(shortPacket, plan, memory, fields);
@@ -531,12 +558,29 @@ class UbFullTaDecodeBoundsTest : public TestCase
             }
             UbMAExtTah memory;
             UbTransactionFields fields;
+            CheckObserver(complete, plan);
             NS_TEST_ASSERT_MSG_EQ(
                 DecodeFullTaExtensions(complete, plan, memory, fields).IsSuccess(), true,
                 "complete variable-size BEETAH decodes");
             NS_TEST_ASSERT_MSG_EQ(fields.byteEnable->bytes.size(), payload / 8,
                                   "BEETAH consumes exactly its declared width");
             NS_TEST_ASSERT_MSG_EQ(complete->GetSize(), 0u, "no header bytes leak as payload");
+        }
+        for (uint32_t length : {0u, 63u, 65u, 1025u})
+        {
+            UbMAExtTah ma;
+            ma.SetLength(length);
+            auto invalid = Create<Packet>(128);
+            invalid->AddHeader(ma);
+            CheckObserver(invalid, plan);
+            UbMAExtTah memory;
+            UbTransactionFields fields;
+            const auto result = DecodeFullTaExtensions(invalid, plan, memory, fields);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<int>(result.error),
+                                  static_cast<int>(UbTaDecodeError::INVALID_EXTENSION_LENGTH),
+                                  "unsupported BE width is rejected before reading BE bytes");
+            NS_TEST_ASSERT_MSG_EQ(invalid->GetSize(), 128u,
+                                  "invalid BE width consumes only the preceding MA header");
         }
     }
 };

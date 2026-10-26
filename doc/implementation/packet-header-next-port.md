@@ -106,31 +106,32 @@ MTP disabled. All build/test/simulation work is serial; build parallelism is at 
 Operational scope, commands, logs and per-stage results are retained locally in
 `.scratch/next-header-port/`. Original tracked scenario inputs are copied for verification.
 
-Stage1: targeted build (`python3.12 ./ns3 build -j2 ub-quick-example test-runner`) PASS;
+Stage 1 destination: `9b964a415`. Targeted build (`python3.12 ./ns3 build -j2 ub-quick-example test-runner`) PASS;
 21/21 focused suites PASS. Exact suite/command lists are in `suites.json` and
 `stage-1-suites.json` under the evidence root. Eleven original small scenarios PASS with
-`--test=1 --rng-run=1`, parser exit0, exact expected task IDs and finite ordered completion times.
-Six cross-family scenarios freeze26,984 timestamped wire records at the existing port transmit
+`--test=1 --rng-run=1`, parser exit 0, exact expected task IDs and finite ordered completion times.
+Six cross-family scenarios freeze 26,984 timestamped wire records at the existing port transmit
 trace boundary (no protocol decoding). Five additional CTP scenarios cover all three extension
 families, endpoint ports and the maintained Clos Entity case.
 The local capture wrapper reuses `RunUbCaseRunner` and the existing optional wire-evidence sink;
 its source and build command are retained. No production instrumentation was added.
 
-Stage1 source review: all production/test differences from original `b9da61208` are exactly
+Stage 1 source review: all production/test differences from original `b9da61208` are exactly
 the retained next delta. Reviewed requester validation, progress, callback ownership and retirement.
 No unresolved migration-specific findings.
 
-Pending: stages2–4, final configured build, QUICK regression and final scenario comparison.
+All four stages, the final configured build, QUICK regression and scenario comparison are complete.
+The sole baseline fixture limitation is recorded under Final integration below.
 
 ## Preservation review
 
 The base's six unique commits are retained. The connection lookup/index, packed bitmap,
-trace/runtime memory changes and amortized ingress event cleanup must survive each stage.
+trace/runtime memory changes and amortized ingress event cleanup remain intact at every stage.
 Source code outside overlaps is checked against the approved source endpoint; overlap review
 checks next additions rather than replacing whole files.
 
-`src/network/test/known.pcap` is absent in the destination base. The final actual QUICK result
-will report whether the associated failure reproduces; no replacement fixture is synthesized.
+`src/network/test/known.pcap` is absent in the destination base. The final QUICK run
+reproduces the fixture-open failure below; no replacement fixture was synthesized.
 
 ## Knowledge Sources
 
@@ -139,29 +140,145 @@ will report whether the associated failure reproduces; no replacement fixture is
 - Original source ranges and production-boundary regression fixtures: implementation authority.
 - `dev-knowledge/specification/`: unavailable in this worktree; no missing PDF is claimed as read.
 
-Stage1 mechanical config correction: the source range missed the tracked
+Stage 1 mechanical config correction: the source range missed the tracked
 `scratch/reliable-rerouting/clos_128nodes_alltoall_64k/network_attribute.txt` snapshot.
 Removed its obsolete `ExperimentTaAckPacketBytes "0"` line, following the already approved
 parameter removal. No workload/topology/other parameter changed; this large case is not rerun.
 The normal rejection/catalog fixtures validate that the retired key cannot remain accepted.
 
-## Stage2 fresh acceptance
+## Stage 2 fresh acceptance
 
-First destination commit: `9b964a415` (CTP prerequisites).
-Stage2 targeted build PASS;31/31 focused suites PASS. All six scenarios and parsers PASS;
-26,984 timestamped wire records and169 output artifacts exactly equal stage1, without
+Destination commit: `3d3451be9` (packet-format encapsulation).
+Stage 2 targeted build PASS; 31/31 focused suites PASS. All six scenarios and parsers PASS;
+26,984 timestamped wire records and 169 output artifacts exactly equal stage 1, without
 normalization. Source input hashes also match. Evidence: `stage-2-suites.json`,
-`stage-2-cases/comparison.json` and stage2 logs under the local evidence root.
+`stage-2-cases/comparison.json` and stage 2 logs under the local evidence root.
 Separate source review and delta audit confirm exact approved source `7d569d914` plus next's
 unchanged additions, including switch event pruning and tests. No unresolved findings.
 
-## Stage3 fresh acceptance
+## Stage 3 fresh acceptance
 
-Second destination commit: `3d3451be9` (packet-format encapsulation).
-Stage3 targeted build PASS;22/22 focused suites PASS. All six scenarios and parsers PASS;
-26,984 timestamped wire records and169 output artifacts equal stage1 exactly, without normalization.
-Evidence: `stage-3-suites.json`, `stage-3-cases/comparison.json` and stage3 logs.
+Destination commit: `8269664d1` (terminal consumption).
+Stage 3 targeted build PASS; 22/22 focused suites PASS. All six scenarios and parsers PASS;
+26,984 timestamped wire records and 169 output artifacts equal stage 1 exactly, without normalization.
+Evidence: `stage-3-suites.json`, `stage-3-cases/comparison.json` and stage 3 logs.
 Separate review checked terminal rejection consumption, observer restoration, payload/tag lifetime,
 CTP owner validation order, LDST trace lengths and synchronous ModifyLink behavior.
 Source audit confirms exact `d1eb3a967` production/test code plus retained next additions.
 No unresolved findings or extra protocol changes.
+
+## Stage 4 fresh acceptance
+
+This stage is recorded in the fourth and final local migration commit.
+`python3.12 ./ns3 build -j2` completed the full configured build successfully, including
+all configured scratch programs and the ROI write-counter caller. This is both stage 4 build
+acceptance and the one final full build. Stage 4 focused acceptance: 22/22 suites PASS.
+Source audit confirms exact approved `031950a32` code plus the retained next delta.
+
+All eleven scenarios pass runner `--test=1 --rng-run=1`, trace parsing, expected task-ID cardinality
+and finite ordered completion-time checks: 115 tasks total. The final 48,117 timestamped wire records
+and 448 output artifacts are byte-identical to stage 1 (including all five extra CTP scenarios).
+Stages 2 and 3 additionally compare the six cross-family cases to stage 1 independently.
+Evidence: `stage-4-suites.json`, `final-case-summary.json`, `stage-4-cases/comparison.json`,
+`stage-4-ctp-cases/comparison.json` and stage 4 build/capture/run logs.
+
+Final root review checked synchronous reference lifetimes, fresh receive contexts, full ATAH
+storage, shared size/TA helpers, prefix observation and unchanged buffering/ACK/RTO/CC behavior.
+Independent Standards and Spec reviews each report 0 actionable findings. Both reviews were
+read-only and ran no builds/tests; records are in `final-review.md`.
+
+## Final integration
+
+- Full configured release build: PASS (`python3.12 ./ns3 build -j2`).
+- Default QUICK regression: **181/182 PASS, exit 1**; 0 skipped, 0 crashed. All 49 UnifiedBus
+  suites PASS. This is not a full-suite PASS.
+- The sole failure is `pcap-file`, opening absent `src/network/test/known.pcap` at
+  `src/network/test/pcap-file-test-suite.cc:1249`. Actual failure XML and the exact command
+  are retained in `logs/final-quick.xml` and `final-quick-command.json`.
+  The base tree also lacks the fixture; the pcap implementation/header/test bytes are unchanged
+  from `08005efd`. Hash proof and exact counts: `final-quick-summary.json`.
+- Skill documentation regression: 20/20 PASS via the unittest command below.
+- Four per-stage source delta audits, source/config fingerprint verification and `git diff --check`:
+  PASS. Production sources validated by the full build and tests did not change afterward.
+- Root review plus independent Standards/Spec review: 0 actionable findings on each axis.
+- Final scenario acceptance: 11/11 PASS, 115 tasks, 48,117 wire rows and 448 output artifacts exactly
+  equal stage 1; source inputs unchanged. Only the approved CTP prerequisite changes establish
+  a new baseline. No equivalence claim is made between pre-migration compact CTP and full CTP.
+
+MPI/MTP, general ns-3 examples and EXTENSIVE/TAKES_FOREVER tests are outside the configured
+acceptance. The existing UnifiedBus examples suites did execute. Historical performance
+measurements were not rerun. No remote push, merge or PR was performed.
+
+## Reproduction commands
+
+Executed from the new worktree; all commands were serial:
+
+```sh
+python3.12 ./ns3 configure --enable-modules=unified-bus --disable-examples --enable-tests --disable-mpi --disable-mtp --disable-werror -d release -G Ninja
+python3.12 ./ns3 build -j2 ub-quick-example test-runner
+# Each stage's exact suite names and invocations: .scratch/next-header-port/suites.json
+python3.12 .scratch/next-header-port/run-suites.py 1
+python3.12 .scratch/next-header-port/run-suites.py 2
+python3.12 .scratch/next-header-port/run-suites.py 3
+python3.12 ./ns3 build -j2
+python3.12 .scratch/next-header-port/run-suites.py 4
+python3.12 ./test.py --no-build --jobs 1 --retain --nocolor --verbose-failed --text=.scratch/next-header-port/logs/final-quick --xml=.scratch/next-header-port/logs/final-quick
+python3.12 -m unittest discover -s tests/openusim_skills -p test_skill_docs.py
+```
+
+The targeted build was repeated after each of stages 1–3; stage 4 used the full build instead.
+The local `build-capture.py` compiles the original small wrapper against the same configured
+libraries. `run-cases.py` records exact runner/parser invocations, input/output SHA256 and wire
+hashes in each case directory's `commands.jsonl` and `case-evidence.json`; `compare-cases.py`
+checks equality without normalization. No historical raw evidence or wrapper was added to Git.
+
+## Exact focused suite sets
+
+All names below carry the `unified-bus-` prefix and ran via
+`./build/utils/ns3.44-test-runner --test-name=NAME --verbose`.
+
+Stage 1 (21 suites):
+
+```text
+wire-format, transaction-header-codecs, transaction-rules, transaction-urma
+atomic, transaction-extensions, ldst-cfg, ctp-transaction
+ctp-lifecycle, ctp-input, ctp-endpoint, jetty-inflight
+modulo-sequence-regression, lifecycle, lifecycle-storage, examples
+runtime-tools, switch-voq, tp-reservation, identity-connection-destroy
+trace-writer
+```
+
+Stage 2 (31 suites):
+
+```text
+atomic, congestion-control, ctp-endpoint, ctp-input
+ctp-lifecycle, ctp-transaction, dcqcn-marking, examples-compat
+examples-smoke, flow-control, identity-connection-destroy, ldst-cfg
+ldst-lifecycle, lifecycle, link-fault-input, modulo-sequence-regression
+reliable-rerouting, retrans-cc-regression, runtime-tools, switch-voq
+target-execution, tp-reservation, trace-writer, transaction-extensions
+transaction-header-codecs, transaction-rules, transaction-urma, transport-ooo-regression
+transport-pipeline, transport-retrans, wire-format
+```
+
+Stage 3 (22 suites):
+
+```text
+wire-format, transaction-header-codecs, transaction-rules, rtp-resolution
+transport-retrans, transport-pipeline, congestion-control, transaction-extensions
+atomic, transport-ooo-regression, modulo-sequence-regression, ldst-cfg
+ldst-lifecycle, ctp-transaction, ctp-input, ctp-endpoint
+ctp-lifecycle, target-execution, flow-control, reliable-rerouting
+routing-modes, switch-voq
+```
+
+Stage 4 (22 suites):
+
+```text
+wire-format, transaction-header-codecs, transaction-rules, transaction-extensions
+transaction-urma, transport-retrans, transport-pipeline, transport-ooo-regression
+congestion-control, atomic, flow-control, routing
+reliable-rerouting, ctp-transaction, ctp-lifecycle, ctp-input
+ctp-endpoint, switch-voq, modulo-sequence-regression, rtp-resolution
+routing-modes, structured-routing
+```

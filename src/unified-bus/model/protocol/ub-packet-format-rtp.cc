@@ -10,18 +10,15 @@ namespace ns3::UbPacketFormat
 namespace
 {
 UbTaHeaderPlan
-DataPlan(const RtpData& description)
+DataPlan(UbTransactionOpcode layoutOpcode, bool response, const UbTransactionFields& fields)
 {
-    const auto* rule = FindTransactionRule(description.response ? description.requestOpcode
-                                                              : description.opcode);
+    const auto* rule = FindTransactionRule(layoutOpcode);
     if (rule == nullptr)
     {
         return {};
     }
-    return description.response
-               ? UbTaHeaderPlan::ForResponse(*rule)
-               : UbTaHeaderPlan::ForRequest(
-                     *rule, DeclareRequestHeaderPresence(*rule, description.fields));
+    return response ? UbTaHeaderPlan::ForResponse(*rule)
+                    : UbTaHeaderPlan::ForRequest(*rule, DeclareRequestHeaderPresence(*rule, fields));
 }
 
 void
@@ -83,8 +80,16 @@ PrependIpv4(Ptr<Packet> packet, Ipv4Address source, Ipv4Address destination)
 void
 ParseRtpPrefix(Ptr<Packet> packet, RtpPrefix& parsed)
 {
-    RemovePrefix(packet, parsed);
-    RestorePrefix(packet, parsed);
+    // Observation ends at TP: leave it in place and restore only the outer headers.
+    packet->RemoveHeader(parsed.datalinkPacketHeader);
+    packet->RemoveHeader(parsed.networkHeader);
+    packet->RemoveHeader(parsed.ipv4Header);
+    packet->RemoveHeader(parsed.udpHeader);
+    packet->PeekHeader(parsed.transportHeader);
+    packet->AddHeader(parsed.udpHeader);
+    packet->AddHeader(parsed.ipv4Header);
+    packet->AddHeader(parsed.networkHeader);
+    packet->AddHeader(parsed.datalinkPacketHeader);
 }
 
 bool
@@ -115,8 +120,7 @@ TryParseRtpPrefix(Ptr<Packet> packet, RtpPrefix& parsed)
                 packet->RemoveHeader(parsed.udpHeader);
                 if (packet->GetSize() >= parsed.transportHeader.GetSerializedSize())
                 {
-                    packet->RemoveHeader(parsed.transportHeader);
-                    packet->AddHeader(parsed.transportHeader);
+                    packet->PeekHeader(parsed.transportHeader);
                     valid = true;
                 }
                 packet->AddHeader(parsed.udpHeader);
@@ -130,18 +134,22 @@ TryParseRtpPrefix(Ptr<Packet> packet, RtpPrefix& parsed)
 }
 
 uint32_t
-GetRtpDataSize(const RtpData& description)
+GetRtpDataSize(uint32_t payloadBytes,
+               UbTransactionOpcode layoutOpcode,
+               bool response,
+               const UbTransactionFields& fields)
 {
-    return description.payloadBytes + UbTransportHeader().GetSerializedSize() +
+    return payloadBytes + UbTransportHeader().GetSerializedSize() +
            UdpHeader().GetSerializedSize() + Ipv4Header().GetSerializedSize() +
-           description.network.GetSerializedSize() + UbDatalinkPacketHeader().GetSerializedSize() +
-           GetFullTaHeaderBytes(DataPlan(description), description.fields);
+           UbIpBasedNetworkHeader().GetSerializedSize() + UbDatalinkPacketHeader().GetSerializedSize() +
+           GetFullTaHeaderBytes(DataPlan(layoutOpcode, response, fields), fields);
 }
 
 void
 EncodeRtpData(Ptr<Packet> packet, const RtpData& description)
 {
-    const auto plan = DataPlan(description);
+    const auto plan = DataPlan(description.response ? description.requestOpcode : description.opcode,
+                               description.response, description.fields);
     UbMAExtTah memory;
     memory.SetVirtualAddress(description.remoteAddress);
     memory.SetTokenId(description.remoteTokenId);

@@ -183,7 +183,7 @@ public:
     void RecvDataPacket(Ptr<Packet> p);
 
     /**
-     * Decoded content of one received RTP data packet.
+     * Decoded content of one received RTP data packet; construct fresh for each decode.
      *
      * It exposes the transaction header view a carrier produced after consuming the rule-driven
      * header plan, so wire-format tests can assert header order, payload integrity, and decoded
@@ -192,13 +192,9 @@ public:
     struct ReceivedDataPacketContext
     {
         Ptr<Packet> packet;
-        UbDatalinkPacketHeader dataLinkHeader;
-        UbIpBasedNetworkHeader networkHeader;
-        Ipv4Header ipv4Header;
-        UdpHeader udpHeader;
-        UbTransportHeader transportHeader;
-        UbTransactionHeader transactionHeader;
-        std::optional<UbAckTransactionHeader> ackTransactionHeader;
+        // Decode into final storage. transaction.request also carries the response common view;
+        // transaction.response retains the complete ATAH when transaction.isResponse is true.
+        UbPacketFormat::RtpDataBase base;
         UbMAExtTah maExtHeader;
         UbFlowTag flowTag;
         bool hasTransactionCorrelation{false};

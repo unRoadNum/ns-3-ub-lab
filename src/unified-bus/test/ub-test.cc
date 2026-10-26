@@ -4252,12 +4252,25 @@ public:
         const auto verifyType = [this, &buildPacket](TpOpcode opcode, uint8_t rspSt,
                                                      RetransFaultPacketType expected,
                                                      const std::string& name) {
+            auto packet = buildPacket(opcode, rspSt);
+            std::vector<uint8_t> before(packet->GetSize());
+            packet->CopyData(before.data(), before.size());
+            UbPacketFormat::RtpPrefix prefix;
+            UbPacketFormat::ParseRtpPrefix(packet, prefix);
+            NS_TEST_ASSERT_MSG_EQ(prefix.transportHeader.GetTPOpcode(),
+                                  static_cast<uint8_t>(opcode), name + " observed opcode");
+            NS_TEST_ASSERT_MSG_EQ(prefix.transportHeader.GetRspSt(), rspSt,
+                                  name + " observed response status");
             RetransFaultPacketInfo info;
             NS_TEST_ASSERT_MSG_EQ(CreateObject<UbFault>()->TryGetRetransFaultPacketInfo(
-                                      buildPacket(opcode, rspSt), 2, 1, 9001, info),
+                                      packet, 2, 1, 9001, info),
                                   true, name + " should decode");
             NS_TEST_ASSERT_MSG_EQ(static_cast<uint32_t>(info.packetType),
                                   static_cast<uint32_t>(expected), name + " classification");
+            std::vector<uint8_t> after(packet->GetSize());
+            packet->CopyData(after.data(), after.size());
+            NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                                  name + " prefix observation preserves wire bytes");
         };
 
         verifyType(TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH, 0,
@@ -4266,6 +4279,20 @@ public:
                    RetransFaultPacketType::TPNAK, "TPNAK");
         verifyType(TpOpcode::TP_OPCODE_ACK_WITH_CETPH, 3,
                    RetransFaultPacketType::TPNAK, "TPNAK-CC");
+        const auto complete = buildPacket(TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH, 0);
+        for (uint32_t length = 0; length < complete->GetSize(); ++length)
+        {
+            auto truncated = complete->CreateFragment(0, length);
+            const uint64_t uid = truncated->GetUid();
+            UbPacketFormat::RtpPrefix prefix;
+            NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::TryParseRtpPrefix(truncated, prefix), false,
+                                  "each incomplete prefix must be rejected");
+            // Existing UDP restoration normalizes its length to the truncated buffer size.
+            NS_TEST_ASSERT_MSG_EQ(truncated->GetSize(), length,
+                                  "rejected prefix observation restores removed header lengths");
+            NS_TEST_ASSERT_MSG_EQ(truncated->GetUid(), uid,
+                                  "rejected prefix observation preserves packet identity");
+        }
         RetransFaultPacketInfo info;
         NS_TEST_ASSERT_MSG_EQ(CreateObject<UbFault>()->TryGetRetransFaultPacketInfo(
                                   buildPacket(TpOpcode::TP_OPCODE_RESERVED1, 3), 2, 1, 9001, info),
@@ -4847,8 +4874,9 @@ public:
         std::string error;
         NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpResponse(response, parsed, error), true,
                               "The actual queued SACK response must parse from its complete packet");
-        UbPacketFormat::RtpResponse description;
-        UbPacketFormat::ParseRtpPrefix(response, description.received);
+        UbPacketFormat::RtpPrefix received;
+        UbPacketFormat::ParseRtpPrefix(response, received);
+        UbPacketFormat::RtpResponse description{received};
         description.selectiveAck = parsed.hasSaetph;
         description.selectiveAckHeader = parsed.selectiveAckHeader;
         description.congestionHeader = parsed.congestionHeader;
@@ -34031,6 +34059,22 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         UbPacketFormat::RtpDataBase parsedBase;
         NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpDataBase(packet, parsedBase).IsSuccess(),
                               true, "the full DATA base parses without consuming payload");
+        const uint64_t observedUid = packet->GetUid();
+        for (uint32_t observation = 0; observation < 4; ++observation)
+        {
+            UbPacketFormat::RtpPrefix prefix;
+            UbPacketFormat::ParseRtpPrefix(packet, prefix);
+            NS_TEST_ASSERT_MSG_EQ(prefix.transportHeader.GetPsn(),
+                                  parsedBase.prefix.transportHeader.GetPsn(),
+                                  "repeated per-hop observation preserves PSN");
+            NS_TEST_ASSERT_MSG_EQ(prefix.transportHeader.GetDestTpn(),
+                                  parsedBase.prefix.transportHeader.GetDestTpn(),
+                                  "repeated per-hop observation preserves destination TPN");
+            NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::TryParseRtpPrefix(packet, prefix), true,
+                                  "the bounded observer accepts production DATA");
+        }
+        NS_TEST_ASSERT_MSG_EQ(packet->GetUid(), observedUid,
+                              "prefix observation preserves packet identity");
         const auto& base = parsedBase.transaction.request;
         const auto plan = UbTaHeaderPlan::ForRequest(
             *FindTransactionRule(opcode), {base.GetTvEn(), base.GetMtEn(), base.GetUdFlg()});
@@ -34091,6 +34135,9 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         {
             UbAckTransactionHeader response;
             response.SetUbTransactionOpcode(UbTransactionOpcode::TAACK);
+            response.SetIniTaSsn(0x1234);
+            response.SetIniRcType(1);
+            response.SetIniRcId(0x5678);
             response.SetRspStatus(5);
             response.SetRspInfo(17);
             response.SetSV(1);
@@ -34101,14 +34148,23 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
             NS_TEST_ASSERT_MSG_EQ(
                 receiverTp->ParseReceivedDataPacketForTest(carrierPrefix, received), true,
                 "RTP decoder exposes full ATAH for caller policy");
-            NS_TEST_ASSERT_MSG_EQ(received.ackTransactionHeader.has_value(), true,
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.isResponse, true,
                                   "response header is preserved separately from the request view");
-            NS_TEST_ASSERT_MSG_EQ(received.ackTransactionHeader->GetRspStatus(), 5,
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.response.GetRspStatus(), 5,
                                   "RTP caller retains status");
-            NS_TEST_ASSERT_MSG_EQ(received.ackTransactionHeader->GetRspInfo(), 17,
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.response.GetRspInfo(), 17,
                                   "RTP caller retains response info");
-            NS_TEST_ASSERT_MSG_EQ(received.ackTransactionHeader->GetSV(), 1,
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.response.GetSV(), 1,
                                   "RTP caller retains SV");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.request.GetUbTransactionOpcode(),
+                                  static_cast<uint8_t>(UbTransactionOpcode::TAACK),
+                                  "response common view retains the opcode");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.request.GetIniTaSsn(), 0x1234u,
+                                  "response common view retains TA SSN");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.request.GetIniRcType(), 1u,
+                                  "response common view retains RC type");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.request.GetIniRcId(), 0x5678u,
+                                  "response common view retains RC identity");
         }
 
         const uint64_t receivedUid = decodeCopy->GetUid();
@@ -34120,6 +34176,14 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         UbTransportChannel::ReceivedDataPacketContext ctx;
         NS_TEST_ASSERT_MSG_EQ(receiverTp->ParseReceivedDataPacketForTest(decodeCopy, ctx), true,
                               "the production decoder accepts the planned layout");
+        NS_TEST_ASSERT_MSG_EQ(ctx.base.prefix.transportHeader.GetPsn(),
+                              parsedBase.prefix.transportHeader.GetPsn(),
+                              "terminal context retains the received transport header");
+        NS_TEST_ASSERT_MSG_EQ(ctx.base.transaction.request.GetUbTransactionOpcode(),
+                              static_cast<uint8_t>(opcode),
+                              "terminal context retains the request opcode");
+        NS_TEST_ASSERT_MSG_EQ(ctx.base.transaction.isResponse, false,
+                              "request context has no response header");
         NS_TEST_ASSERT_MSG_EQ(ctx.payloadBytes, payloadBytes,
                               "the decoded payload equals the sent payload");
         NS_TEST_ASSERT_MSG_EQ(decodeCopy->GetSize(), payloadBytes,
@@ -34318,6 +34382,43 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
                            32, {K::MAETAH, K::NTFETAH}, false, false, false);
         CheckRequestLayout(topo, senderTp, receiverTp, UbTransactionOpcode::MANAGEMENT, 32, 32,
                            {K::MGMTETAH}, false, false, false);
+
+        // Size queries honor variable field lengths and a response's original request rule.
+        const auto checkSize = [&](UbTransactionOpcode opcode,
+                                   UbTransactionOpcode requestOpcode,
+                                   UbTransactionSegmentKind kind,
+                                   uint32_t payloadBytes,
+                                   const UbTransactionFields& fields) {
+            auto segment = BuildRequestSegment(topo, senderTp, opcode, payloadBytes,
+                                               payloadBytes, fields);
+            segment->SetSegmentKind(kind);
+            segment->SetRequestOpcode(requestOpcode);
+            senderTp->UpdatePsnCnt(segment->GetPsnSize());
+            senderTp->UpDateMsnCnt(1);
+            senderTp->PushWqeSegment(segment);
+            const uint32_t estimated = senderTp->GetNextPacketSize();
+            NS_TEST_ASSERT_MSG_EQ(senderTp->GetNextPacketSize(), estimated,
+                                  "repeated queries preserve the pending packet");
+            auto packet = senderTp->GetNextPacketForTest();
+            NS_TEST_ASSERT_MSG_NE(packet, nullptr, "size query leaves a sendable packet");
+            NS_TEST_ASSERT_MSG_EQ(estimated, packet->GetSize(),
+                                  "size query agrees with the production encoder");
+        };
+        for (uint32_t width : {64u, 128u, 256u, 512u, 1024u})
+        {
+            UbTransactionFields fields;
+            fields.byteEnable = UbByteEnableFields{std::vector<uint8_t>(width / 8, 0xa5)};
+            checkSize(UbTransactionOpcode::WRITE_WITH_BE, UbTransactionOpcode::WRITE_WITH_BE,
+                      UbTransactionSegmentKind::REQUEST, width, fields);
+        }
+        checkSize(UbTransactionOpcode::READ_RESPONSE, UbTransactionOpcode::READ,
+                  UbTransactionSegmentKind::RESPONSE, 64, {});
+        checkSize(UbTransactionOpcode::ATOMIC_RESPONSE, UbTransactionOpcode::ATOMIC_SWAP,
+                  UbTransactionSegmentKind::RESPONSE, 8, {});
+        UbTransactionFields syncFields;
+        syncFields.taskId = 17;
+        checkSize(UbTransactionOpcode::ATOMIC_RESPONSE, UbTransactionOpcode::ATOMIC_SYNC,
+                  UbTransactionSegmentKind::RESPONSE, 8, syncFields);
 
         CheckClaimedHeaderWithoutBytesRejected(topo, senderTp, receiverTp);
 

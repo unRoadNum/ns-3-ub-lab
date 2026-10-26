@@ -939,13 +939,10 @@ UbTransportChannel::GetDataPacketSize(uint32_t payloadBytes,
                                       UbTransactionSegmentKind segmentKind,
                                       const UbTransactionFields& fields) const
 {
-    UbPacketFormat::RtpData description;
-    description.payloadBytes = payloadBytes;
-    description.opcode = opcode;
-    description.requestOpcode = opcode;
-    description.response = segmentKind == UbTransactionSegmentKind::RESPONSE;
-    description.fields = fields;
-    return UbPacketFormat::GetRtpDataSize(description);
+    return UbPacketFormat::GetRtpDataSize(payloadBytes,
+                                         opcode,
+                                         segmentKind == UbTransactionSegmentKind::RESPONSE,
+                                         fields);
 }
 
 uint32_t
@@ -1034,12 +1031,11 @@ UbTransportChannel::BuildRtpDataPacket(const UbGbnPacketDescriptor& descriptor)
         correlationTag.SetIdentity(descriptor.correlation);
         p->AddPacketTag(correlationTag);
     }
-    UbPacketFormat::RtpData description;
+    UbPacketFormat::RtpData description{descriptor.transactionFields};
     description.payloadBytes = descriptor.payloadBytes;
     description.opcode = descriptor.taOpcode;
     description.requestOpcode = descriptor.requestOpcode;
     description.response = descriptor.segmentKind == UbTransactionSegmentKind::RESPONSE;
-    description.fields = descriptor.transactionFields;
     description.remoteAddress = descriptor.remoteAddress;
     description.remoteTokenId = descriptor.remoteTokenId;
     description.memoryBytes = descriptor.wireLengthBytes;
@@ -1802,33 +1798,25 @@ UbTransportChannel::ParseReceivedDataPacket(Ptr<Packet> packet,
     }
 
     ctx.packet = packet;
-    UbPacketFormat::RtpDataBase parsedBase;
-    if (!UbPacketFormat::ConsumeRtpDataBase(packet, parsedBase).IsSuccess())
+    if (!UbPacketFormat::ConsumeRtpDataBase(packet, ctx.base).IsSuccess())
     {
         return false;
     }
-    ctx.dataLinkHeader = parsedBase.prefix.datalinkPacketHeader;
-    ctx.networkHeader = parsedBase.prefix.networkHeader;
-    ctx.ipv4Header = parsedBase.prefix.ipv4Header;
-    ctx.udpHeader = parsedBase.prefix.udpHeader;
-    ctx.transportHeader = parsedBase.prefix.transportHeader;
-    const auto& base = parsedBase.transaction;
+    auto& base = ctx.base.transaction;
+    auto& transactionHeader = base.request;
     const bool isResponse = base.isResponse;
-    ctx.ackTransactionHeader.reset();
-    ctx.transactionHeader = base.request;
     if (isResponse)
     {
-        ctx.ackTransactionHeader = base.response;
         // Retain the original RTP common-field view while exposing the complete ATAH.
-        ctx.transactionHeader.SetUbTransactionOpcode(
+        transactionHeader.SetUbTransactionOpcode(
             static_cast<UbTransactionOpcode>(base.response.GetUbTransactionOpcode()));
-        ctx.transactionHeader.SetIniTaSsn(base.response.GetIniTaSsn());
-        ctx.transactionHeader.SetIniRcType(base.response.GetIniRcType());
-        ctx.transactionHeader.SetIniRcId(base.response.GetIniRcId());
+        transactionHeader.SetIniTaSsn(base.response.GetIniTaSsn());
+        transactionHeader.SetIniRcType(base.response.GetIniRcType());
+        transactionHeader.SetIniRcId(base.response.GetIniRcId());
     }
     // Consume exactly the header plan a sender of this rule and these wire flags must have written.
     const auto transactionOpcode = static_cast<UbTransactionOpcode>(
-        ctx.transactionHeader.GetUbTransactionOpcode());
+        transactionHeader.GetUbTransactionOpcode());
     const auto* transactionRule = FindTransactionRule(transactionOpcode);
     if (isResponse && transactionOpcode == UbTransactionOpcode::ATOMIC_RESPONSE)
     {
@@ -1845,7 +1833,7 @@ UbTransportChannel::ParseReceivedDataPacket(Ptr<Packet> packet,
         if (transaction != nullptr && packet->PeekPacketTag(responseFlowTag))
         {
             const auto requestOpcode = transaction->FindOutstandingRequestOpcode(
-                ctx.transactionHeader.GetIniRcId(), responseFlowTag.GetFlowId());
+                transactionHeader.GetIniRcId(), responseFlowTag.GetFlowId());
             if (requestOpcode.has_value())
             {
                 if (const auto* requestRule = FindTransactionRule(*requestOpcode))
@@ -1858,20 +1846,16 @@ UbTransportChannel::ParseReceivedDataPacket(Ptr<Packet> packet,
     UbTaHeaderPlan plan;
     if (transactionRule != nullptr)
     {
-        const UbTaHeaderPresence presence{ctx.transactionHeader.GetTvEn(),
-                                          ctx.transactionHeader.GetMtEn(),
-                                          ctx.transactionHeader.GetUdFlg()};
+        const UbTaHeaderPresence presence{transactionHeader.GetTvEn(),
+                                          transactionHeader.GetMtEn(),
+                                          transactionHeader.GetUdFlg()};
         plan = isResponse ? UbTaHeaderPlan::ForResponse(*transactionRule)
                           : UbTaHeaderPlan::ForRequest(*transactionRule, presence);
     }
-    UbMAExtTah memory;
-    UbTransactionFields fields;
-    if (!DecodeFullTaExtensions(packet, plan, memory, fields).IsSuccess())
+    if (!DecodeFullTaExtensions(packet, plan, ctx.maExtHeader, ctx.transactionFields).IsSuccess())
     {
         return false;
     }
-    ctx.maExtHeader = memory;
-    ctx.transactionFields = fields;
     ctx.payloadBytes = packet->GetSize();
     // Existing receive tracing and explicit payload ownership use the consumed payload stage.
     ctx.resLenBytes = ctx.maExtHeader.GetLength();
@@ -1882,7 +1866,7 @@ UbTransportChannel::ParseReceivedDataPacket(Ptr<Packet> packet,
         explicitPayload->RemovePacketTag(explicitPayloadTag);
         ctx.explicitPayload = explicitPayload;
     }
-    ctx.psn = UbTpPsnSequence::Unwrap(ctx.transportHeader.GetPsn(), m_psnRecvNxt);
+    ctx.psn = UbTpPsnSequence::Unwrap(ctx.base.prefix.transportHeader.GetPsn(), m_psnRecvNxt);
     packet->PeekPacketTag(ctx.flowTag);
     UbTransactionCorrelationTag correlationTag;
     ctx.hasTransactionCorrelation = packet->PeekPacketTag(correlationTag);
@@ -1926,11 +1910,9 @@ UbTransportChannel::BuildTransportResponsePacket(const ReceivedDataPacketContext
         responsePacket->AddPacketTag(correlationTag);
     }
 
-    UbPacketFormat::RtpResponse description;
-    description.received = {ctx.dataLinkHeader, ctx.networkHeader, ctx.ipv4Header,
-                            ctx.udpHeader, ctx.transportHeader};
-    description.taSsn = ctx.transactionHeader.GetIniTaSsn();
-    description.rcId = ctx.transactionHeader.GetIniRcId();
+    UbPacketFormat::RtpResponse description{ctx.base.prefix};
+    description.taSsn = ctx.base.transaction.request.GetIniTaSsn();
+    description.rcId = ctx.base.transaction.request.GetIniRcId();
     description.opcode = response.opcode;
     description.status = response.rspSt;
     description.psn = UbTpPsnSequence::ToWire(response.psn);
@@ -2034,14 +2016,14 @@ UbTransportChannel::HandleRepeatedDataPacket(const ReceivedDataPacketContext& ct
 void
 UbTransportChannel::NotifyLastPacketReceived(const ReceivedDataPacketContext& ctx)
 {
-    if (!ctx.transportHeader.GetLastPacket()) {
+    if (!ctx.base.prefix.transportHeader.GetLastPacket()) {
         return;
     }
 
     LastPacketReceivesNotify(m_nodeId,
-                             ctx.transportHeader.GetSrcTpn(),
-                             ctx.transportHeader.GetDestTpn(),
-                             ctx.transportHeader.GetTpMsn(),
+                             ctx.base.prefix.transportHeader.GetSrcTpn(),
+                             ctx.base.prefix.transportHeader.GetDestTpn(),
+                             ctx.base.prefix.transportHeader.GetTpMsn(),
                              UbTpPsnSequence::ToWire(ctx.psn),
                              m_dport);
 }
@@ -2068,11 +2050,11 @@ UbTransportChannel::UpdateReceiveWindowAndCollectCompletedTa(
     m_maxRcvPsn = std::max(m_maxRcvPsn, ctx.psn);
     m_congestionCtrl->OnReceiverDataPacketReceived(ctx.psn,
                                                    ctx.payloadBytes,
-                                                   ctx.networkHeader);
+                                                   ctx.base.prefix.networkHeader);
     UbFlowTag flowTag = ctx.flowTag;
     m_bufferedInboundPackets[ctx.psn] = {
-        .tpHeader = ctx.transportHeader,
-        .taHeader = ctx.transactionHeader,
+        .tpHeader = ctx.base.prefix.transportHeader,
+        .taHeader = ctx.base.transaction.request,
         .resLenBytes = ctx.resLenBytes,
         .remoteAddress = ctx.maExtHeader.GetVirtualAddress(),
         .remoteTokenId = ctx.maExtHeader.GetTokenId(),

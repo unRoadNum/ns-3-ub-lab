@@ -43,14 +43,17 @@ void ParseRtpPrefix(Ptr<Packet> packet, RtpPrefix& parsed);
 /** The fault observer's existing length and CFG checks, without a packet snapshot. */
 bool TryParseRtpPrefix(Ptr<Packet> packet, RtpPrefix& parsed);
 
-/** One DATA layout, also used for transaction responses carried by RTP DATA. */
+/**
+ * One DATA layout, also used for transaction responses carried by RTP DATA.
+ * Borrows fields from the owner; this description must not outlive them.
+ */
 struct RtpData
 {
+    const UbTransactionFields& fields;
     uint32_t payloadBytes{0};
     UbTransactionOpcode opcode{UbTransactionOpcode::SEND};
     UbTransactionOpcode requestOpcode{UbTransactionOpcode::SEND};
     bool response{false};
-    UbTransactionFields fields;
     uint64_t remoteAddress{0};
     uint32_t remoteTokenId{0};
     uint32_t memoryBytes{0};
@@ -72,8 +75,15 @@ struct RtpData
 
 /** Prepend to the caller's payload in place; tags and payload ownership stay with the caller. */
 void EncodeRtpData(Ptr<Packet> packet, const RtpData& description);
-/** Pure layout query: no Packet allocation or protocol callbacks. */
-uint32_t GetRtpDataSize(const RtpData& description);
+/**
+ * Pure layout query borrowing transaction fields for this call only.
+ * layoutOpcode is the request opcode, including when querying its response layout.
+ * No owning send description, Packet allocation, or protocol callback is required.
+ */
+uint32_t GetRtpDataSize(uint32_t payloadBytes,
+                        UbTransactionOpcode layoutOpcode,
+                        bool response,
+                        const UbTransactionFields& fields);
 
 struct RtpDataBase
 {
@@ -100,10 +110,13 @@ UbTaDecodeResult ParseRtpDataExtensions(Ptr<Packet> packet,
  * Failure may leave a partially consumed packet; no headers are restored.
  */
 UbTaDecodeResult ConsumeRtpDataBase(Ptr<Packet> packet, RtpDataBase& parsed);
-/** ACK/NAK/SACK fields; inherited headers keep the received wire values. */
+/**
+ * ACK/NAK/SACK fields; inherited headers keep the received wire values.
+ * Borrows the received prefix for synchronous encoding; must not outlive that prefix.
+ */
 struct RtpResponse
 {
-    RtpPrefix received;
+    const RtpPrefix& received;
     uint16_t taSsn{0};
     uint32_t rcId{0};
     TpOpcode opcode{TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH};
@@ -272,12 +285,12 @@ void ConsumeLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed);
 
 /**
  * Invoke the callable once in this stack frame, between RemoveHeader and AddHeader.
- * Neither the callable nor the Header reference is retained. A callback early return still
+ * The packet is borrowed; neither the callable nor the Header reference is retained. An early return
  * restores the header; callable dispatch does not require std::function capture storage.
  */
 template <typename Modifier>
 void
-ModifyLink(Ptr<Packet> packet, Modifier&& modifier)
+ModifyLink(const Ptr<Packet>& packet, Modifier&& modifier)
 {
     UbDatalinkPacketHeader header;
     packet->RemoveHeader(header);

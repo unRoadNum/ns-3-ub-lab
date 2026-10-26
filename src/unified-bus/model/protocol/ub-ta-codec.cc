@@ -320,66 +320,81 @@ DecodeFullTaBase(Ptr<Packet> packet, UbFullTaHeader& base)
 namespace
 {
 UbTaDecodeResult
-ReadFullTaExtensions(Ptr<Packet> packet,
-                     const UbTaHeaderPlan& plan,
-                     UbMAExtTah& memory,
-                     UbTransactionFields& fields,
-                     uint8_t index,
-                     bool restore,
-                     uint32_t& bytes)
+ReadMemoryExtension(const Ptr<Packet>& packet, UbMAExtTah& memory)
+{
+    if (packet == nullptr || packet->GetSize() < memory.GetSerializedSize())
+    {
+        return {UbTaDecodeError::TRUNCATED_EXTENSION, K::MAETAH};
+    }
+    packet->RemoveHeader(memory);
+    return {};
+}
+
+UbTaDecodeResult
+ReadFieldExtension(const Ptr<Packet>& packet,
+                   const UbMAExtTah& memory,
+                   UbTransactionFields& fields,
+                   UbTransactionExtensionHeader& extension)
+{
+    const auto kind = extension.GetKind();
+    // The existing BE model supports P = 64, 128, 256, 512 or 1024 bytes.
+    // Validate the width before allocation or Deserialize, never round malformed lengths.
+    if (kind == K::BEETAH)
+    {
+        const uint32_t length = memory.GetLength();
+        if (length != 64 && length != 128 && length != 256 && length != 512 && length != 1024)
+        {
+            return {UbTaDecodeError::INVALID_EXTENSION_LENGTH, kind};
+        }
+        extension.SetRaw(std::vector<uint8_t>(length / 8, 0));
+    }
+    if (packet == nullptr || packet->GetSize() < extension.GetSerializedSize())
+    {
+        return {UbTaDecodeError::TRUNCATED_EXTENSION, kind};
+    }
+    if (packet->RemoveHeader(extension) == 0)
+    {
+        return {UbTaDecodeError::INVALID_EXTENSION_LENGTH, kind};
+    }
+    ReadTransactionExtension(extension, fields);
+    return {};
+}
+
+UbTaDecodeResult
+ParseFullTaExtensionsAt(const Ptr<Packet>& packet,
+                        const UbTaHeaderPlan& plan,
+                        UbMAExtTah& memory,
+                        UbTransactionFields& fields,
+                        uint8_t index,
+                        uint32_t& bytes)
 {
     if (index == plan.GetCount())
     {
         return {};
     }
+    const auto kind = plan.GetKind(index);
+    if (kind == K::MAETAH)
     {
-        const auto kind = plan.GetKind(index);
-        if (kind == K::MAETAH)
+        const auto decoded = ReadMemoryExtension(packet, memory);
+        if (!decoded.IsSuccess())
         {
-            if (packet == nullptr || packet->GetSize() < memory.GetSerializedSize())
-            {
-                return {UbTaDecodeError::TRUNCATED_EXTENSION, kind};
-            }
-            packet->RemoveHeader(memory);
-            bytes += memory.GetSerializedSize();
-            const auto result = ReadFullTaExtensions(packet, plan, memory, fields, index + 1,
-                                                     restore, bytes);
-            if (restore)
-            {
-                packet->AddHeader(memory);
-            }
-            return result;
+            return decoded;
         }
-        UbTransactionExtensionHeader extension(kind);
-        // The existing BE model supports P = 64, 128, 256, 512 or 1024 bytes.
-        // Validate the width before allocation or Deserialize, never round malformed lengths.
-        if (kind == K::BEETAH)
-        {
-            const uint32_t length = memory.GetLength();
-            if (length != 64 && length != 128 && length != 256 && length != 512 && length != 1024)
-            {
-                return {UbTaDecodeError::INVALID_EXTENSION_LENGTH, kind};
-            }
-            extension.SetRaw(std::vector<uint8_t>(length / 8, 0));
-        }
-        if (packet == nullptr || packet->GetSize() < extension.GetSerializedSize())
-        {
-            return {UbTaDecodeError::TRUNCATED_EXTENSION, kind};
-        }
-        if (packet->RemoveHeader(extension) == 0)
-        {
-            return {UbTaDecodeError::INVALID_EXTENSION_LENGTH, kind};
-        }
-        ReadTransactionExtension(extension, fields);
-        bytes += extension.GetSerializedSize();
-        const auto result = ReadFullTaExtensions(packet, plan, memory, fields, index + 1,
-                                                 restore, bytes);
-        if (restore)
-        {
-            packet->AddHeader(extension);
-        }
+        bytes += memory.GetSerializedSize();
+        const auto result = ParseFullTaExtensionsAt(packet, plan, memory, fields, index + 1, bytes);
+        packet->AddHeader(memory);
         return result;
     }
+    UbTransactionExtensionHeader extension(kind);
+    const auto decoded = ReadFieldExtension(packet, memory, fields, extension);
+    if (!decoded.IsSuccess())
+    {
+        return decoded;
+    }
+    bytes += extension.GetSerializedSize();
+    const auto result = ParseFullTaExtensionsAt(packet, plan, memory, fields, index + 1, bytes);
+    packet->AddHeader(extension);
+    return result;
 }
 
 } // namespace
@@ -390,8 +405,27 @@ DecodeFullTaExtensions(Ptr<Packet> packet,
                        UbMAExtTah& memory,
                        UbTransactionFields& fields)
 {
-    uint32_t bytes = 0;
-    return ReadFullTaExtensions(packet, plan, memory, fields, 0, false, bytes);
+    // Terminal receive consumes in wire order; only observers need a restoration stack.
+    for (uint8_t index = 0; index < plan.GetCount(); ++index)
+    {
+        const auto kind = plan.GetKind(index);
+        if (kind == K::MAETAH)
+        {
+            const auto result = ReadMemoryExtension(packet, memory);
+            if (!result.IsSuccess())
+            {
+                return result;
+            }
+            continue;
+        }
+        UbTransactionExtensionHeader extension(kind);
+        const auto result = ReadFieldExtension(packet, memory, fields, extension);
+        if (!result.IsSuccess())
+        {
+            return result;
+        }
+    }
+    return {};
 }
 
 UbTaDecodeResult
@@ -402,7 +436,7 @@ ParseFullTaExtensions(Ptr<Packet> packet,
                       uint32_t& bytes)
 {
     bytes = 0;
-    return ReadFullTaExtensions(packet, plan, memory, fields, 0, true, bytes);
+    return ParseFullTaExtensionsAt(packet, plan, memory, fields, 0, bytes);
 }
 
 } // namespace ns3

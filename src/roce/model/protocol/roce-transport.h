@@ -9,6 +9,7 @@
 #include "ns3/udp-header.h"
 
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
@@ -68,16 +69,16 @@ class RoceTransportService : public Object
 
     /** Bind the service to its node-local port; configuration is single-use. */
     void Configure(Ptr<RoceNetDevice> device, Ipv4Address localAddress, Mac48Address nextHop);
-    /** Create an automatically allocated local QPN for the configured peer. */
+    /** Create a local QPN with requester Next PSN and responder Expected PSN. */
     Ptr<RoceQueuePair> CreateQueuePair(uint32_t peerQpn,
                                        Ipv4Address peerAddress,
-                                       uint32_t sendPsn = 0,
-                                       uint32_t receivePsn = 0);
+                                       uint32_t nextPsn = 0,
+                                       uint32_t expectedPsn = 0);
     Ptr<RoceQueuePair> CreateQueuePair(uint32_t localQpn,
                                        uint32_t peerQpn,
                                        Ipv4Address peerAddress,
-                                       uint32_t sendPsn = 0,
-                                       uint32_t receivePsn = 0);
+                                       uint32_t nextPsn = 0,
+                                       uint32_t expectedPsn = 0);
 
     /** Stop new admission and release the QP after accepted work drains. */
     bool CloseQueuePair(uint32_t qpn);
@@ -117,20 +118,23 @@ class RoceTransportService : public Object
                  Ptr<const Packet> packet,
                  uint16_t protocol,
                  const Address& source);
+    void OnDeviceTxReady();
+    void ScheduleWritePump(Time delay = Seconds(0));
+    void PumpReadyWrites();
+    void EnqueueReadyQp(uint32_t qpn);
     bool SendTransport(Ptr<RoceQueuePair> qp, RoceBthHeader bth, Ptr<Packet> body);
     void BeginExecution(uint32_t qpn, uint32_t psn, RoceExecutionRequest request);
     void CompleteExecution(uint32_t qpn, uint32_t psn, const RoceExecutionResult& result);
     void CompleteRequest(Ptr<RoceQueuePair> qp, RoceCompletionStatus status, uint32_t psn);
     void FailQueuePair(Ptr<RoceQueuePair> qp, RoceCompletionStatus status);
-    void SendAck(Ptr<RoceQueuePair> qp, uint32_t psn, bool success);
+    void SendAckOrNak(Ptr<RoceQueuePair> qp, uint32_t psn, uint32_t msn, uint8_t syndrome);
     void StartNextExecution(Ptr<RoceQueuePair> qp);
     void RetryRequest(uint32_t qpn, uint64_t workRequestId, uint32_t firstPsn);
-    void ExpireCompletedAck(uint32_t qpn, uint32_t psn);
+    void ExpireResponseReplayRecord(uint32_t qpn, uint32_t psn);
     void MaybeReleaseQueuePair(uint32_t qpn, Ptr<RoceQueuePair> qp);
     bool SendWriteSegment(Ptr<RoceQueuePair> qp,
                           const RoceQueuePair::WriteRequest& request,
                           uint32_t segment);
-    bool SendWriteRequest(Ptr<RoceQueuePair> qp, RoceQueuePair::WriteRequest& request);
     RoceQueuePair::WriteRequest* FindRequest(Ptr<RoceQueuePair> qp,
                                              uint64_t workRequestId,
                                              uint32_t firstPsn);
@@ -152,6 +156,9 @@ class RoceTransportService : public Object
     CompletionCallback m_completion;
     std::unordered_map<uint32_t, Ptr<RoceQueuePair>> m_queuePairs;
     std::unordered_set<uint32_t> m_usedQpns;
+    std::deque<uint32_t> m_readyQps;
+    std::unordered_set<uint32_t> m_readyQpSet;
+    EventId m_writePumpEvent;
     std::shared_ptr<bool> m_alive{std::make_shared<bool>(true)};
     TracedCallback<uint32_t, uint32_t> m_executionCompleted;
     TracedCallback<uint32_t, uint32_t> m_transportAcknowledged;

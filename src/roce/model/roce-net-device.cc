@@ -152,6 +152,10 @@ RoceNetDevice::CompleteTransmit()
 {
     m_busy = false;
     StartNextFrame();
+    if (!m_txReady.IsNull())
+    {
+        m_txReady();
+    }
 }
 
 void
@@ -201,6 +205,7 @@ RoceNetDevice::DoDispose()
     m_completion.Cancel();
     m_receive = ReceiveCallback();
     m_promisc = PromiscReceiveCallback();
+    m_txReady = TxReadyCallback();
     while (!m_egress->IsEmpty())
     {
         m_egress->DoDequeue();

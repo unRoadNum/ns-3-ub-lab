@@ -21,9 +21,9 @@ void
 RoceQueuePair::DoDispose()
 {
     m_executionEvent.Cancel();
-    for (auto& ack : m_completedAcks)
+    for (auto& response : m_responseReplayRecords)
     {
-        ack.expiryEvent.Cancel();
+        response.replayExpiryEvent.Cancel();
     }
     Object::DoDispose();
 }

@@ -17,6 +17,8 @@ namespace ns3
 class RoceNetDevice : public NetDevice
 {
   public:
+    using TxReadyCallback = Callback<void>;
+
     static TypeId GetTypeId();
     RoceNetDevice();
 
@@ -141,6 +143,11 @@ class RoceNetDevice : public NetDevice
         m_receive = callback;
     }
 
+    void SetTxReadyCallback(TxReadyCallback callback)
+    {
+        m_txReady = callback;
+    }
+
     void SetPromiscReceiveCallback(PromiscReceiveCallback callback) override
     {
         m_promisc = callback;
@@ -164,6 +171,7 @@ class RoceNetDevice : public NetDevice
     Ptr<UbEgressQueue> m_egress;
     ReceiveCallback m_receive;
     PromiscReceiveCallback m_promisc;
+    TxReadyCallback m_txReady;
     Mac48Address m_address;
     uint32_t m_index{0};
     uint16_t m_mtu{9000};

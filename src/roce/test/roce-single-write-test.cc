@@ -28,7 +28,7 @@ class RoceWireHeaderTest : public TestCase
         RoceRethHeader reth;
         reth.SetVirtualAddress(0x0102030405060708ULL);
         reth.SetRkey(0x11223344);
-        reth.SetLength(0x55667788);
+        reth.SetDmaLength(0x55667788);
         RoceBthHeader bth;
         bth.SetOpcode(0x0a);
         bth.SetDestinationQp(0x010203);

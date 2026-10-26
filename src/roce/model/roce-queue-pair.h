@@ -33,7 +33,7 @@ class RoceQueuePair : public Object
     bool IsIdle() const
     {
         return m_requests.empty() && !m_executionPending && !m_incoming.active &&
-               m_incomingQueue.empty() && m_completedAcks.empty();
+               m_incomingQueue.empty() && m_responseReplayRecords.empty();
     }
 
     bool IsClosed() const
@@ -56,6 +56,7 @@ class RoceQueuePair : public Object
     struct WriteRequest
     {
         uint64_t workRequestId{0};
+        uint32_t ssn{0};
         uint64_t address{0};
         uint32_t rkey{0};
         uint32_t bytes{0};
@@ -81,26 +82,35 @@ class RoceQueuePair : public Object
         Ptr<Packet> data;
     };
 
-    struct CompletedAck
+    /** Retained terminal ACK/NAK response for RC duplicate replay. */
+    struct ResponseReplayRecord
     {
         uint32_t psn{0};
+        uint32_t msn{0};
+        uint8_t syndrome{0};
         bool success{false};
-        EventId expiryEvent;
+        EventId replayExpiryEvent;
     };
 
     std::deque<WriteRequest> m_requests;
     IncomingWrite m_incoming;
     std::deque<IncomingWrite> m_incomingQueue;
     IncomingWrite m_execution;
-    std::deque<CompletedAck> m_completedAcks;
+    std::deque<ResponseReplayRecord> m_responseReplayRecords;
     bool m_closed{false};
     bool m_error{false};
     uint32_t m_localQpn{0};
     uint32_t m_peerQpn{0};
     Ipv4Address m_peerAddress;
-    uint32_t m_sendPsn{0};
-    uint32_t m_receivePsn{0};
+    // Requester Next PSN allocation cursor; it advances when a Write is posted.
+    uint32_t m_nextPsn{0};
+    uint32_t m_nextPsnToTransmit{0};
+    // Responder Expected PSN (ePSN), the next packet accepted in sequence.
+    uint32_t m_expectedPsn{0};
+    // Responder MSN: the most recently completed Write message.
     uint32_t m_msn{0};
+    uint32_t m_lastObservedMsn{0};
+    uint32_t m_nextSsn{1};
     uint16_t m_udpSourcePort{0};
     bool m_executionPending{false};
     EventId m_executionEvent;

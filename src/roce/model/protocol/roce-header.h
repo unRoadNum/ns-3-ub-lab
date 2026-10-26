@@ -94,12 +94,12 @@ class RoceRethHeader : public Header
   public:
     void SetVirtualAddress(uint64_t address)
     {
-        m_address = address;
+        m_virtualAddress = address;
     }
 
     uint64_t GetVirtualAddress() const
     {
-        return m_address;
+        return m_virtualAddress;
     }
 
     void SetRkey(uint32_t rkey)
@@ -112,14 +112,14 @@ class RoceRethHeader : public Header
         return m_rkey;
     }
 
-    void SetLength(uint32_t length)
+    void SetDmaLength(uint32_t length)
     {
-        m_length = length;
+        m_dmaLength = length;
     }
 
-    uint32_t GetLength() const
+    uint32_t GetDmaLength() const
     {
-        return m_length;
+        return m_dmaLength;
     }
 
     uint32_t GetSerializedSize() const override
@@ -134,9 +134,9 @@ class RoceRethHeader : public Header
     TypeId GetInstanceTypeId() const override;
 
   private:
-    uint64_t m_address{0};
+    uint64_t m_virtualAddress{0};
     uint32_t m_rkey{0};
-    uint32_t m_length{0};
+    uint32_t m_dmaLength{0};
 };
 
 /** AETH-shaped ACK extension. Ticket 02 emits the RC ACK syndrome and MSN fields. */

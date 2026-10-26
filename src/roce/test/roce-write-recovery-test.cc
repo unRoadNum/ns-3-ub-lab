@@ -318,16 +318,11 @@ class RoceAtomicWriteAdmissionTest : public TestCase
             MakeCallback(&RoceAtomicWriteAdmissionTest::Complete, this));
         source->GetEgressQueue()->SetAttribute("MaxEgressBytes", UintegerValue(100));
 
-        Simulator::ScheduleWithContext(
-            sourceNode->GetId(),
-            Seconds(0),
-            [this, requester, source]() {
-                NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 6001, 0x5000, 0x55, Create<Packet>(10)),
-                                      true,
-                                      "request remains accepted while the egress is busy");
-                const bool queued = source->GetEgressQueue()->GetCurrentBytes() > 0;
-                NS_TEST_ASSERT_MSG_EQ(queued, true, "the first segment may already be queued");
-            });
+        Simulator::ScheduleWithContext(sourceNode->GetId(), Seconds(0), [this, requester]() {
+            NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 6001, 0x5000, 0x55, Create<Packet>(10)),
+                                  true,
+                                  "request remains accepted while the egress is busy");
+        });
         Simulator::Run();
         NS_TEST_ASSERT_MSG_EQ(m_executions, 1u, "only the admitted Write executes");
         NS_TEST_ASSERT_MSG_EQ(m_completions, 1u, "only the admitted Write completes");
@@ -540,6 +535,210 @@ class RoceReplayBudgetBackpressureTest : public TestCase
     RoceCompletionStatus m_status{RoceCompletionStatus::ABORTED};
 };
 
+enum class RoceRecoveryCombination
+{
+    ORDERED_PIPELINE,
+    ERROR_CLEANUP,
+    CUMULATIVE_ACK
+};
+
+class RoceRecoveryCombinationTest : public TestCase
+{
+  public:
+    RoceRecoveryCombinationTest(RoceRecoveryCombination mode, const std::string& name)
+        : TestCase(name),
+          m_mode(mode)
+    {
+    }
+
+  private:
+    void Execute(const RoceExecutionRequest&, RoceTransportService::ExecutionDone done)
+    {
+        ++m_executions;
+        done(RoceExecutionResult{m_mode != RoceRecoveryCombination::ERROR_CLEANUP});
+    }
+
+    void Complete(const RoceCompletion& completion)
+    {
+        m_completions.push_back(completion);
+        if (completion.workRequestId == 9001)
+        {
+            m_firstOrderedCompletion = true;
+        }
+    }
+
+    void DataFrame(Ptr<const Packet> frame)
+    {
+        Ptr<Packet> copy = frame->Copy();
+        EthernetHeader ethernet(false);
+        copy->RemoveHeader(ethernet);
+        EthernetTrailer trailer;
+        copy->RemoveTrailer(trailer);
+        Ipv4Header ipv4;
+        copy->RemoveHeader(ipv4);
+        UdpHeader udp;
+        copy->RemoveHeader(udp);
+        RoceBthHeader bth;
+        copy->RemoveHeader(bth);
+        if (bth.GetOpcode() != RoceBthHeader::RC_ACK)
+        {
+            m_dataPsns.push_back(bth.GetPsn());
+            if (bth.GetPsn() == 25)
+            {
+                m_secondWriteBeforeFirstCompletion = !m_firstOrderedCompletion;
+            }
+        }
+    }
+
+    void DoRun() override
+    {
+        RoceNetworkHelper helper;
+        auto sourceNode = CreateObject<Node>();
+        auto targetNode = CreateObject<Node>();
+        auto source =
+            helper.AddPort(sourceNode, Mac48Address("00:00:00:00:09:01"), DataRate("8Gbps"));
+        auto target =
+            helper.AddPort(targetNode, Mac48Address("00:00:00:00:09:02"), DataRate("8Gbps"));
+        helper.Connect(source, target, NanoSeconds(1));
+        auto requester = helper.InstallEndpoint(sourceNode,
+                                                source,
+                                                Ipv4Address("10.0.5.1"),
+                                                Mac48Address::ConvertFrom(target->GetAddress()));
+        auto responder = helper.InstallEndpoint(targetNode,
+                                                target,
+                                                Ipv4Address("10.0.5.2"),
+                                                Mac48Address::ConvertFrom(source->GetAddress()));
+        auto requesterQp = requester->CreateQueuePair(3, Ipv4Address("10.0.5.2"));
+        auto responderQp = responder->CreateQueuePair(3, Ipv4Address("10.0.5.1"));
+        requester->SetCompletionCallback(
+            MakeCallback(&RoceRecoveryCombinationTest::Complete, this));
+        responder->SetExecutor(MakeCallback(&RoceRecoveryCombinationTest::Execute, this));
+
+        if (m_mode == RoceRecoveryCombination::ORDERED_PIPELINE)
+        {
+            requester->SetAttribute("PathMtu", UintegerValue(4));
+            responder->SetAttribute("PathMtu", UintegerValue(4));
+            requester->SetAttribute("RetryTimeout", TimeValue(MilliSeconds(10)));
+            requester->SetAttribute("MaxRetries", UintegerValue(1));
+            responder->SetAttribute("ExecutionDelay", TimeValue(MilliSeconds(1)));
+            source->GetEgressQueue()->SetAttribute("MaxEgressBytes", UintegerValue(100));
+            source->TraceConnectWithoutContext(
+                "PhyTxBegin",
+                MakeCallback(&RoceRecoveryCombinationTest::DataFrame, this));
+            Simulator::ScheduleWithContext(sourceNode->GetId(), Seconds(0), [this, requester]() {
+                NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 9001, 0x8000, 0x80, Create<Packet>(100)),
+                                      true,
+                                      "first backpressured Write is accepted");
+            });
+            Simulator::ScheduleWithContext(
+                sourceNode->GetId(),
+                MicroSeconds(1),
+                [this, requester]() {
+                    NS_TEST_ASSERT_MSG_EQ(
+                        requester->Write(3, 9002, 0x9000, 0x81, Create<Packet>(4)),
+                        true,
+                        "second Write is accepted behind the first");
+                });
+            Simulator::Run();
+            const bool enoughPsns = m_dataPsns.size() >= 26;
+            NS_TEST_ASSERT_MSG_EQ(enoughPsns, true, "both requests reach the wire");
+            for (uint32_t psn = 0; psn < 26; ++psn)
+            {
+                NS_TEST_ASSERT_MSG_EQ(m_dataPsns[psn], psn, "same-QP data PSNs remain ordered");
+            }
+            NS_TEST_ASSERT_MSG_EQ(m_secondWriteBeforeFirstCompletion,
+                                  true,
+                                  "windowed Write is sent before the first completion");
+            NS_TEST_ASSERT_MSG_EQ(m_completions.size(), 2u, "both ordered Writes complete once");
+            for (const auto& completion : m_completions)
+            {
+                NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(completion.status),
+                                      static_cast<uint8_t>(RoceCompletionStatus::SUCCESS),
+                                      "ordered Write succeeds");
+            }
+        }
+        else if (m_mode == RoceRecoveryCombination::ERROR_CLEANUP)
+        {
+            requester->SetAttribute("RetryTimeout", TimeValue(MicroSeconds(10)));
+            requester->SetAttribute("MaxRetries", UintegerValue(1));
+            responder->SetDropNextAckPackets(1);
+            Simulator::ScheduleWithContext(sourceNode->GetId(), Seconds(0), [this, requester]() {
+                NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 9101, 0xa000, 0x90, Create<Packet>(4)),
+                                      true,
+                                      "first error-path Write is accepted");
+                NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 9102, 0xb000, 0x91, Create<Packet>(4)),
+                                      true,
+                                      "second error-path Write is accepted");
+            });
+            Simulator::ScheduleWithContext(
+                sourceNode->GetId(),
+                MicroSeconds(30),
+                [this, requester]() {
+                    m_postErrorAdmission =
+                        requester->Write(3, 9103, 0xc000, 0x92, Create<Packet>(4));
+                });
+            Simulator::Run();
+            NS_TEST_ASSERT_MSG_EQ(m_executions, 1u, "executor runs only the failed operation");
+            NS_TEST_ASSERT_MSG_EQ(m_completions.size(), 2u, "all local requests fail once");
+            for (const auto& completion : m_completions)
+            {
+                NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(completion.status),
+                                      static_cast<uint8_t>(RoceCompletionStatus::EXECUTION_ERROR),
+                                      "QP failure propagates to every local request");
+            }
+            NS_TEST_ASSERT_MSG_EQ(m_postErrorAdmission, false, "error QP rejects new Writes");
+            NS_TEST_ASSERT_MSG_EQ(requesterQp->IsError(), true, "requester enters error state");
+            NS_TEST_ASSERT_MSG_EQ(responderQp->IsError(), true, "responder enters error state");
+            NS_TEST_ASSERT_MSG_EQ(requesterQp->IsIdle(), true, "requester error cleanup is idle");
+            NS_TEST_ASSERT_MSG_EQ(responderQp->IsIdle(), true, "responder error cleanup is idle");
+            NS_TEST_ASSERT_MSG_EQ(requester->CloseQueuePair(3), true, "requester QP closes");
+            NS_TEST_ASSERT_MSG_EQ(responder->CloseQueuePair(3), true, "responder QP closes");
+        }
+        else
+        {
+            requester->SetAttribute("PathMtu", UintegerValue(1));
+            responder->SetAttribute("PathMtu", UintegerValue(1));
+            requester->SetAttribute("RetryTimeout", TimeValue(MicroSeconds(2)));
+            requester->SetAttribute("MaxRetries", UintegerValue(0));
+            source->GetEgressQueue()->SetAttribute("MaxEgressBytes", UintegerValue(100));
+            Simulator::ScheduleWithContext(sourceNode->GetId(), Seconds(0), [this, requester]() {
+                NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 9201, 0xd000, 0xa0, Create<Packet>(1)),
+                                      true,
+                                      "first cumulative-ACK Write is accepted");
+                NS_TEST_ASSERT_MSG_EQ(
+                    requester->Write(3, 9202, 0xe000, 0xa1, Create<Packet>(0x7fffff)),
+                    true,
+                    "large following Write is accepted");
+            });
+            Simulator::Stop(MicroSeconds(3));
+            Simulator::Run();
+            const bool firstCompleted = !m_completions.empty();
+            NS_TEST_ASSERT_MSG_EQ(firstCompleted, true, "first ACK completes");
+            NS_TEST_ASSERT_MSG_EQ(m_completions[0].workRequestId,
+                                  9201u,
+                                  "first request completes first");
+            NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(m_completions[0].status),
+                                  static_cast<uint8_t>(RoceCompletionStatus::SUCCESS),
+                                  "first request succeeds");
+            for (const auto& completion : m_completions)
+            {
+                NS_TEST_ASSERT_MSG_NE(completion.workRequestId,
+                                      9202u,
+                                      "partial following request is not ACK-completed early");
+            }
+        }
+        Simulator::Destroy();
+    }
+
+    RoceRecoveryCombination m_mode;
+    std::vector<RoceCompletion> m_completions;
+    std::vector<uint32_t> m_dataPsns;
+    uint32_t m_executions{0};
+    bool m_postErrorAdmission{true};
+    bool m_firstOrderedCompletion{false};
+    bool m_secondWriteBeforeFirstCompletion{false};
+};
+
 class RoceWriteRecoveryTestSuite : public TestSuite
 {
   public:
@@ -567,6 +766,18 @@ class RoceWriteRecoveryTestSuite : public TestSuite
         AddTestCase(new RoceAtomicWriteAdmissionTest, TestCase::Duration::QUICK);
         AddTestCase(new RoceReplayBackpressureTest, TestCase::Duration::QUICK);
         AddTestCase(new RoceReplayBudgetBackpressureTest, TestCase::Duration::QUICK);
+        AddTestCase(new RoceRecoveryCombinationTest(
+                        RoceRecoveryCombination::ORDERED_PIPELINE,
+                        "same-QP Write pipeline preserves PSN order under egress backpressure"),
+                    TestCase::Duration::QUICK);
+        AddTestCase(new RoceRecoveryCombinationTest(
+                        RoceRecoveryCombination::ERROR_CLEANUP,
+                        "execution error cleans both sides of a bidirectional QP"),
+                    TestCase::Duration::QUICK);
+        AddTestCase(new RoceRecoveryCombinationTest(
+                        RoceRecoveryCombination::CUMULATIVE_ACK,
+                        "cumulative ACK does not complete a partially submitted following Write"),
+                    TestCase::Duration::QUICK);
     }
 } g_roceWriteRecoveryTestSuite;
 } // namespace

@@ -74,24 +74,24 @@ RoceRethHeader::GetInstanceTypeId() const
 void
 RoceRethHeader::Serialize(Buffer::Iterator i) const
 {
-    i.WriteHtonU64(m_address);
+    i.WriteHtonU64(m_virtualAddress);
     i.WriteHtonU32(m_rkey);
-    i.WriteHtonU32(m_length);
+    i.WriteHtonU32(m_dmaLength);
 }
 
 uint32_t
 RoceRethHeader::Deserialize(Buffer::Iterator i)
 {
-    m_address = i.ReadNtohU64();
+    m_virtualAddress = i.ReadNtohU64();
     m_rkey = i.ReadNtohU32();
-    m_length = i.ReadNtohU32();
+    m_dmaLength = i.ReadNtohU32();
     return GetSerializedSize();
 }
 
 void
 RoceRethHeader::Print(std::ostream& os) const
 {
-    os << "va=" << m_address << " rkey=" << m_rkey << " len=" << m_length;
+    os << "va=" << m_virtualAddress << " rkey=" << m_rkey << " dmaLen=" << m_dmaLength;
 }
 
 TypeId

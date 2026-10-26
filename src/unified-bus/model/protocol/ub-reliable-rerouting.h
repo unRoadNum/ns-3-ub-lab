@@ -6,6 +6,7 @@
 #include "ns3/nstime.h"
 #include "ns3/object.h"
 #include "ns3/packet.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/traced-callback.h"
 #include "ns3/tag.h"
 
@@ -18,19 +19,12 @@
 namespace ns3 {
 
 /** Strict whole-message codec for CFG5/NLP6 packet-level LastAck. */
-struct UbLastAckMessage
-{
-    uint32_t sourceNode{0};
-    uint32_t destinationNode{0};
-    uint16_t destinationPort{0};
-    uint16_t receiveNext{0};
-};
+using UbLastAckMessage = UbPacketFormat::LastAck;
 
 Ptr<Packet> BuildReliableReroutingLastAck(uint32_t sourceNode,
                                          uint32_t destinationNode,
                                          uint32_t destinationPort,
                                          uint16_t receiveNext);
-bool ParseReliableReroutingLastAck(Ptr<const Packet> packet, UbLastAckMessage& message);
 
 /** Simulator-only source-copy identity, never a substitute for wire validation. */
 class UbLastAckTag : public Tag
@@ -131,7 +125,7 @@ struct UbReliableReroutingEvent
     uint32_t copy{0};
 };
 
-void TraceReliableReroutingLastAck(Ptr<const Packet> packet,
+void TraceReliableReroutingLastAck(Ptr<Packet> packet,
                                    uint32_t node,
                                    uint32_t port,
                                    const std::string& event);
@@ -232,7 +226,7 @@ class UbReliableRerouting : public Object
     void OnDetection();
 
     /** Validate an actual network-delivered LastAck before releasing retained ownership. */
-    void ReceiveLastAck(Ptr<const Packet> packet, const UbLastAckMessage& message);
+    void ReceiveLastAck(Ptr<Packet> packet, const UbLastAckMessage& message);
     void NotifyLastAckSent(uint8_t copy);
 
     /** Switch reports that retained backlog for this output finished recovery. */
@@ -273,7 +267,7 @@ class UbReliableRerouting : public Object
                  uint64_t attemptId = 0,
                  uint32_t oldOutput = UB_REROUTING_NO_OUTPUT,
                  uint32_t newOutput = UB_REROUTING_NO_OUTPUT,
-                 Ptr<const Packet> message = nullptr,
+                 Ptr<Packet> message = nullptr,
                  bool switchOwned = false);
     void TransitionTo(State state);
     void TransferRetryBacklog();

@@ -20,6 +20,7 @@
 #include "ns3/test.h"
 #include "ns3/ub-app.h"
 #include "ns3/ub-ta-codec.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/ub-transaction-rules.h"
 #include "ns3/ub-caqm.h"
 #include "ns3/ub-congestion-control.h"
@@ -193,13 +194,9 @@ BuildCtpCnpPacket(uint32_t srcNodeId, const UbCtpEntityKey& key)
     cnaHeader.SetNlp(UB_CNA_NLP_CTPH);
     packet->AddHeader(cnaHeader);
 
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                key.vl,
-                                key.vl,
-                                RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                UbDatalinkHeaderConfig::PACKET_CNA16);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, key.vl, key.vl,
+         RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_CNA16});
     return packet;
 }
 
@@ -558,17 +555,13 @@ BuildReceiverDataPacketWithSequences(const LocalTpTopology& topo,
 
     UdpHeader udpHeader;
     data->AddHeader(udpHeader);
-    UbPort::AddIpv4Header(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
+    UbPacketFormat::PrependIpv4(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
 
     UbIpBasedNetworkHeader networkHeader;
     data->AddHeader(networkHeader);
-    UbDataLink::AddPacketHeader(data,
-                                false,
-                                false,
-                                kUrmaWriteRegressionPriority,
-                                kUrmaWriteRegressionPriority,
-                                routingType,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::PrependLink(data,
+        {false, false, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+         routingType, UbDatalinkHeaderConfig::PACKET_IPV4});
     return data;
 }
 
@@ -608,18 +601,14 @@ BuildInboundTpPacket(const LocalTpTopology& topo,
     transportHeader.SetLastPacket(true);
     packet->AddHeader(transportHeader);
 
-    UbPort::AddUdpHeader(packet, 0, topo.receiverPort->GetIfIndex());
-    UbPort::AddIpv4Header(packet, sourceIp, destinationIp);
+    UbPacketFormat::PrependUdp(packet, 0, topo.receiverPort->GetIfIndex());
+    UbPacketFormat::PrependIpv4(packet, sourceIp, destinationIp);
 
     UbIpBasedNetworkHeader networkHeader;
     packet->AddHeader(networkHeader);
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                priority,
-                                priority,
-                                RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, priority, priority,
+         RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
     return packet;
 }
 
@@ -669,6 +658,19 @@ DecodeReceiverAck(Ptr<Packet> ack)
 
     ack->RemoveHeader(decoded.taAckHeader);
     return decoded;
+}
+
+void
+DeliverRtpResponseBody(Ptr<UbTransportChannel> receiver, Ptr<Packet> packet)
+{
+    UdpHeader udp;
+    packet->AddHeader(udp);
+    UbPacketFormat::PrependIpv4(packet, Ipv4Address(), Ipv4Address());
+    packet->AddHeader(UbIpBasedNetworkHeader());
+    UbPacketFormat::PrependLink(packet,
+        {false, true, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+         RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
+    receiver->RecvTpAck(packet);
 }
 
 Ptr<Packet>
@@ -4240,15 +4242,11 @@ public:
             transportHeader.SetRspSt(rspSt);
             packet->AddHeader(transportHeader);
             packet->AddHeader(UdpHeader());
-            UbPort::AddIpv4Header(packet, NodeIdToIp(0), NodeIdToIp(1));
+            UbPacketFormat::PrependIpv4(packet, NodeIdToIp(0), NodeIdToIp(1));
             packet->AddHeader(UbIpBasedNetworkHeader());
-            UbDataLink::AddPacketHeader(packet,
-                                        false,
-                                        true,
-                                        UB_PRIORITY_DEFAULT,
-                                        UB_PRIORITY_DEFAULT,
-                                        RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+            UbPacketFormat::PrependLink(packet,
+                {false, true, UB_PRIORITY_DEFAULT, UB_PRIORITY_DEFAULT,
+                 RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
             return packet;
         };
         const auto verifyType = [this, &buildPacket](TpOpcode opcode, uint8_t rspSt,
@@ -4272,6 +4270,17 @@ public:
         NS_TEST_ASSERT_MSG_EQ(CreateObject<UbFault>()->TryGetRetransFaultPacketInfo(
                                   buildPacket(TpOpcode::TP_OPCODE_RESERVED1, 3), 2, 1, 9001, info),
                               false, "reserved TPOpcode 0x4 must not classify as TPNAK");
+        const uint8_t credits[16] = {1, 2, 3, 4};
+        auto control = UbDataLink::BuildControlCreditPacket(credits);
+        std::vector<uint8_t> before(control->GetSize());
+        control->CopyData(before.data(), before.size());
+        NS_TEST_ASSERT_MSG_EQ(CreateObject<UbFault>()->TryGetRetransFaultPacketInfo(
+                                  control, 2, 1, 9001, info),
+                              false, "credit is outside the RTP fault classification");
+        std::vector<uint8_t> after(control->GetSize());
+        control->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "fault classification preserves rejected control frames");
     }
 };
 
@@ -4457,17 +4466,13 @@ public:
 
         UdpHeader udpHeader;
         data->AddHeader(udpHeader);
-        UbPort::AddIpv4Header(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
+        UbPacketFormat::PrependIpv4(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
 
         UbIpBasedNetworkHeader networkHeader;
         data->AddHeader(networkHeader);
-        UbDataLink::AddPacketHeader(data,
-                                    false,
-                                    false,
-                                    kUrmaWriteRegressionPriority,
-                                    kUrmaWriteRegressionPriority,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(data,
+            {false, false, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         rxTp->RecvDataPacket(data);
         Ptr<Packet> ack = rxTp->GetNextPacketForTest();
@@ -4835,7 +4840,25 @@ public:
         rxTp->PopAckForTest();
         rxTp->RecvDataPacket(BuildReceiverDataPacket(topo, 2, true));
 
-        DecodedReceiverAck ack = DecodeReceiverAck(rxTp->PopAckForTest());
+        Ptr<Packet> response = rxTp->PopAckForTest();
+        std::vector<uint8_t> before(response->GetSize());
+        response->CopyData(before.data(), before.size());
+        UbPacketFormat::RtpResponseParsed parsed;
+        std::string error;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpResponse(response, parsed, error), true,
+                              "The actual queued SACK response must parse from its complete packet");
+        UbPacketFormat::RtpResponse description;
+        UbPacketFormat::ParseRtpPrefix(response, description.received);
+        description.selectiveAck = parsed.hasSaetph;
+        description.selectiveAckHeader = parsed.selectiveAckHeader;
+        description.congestionHeader = parsed.congestionHeader;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::GetRtpResponseSize(description), response->GetSize(),
+                              "Size query must match the actual response layout");
+        std::vector<uint8_t> after(response->GetSize());
+        response->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "Complete response parsing must restore transmitted bytes");
+        DecodedReceiverAck ack = DecodeReceiverAck(response);
         NS_TEST_ASSERT_MSG_EQ(ack.tpHeader.GetTPOpcode(),
                               static_cast<uint8_t>(TpOpcode::TP_OPCODE_SACK_WITH_CETPH),
                               "CAQM-enabled selective gap response should use TPSACK with CETPH");
@@ -4875,20 +4898,29 @@ public:
         txTp->RetainSentPsnForTest(0, 16);
         txTp->RetainSentPsnForTest(1, 16);
         txTp->SetPsnSndUnaForTest(0);
-        txTp->RecvTpAck(BuildTpsackForSender(0, false, false));
+        DeliverRtpResponseBody(txTp, BuildTpsackForSender(0, false, false));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               0u,
                               "First-packet-loss TPSACK must not move cumulative sender ACK state");
 
-        txTp->RecvTpAck(BuildTpsackForSender(0, true, false));
+        DeliverRtpResponseBody(txTp, BuildTpsackForSender(0, true, false));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               1u,
                               "TPSACK with BitMap[0]=1 may advance cumulative sender ACK state");
 
-        txTp->RecvTpAck(BuildTpsackForSender(1, true, true));
+        DeliverRtpResponseBody(txTp, BuildTpsackForSender(1, true, true));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               2u,
                               "TPSACK-CC should remove CETPH and SAETPH before TAACK");
+
+        const uint8_t malformed[] = {5, 0, 0, 0};
+        Ptr<Packet> invalid = Create<Packet>(malformed, sizeof(malformed));
+        UbTransportHeader invalidTransport;
+        invalidTransport.SetTPOpcode(TpOpcode::TP_OPCODE_SACK_WITHOUT_CETPH);
+        invalid->AddHeader(invalidTransport);
+        DeliverRtpResponseBody(txTp, invalid);
+        NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(), 2u,
+                              "Malformed SAETPH must retain the original rejection behavior");
 
         Simulator::Destroy();
         Config::Reset();
@@ -4920,18 +4952,14 @@ public:
         Ptr<Packet> packet = BuildTpsackForSender(0, true, false);
         UdpHeader udpHeader;
         packet->AddHeader(udpHeader);
-        UbPort::AddIpv4Header(packet,
+        UbPacketFormat::PrependIpv4(packet,
                               NodeIdToIp(topo.receiver->GetId(), topo.receiverPort->GetIfIndex()),
                               NodeIdToIp(topo.sender->GetId(), topo.senderPort->GetIfIndex()));
         UbIpBasedNetworkHeader networkHeader;
         packet->AddHeader(networkHeader);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    true,
-                                    kUrmaWriteRegressionPriority,
-                                    kUrmaWriteRegressionPriority,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, true, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         topo.sender->GetObject<UbSwitch>()->SwitchHandlePacket(topo.senderPort, packet);
 
@@ -4968,13 +4996,13 @@ public:
         tpHeader.SetDestTpn(kUrmaWriteRegressionSenderTpn);
         packet->AddHeader(tpHeader);
         packet->AddHeader(UdpHeader());
-        UbPort::AddIpv4Header(packet,
+        UbPacketFormat::PrependIpv4(packet,
                               NodeIdToIp(topo.receiver->GetId(), topo.receiverPort->GetIfIndex()),
                               NodeIdToIp(topo.sender->GetId(), topo.senderPort->GetIfIndex()));
         packet->AddHeader(UbIpBasedNetworkHeader());
-        UbDataLink::GenPacketHeader(packet, false, true, kUrmaWriteRegressionPriority,
-                                    kUrmaWriteRegressionPriority, RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, true, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         txTp->SetPsnSndUnaForTest(7);
         txTp->SetPsnRecvNxtForTest(11);
         topo.sender->GetObject<UbSwitch>()->SwitchHandlePacket(topo.senderPort, packet);
@@ -5100,7 +5128,7 @@ public:
         txTp->RetainSentPsnForTest(7, 100);
         txTp->RetainSentPsnForTest(8, 200);
         txTp->SetPsnSndUnaForTest(7);
-        txTp->RecvTpAck(BuildTpnakForSender(7, true, 23));
+        DeliverRtpResponseBody(txTp, BuildTpnakForSender(7, true, 23));
         NS_TEST_ASSERT_MSG_EQ(senderCc->notificationCount, 1u,
                               "sender CC should consume TPNAK-CC feedback");
         NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(senderCc->lastOpcode),
@@ -5144,7 +5172,7 @@ public:
         }
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(11),
                               true,
@@ -5188,8 +5216,8 @@ public:
         }
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(11),
                               true,
@@ -5246,7 +5274,7 @@ public:
         txTp->TraceConnectWithoutContext("SelectiveRetransmitNotify",
                                          MakeCallback(&RecordSelectiveRetransmitForTest));
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 12, {0, 2}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 12, {0, 2}));
 
         while (txTp->GetPendingSelectiveRetransmissionCountForTest() > 0)
         {
@@ -5308,7 +5336,7 @@ public:
         txTp->RetainSentPsnForTest(64, 16);
         txTp->SetPsnSndUnaForTest(0);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(0, 64, {0, 63}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(0, 64, {0, 63}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(64),
                               false,
@@ -5347,7 +5375,7 @@ public:
         txTp->RetainSentPsnForTest(12, 16);
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(11),
                               true,
@@ -5389,7 +5417,7 @@ public:
         }
         txTp->SetPsnSndUnaForTest(ackBase);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(static_cast<uint32_t>(ackBase),
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(static_cast<uint32_t>(ackBase),
                                                    static_cast<uint32_t>(ackBase + 3),
                                                    {0, 1, 3},
                                                    64));
@@ -5435,7 +5463,7 @@ public:
         txTp->SetPsnSndUnaForTest(0x1000000ull);
         txTp->SetPsnSndNxtForTest(0x1000002ull);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(3, 3, {0}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(3, 3, {0}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               0x1000000ull,
@@ -5478,7 +5506,7 @@ public:
         txTp->SetPsnSndUnaForTest(11);
         txTp->SetPsnSndNxtForTest(12);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               11u,
@@ -5519,7 +5547,7 @@ public:
         txTp->SetPsnSndUnaForTest(0x1000000ull);
         txTp->SetPsnSndNxtForTest(0x1000002ull);
 
-        txTp->RecvTpAck(BuildTpackForSender(1));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(1));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               0x1000002ull,
@@ -5562,7 +5590,7 @@ public:
         {
             txTp->RetainGbnDescriptorForTest(psn);
         }
-        txTp->RecvTpAck(BuildTpnakForSender(1));
+        DeliverRtpResponseBody(txTp, BuildTpnakForSender(1));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndNxtForTest(),
                               0x1000004ull,
@@ -5771,7 +5799,7 @@ class UbGbnSenderCumulativeAckRetiresDescriptorsTest : public TestCase
             txTp->RetainGbnDescriptorForTest(psn);
         }
 
-        txTp->RecvTpAck(BuildTpackForSender(11));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(11));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetGbnDescriptorCountForTest(),
                               2u,
                               "Cumulative ACK should retire only the exact GBN prefix");
@@ -5782,7 +5810,7 @@ class UbGbnSenderCumulativeAckRetiresDescriptorsTest : public TestCase
                               true,
                               "ACK through PSN 11 should retain PSN 12");
 
-        txTp->RecvTpAck(BuildTpackForSender(13));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(13));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetGbnDescriptorCountForTest(),
                               0u,
                               "Final cumulative ACK should retire all GBN descriptors");
@@ -5888,7 +5916,7 @@ class UbGbnFinalAckWithPendingTaResponseLeavesTimerStoppedTest : public TestCase
                               beforeSend.activeTrackedEventLeases + 1,
                               "Running RTO should hold one tracked-event lease");
 
-        txTp->RecvTpAck(BuildTpackForSender(0));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(0));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetGbnDescriptorCountForTest(),
                               0u,
@@ -5935,7 +5963,7 @@ public:
         }
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpackForSender(13));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(13));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               14u,
@@ -5971,7 +5999,7 @@ public:
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {1}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {1}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->HasRetainedPsnForTest(11),
                               true,
@@ -6058,7 +6086,7 @@ public:
                               17u,
                               "initial missing PSN should carry the original CC hint");
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(0, 3, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(0, 3, {0, 2, 3}));
         NS_TEST_ASSERT_MSG_EQ(txTp->IsEmpty(),
                               false,
                               "pending selective retransmission should make TP non-empty before dequeue");
@@ -6149,7 +6177,7 @@ public:
 
         txTp->RetainSentPsnForTest(11, 128);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->IsEmpty(),
                               false,
@@ -6192,12 +6220,12 @@ public:
 
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetRawSelectiveRetransmissionQueueCountForTest(),
                               1u,
                               "TPSACK should create one raw queue entry before ACK cleanup");
 
-        txTp->RecvTpAck(BuildTpackForSender(11));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(11));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPendingSelectiveRetransmissionCountForTest(),
                               0u,
@@ -6234,7 +6262,7 @@ public:
 
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
         txTp->EnqueueAckForTest(BuildTpackForSender(10));
         txTp->EnqueueCnpForTest(Create<Packet>(1));
 
@@ -6458,7 +6486,7 @@ public:
         (void)cc->IsCcLimited(1);
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
 
         const Time beforeRetransmit = cc->GetNextAvailableSendTimeForTest();
         Ptr<Packet> retransmission = txTp->GetNextPacketForTest();
@@ -6499,7 +6527,7 @@ public:
         txTp->RetainSentPsnForTest(11, 0);
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}, 64, true, 1000));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}, 64, true, 1000));
 
         NS_TEST_ASSERT_MSG_EQ(cc->congestionNotificationCount,
                               1u,
@@ -6689,12 +6717,12 @@ public:
         senderTp->RetainSentPsnForTest(11, 1000);
 
         Ptr<Packet> sack = BuildTpsackBitmapForSender(10, 11, {0}, 64, true, 1000);
-        senderTp->RecvTpAck(sack->Copy());
+        DeliverRtpResponseBody(senderTp, sack->Copy());
         NS_TEST_ASSERT_MSG_EQ(caqm->GetDataByteSentForTest(),
                               1000u,
                               "first TPSACK should report newly missing bytes");
 
-        senderTp->RecvTpAck(sack->Copy());
+        DeliverRtpResponseBody(senderTp, sack->Copy());
         NS_TEST_ASSERT_MSG_EQ(caqm->GetDataByteSentForTest(),
                               1000u,
                               "duplicate TPSACK should not report the same missing PSN twice");
@@ -6765,6 +6793,20 @@ public:
         uint32_t before = txTp->GetPsnSndUnaForTest();
 
         Ptr<Packet> cnpPacket = txTp->BuildDcqcnCnp(0x1, false);
+        UbPacketFormat::RtpCnp description;
+        NS_TEST_ASSERT_MSG_EQ(cnpPacket->GetSize(), UbPacketFormat::GetRtpCnpSize(description),
+                              "CNP size must describe the complete production packet");
+        std::vector<uint8_t> wireBefore(cnpPacket->GetSize());
+        cnpPacket->CopyData(wireBefore.data(), wireBefore.size());
+        UbPacketFormat::RtpResponseParsed parsed;
+        std::string error;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpResponse(cnpPacket, parsed, error), true,
+                              "Production CNP must parse through the complete response boundary");
+        NS_TEST_ASSERT_MSG_EQ(parsed.cnpHeader.GetEcn(), 1u, "CNP ECN must survive full parsing");
+        std::vector<uint8_t> wireAfter(cnpPacket->GetSize());
+        cnpPacket->CopyData(wireAfter.data(), wireAfter.size());
+        NS_TEST_ASSERT_MSG_EQ((wireBefore == wireAfter), true,
+                              "CNP parsing must restore the complete wire packet");
         txTp->RecvTpAck(cnpPacket);
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
@@ -14174,7 +14216,7 @@ class UbLifecycleTpgRetransmissionPinsResolvedTpGenerationTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(initialPacket->PeekPacketTag(initialFlow),
                               true,
                               "Initial packet should carry its flow tag");
-        m_resolvedTp->RecvTpAck(BuildTpnakForSender(0));
+        DeliverRtpResponseBody(m_resolvedTp, BuildTpnakForSender(0));
         NS_TEST_ASSERT_MSG_EQ(m_resolvedTp->GetPsnSndNxtForTest(),
                               1u,
                               "TPNAK must not rewind the first-never-sent PSN");
@@ -14434,7 +14476,7 @@ class UbLifecycleGbnRetransmissionTraceCleanupTest : public TestCase
         {
             std::_Exit(4);
         }
-        m_tp->RecvTpAck(BuildTpnakForSender(0));
+        DeliverRtpResponseBody(m_tp, BuildTpnakForSender(0));
         m_tp->TraceConnectWithoutContext(
             "FirstPacketSendsNotify",
             MakeCallback(&UbLifecycleGbnRetransmissionTraceCleanupTest::ObserveFirstTrace, this));
@@ -14622,7 +14664,7 @@ class UbLifecycleSelectiveRetransmissionTraceCleanupTest : public TestCase
         {
             std::_Exit(4);
         }
-        m_tp->RecvTpAck(BuildTpsackBitmapForSender(0, 0, {}, 64));
+        DeliverRtpResponseBody(m_tp, BuildTpsackBitmapForSender(0, 0, {}, 64));
         if (m_tp->GetPendingSelectiveRetransmissionCountForTest() != 1)
         {
             std::_Exit(5);
@@ -20214,16 +20256,12 @@ class UbLifecycleFaultParserViewPreservesPacketTest : public TestCase
         packet->AddHeader(transportHeader);
         UdpHeader udpHeader;
         packet->AddHeader(udpHeader);
-        UbPort::AddIpv4Header(packet, NodeIdToIp(0), NodeIdToIp(1));
+        UbPacketFormat::PrependIpv4(packet, NodeIdToIp(0), NodeIdToIp(1));
         UbIpBasedNetworkHeader networkHeader;
         packet->AddHeader(networkHeader);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    UB_PRIORITY_DEFAULT,
-                                    UB_PRIORITY_DEFAULT,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, UB_PRIORITY_DEFAULT, UB_PRIORITY_DEFAULT,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         std::vector<uint8_t> originalBytes(packet->GetSize());
         packet->CopyData(originalBytes.data(), originalBytes.size());
@@ -20744,6 +20782,19 @@ class UbControlFrameUsesDedicatedAccountingTest : public TestCase
         uint8_t credits[16] = {};
         credits[0] = 1;
         Ptr<Packet> controlPacket = UbDataLink::BuildControlCreditPacket(credits);
+        UbPacketFormat::ControlCredit description;
+        description.credits[0] = 1;
+        NS_TEST_ASSERT_MSG_EQ(controlPacket->GetSize(),
+                              UbPacketFormat::GetControlCreditSize(description),
+                              "Control format size must not add an ordinary LPH");
+        std::vector<uint8_t> before(controlPacket->GetSize());
+        controlPacket->CopyData(before.data(), before.size());
+        UbDatalinkControlCreditHeader parsed;
+        UbPacketFormat::ParseControlCredit(controlPacket, parsed);
+        std::vector<uint8_t> after(controlPacket->GetSize());
+        controlPacket->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "Credit observation must preserve serialized control fields");
         uint32_t controlBytes = controlPacket->GetSize();
         fixture.sw->SendControlFrame(controlPacket, 0);
 
@@ -20787,13 +20838,9 @@ class UbDataPacketHeaderRejectsPriorityZeroTest : public TestCase
     {
         int status = RunInChildProcess([]() {
             Ptr<Packet> packet = Create<Packet>(0);
-            UbDataLink::AddPacketHeader(packet,
-                                        false,
-                                        false,
-                                        0,
-                                        0,
-                                        RoutingType::PER_FLOW_ALL_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+            UbPacketFormat::PrependLink(packet,
+                {false, false, 0, 0,
+                 RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         });
 
         NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(status),
@@ -20827,13 +20874,9 @@ class UbSendControlFrameRejectsDataPacketTest : public TestCase
                                                         {});
 
             Ptr<Packet> dataPacket = Create<Packet>(0);
-            UbDataLink::AddPacketHeader(dataPacket,
-                                        false,
-                                        false,
-                                        1,
-                                        1,
-                                        RoutingType::PER_FLOW_ALL_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+            UbPacketFormat::PrependLink(dataPacket,
+                {false, false, 1, 1,
+                 RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
             fixture.sw->SendControlFrame(dataPacket, 0);
         });
 
@@ -22078,13 +22121,9 @@ class UbCbfcPiggybackTargetVlCanDifferFromPacketVlTest : public TestCase
         }
 
         Ptr<Packet> packet = Create<Packet>(256);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    /*creditTargetVl*/ 1,
-                                    /*packetVl*/ 2,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, /*creditTargetVl*/ 1, /*packetVl*/ 2,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         Ptr<UbPacketQueue> ingressQueue = CreateObject<UbPacketQueue>();
         ingressQueue->SetIngressPriority(2);
         ingressQueue->SetInPortId(1);
@@ -22145,13 +22184,9 @@ class UbCbfcPiggybackRestoreClearsLocalCreditBitTest : public TestCase
 
         const int32_t before = probe->GetTxFreeCells(6);
         Ptr<Packet> packet = Create<Packet>(128);
-        UbDataLink::AddPacketHeader(packet,
-                                    true,
-                                    false,
-                                    /*creditTargetVl*/ 6,
-                                    /*packetVl*/ 3,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {true, false, /*creditTargetVl*/ 6, /*packetVl*/ 3,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         probe->OnDataPacketReceived(packet);
 
@@ -22446,13 +22481,9 @@ class UbCbfcForwardedReleaseUsesIngressPortThresholdStateTest : public TestCase
                               "egress-side flow control should stay below the ctrl-credit-return threshold in this setup");
 
         Ptr<Packet> packet = Create<Packet>(128);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    /*creditTargetVl*/ 1,
-                                    /*packetVl*/ 5,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, /*creditTargetVl*/ 1, /*packetVl*/ 5,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         Ptr<UbPacketQueue> ingressQueue = CreateObject<UbPacketQueue>();
         ingressQueue->SetIngressPriority(5);
         ingressQueue->SetInPortId(ingressPort->GetIfIndex());
@@ -22520,13 +22551,9 @@ class UbCbfcForwardedIngressEnqueueDoesNotAccumulateReturnCreditTest : public Te
         fixture.ports[kIngressPort]->m_flowControl = ingressProbe;
 
         Ptr<Packet> packet = Create<Packet>(kPayloadBytes);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    /*creditTargetVl*/ kPriority,
-                                    /*packetVl*/ kPriority,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, /*creditTargetVl*/ kPriority, /*packetVl*/ kPriority,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         fixture.sw->SendPacket(packet, kIngressPort, kEgressPort, kPriority);
 
@@ -30075,6 +30102,26 @@ class UbCtpBuildDataPacketHeaderTest : public TestCase
                               108u,
                               "64B CTP write should carry the 44B full header stack");
 
+        UbPacketFormat::CtpData description;
+        description.payloadBytes = 64;
+        description.logicalBytes = 64;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::GetCtpDataSize(description), packet->GetSize(),
+                              "Pure CTP size must match the existing production packet");
+        UbFullTaHeader parsedBase;
+        std::string parseError;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseCtpDataBase(packet, parsedBase, parseError), true,
+                              "The complete CTP packet must support staged base parsing");
+        UbPacketFormat::CtpDataParsed parsed;
+        const auto plan = UbTaHeaderPlan::ForRequest(
+            *FindTransactionRule(UbTransactionOpcode::WRITE), {});
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseCtpDataExtensions(packet, plan, parsed), true,
+                              "The resolved request layout must parse without consuming the packet");
+        NS_TEST_ASSERT_MSG_EQ(parsed.payloadBytes, 64u, "Parsed payload excludes carrier padding");
+        std::vector<uint8_t> restored(packet->GetSize());
+        packet->CopyData(restored.data(), restored.size());
+        NS_TEST_ASSERT_MSG_EQ((wire == restored), true,
+                              "Both CTP parse stages must restore the original wire bytes");
+
         UbDatalinkPacketHeader datalinkHeader;
         packet->RemoveHeader(datalinkHeader);
         NS_TEST_ASSERT_MSG_EQ(datalinkHeader.GetConfig(),
@@ -32966,13 +33013,9 @@ class UbSwitchLdstRoutingKeyKeepsLegacySourcePortTest : public TestCase
         cnaHeader.SetNlp(UB_CNA_NLP_RTPH);
         packet->AddHeader(cnaHeader);
 
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    priority,
-                                    priority,
-                                    RoutingType::PER_PACKET_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_UB_MEM);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, priority, priority,
+             RoutingType::PER_PACKET_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_UB_MEM});
 
         Ptr<UbSwitch> sw = CreateObject<UbSwitch>();
         const RoutingKey rtKey = sw->GetLdstRoutingKeyForTest(packet);
@@ -33024,13 +33067,9 @@ class UbSwitchClassifiesCtpCnaPacketTest : public TestCase
         cna24Header.SetServiceLevel(key.vl);
         cna24Header.SetNlp(UB_CNA_NLP_CTPH);
         ctp24Packet->AddHeader(cna24Header);
-        UbDataLink::AddPacketHeader(ctp24Packet,
-                                    false,
-                                    false,
-                                    key.vl,
-                                    key.vl,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_CNA24);
+        UbPacketFormat::PrependLink(ctp24Packet,
+            {false, false, key.vl, key.vl,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_CNA24});
         NS_TEST_ASSERT_MSG_EQ(sw->GetPacketTypeForTest(ctp24Packet),
                               UB_CTP_DATA_PACKET,
                               "CNA24 CTPH packet should classify as CTP data");
@@ -33889,6 +33928,8 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         senderTp->UpDateMsnCnt(1);
         senderTp->PushWqeSegment(segment);
         const uint32_t estimatedSize = senderTp->GetNextPacketSize();
+        NS_TEST_ASSERT_MSG_EQ(senderTp->GetNextPacketSize(), estimatedSize,
+                              "a repeated size query leaves the next packet unchanged");
         Ptr<Packet> packet = senderTp->GetNextPacketForTest();
         NS_TEST_ASSERT_MSG_NE(packet, nullptr, "RTP packet is generated");
         NS_TEST_ASSERT_MSG_EQ(estimatedSize,
@@ -33920,6 +33961,26 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
              "10000000001000000200002000000000000000000000000000000000000000000000000000000000"
              "00000000"},
         };
+        // Characterize restoring parses at the existing production-builder seam. The old frozen
+        // TA literals below and the owner receive assertions remain independent acceptance checks.
+        std::vector<uint8_t> beforeParse(packet->GetSize());
+        packet->CopyData(beforeParse.data(), beforeParse.size());
+        UbPacketFormat::RtpDataBase parsedBase;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpDataBase(packet, parsedBase).IsSuccess(),
+                              true, "the full DATA base parses without consuming payload");
+        const auto& base = parsedBase.transaction.request;
+        const auto plan = UbTaHeaderPlan::ForRequest(
+            *FindTransactionRule(opcode), {base.GetTvEn(), base.GetMtEn(), base.GetUdFlg()});
+        UbPacketFormat::RtpDataExtensions parsedExtensions;
+        NS_TEST_ASSERT_MSG_EQ(
+            UbPacketFormat::ParseRtpDataExtensions(packet, plan, parsedExtensions).IsSuccess(),
+            true, "the owner-selected extension plan parses");
+        NS_TEST_ASSERT_MSG_EQ(parsedExtensions.payloadBytes, payloadBytes,
+                              "restoring parsing records payload length separately");
+        std::vector<uint8_t> afterParse(packet->GetSize());
+        packet->CopyData(afterParse.data(), afterParse.size());
+        NS_TEST_ASSERT_MSG_EQ((beforeParse == afterParse), true,
+                              "supported production DATA bytes survive both parse stages");
         auto taCopy = StripRtpCarrier(packet->Copy());
         std::vector<uint8_t> captured(taCopy->GetSize());
         taCopy->CopyData(captured.data(), captured.size());
@@ -33948,6 +34009,9 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         const uint32_t extensionBytes = ConsumeExpectedHeaders(body, expected);
         NS_TEST_ASSERT_MSG_EQ(body->GetSize(), payloadBytes,
                               "the declared headers never leak into the packet payload");
+        NS_TEST_ASSERT_MSG_EQ(parsedBase.transaction.request.GetUbTransactionOpcode(),
+                              static_cast<uint8_t>(opcode),
+                              "parsed values remain valid after consuming the original packet");
         NS_TEST_ASSERT_MSG_GT(extensionBytes, 0u, "the plan declares its extension bytes");
 
         for (uint32_t length = 0; length < UB_TA_FULL_BASE_HEADER_BYTES + extensionBytes;
@@ -34099,7 +34163,7 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         senderTp->SetRetransmissionMode(UbRetransmissionMode::GBN);
         senderTp->SetRetransEnable(true);
 
-        constexpr uint32_t segmentBytes = 2 * UB_MTU_BYTE;
+        constexpr uint32_t segmentBytes = UB_MTU_BYTE + 17;
         Ptr<UbWqeSegment> segment = BuildRequestSegment(topo,
                                                         senderTp,
                                                         UbTransactionOpcode::WRITE,

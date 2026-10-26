@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ns3/ub-cbfc.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/ub-port.h"
 #include "ns3/ub-link.h"
 #include "ns3/log.h"
@@ -430,22 +431,26 @@ UbCbfc::TryAttachPiggybackCredit(Ptr<Packet> p)
         return false;
     }
 
-    UbDatalinkPacketHeader header;
-    p->RemoveHeader(header);
-    if (header.GetCredit()) {
-        p->AddHeader(header);
+    uint8_t targetVl = UB_PRIORITY_NUM_DEFAULT;
+    bool attached = false;
+    UbPacketFormat::ModifyLink(p, [&](UbDatalinkPacketHeader& header) {
+        if (header.GetCredit())
+        {
+            return;
+        }
+        targetVl = SelectPiggybackCreditVl();
+        if (targetVl >= UB_PRIORITY_NUM_DEFAULT)
+        {
+            return;
+        }
+        header.SetCredit(true);
+        header.SetCreditTargetVL(targetVl);
+        attached = true;
+    });
+    if (!attached)
+    {
         return false;
     }
-
-    const uint8_t targetVl = SelectPiggybackCreditVl();
-    if (targetVl >= UB_PRIORITY_NUM_DEFAULT) {
-        p->AddHeader(header);
-        return false;
-    }
-
-    header.SetCredit(true);
-    header.SetCreditTargetVL(targetVl);
-    p->AddHeader(header);
     m_crdToReturn[targetVl] -= m_cbfcCfg.m_retCellGrainDataPacket;
     m_lastPiggybackVl = targetVl;
     return true;
@@ -461,28 +466,32 @@ UbCbfc::RestoreDataPacketCredit(Ptr<Packet> p)
     Ptr<Node> node = NodeList::GetNode(m_nodeId);
     Ptr<UbPort> port = DynamicCast<UbPort>(node->GetDevice(m_portId));
 
-    UbDatalinkPacketHeader header;
-    p->RemoveHeader(header);
-    if (!header.GetCredit()) {
-        p->AddHeader(header);
+    bool restored = false;
+    UbPacketFormat::ModifyLink(p, [&](UbDatalinkPacketHeader& header) {
+        if (!header.GetCredit()) {
+            return;
+        }
+
+        const uint8_t targetVl = header.GetCreditTargetVL();
+        const int32_t restoreCells = m_cbfcCfg.m_retCellGrainDataPacket;
+        m_crdTxfree[targetVl] += restoreCells;
+        utils::UbUtils::CbfcCreditLevelNotify(m_nodeId,
+                                              m_portId,
+                                              "RESTORE",
+                                              targetVl,
+                                              m_crdTxfree[targetVl],
+                                              restoreCells,
+                                              static_cast<uint32_t>(m_cbfcCfg.m_flitLen) *
+                                                  m_cbfcCfg.m_nFlitPerCell);
+
+        header.SetCredit(false);
+        header.SetCreditTargetVL(0);
+        restored = true;
+    });
+    if (!restored)
+    {
         return false;
     }
-
-    const uint8_t targetVl = header.GetCreditTargetVL();
-    const int32_t restoreCells = m_cbfcCfg.m_retCellGrainDataPacket;
-    m_crdTxfree[targetVl] += restoreCells;
-    utils::UbUtils::CbfcCreditLevelNotify(m_nodeId,
-                                          m_portId,
-                                          "RESTORE",
-                                          targetVl,
-                                          m_crdTxfree[targetVl],
-                                          restoreCells,
-                                          static_cast<uint32_t>(m_cbfcCfg.m_flitLen) *
-                                              m_cbfcCfg.m_nFlitPerCell);
-
-    header.SetCredit(false);
-    header.SetCreditTargetVL(0);
-    p->AddHeader(header);
     Simulator::ScheduleNow(&UbPort::TriggerTransmit, port);
     return true;
 }
@@ -729,29 +738,33 @@ UbCbfcSharedCredit::RestoreSharedDataPacketCredit(Ptr<Packet> p)
     Ptr<Node> node = NodeList::GetNode(m_nodeId);
     Ptr<UbPort> port = DynamicCast<UbPort>(node->GetDevice(m_portId));
 
-    UbDatalinkPacketHeader header;
-    p->RemoveHeader(header);
-    if (!header.GetCredit()) {
-        p->AddHeader(header);
+    bool restored = false;
+    UbPacketFormat::ModifyLink(p, [&](UbDatalinkPacketHeader& header) {
+        if (!header.GetCredit()) {
+            return;
+        }
+
+        m_shareCrd += m_cbfcCfg.m_retCellGrainDataPacket;
+        IntegerValue val;
+        g_ub_vl_num.GetValue(val);
+        const int ubVlNum = val.Get();
+        for (int vl = 0; vl < ubVlNum && m_shareCrd > 0; ++vl) {
+            if (m_crdTxfree[vl] < m_reservedPerVlCells) {
+                const int32_t need = m_reservedPerVlCells - m_crdTxfree[vl];
+                const int32_t grant = std::min<int32_t>(need, m_shareCrd);
+                m_crdTxfree[vl] += grant;
+                m_shareCrd -= grant;
+            }
+        }
+
+        header.SetCredit(false);
+        header.SetCreditTargetVL(0);
+        restored = true;
+    });
+    if (!restored)
+    {
         return false;
     }
-
-    m_shareCrd += m_cbfcCfg.m_retCellGrainDataPacket;
-    IntegerValue val;
-    g_ub_vl_num.GetValue(val);
-    const int ubVlNum = val.Get();
-    for (int vl = 0; vl < ubVlNum && m_shareCrd > 0; ++vl) {
-        if (m_crdTxfree[vl] < m_reservedPerVlCells) {
-            const int32_t need = m_reservedPerVlCells - m_crdTxfree[vl];
-            const int32_t grant = std::min<int32_t>(need, m_shareCrd);
-            m_crdTxfree[vl] += grant;
-            m_shareCrd -= grant;
-        }
-    }
-
-    header.SetCredit(false);
-    header.SetCreditTargetVL(0);
-    p->AddHeader(header);
     Simulator::ScheduleNow(&UbPort::TriggerTransmit, port);
     return true;
 }

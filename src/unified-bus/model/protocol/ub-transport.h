@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #ifndef UB_TRANSPORT_H
 #define UB_TRANSPORT_H
+#include "ns3/ub-packet-format.h"
 
 #include <memory>
 #include <map>
@@ -158,7 +159,7 @@ public:
 
     /**
      * @brief Process Transport Acknowledgment message
-     * @param tpack Transport acknowledgment message to process
+     * @param tpack Complete LPH-prefixed transport acknowledgment packet
      */
     void RecvTpAck(Ptr<Packet> p);
 
@@ -577,19 +578,9 @@ private:
         std::optional<UbCongestionExtTph> congestionHeader;
     };
 
-    struct TransportResponseContext
+    struct TransportResponseContext : UbPacketFormat::RtpResponseParsed
     {
         Ptr<Packet> packet;
-        UbTransportHeader transportHeader;
-        UbAckTransactionHeader ackTransactionHeader;
-        UbCongestionExtTph congestionHeader;
-        UbSelectiveAckExtTph selectiveAckHeader;
-        UbCnpExtTph cnpHeader;
-        TpOpcode opcode{TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH};
-        bool hasCetph{false};
-        bool hasSaetph{false};
-        bool isTpnak{false};
-        bool isCnp{false};
     };
 
     struct NewDataSendContext
@@ -621,14 +612,15 @@ private:
     Ptr<UbTransaction> GetTransaction();
     Ptr<UbWqeSegment> TrackInboundTaPacket(const BufferedInboundPacket& packet);
     /**
-     * Bytes one outgoing RTP data packet carries outside its payload.
+     * Complete size of one outgoing RTP data packet, including its prepared payload.
      *
      * The transaction part is the rule-driven header plan that BuildRtpDataPacket serializes for
      * this opcode, role, and field set; the stack part is the network stack the packet traverses.
      */
-    uint32_t GetDataPacketHeaderBytes(UbTransactionOpcode opcode,
-                                      UbTransactionSegmentKind segmentKind,
-                                      const UbTransactionFields& fields) const;
+    uint32_t GetDataPacketSize(uint32_t payloadBytes,
+                               UbTransactionOpcode opcode,
+                               UbTransactionSegmentKind segmentKind,
+                               const UbTransactionFields& fields) const;
     bool ShouldCompleteOnTpAck(const Ptr<UbWqeSegment>& segment) const;
     uint64_t GetCumulativeAckPsn() const;
     TpOpcode GetResponseOpcode(bool selectiveAck) const;

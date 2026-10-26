@@ -317,13 +317,21 @@ DecodeFullTaBase(Ptr<Packet> packet, UbFullTaHeader& base)
     return {};
 }
 
-UbTaDecodeResult
-DecodeFullTaExtensions(Ptr<Packet> packet,
-                       const UbTaHeaderPlan& plan,
-                       UbMAExtTah& memory,
-                       UbTransactionFields& fields)
+namespace
 {
-    for (uint8_t index = 0; index < plan.GetCount(); ++index)
+UbTaDecodeResult
+ReadFullTaExtensions(Ptr<Packet> packet,
+                     const UbTaHeaderPlan& plan,
+                     UbMAExtTah& memory,
+                     UbTransactionFields& fields,
+                     uint8_t index,
+                     bool restore,
+                     uint32_t& bytes)
+{
+    if (index == plan.GetCount())
+    {
+        return {};
+    }
     {
         const auto kind = plan.GetKind(index);
         if (kind == K::MAETAH)
@@ -333,7 +341,14 @@ DecodeFullTaExtensions(Ptr<Packet> packet,
                 return {UbTaDecodeError::TRUNCATED_EXTENSION, kind};
             }
             packet->RemoveHeader(memory);
-            continue;
+            bytes += memory.GetSerializedSize();
+            const auto result = ReadFullTaExtensions(packet, plan, memory, fields, index + 1,
+                                                     restore, bytes);
+            if (restore)
+            {
+                packet->AddHeader(memory);
+            }
+            return result;
         }
         UbTransactionExtensionHeader extension(kind);
         // The existing BE model supports P = 64, 128, 256, 512 or 1024 bytes.
@@ -356,8 +371,38 @@ DecodeFullTaExtensions(Ptr<Packet> packet,
             return {UbTaDecodeError::INVALID_EXTENSION_LENGTH, kind};
         }
         ReadTransactionExtension(extension, fields);
+        bytes += extension.GetSerializedSize();
+        const auto result = ReadFullTaExtensions(packet, plan, memory, fields, index + 1,
+                                                 restore, bytes);
+        if (restore)
+        {
+            packet->AddHeader(extension);
+        }
+        return result;
     }
-    return {};
+}
+
+} // namespace
+
+UbTaDecodeResult
+DecodeFullTaExtensions(Ptr<Packet> packet,
+                       const UbTaHeaderPlan& plan,
+                       UbMAExtTah& memory,
+                       UbTransactionFields& fields)
+{
+    uint32_t bytes = 0;
+    return ReadFullTaExtensions(packet, plan, memory, fields, 0, false, bytes);
+}
+
+UbTaDecodeResult
+ParseFullTaExtensions(Ptr<Packet> packet,
+                      const UbTaHeaderPlan& plan,
+                      UbMAExtTah& memory,
+                      UbTransactionFields& fields,
+                      uint32_t& bytes)
+{
+    bytes = 0;
+    return ReadFullTaExtensions(packet, plan, memory, fields, 0, true, bytes);
 }
 
 } // namespace ns3

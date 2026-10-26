@@ -28,9 +28,5 @@ bool IsLdstAddressEncodable(uint8_t config, const UbLdstAddress& address);
 bool TryEncodeLdstAddress(uint8_t config, const UbLdstAddress& address, uint32_t& cna);
 UbLdstAddress DecodeLdstAddress(uint8_t config, uint32_t cna);
 
-void AddLdstNetworkHeader(Ptr<Packet> packet,
-                          const UbLdstNetworkFields& fields,
-                          UbDatalinkHeaderConfig config = UbDatalinkHeaderConfig::PACKET_UB_MEM);
-UbLdstNetworkFields RemoveLdstNetworkHeader(Ptr<Packet> packet, uint8_t config = 9);
 } // namespace ns3
 #endif

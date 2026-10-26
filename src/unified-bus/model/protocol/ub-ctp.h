@@ -251,15 +251,6 @@ class UbCtpTransportService : public Object
                               Ptr<UbWqeSegment> response);
     bool ShouldTraceWindow(const UbCtpEntityKey& key) const;
     bool ShouldDelayTaAck(const UbCtpEntityKey& key, uint32_t taSsn) const;
-    void AddCtpNetworkHeaders(Ptr<Packet> packet,
-                              const UbCtpEntityKey& key,
-                              CtpOpcode opcode,
-                              uint8_t loadBalanceSalt = 0);
-    void AddCtpNetworkHeaders(Ptr<Packet> packet,
-                              const UbCtpEntityKey& key,
-                              CtpOpcode opcode,
-                              uint8_t loadBalanceSalt,
-                              RoutingType routingType);
     void FirstPacketSendsNotify(uint32_t taskId,
                                 const UbCtpEntityKey& key,
                                 uint32_t taSsn,

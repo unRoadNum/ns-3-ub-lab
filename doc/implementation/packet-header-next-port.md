@@ -144,3 +144,13 @@ Stage1 mechanical config correction: the source range missed the tracked
 Removed its obsolete `ExperimentTaAckPacketBytes "0"` line, following the already approved
 parameter removal. No workload/topology/other parameter changed; this large case is not rerun.
 The normal rejection/catalog fixtures validate that the retired key cannot remain accepted.
+
+## Stage2 fresh acceptance
+
+First destination commit: `9b964a415` (CTP prerequisites).
+Stage2 targeted build PASS;31/31 focused suites PASS. All six scenarios and parsers PASS;
+26,984 timestamped wire records and169 output artifacts exactly equal stage1, without
+normalization. Source input hashes also match. Evidence: `stage-2-suites.json`,
+`stage-2-cases/comparison.json` and stage2 logs under the local evidence root.
+Separate source review and delta audit confirm exact approved source `7d569d914` plus next's
+unchanged additions, including switch event pruning and tests. No unresolved findings.

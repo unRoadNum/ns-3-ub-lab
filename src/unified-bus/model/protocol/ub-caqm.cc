@@ -10,6 +10,7 @@
 #include "ns3/uinteger.h"
 #include "ns3/ub-port.h"
 #include "ns3/ub-caqm.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/ub-utils.h"
 
 namespace ns3 {
@@ -598,74 +599,71 @@ void UbSwitchCaqm::OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Pa
                   << " OutPort:" << outPort
                   << " Queue backlog:" << totalQueueSize
                   << " Txsize:" << m_txSize[outPort]);
-        UbDatalinkPacketHeader dlPktHeader;
-        UbIpBasedNetworkHeader netHeader;
-        p->RemoveHeader(dlPktHeader);
-        p->RemoveHeader(netHeader);
-        uint8_t c = netHeader.GetC();
-        uint8_t i = netHeader.GetI();
-        uint16_t hint = netHeader.GetHint();
-        hint = GetRealHint(hint, m_ccUnit);
-        if (c == 1) { // 前面已经被判断拥塞的包，无需再处理，直接增加cc
-            NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
-                      << "[Debug]"
-                      << "[" << __FUNCTION__ << "]"
-                      << " Already congestion. Only record.");
-            m_cc[outPort] += m_beta * UB_MTU_BYTE;
-            m_creditAllocated[outPort] -= m_beta * UB_MTU_BYTE;
-        } else if (m_cc[outPort] >= hint * i) { // cc足够，允许增窗
-            NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
-                      << "[Debug]"
-                      << "[" << __FUNCTION__ << "]"
-                      << " CC enough."
-                      << " Hint * i:" << hint * i
-                      << " CC:" << m_cc[outPort]
-                      << "->" << m_cc[outPort] - hint * i
-                      << " CreditAllocated:" << m_creditAllocated[outPort]
-                      << "->" << m_creditAllocated[outPort] + hint * i);
-            m_cc[outPort] -= hint * i;
-            m_creditAllocated[outPort] += hint * i;
-        } else if (m_cc[outPort] >= 0) {
-            // cc不足，随机给流减窗，生成一个0~1范围的数字，小于p即可以认为触发了概率事件
-            double res = m_random->GetValue();
-            if (res < m_markProbability) {
+        const char* functionName = __FUNCTION__;
+        UbPacketFormat::ModifyRtpNetwork(p, [&](UbIpBasedNetworkHeader& netHeader) {
+            uint8_t c = netHeader.GetC();
+            uint8_t i = netHeader.GetI();
+            uint16_t hint = netHeader.GetHint();
+            hint = GetRealHint(hint, m_ccUnit);
+            if (c == 1) { // 前面已经被判断拥塞的包，无需再处理，直接增加cc
                 NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
                           << "[Debug]"
-                          << "[" << __FUNCTION__ << "]"
-                          << " CC not enough. Random result:" << res
-                          << " MK. DC:" << m_DC[outPort]
-                          << "->" << m_DC[outPort] + m_beta * UB_MTU_BYTE);
+                          << "[" << functionName << "]"
+                          << " Already congestion. Only record.");
+                m_cc[outPort] += m_beta * UB_MTU_BYTE;
+                m_creditAllocated[outPort] -= m_beta * UB_MTU_BYTE;
+            } else if (m_cc[outPort] >= hint * i) { // cc足够，允许增窗
+                NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
+                          << "[Debug]"
+                          << "[" << functionName << "]"
+                          << " CC enough."
+                          << " Hint * i:" << hint * i
+                          << " CC:" << m_cc[outPort]
+                          << "->" << m_cc[outPort] - hint * i
+                          << " CreditAllocated:" << m_creditAllocated[outPort]
+                          << "->" << m_creditAllocated[outPort] + hint * i);
+                m_cc[outPort] -= hint * i;
+                m_creditAllocated[outPort] += hint * i;
+            } else if (m_cc[outPort] >= 0) {
+                // cc不足，随机给流减窗，生成一个0~1范围的数字，小于p即可以认为触发了概率事件
+                double res = m_random->GetValue();
+                if (res < m_markProbability) {
+                    NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
+                              << "[Debug]"
+                              << "[" << functionName << "]"
+                              << " CC not enough. Random result:" << res
+                              << " MK. DC:" << m_DC[outPort]
+                              << "->" << m_DC[outPort] + m_beta * UB_MTU_BYTE);
+                    netHeader.SetC(1);
+                    netHeader.SetI(0);
+                    m_DC[outPort] += m_beta * UB_MTU_BYTE;
+                } else if (res >= m_markProbability && m_DC[outPort] >= hint * i) {
+                    NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
+                              << "[Debug]"
+                              << "[" << functionName << "]"
+                              << " CC not enough. Random result:" << res
+                              << " Not MK. DC >= hint * i, DC from:" << m_DC[outPort]
+                              << "->" << m_DC[outPort] - hint * i);
+                    m_DC[outPort] -= hint * i;
+                } else {
+                    NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
+                              << "[Debug]"
+                              << "[" << functionName << "]"
+                              << " CC not enough. Random result:" << res
+                              << " Not MK. DC < hint * i, set i = 0");
+                    netHeader.SetI(0);
+                }
+            } else { // cc < 0， 阻塞
+                NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
+                          << "[Debug]"
+                          << "[" << functionName << "]"
+                          << " Congestion. CC from:" << m_cc[outPort]
+                          << "->" << m_cc[outPort] + m_beta * UB_MTU_BYTE);
                 netHeader.SetC(1);
                 netHeader.SetI(0);
-                m_DC[outPort] += m_beta * UB_MTU_BYTE;
-            } else if (res >= m_markProbability && m_DC[outPort] >= hint * i) {
-                NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
-                          << "[Debug]"
-                          << "[" << __FUNCTION__ << "]"
-                          << " CC not enough. Random result:" << res
-                          << " Not MK. DC >= hint * i, DC from:" << m_DC[outPort]
-                          << "->" << m_DC[outPort] - hint * i);
-                m_DC[outPort] -= hint * i;
-            } else {
-                NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
-                          << "[Debug]"
-                          << "[" << __FUNCTION__ << "]"
-                          << " CC not enough. Random result:" << res
-                          << " Not MK. DC < hint * i, set i = 0");
-                netHeader.SetI(0);
+                m_cc[outPort] += m_beta * UB_MTU_BYTE;
             }
-        } else { // cc < 0， 阻塞
-            NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
-                      << "[Debug]"
-                      << "[" << __FUNCTION__ << "]"
-                      << " Congestion. CC from:" << m_cc[outPort]
-                      << "->" << m_cc[outPort] + m_beta * UB_MTU_BYTE);
-            netHeader.SetC(1);
-            netHeader.SetI(0);
-            m_cc[outPort] += m_beta * UB_MTU_BYTE;
-        }
-        p->AddHeader(netHeader);
-        p->AddHeader(dlPktHeader);
+        });
     }
 }
 

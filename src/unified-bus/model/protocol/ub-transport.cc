@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ns3/ub-transport.h"
+#include "ns3/ub-packet-format.h"
 
 #include "../ub-network-address.h"
 #include "ub-ta-codec.h"
@@ -892,22 +893,6 @@ void
 UbTransportChannel::EnqueueDcqcnCnp(uint8_t ecn, bool location)
 {
     Ptr<Packet> cnp = BuildDcqcnCnp(ecn, location);
-    const uint8_t packetVl = std::max<uint8_t>(m_priority, 1);
-
-    UbPort::AddUdpHeader(cnp, this);
-    UbPort::AddIpv4Header(cnp, this);
-
-    UbIpBasedNetworkHeader networkHeader;
-    cnp->AddHeader(networkHeader);
-
-    UbDataLink::AddPacketHeader(cnp,
-                                false,
-                                false,
-                                packetVl,
-                                packetVl,
-                                m_routingType,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
-
     if (m_cnpQ.empty() && m_ackQ.empty() && m_wqeSegmentVector.empty()) {
         m_headArrivalTime = Simulator::Now();
     }
@@ -925,59 +910,42 @@ UbTransportChannel::BuildDcqcnCnp(uint8_t ecn, bool location) const
 {
     Ptr<Packet> cnp = Create<Packet>(0);
 
-    UbCnpExtTph cnpHeader;
-    cnpHeader.SetEcn(ecn);
-    cnpHeader.SetLocation(location);
-    cnp->AddHeader(cnpHeader);
-
-    UbTransportHeader tpHeader;
-    tpHeader.SetLastPacket(false);
-    tpHeader.SetTPOpcode(TpOpcode::TP_OPCODE_CNP);
-    tpHeader.SetNLP(0x0);
-    tpHeader.SetSrcTpn(m_tpn);
-    tpHeader.SetDestTpn(m_dstTpn);
-    tpHeader.SetAckRequest(0);
-    tpHeader.SetErrorFlag(0);
-    tpHeader.SetPsn(0);
-    tpHeader.SetTpMsn(0);
-    cnp->AddHeader(tpHeader);
+    UbPacketFormat::RtpCnp description;
+    description.ecn = ecn;
+    description.location = location;
+    description.sourceTpn = m_tpn;
+    description.destinationTpn = m_dstTpn;
+    description.sourcePort = GetUdpSport();
+    description.destinationPort = GetDport();
+    description.source = GetSip();
+    description.destination = GetDip();
+    const uint8_t packetVl = std::max<uint8_t>(m_priority, 1);
+    description.link = {false, false, packetVl, packetVl, m_routingType,
+                        UbDatalinkHeaderConfig::PACKET_IPV4};
+    UbPacketFormat::EncodeRtpCnp(cnp, description);
 
     return cnp;
 }
 
 /**
- * Bytes the single outgoing data packet carries outside its payload.
+ * Complete size of the single outgoing data packet, with its prepared payload length.
  *
  * The transaction part is exactly the rule-driven header plan that BuildRtpDataPacket serializes;
  * the stack part is the network stack that packet actually traverses.
  */
 uint32_t
-UbTransportChannel::GetDataPacketHeaderBytes(UbTransactionOpcode opcode,
-                                             UbTransactionSegmentKind segmentKind,
-                                             const UbTransactionFields& fields) const
+UbTransportChannel::GetDataPacketSize(uint32_t payloadBytes,
+                                      UbTransactionOpcode opcode,
+                                      UbTransactionSegmentKind segmentKind,
+                                      const UbTransactionFields& fields) const
 {
-    UbTransportHeader transportHeader;
-    UdpHeader udpHeader;
-    Ipv4Header ipv4Header;
-    UbIpBasedNetworkHeader networkHeader;
-    UbDatalinkPacketHeader dataLinkHeader;
-    const uint32_t stackBytes = transportHeader.GetSerializedSize() +
-                                udpHeader.GetSerializedSize() +
-                                ipv4Header.GetSerializedSize() +
-                                networkHeader.GetSerializedSize() +
-                                dataLinkHeader.GetSerializedSize();
-
-    const auto* rule = FindTransactionRule(opcode);
-    uint32_t transactionBytes = UB_TA_FULL_BASE_HEADER_BYTES;
-    if (rule != nullptr)
-    {
-        const UbTaHeaderPlan plan =
-            segmentKind == UbTransactionSegmentKind::RESPONSE
-                ? UbTaHeaderPlan::ForResponse(*rule)
-                : UbTaHeaderPlan::ForRequest(*rule, DeclareRequestHeaderPresence(*rule, fields));
-        transactionBytes = GetFullTaHeaderBytes(plan, fields);
-    }
-    return stackBytes + transactionBytes;
+    UbPacketFormat::RtpData description;
+    description.payloadBytes = payloadBytes;
+    description.opcode = opcode;
+    description.requestOpcode = opcode;
+    description.response = segmentKind == UbTransactionSegmentKind::RESPONSE;
+    description.fields = fields;
+    return UbPacketFormat::GetRtpDataSize(description);
 }
 
 uint32_t
@@ -993,13 +961,12 @@ UbTransportChannel::GetNextPacketSize()
         const UbGbnPacketDescriptor* descriptor =
             m_retrans->GetNextGbnRetransmissionDescriptor();
         NS_ABORT_MSG_IF(descriptor == nullptr, "pending GBN retransmission requires a descriptor");
-        return descriptor->payloadBytes +
-               GetDataPacketHeaderBytes(descriptor->segmentKind ==
-                                                UbTransactionSegmentKind::RESPONSE
-                                            ? descriptor->requestOpcode
-                                            : descriptor->taOpcode,
-                                        descriptor->segmentKind,
-                                        descriptor->transactionFields);
+        return GetDataPacketSize(descriptor->payloadBytes,
+                                 descriptor->segmentKind == UbTransactionSegmentKind::RESPONSE
+                                     ? descriptor->requestOpcode
+                                     : descriptor->taOpcode,
+                                 descriptor->segmentKind,
+                                 descriptor->transactionFields);
     }
     const uint32_t selectiveRetransmissionSize =
         HasPendingSelectiveRetransmissionWork()
@@ -1019,9 +986,10 @@ UbTransportChannel::GetNextPacketSize()
             currentSegment->GetSegmentKind() == UbTransactionSegmentKind::RESPONSE
                 ? currentSegment->GetRequestOpcode()
                 : currentSegment->GetType();
-        return payloadSize + GetDataPacketHeaderBytes(wireOpcode,
-                                                      currentSegment->GetSegmentKind(),
-                                                      currentSegment->GetTransactionFields());
+        return GetDataPacketSize(payloadSize,
+                                 wireOpcode,
+                                 currentSegment->GetSegmentKind(),
+                                 currentSegment->GetTransactionFields());
     }
     return 0;
 }
@@ -1066,82 +1034,37 @@ UbTransportChannel::BuildRtpDataPacket(const UbGbnPacketDescriptor& descriptor)
         correlationTag.SetIdentity(descriptor.correlation);
         p->AddPacketTag(correlationTag);
     }
-    // The rule-driven plan owns the wire order and presence of every declared header.
-    const auto* rule = FindTransactionRule(descriptor.segmentKind == UbTransactionSegmentKind::RESPONSE
-                                               ? descriptor.requestOpcode
-                                               : descriptor.taOpcode);
-    UbTaHeaderPlan plan;
-    if (rule != nullptr)
-    {
-        plan = descriptor.segmentKind == UbTransactionSegmentKind::RESPONSE
-                   ? UbTaHeaderPlan::ForResponse(*rule)
-                   : UbTaHeaderPlan::ForRequest(
-                         *rule,
-                         DeclareRequestHeaderPresence(*rule, descriptor.transactionFields));
-    }
-    UbMAExtTah memory;
-    memory.SetVirtualAddress(descriptor.remoteAddress);
-    memory.SetTokenId(descriptor.remoteTokenId);
-    memory.SetLength(descriptor.wireLengthBytes == 0
-                         ? std::max(1u, descriptor.payloadBytes)
-                         : descriptor.wireLengthBytes);
-    UbFullTaHeader base;
-    base.isResponse = descriptor.segmentKind == UbTransactionSegmentKind::RESPONSE;
-    // Requests use BTAH; transaction responses use the corresponding ATAH.
-    const uint16_t wireIniTaSsn =
-        descriptor.segmentKind == UbTransactionSegmentKind::RESPONSE
-            ? UbTaSsnSequence::ToWire(descriptor.requestTaSsn)
-            : UbTaSsnSequence::ToWire(descriptor.taSsn);
-    if (descriptor.segmentKind == UbTransactionSegmentKind::RESPONSE)
-    {
-        auto& ackHeader = base.response;
-        ackHeader.SetUbTransactionOpcode(descriptor.taOpcode);
-        ackHeader.SetIniTaSsn(wireIniTaSsn);
-        ackHeader.SetIniRcType(0x01);
-        ackHeader.SetIniRcId(descriptor.originJettyNum);
-    }
-    else
-    {
-        auto& taHeader = base.request;
-        taHeader.SetUbTransactionOpcode(descriptor.taOpcode);
-        taHeader.SetIniTaSsn(wireIniTaSsn);
-        taHeader.SetOrder(descriptor.order);
-        taHeader.SetIniRcType(0x01);
-        taHeader.SetIniRcId(descriptor.originJettyNum);
-    }
-    PrependFullTaHeaders(p, base, plan, memory, descriptor.transactionFields);
-    // add TpHeader
-    UbTransportHeader TpHeader;
-    TpHeader.SetLastPacket(descriptor.lastPacket);
-    TpHeader.SetTPOpcode(0x1);
-    TpHeader.SetNLP(0x0);
-    TpHeader.SetSrcTpn(m_tpn);
-    TpHeader.SetDestTpn(m_dstTpn);
-    TpHeader.SetAckRequest(1);
-    TpHeader.SetErrorFlag(0);
-    TpHeader.SetPsn(UbTpPsnSequence::ToWire(descriptor.logicalPsn));
-    TpHeader.SetTpMsn(UbTpMsnSequence::ToWire(descriptor.tpMsn));
-    p->AddHeader(TpHeader);
-    // Packet-spray hashing must be derived from packet identity, not from the order in which
-    // worker threads happen to call this function.
+    UbPacketFormat::RtpData description;
+    description.payloadBytes = descriptor.payloadBytes;
+    description.opcode = descriptor.taOpcode;
+    description.requestOpcode = descriptor.requestOpcode;
+    description.response = descriptor.segmentKind == UbTransactionSegmentKind::RESPONSE;
+    description.fields = descriptor.transactionFields;
+    description.remoteAddress = descriptor.remoteAddress;
+    description.remoteTokenId = descriptor.remoteTokenId;
+    description.memoryBytes = descriptor.wireLengthBytes;
+    description.taSsn = UbTaSsnSequence::ToWire(description.response ? descriptor.requestTaSsn
+                                                                  : descriptor.taSsn);
+    description.rcId = descriptor.originJettyNum;
+    description.order = descriptor.order;
+    description.sourceTpn = m_tpn;
+    description.destinationTpn = m_dstTpn;
+    description.psn = UbTpPsnSequence::ToWire(descriptor.logicalPsn);
+    description.msn = UbTpMsnSequence::ToWire(descriptor.tpMsn);
+    description.lastPacket = descriptor.lastPacket;
+    // Salt and congestion preparation remain owner operations, in their original relative order.
     m_lbHashSalt = RoutingTypeIsPerPacket(m_routingType)
                        ? UbTpPsnSequence::ToWire(descriptor.logicalPsn)
                        : 0;
-    UbPort::AddUdpHeader(p, this);
-    // add ipv4 header
-    UbPort::AddIpv4Header(p, this);
-    // add network header
-    UbIpBasedNetworkHeader networkHeader;
-    m_congestionCtrl->OnSenderPrepareIpBasedNetworkHeader(networkHeader);
-    p->AddHeader(networkHeader);
-    // add dl header
-    UbDataLink::AddPacketHeader(p,
-                                false,
-                                false,
-                                m_priority,
-                                m_priority,
-                                m_routingType,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    description.sourcePort = GetUdpSport();
+    description.destinationPort = GetDport();
+    description.source = GetSip();
+    description.destination = GetDip();
+    m_congestionCtrl->OnSenderPrepareIpBasedNetworkHeader(description.network);
+    description.link = {false, false, static_cast<uint8_t>(m_priority),
+                        static_cast<uint8_t>(m_priority), m_routingType,
+                        UbDatalinkHeaderConfig::PACKET_IPV4};
+    UbPacketFormat::EncodeRtpData(p, description);
     return p;
 }
 
@@ -1507,37 +1430,13 @@ UbTransportChannel::ParseTransportResponsePacket(Ptr<Packet> packet,
     }
 
     ctx.packet = packet;
-    packet->RemoveHeader(ctx.transportHeader);
-    ctx.opcode = static_cast<TpOpcode>(ctx.transportHeader.GetTPOpcode());
-    ctx.isCnp = ctx.opcode == TpOpcode::TP_OPCODE_CNP;
-    ctx.hasCetph = ctx.opcode == TpOpcode::TP_OPCODE_ACK_WITH_CETPH ||
-                   ctx.opcode == TpOpcode::TP_OPCODE_SACK_WITH_CETPH;
-    ctx.hasSaetph = ctx.opcode == TpOpcode::TP_OPCODE_SACK_WITHOUT_CETPH ||
-                    ctx.opcode == TpOpcode::TP_OPCODE_SACK_WITH_CETPH;
-    ctx.isTpnak = (ctx.opcode == TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH ||
-                   ctx.opcode == TpOpcode::TP_OPCODE_ACK_WITH_CETPH) &&
-                  ctx.transportHeader.GetRspSt() == 3;
-
-    if (ctx.isCnp) {
-        packet->RemoveHeader(ctx.cnpHeader);
-        return true;
+    std::string error;
+    if (!UbPacketFormat::ParseRtpResponse(packet, ctx, error))
+    {
+        NS_LOG_WARN("Dropping malformed TPSACK: " << error);
+        return false;
     }
-
-    if (ctx.hasCetph) {
-        packet->RemoveHeader(ctx.congestionHeader);
-    }
-    if (ctx.hasSaetph) {
-        try
-        {
-            packet->RemoveHeader(ctx.selectiveAckHeader);
-        }
-        catch (const std::invalid_argument& e)
-        {
-            NS_LOG_WARN("Dropping malformed TPSACK: " << e.what());
-            return false;
-        }
-    }
-    packet->RemoveHeader(ctx.ackTransactionHeader);
+    UbPacketFormat::ConsumeRtpResponseHeaders(packet, ctx);
     return true;
 }
 
@@ -1904,16 +1803,17 @@ UbTransportChannel::ParseReceivedDataPacket(Ptr<Packet> packet,
     }
 
     ctx.packet = packet;
-    packet->RemoveHeader(ctx.dataLinkHeader);
-    packet->RemoveHeader(ctx.networkHeader);
-    packet->RemoveHeader(ctx.ipv4Header);
-    packet->RemoveHeader(ctx.udpHeader);
-    packet->RemoveHeader(ctx.transportHeader);
-    UbFullTaHeader base;
-    if (!DecodeFullTaBase(packet, base).IsSuccess())
+    UbPacketFormat::RtpDataBase parsedBase;
+    if (!UbPacketFormat::ParseRtpDataBase(packet, parsedBase).IsSuccess())
     {
         return false;
     }
+    ctx.dataLinkHeader = parsedBase.prefix.datalinkPacketHeader;
+    ctx.networkHeader = parsedBase.prefix.networkHeader;
+    ctx.ipv4Header = parsedBase.prefix.ipv4Header;
+    ctx.udpHeader = parsedBase.prefix.udpHeader;
+    ctx.transportHeader = parsedBase.prefix.transportHeader;
+    const auto& base = parsedBase.transaction;
     const bool isResponse = base.isResponse;
     ctx.ackTransactionHeader.reset();
     ctx.transactionHeader = base.request;
@@ -1965,11 +1865,16 @@ UbTransportChannel::ParseReceivedDataPacket(Ptr<Packet> packet,
         plan = isResponse ? UbTaHeaderPlan::ForResponse(*transactionRule)
                           : UbTaHeaderPlan::ForRequest(*transactionRule, presence);
     }
-    if (!DecodeFullTaExtensions(packet, plan, ctx.maExtHeader, ctx.transactionFields).IsSuccess())
+    UbPacketFormat::RtpDataExtensions parsed;
+    if (!UbPacketFormat::ParseRtpDataExtensions(packet, plan, parsed).IsSuccess())
     {
         return false;
     }
-    ctx.payloadBytes = packet->GetSize();
+    ctx.maExtHeader = parsed.memory;
+    ctx.transactionFields = parsed.fields;
+    ctx.payloadBytes = parsed.payloadBytes;
+    // Existing receive tracing and explicit payload ownership use the consumed payload stage.
+    UbPacketFormat::ConsumeRtpDataHeaders(packet, parsed);
     ctx.resLenBytes = ctx.maExtHeader.GetLength();
     UbExplicitPayloadTag explicitPayloadTag;
     if (packet->PeekPacketTag(explicitPayloadTag))
@@ -2022,41 +1927,20 @@ UbTransportChannel::BuildTransportResponsePacket(const ReceivedDataPacketContext
         responsePacket->AddPacketTag(correlationTag);
     }
 
-    UbAckTransactionHeader ackTaHeader;
-    ackTaHeader.SetUbTransactionOpcode(UbTransactionOpcode::TAACK);
-    ackTaHeader.SetIniTaSsn(ctx.transactionHeader.GetIniTaSsn());
-    ackTaHeader.SetIniRcId(ctx.transactionHeader.GetIniRcId());
-
-    UbTransportHeader tpHeader = ctx.transportHeader;
-    tpHeader.SetTPOpcode(response.opcode);
-    tpHeader.SetRspSt(response.rspSt);
-    tpHeader.SetRspInfo(0);
-    tpHeader.SetPsn(UbTpPsnSequence::ToWire(response.psn));
-    tpHeader.SetSrcTpn(m_tpn);
-    tpHeader.SetDestTpn(m_dstTpn);
-
-    responsePacket->AddHeader(ackTaHeader);
-    if (response.selectiveAck) {
-        NS_ASSERT_MSG(response.selectiveAckHeader.has_value(),
-                      "Selective response requires SAETPH.");
-        responsePacket->AddHeader(*response.selectiveAckHeader);
-    }
-    if (response.congestionHeader.has_value()) {
-        responsePacket->AddHeader(*response.congestionHeader);
-    }
-    responsePacket->AddHeader(tpHeader);
-    responsePacket->AddHeader(ctx.udpHeader);
-    UbPort::AddIpv4Header(responsePacket,
-                          ctx.ipv4Header.GetDestination(),
-                          ctx.ipv4Header.GetSource());
-    responsePacket->AddHeader(ctx.networkHeader);
-    UbDataLink::AddPacketHeader(responsePacket,
-                                false,
-                                true,
-                                ctx.dataLinkHeader.GetCreditTargetVL(),
-                                ctx.dataLinkHeader.GetPacketVL(),
-                                ctx.dataLinkHeader.GetRoutingType(),
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::RtpResponse description;
+    description.received = {ctx.dataLinkHeader, ctx.networkHeader, ctx.ipv4Header,
+                            ctx.udpHeader, ctx.transportHeader};
+    description.taSsn = ctx.transactionHeader.GetIniTaSsn();
+    description.rcId = ctx.transactionHeader.GetIniRcId();
+    description.opcode = response.opcode;
+    description.status = response.rspSt;
+    description.psn = UbTpPsnSequence::ToWire(response.psn);
+    description.sourceTpn = m_tpn;
+    description.destinationTpn = m_dstTpn;
+    description.selectiveAck = response.selectiveAck;
+    description.selectiveAckHeader = response.selectiveAckHeader;
+    description.congestionHeader = response.congestionHeader;
+    UbPacketFormat::EncodeRtpResponse(responsePacket, description);
     return responsePacket;
 }
 

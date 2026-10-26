@@ -122,3 +122,9 @@ DCQCN shares rate calculations while protocol adapters own feedback and event bi
 Ticket 01 isolates the egress queue declaration without moving its implementation or changing
 attributes and traces. Existing UB Attach/TransmitStart remain the UB entry points; the generic
 carrier carries serialized bytes and does not interpret either protocol.
+
+RoCE file organization follows unified-bus: module CMakeLists.txt registers the library, model/
+contains port/switch and resource objects, and model/protocol/ contains wire headers, codecs and
+transport processing. Tests, runnable examples and documentation live in test/, examples/ and doc/.
+Installation helpers use helper/ following ns-3 conventions. Public files use the roce- prefix;
+each class remains in the file matching its responsibility rather than growing one combined model.

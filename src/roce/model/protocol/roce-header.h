@@ -13,9 +13,9 @@ namespace ns3
 class RoceBthHeader : public Header
 {
   public:
-    static constexpr uint8_t RC_RDMA_WRITE_FIRST = 0x00;
-    static constexpr uint8_t RC_RDMA_WRITE_MIDDLE = 0x01;
-    static constexpr uint8_t RC_RDMA_WRITE_LAST = 0x02;
+    static constexpr uint8_t RC_RDMA_WRITE_FIRST = 0x06;
+    static constexpr uint8_t RC_RDMA_WRITE_MIDDLE = 0x07;
+    static constexpr uint8_t RC_RDMA_WRITE_LAST = 0x08;
     static constexpr uint8_t RC_RDMA_WRITE_ONLY = 0x0a;
     static constexpr uint8_t RC_ACK = 0x11;
 

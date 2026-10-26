@@ -320,7 +320,9 @@ class RoceExecutionFailureTest : public TestCase
     {
         ++m_completions;
         NS_TEST_ASSERT_MSG_EQ(completion.qpn, 3, "requester QP");
-        NS_TEST_ASSERT_MSG_EQ(completion.workRequestId, 777, "request identity reaches completion");
+        NS_TEST_ASSERT_MSG_EQ((completion.workRequestId == 777 || completion.workRequestId == 778),
+                              true,
+                              "request identity reaches completion");
         NS_TEST_ASSERT_MSG_EQ((completion.status == RoceCompletionStatus::EXECUTION_ERROR),
                               true,
                               "executor failure maps to EXECUTION_ERROR");
@@ -383,14 +385,18 @@ class RoceExecutionFailureTest : public TestCase
             NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 777, 0x1000, 0x1234, Create<Packet>(5)),
                                   true,
                                   "submit Write for failing executor");
+            NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 778, 0x2000, 0x1235, Create<Packet>(5)),
+                                  true,
+                                  "submit a second Write before the QP fails");
         });
         Simulator::Run();
         NS_TEST_ASSERT_MSG_EQ(m_executions, 1, "executor called once");
         NS_TEST_ASSERT_MSG_EQ(m_naks, 1, "one NAK reaches requester");
-        NS_TEST_ASSERT_MSG_EQ(m_completions,
-                              1,
-                              "one failure completion despite duplicate callback");
+        NS_TEST_ASSERT_MSG_EQ(m_completions, 2, "both affected Writes complete exactly once");
         NS_TEST_ASSERT_MSG_EQ(m_successAcks, 0, "failure does not emit successful ACK trace");
+        NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 779, 0x3000, 0x1236, Create<Packet>(5)),
+                              false,
+                              "a QP in error state rejects later Writes");
         Simulator::Destroy();
     }
 

@@ -90,10 +90,16 @@ pending requests.  A late external executor callback becomes inert.  Closing
 a QP rejects new Writes while accepted operations are allowed to drain.
 
 When a retry timeout expires, the service replays the complete Write up to
-``MaxRetries`` times.  A duplicate segment is ignored, and a duplicate final
-segment replays the saved ACK/NAK without invoking the executor again.  Once
-the retry limit is reached, the requester emits one
-``RoceCompletionStatus::RETRY_EXHAUSTED`` completion.
+``MaxRetries`` times.  If egress backpressure interrupts the initial
+submission, the request retains its next unsent segment and resumes there;
+once all segments have been submitted, a retry starts from the first segment.
+A responder keeps a completed ACK replay record for ``AckReplayTimeout`` (one
+millisecond by default), which must cover the peer's retry window when the two
+endpoints use different retry settings.  A duplicate segment is ignored, and
+a duplicate final segment replays the saved ACK/NAK without invoking the
+executor again.  Execution failure or retry exhaustion completes all affected
+local requests with the corresponding error and puts the QP into error state,
+so subsequent Writes are rejected.
 
 ``TransportAcknowledged`` records the requester accepting a successful RC ACK;
 it is distinct from ``ExecutionCompleted``.  Delaying final success ACK until
@@ -104,7 +110,7 @@ Wire format and byte accounting
 -------------------------------
 
 The current path emits RC RDMA Write Only (``0x0a``) for a one-packet Write,
-or RC Write First (``0x00``), Middle (``0x01``), and Last (``0x02``) for a
+or RC Write First (``0x06``), Middle (``0x07``), and Last (``0x08``) for a
 segmented Write.  RETH is carried by Only and First.  RC ACK (``0x11``) carries
 an AETH.  BTH QPN/PSN are 24-bit network-order fields.  AETH uses syndrome
 ``0x1f`` for success and ``0x63`` for remote operation error.

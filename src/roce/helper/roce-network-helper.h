@@ -11,9 +11,13 @@ namespace ns3
 class RoceNetworkHelper
 {
   public:
+    /** Add an unattached Ethernet RoCE port to a node. */
     Ptr<RoceNetDevice> AddPort(Ptr<Node> node, Mac48Address address, DataRate rate) const;
+    /** Connect two installed ports with a shared opaque carrier. */
     Ptr<UbLink> Connect(Ptr<RoceNetDevice> left, Ptr<RoceNetDevice> right, Time delay) const;
+    /** Install a statically configured RoCE switch on a node. */
     Ptr<RoceSwitch> InstallSwitch(Ptr<Node> node) const;
+    /** Install and configure one endpoint service on an existing port. */
     Ptr<RoceTransportService> InstallEndpoint(Ptr<Node> node,
                                               Ptr<RoceNetDevice> device,
                                               Ipv4Address address,

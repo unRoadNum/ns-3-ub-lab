@@ -41,6 +41,12 @@ class RoceQueuePair : public Object
         return m_closed;
     }
 
+    /** Return whether the QP has entered its terminal error state. */
+    bool IsError() const
+    {
+        return m_error;
+    }
+
   protected:
     void DoDispose() override;
 
@@ -56,6 +62,7 @@ class RoceQueuePair : public Object
         uint32_t firstPsn{0};
         uint32_t lastPsn{0};
         uint32_t segmentCount{0};
+        uint32_t nextSegment{0};
         uint32_t retries{0};
         Ptr<Packet> payload;
         EventId retryEvent;
@@ -86,6 +93,7 @@ class RoceQueuePair : public Object
     IncomingWrite m_execution;
     std::deque<CompletedAck> m_completedAcks;
     bool m_closed{false};
+    bool m_error{false};
     uint32_t m_localQpn{0};
     uint32_t m_peerQpn{0};
     Ipv4Address m_peerAddress;

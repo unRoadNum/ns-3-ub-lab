@@ -66,7 +66,9 @@ class RoceTransportService : public Object
     static TypeId GetTypeId();
     ~RoceTransportService() override;
 
+    /** Bind the service to its node-local port; configuration is single-use. */
     void Configure(Ptr<RoceNetDevice> device, Ipv4Address localAddress, Mac48Address nextHop);
+    /** Create an automatically allocated local QPN for the configured peer. */
     Ptr<RoceQueuePair> CreateQueuePair(uint32_t peerQpn,
                                        Ipv4Address peerAddress,
                                        uint32_t sendPsn = 0,
@@ -77,6 +79,7 @@ class RoceTransportService : public Object
                                        uint32_t sendPsn = 0,
                                        uint32_t receivePsn = 0);
 
+    /** Stop new admission and release the QP after accepted work drains. */
     bool CloseQueuePair(uint32_t qpn);
 
     void SetDropNextDataPackets(uint32_t count)
@@ -99,6 +102,7 @@ class RoceTransportService : public Object
         m_completion = callback;
     }
 
+    /** Admit one RC Write; returns false for closed, failed, or full QPs. */
     bool Write(uint32_t qpn,
                uint64_t workRequestId,
                uint64_t address,
@@ -117,6 +121,7 @@ class RoceTransportService : public Object
     void BeginExecution(uint32_t qpn, uint32_t psn, RoceExecutionRequest request);
     void CompleteExecution(uint32_t qpn, uint32_t psn, const RoceExecutionResult& result);
     void CompleteRequest(Ptr<RoceQueuePair> qp, RoceCompletionStatus status, uint32_t psn);
+    void FailQueuePair(Ptr<RoceQueuePair> qp, RoceCompletionStatus status);
     void SendAck(Ptr<RoceQueuePair> qp, uint32_t psn, bool success);
     void StartNextExecution(Ptr<RoceQueuePair> qp);
     void RetryRequest(uint32_t qpn, uint64_t workRequestId, uint32_t firstPsn);
@@ -125,7 +130,7 @@ class RoceTransportService : public Object
     bool SendWriteSegment(Ptr<RoceQueuePair> qp,
                           const RoceQueuePair::WriteRequest& request,
                           uint32_t segment);
-    bool SendWriteRequest(Ptr<RoceQueuePair> qp, const RoceQueuePair::WriteRequest& request);
+    bool SendWriteRequest(Ptr<RoceQueuePair> qp, RoceQueuePair::WriteRequest& request);
     RoceQueuePair::WriteRequest* FindRequest(Ptr<RoceQueuePair> qp,
                                              uint64_t workRequestId,
                                              uint32_t firstPsn);
@@ -136,6 +141,7 @@ class RoceTransportService : public Object
     Time m_executionDelay{NanoSeconds(0)};
     uint32_t m_pmtu{4096};
     Time m_retryTimeout{MicroSeconds(1)};
+    Time m_ackReplayTimeout{MilliSeconds(1)};
     uint32_t m_maxRetries{3};
     uint32_t m_sendWindow{16};
     uint32_t m_nextQpn{3};

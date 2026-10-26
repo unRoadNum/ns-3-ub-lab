@@ -20,9 +20,12 @@ class RoceNetDevice : public NetDevice
     static TypeId GetTypeId();
     RoceNetDevice();
 
+    /** Attach once to a link after SetNode; the link does not transfer ownership. */
     void Attach(Ptr<UbLink> link);
+    /** Enqueue a complete Ethernet frame; returns false when the byte limit rejects it. */
     bool EnqueueFrame(Ptr<Packet> frame, uint32_t priority = 1);
 
+    /** Return the byte-limited FIFO used by this port. */
     Ptr<UbEgressQueue> GetEgressQueue() const
     {
         return m_egress;

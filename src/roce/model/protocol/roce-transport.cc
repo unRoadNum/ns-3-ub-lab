@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <unordered_set>
+#include <vector>
 
 namespace ns3
 {
@@ -72,6 +73,11 @@ RoceTransportService::GetTypeId()
                           "RC timeout before replaying the oldest unacknowledged Write.",
                           TimeValue(MicroSeconds(1)),
                           MakeTimeAccessor(&RoceTransportService::m_retryTimeout),
+                          MakeTimeChecker(Time(0)))
+            .AddAttribute("AckReplayTimeout",
+                          "How long a responder retains completed ACKs for peer retries.",
+                          TimeValue(MilliSeconds(1)),
+                          MakeTimeAccessor(&RoceTransportService::m_ackReplayTimeout),
                           MakeTimeChecker(Time(0)))
             .AddAttribute("MaxRetries",
                           "Maximum RC Write replays after the initial transmission.",
@@ -197,7 +203,7 @@ RoceTransportService::Write(uint32_t qpn,
         return false;
     }
     Ptr<RoceQueuePair> qp = found->second;
-    if (qp->m_closed || qp->m_requests.size() >= m_sendWindow)
+    if (qp->m_closed || qp->m_error || qp->m_requests.size() >= m_sendWindow)
     {
         return false;
     }
@@ -262,15 +268,16 @@ RoceTransportService::SendWriteSegment(Ptr<RoceQueuePair> qp,
 }
 
 bool
-RoceTransportService::SendWriteRequest(Ptr<RoceQueuePair> qp,
-                                       const RoceQueuePair::WriteRequest& request)
+RoceTransportService::SendWriteRequest(Ptr<RoceQueuePair> qp, RoceQueuePair::WriteRequest& request)
 {
-    for (uint32_t segment = 0; segment < request.segmentCount; ++segment)
+    while (request.nextSegment < request.segmentCount)
     {
+        const uint32_t segment = request.nextSegment;
         if (!SendWriteSegment(qp, request, segment))
         {
             return false;
         }
+        ++request.nextSegment;
     }
     return true;
 }
@@ -372,7 +379,13 @@ RoceTransportService::Receive(Ptr<NetDevice>,
             // PSN is a gap and must not advance the receive window.
             return IsPsnBefore(psn, qp->m_receivePsn) ? true : reject();
         }
-        if (qp->m_closed)
+        if (qp->m_error)
+        {
+            return reject();
+        }
+        if (qp->m_closed &&
+            (opcode == RoceBthHeader::RC_RDMA_WRITE_ONLY ||
+             opcode == RoceBthHeader::RC_RDMA_WRITE_FIRST || !qp->m_incoming.active))
         {
             return reject();
         }
@@ -444,28 +457,46 @@ RoceTransportService::Receive(Ptr<NetDevice>,
         }
         RoceAethHeader aeth;
         packet->RemoveHeader(aeth);
-        RoceQueuePair::WriteRequest* request = nullptr;
-        for (auto& candidate : qp->m_requests)
-        {
-            if (candidate.lastPsn == bth.GetPsn())
-            {
-                request = &candidate;
-                break;
-            }
-        }
-        if (!request)
-        {
-            return reject();
-        }
         if ((aeth.GetSyndrome() & 0xe0) == 0)
         {
+            std::vector<uint32_t> completed;
+            bool terminalAck = false;
+            for (const auto& candidate : qp->m_requests)
+            {
+                terminalAck = terminalAck || candidate.lastPsn == bth.GetPsn();
+                if (!IsPsnBefore(bth.GetPsn(), candidate.lastPsn) ||
+                    candidate.lastPsn == bth.GetPsn())
+                {
+                    completed.push_back(candidate.lastPsn);
+                }
+            }
+            if (!terminalAck || completed.empty())
+            {
+                return reject();
+            }
             m_transportAcknowledged(qp->GetQpn(), bth.GetPsn());
-            CompleteRequest(qp, RoceCompletionStatus::SUCCESS, bth.GetPsn());
+            for (const uint32_t completedPsn : completed)
+            {
+                CompleteRequest(qp, RoceCompletionStatus::SUCCESS, completedPsn);
+            }
             return true;
         }
         if (aeth.GetSyndrome() == 0x63)
         {
-            CompleteRequest(qp, RoceCompletionStatus::EXECUTION_ERROR, bth.GetPsn());
+            bool foundRequest = false;
+            for (const auto& candidate : qp->m_requests)
+            {
+                if (candidate.lastPsn == bth.GetPsn())
+                {
+                    foundRequest = true;
+                    break;
+                }
+            }
+            if (!foundRequest)
+            {
+                return reject();
+            }
+            FailQueuePair(qp, RoceCompletionStatus::EXECUTION_ERROR);
             return true;
         }
     }
@@ -512,20 +543,19 @@ RoceTransportService::RetryRequest(uint32_t qpn, uint64_t workRequestId, uint32_
     }
     if (request->retries >= m_maxRetries)
     {
-        CompleteRequest(qp, RoceCompletionStatus::RETRY_EXHAUSTED, request->lastPsn);
+        FailQueuePair(qp, RoceCompletionStatus::RETRY_EXHAUSTED);
         return;
     }
-    if (!SendWriteRequest(qp, *request))
+    const bool replay = request->nextSegment == request->segmentCount;
+    if (replay)
     {
-        request->retryEvent = Simulator::Schedule(m_retryTimeout,
-                                                  &RoceTransportService::RetryRequest,
-                                                  this,
-                                                  qpn,
-                                                  workRequestId,
-                                                  firstPsn);
-        return;
+        request->nextSegment = 0;
     }
-    ++request->retries;
+    SendWriteRequest(qp, *request);
+    if (replay && request->nextSegment == request->segmentCount)
+    {
+        ++request->retries;
+    }
     request->retryEvent = Simulator::Schedule(m_retryTimeout,
                                               &RoceTransportService::RetryRequest,
                                               this,
@@ -578,12 +608,11 @@ RoceTransportService::CompleteExecution(uint32_t qpn,
     }
     qp->m_executionPending = false;
     RoceQueuePair::CompletedAck completed{psn, result.success};
-    completed.expiryEvent =
-        Simulator::Schedule(m_retryTimeout * static_cast<int64_t>(m_maxRetries + 1),
-                            &RoceTransportService::ExpireCompletedAck,
-                            this,
-                            qpn,
-                            psn);
+    completed.expiryEvent = Simulator::Schedule(m_ackReplayTimeout,
+                                                &RoceTransportService::ExpireCompletedAck,
+                                                this,
+                                                qpn,
+                                                psn);
     qp->m_completedAcks.push_back(completed);
     ++qp->m_msn;
     if (result.success)
@@ -592,7 +621,17 @@ RoceTransportService::CompleteExecution(uint32_t qpn,
     }
     SendAck(qp, psn, result.success);
     qp->m_execution = {};
-    StartNextExecution(qp);
+    if (result.success)
+    {
+        StartNextExecution(qp);
+    }
+    else
+    {
+        qp->m_error = true;
+        qp->m_incoming.active = false;
+        qp->m_incoming = {};
+        qp->m_incomingQueue.clear();
+    }
     MaybeReleaseQueuePair(qpn, qp);
 }
 
@@ -666,6 +705,29 @@ RoceTransportService::CompleteRequest(Ptr<RoceQueuePair> qp,
 }
 
 void
+RoceTransportService::FailQueuePair(Ptr<RoceQueuePair> qp, RoceCompletionStatus status)
+{
+    qp->m_error = true;
+    while (!qp->m_requests.empty())
+    {
+        auto request = qp->m_requests.begin();
+        request->retryEvent.Cancel();
+        RoceCompletion completion{qp->GetQpn(),
+                                  request->workRequestId,
+                                  RoceOperation::WRITE,
+                                  status,
+                                  request->bytes,
+                                  nullptr};
+        qp->m_requests.erase(request);
+        if (!m_completion.IsNull())
+        {
+            m_completion(completion);
+        }
+    }
+    MaybeReleaseQueuePair(qp->GetQpn(), qp);
+}
+
+void
 RoceTransportService::MaybeReleaseQueuePair(uint32_t qpn, Ptr<RoceQueuePair> qp)
 {
     if (!*m_alive || !qp->m_closed || !qp->IsIdle())
@@ -687,8 +749,10 @@ RoceTransportService::DoDispose()
     {
         m_device->SetReceiveCallback(NetDevice::ReceiveCallback());
     }
-    for (auto& [qpn, qp] : m_queuePairs)
+    for (auto it = m_queuePairs.begin(); it != m_queuePairs.end();)
     {
+        Ptr<RoceQueuePair> qp = it->second;
+        ++it;
         for (auto& ack : qp->m_completedAcks)
         {
             ack.expiryEvent.Cancel();

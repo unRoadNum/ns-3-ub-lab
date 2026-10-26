@@ -93,9 +93,11 @@ class RoceMultiPacketWriteTest : public TestCase
         });
         Simulator::Run();
         NS_TEST_ASSERT_MSG_EQ(m_opcodes.size(), 3u, "one First, Middle and Last data segment");
-        NS_TEST_ASSERT_MSG_EQ(m_opcodes[0], RoceBthHeader::RC_RDMA_WRITE_FIRST, "First opcode");
-        NS_TEST_ASSERT_MSG_EQ(m_opcodes[1], RoceBthHeader::RC_RDMA_WRITE_MIDDLE, "Middle opcode");
-        NS_TEST_ASSERT_MSG_EQ(m_opcodes[2], RoceBthHeader::RC_RDMA_WRITE_LAST, "Last opcode");
+        // IBTA RC RDMA Write First/Middle/Last opcodes, kept independent from
+        // the production constants so a mistaken mapping cannot self-validate.
+        NS_TEST_ASSERT_MSG_EQ(m_opcodes[0], 0x06, "First opcode");
+        NS_TEST_ASSERT_MSG_EQ(m_opcodes[1], 0x07, "Middle opcode");
+        NS_TEST_ASSERT_MSG_EQ(m_opcodes[2], 0x08, "Last opcode");
         const uint32_t expectedMiddle = (m_psns[0] + 1) & 0xffffff;
         const uint32_t expectedLast = (m_psns[1] + 1) & 0xffffff;
         NS_TEST_ASSERT_MSG_EQ(m_psns[1], expectedMiddle, "middle PSN follows first");
@@ -270,7 +272,7 @@ class RoceAtomicWriteAdmissionTest : public TestCase
 {
   public:
     RoceAtomicWriteAdmissionTest()
-        : TestCase("multi-packet Write survives temporary egress backpressure")
+        : TestCase("multi-packet Write resumes after egress backpressure")
     {
     }
 
@@ -307,6 +309,8 @@ class RoceAtomicWriteAdmissionTest : public TestCase
                                                 Mac48Address::ConvertFrom(source->GetAddress()));
         requester->SetAttribute("PathMtu", UintegerValue(4));
         responder->SetAttribute("PathMtu", UintegerValue(4));
+        requester->SetAttribute("RetryTimeout", TimeValue(NanoSeconds(10)));
+        requester->SetAttribute("MaxRetries", UintegerValue(1));
         requester->CreateQueuePair(3, Ipv4Address("10.0.2.2"));
         responder->CreateQueuePair(3, Ipv4Address("10.0.2.1"));
         responder->SetExecutor(MakeCallback(&RoceAtomicWriteAdmissionTest::Execute, this));
@@ -323,7 +327,6 @@ class RoceAtomicWriteAdmissionTest : public TestCase
                                       "request remains accepted while the egress is busy");
                 const bool queued = source->GetEgressQueue()->GetCurrentBytes() > 0;
                 NS_TEST_ASSERT_MSG_EQ(queued, true, "the first segment may already be queued");
-                source->GetEgressQueue()->SetAttribute("MaxEgressBytes", UintegerValue(512));
             });
         Simulator::Run();
         NS_TEST_ASSERT_MSG_EQ(m_executions, 1u, "only the admitted Write executes");
@@ -331,6 +334,90 @@ class RoceAtomicWriteAdmissionTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(m_status),
                               static_cast<uint8_t>(RoceCompletionStatus::SUCCESS),
                               "admitted Write succeeds");
+        Simulator::Destroy();
+    }
+
+    uint32_t m_executions{0};
+    uint32_t m_completions{0};
+    RoceCompletionStatus m_status{RoceCompletionStatus::ABORTED};
+};
+
+class RoceReplayBackpressureTest : public TestCase
+{
+  public:
+    RoceReplayBackpressureTest()
+        : TestCase("replay backpressure does not consume retry budget before all segments send")
+    {
+    }
+
+  private:
+    void Execute(const RoceExecutionRequest&, RoceTransportService::ExecutionDone done)
+    {
+        ++m_executions;
+        done(RoceExecutionResult{});
+    }
+
+    void Complete(const RoceCompletion& completion)
+    {
+        ++m_completions;
+        m_status = completion.status;
+    }
+
+    void DoRun() override
+    {
+        RoceNetworkHelper helper;
+        auto sourceNode = CreateObject<Node>();
+        auto targetNode = CreateObject<Node>();
+        auto source =
+            helper.AddPort(sourceNode, Mac48Address("00:00:00:00:07:01"), DataRate("1Gbps"));
+        auto target =
+            helper.AddPort(targetNode, Mac48Address("00:00:00:00:07:02"), DataRate("1Gbps"));
+        helper.Connect(source, target, NanoSeconds(1));
+        auto requester = helper.InstallEndpoint(sourceNode,
+                                                source,
+                                                Ipv4Address("10.0.3.1"),
+                                                Mac48Address::ConvertFrom(target->GetAddress()));
+        auto responder = helper.InstallEndpoint(targetNode,
+                                                target,
+                                                Ipv4Address("10.0.3.2"),
+                                                Mac48Address::ConvertFrom(source->GetAddress()));
+        requester->SetAttribute("PathMtu", UintegerValue(4));
+        responder->SetAttribute("PathMtu", UintegerValue(4));
+        requester->SetAttribute("RetryTimeout", TimeValue(NanoSeconds(10)));
+        requester->SetAttribute("MaxRetries", UintegerValue(1));
+        requester->CreateQueuePair(3, Ipv4Address("10.0.3.2"));
+        responder->CreateQueuePair(3, Ipv4Address("10.0.3.1"));
+        requester->SetDropNextDataPackets(1);
+        responder->SetExecutor(MakeCallback(&RoceReplayBackpressureTest::Execute, this));
+        requester->SetCompletionCallback(MakeCallback(&RoceReplayBackpressureTest::Complete, this));
+        source->GetEgressQueue()->SetAttribute("MaxEgressBytes", UintegerValue(300));
+
+        Simulator::ScheduleWithContext(sourceNode->GetId(), Seconds(0), [this, requester]() {
+            NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 7001, 0x6000, 0x66, Create<Packet>(10)),
+                                  true,
+                                  "segmented Write is accepted");
+        });
+        Simulator::ScheduleWithContext(
+            sourceNode->GetId(),
+            NanoSeconds(9),
+            [this, source, target]() {
+                // Leave enough room for one replay segment, but not the whole replay.
+                NS_TEST_ASSERT_MSG_EQ(
+                    source->Send(Create<Packet>(46), target->GetAddress(), 0x0800),
+                    true,
+                    "first filler frame is accepted");
+                NS_TEST_ASSERT_MSG_EQ(
+                    source->Send(Create<Packet>(46), target->GetAddress(), 0x0800),
+                    true,
+                    "second filler frame is queued");
+            });
+
+        Simulator::Run();
+        NS_TEST_ASSERT_MSG_EQ(m_executions, 1u, "backpressured replay executes once");
+        NS_TEST_ASSERT_MSG_EQ(m_completions, 1u, "backpressured replay completes once");
+        NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(m_status),
+                              static_cast<uint8_t>(RoceCompletionStatus::SUCCESS),
+                              "backpressured replay eventually succeeds");
         Simulator::Destroy();
     }
 
@@ -364,6 +451,7 @@ class RoceWriteRecoveryTestSuite : public TestSuite
                                                  "same QP sends two Writes within its window"),
                     TestCase::Duration::QUICK);
         AddTestCase(new RoceAtomicWriteAdmissionTest, TestCase::Duration::QUICK);
+        AddTestCase(new RoceReplayBackpressureTest, TestCase::Duration::QUICK);
     }
 } g_roceWriteRecoveryTestSuite;
 } // namespace

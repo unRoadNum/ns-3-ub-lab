@@ -64,6 +64,7 @@ class RoceQueuePair : public Object
         uint32_t segmentCount{0};
         uint32_t nextSegment{0};
         uint32_t retries{0};
+        bool replayInProgress{false};
         Ptr<Packet> payload;
         EventId retryEvent;
     };

@@ -541,20 +541,22 @@ RoceTransportService::RetryRequest(uint32_t qpn, uint64_t workRequestId, uint32_
     {
         return;
     }
-    if (request->retries >= m_maxRetries)
+    if (!request->replayInProgress && request->nextSegment == request->segmentCount &&
+        request->retries >= m_maxRetries)
     {
         FailQueuePair(qp, RoceCompletionStatus::RETRY_EXHAUSTED);
         return;
     }
-    const bool replay = request->nextSegment == request->segmentCount;
-    if (replay)
+    if (!request->replayInProgress && request->nextSegment == request->segmentCount)
     {
         request->nextSegment = 0;
+        request->replayInProgress = true;
     }
     SendWriteRequest(qp, *request);
-    if (replay && request->nextSegment == request->segmentCount)
+    if (request->replayInProgress && request->nextSegment == request->segmentCount)
     {
         ++request->retries;
+        request->replayInProgress = false;
     }
     request->retryEvent = Simulator::Schedule(m_retryTimeout,
                                               &RoceTransportService::RetryRequest,

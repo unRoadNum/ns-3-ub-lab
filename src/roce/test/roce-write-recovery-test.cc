@@ -309,7 +309,7 @@ class RoceAtomicWriteAdmissionTest : public TestCase
                                                 Mac48Address::ConvertFrom(source->GetAddress()));
         requester->SetAttribute("PathMtu", UintegerValue(4));
         responder->SetAttribute("PathMtu", UintegerValue(4));
-        requester->SetAttribute("RetryTimeout", TimeValue(NanoSeconds(10)));
+        requester->SetAttribute("RetryTimeout", TimeValue(MicroSeconds(2)));
         requester->SetAttribute("MaxRetries", UintegerValue(1));
         requester->CreateQueuePair(3, Ipv4Address("10.0.2.2"));
         responder->CreateQueuePair(3, Ipv4Address("10.0.2.1"));
@@ -383,7 +383,7 @@ class RoceReplayBackpressureTest : public TestCase
                                                 Mac48Address::ConvertFrom(source->GetAddress()));
         requester->SetAttribute("PathMtu", UintegerValue(4));
         responder->SetAttribute("PathMtu", UintegerValue(4));
-        requester->SetAttribute("RetryTimeout", TimeValue(NanoSeconds(10)));
+        requester->SetAttribute("RetryTimeout", TimeValue(MicroSeconds(10)));
         requester->SetAttribute("MaxRetries", UintegerValue(1));
         requester->CreateQueuePair(3, Ipv4Address("10.0.3.2"));
         responder->CreateQueuePair(3, Ipv4Address("10.0.3.1"));
@@ -426,6 +426,120 @@ class RoceReplayBackpressureTest : public TestCase
     RoceCompletionStatus m_status{RoceCompletionStatus::ABORTED};
 };
 
+class RoceReplayBudgetBackpressureTest : public TestCase
+{
+  public:
+    RoceReplayBudgetBackpressureTest()
+        : TestCase("partial replay does not create an extra retry attempt")
+    {
+    }
+
+  private:
+    void Execute(const RoceExecutionRequest&, RoceTransportService::ExecutionDone done)
+    {
+        ++m_executions;
+        done(RoceExecutionResult{});
+    }
+
+    void Complete(const RoceCompletion& completion)
+    {
+        ++m_completions;
+        m_status = completion.status;
+    }
+
+    void DataFrame(Ptr<const Packet> frame)
+    {
+        Ptr<Packet> copy = frame->Copy();
+        EthernetHeader ethernet(false);
+        copy->RemoveHeader(ethernet);
+        EthernetTrailer trailer;
+        copy->RemoveTrailer(trailer);
+        Ipv4Header ipv4;
+        copy->RemoveHeader(ipv4);
+        UdpHeader udp;
+        copy->RemoveHeader(udp);
+        if (udp.GetDestinationPort() != 4791)
+        {
+            return;
+        }
+        RoceBthHeader bth;
+        copy->RemoveHeader(bth);
+        if (bth.GetOpcode() != RoceBthHeader::RC_ACK)
+        {
+            ++m_dataFrames;
+        }
+    }
+
+    void DoRun() override
+    {
+        RoceNetworkHelper helper;
+        auto sourceNode = CreateObject<Node>();
+        auto targetNode = CreateObject<Node>();
+        auto source =
+            helper.AddPort(sourceNode, Mac48Address("00:00:00:00:08:01"), DataRate("1Gbps"));
+        auto target =
+            helper.AddPort(targetNode, Mac48Address("00:00:00:00:08:02"), DataRate("1Gbps"));
+        helper.Connect(source, target, NanoSeconds(1));
+        auto requester = helper.InstallEndpoint(sourceNode,
+                                                source,
+                                                Ipv4Address("10.0.4.1"),
+                                                Mac48Address::ConvertFrom(target->GetAddress()));
+        auto responder = helper.InstallEndpoint(targetNode,
+                                                target,
+                                                Ipv4Address("10.0.4.2"),
+                                                Mac48Address::ConvertFrom(source->GetAddress()));
+        requester->SetAttribute("PathMtu", UintegerValue(4));
+        responder->SetAttribute("PathMtu", UintegerValue(4));
+        requester->SetAttribute("RetryTimeout", TimeValue(MicroSeconds(2)));
+        requester->SetAttribute("MaxRetries", UintegerValue(1));
+        requester->CreateQueuePair(3, Ipv4Address("10.0.4.2"));
+        responder->CreateQueuePair(3, Ipv4Address("10.0.4.1"));
+        responder->SetDropNextAckPackets(10);
+        responder->SetExecutor(MakeCallback(&RoceReplayBudgetBackpressureTest::Execute, this));
+        requester->SetCompletionCallback(
+            MakeCallback(&RoceReplayBudgetBackpressureTest::Complete, this));
+        source->TraceConnectWithoutContext(
+            "PhyTxBegin",
+            MakeCallback(&RoceReplayBudgetBackpressureTest::DataFrame, this));
+        source->GetEgressQueue()->SetAttribute("MaxEgressBytes", UintegerValue(300));
+
+        Simulator::ScheduleWithContext(sourceNode->GetId(), Seconds(0), [this, requester]() {
+            NS_TEST_ASSERT_MSG_EQ(requester->Write(3, 8001, 0x7000, 0x77, Create<Packet>(10)),
+                                  true,
+                                  "segmented Write is accepted");
+        });
+        Simulator::ScheduleWithContext(
+            sourceNode->GetId(),
+            NanoSeconds(9),
+            [this, source, target]() {
+                NS_TEST_ASSERT_MSG_EQ(
+                    source->Send(Create<Packet>(46), target->GetAddress(), 0x0800),
+                    true,
+                    "first filler frame is accepted");
+                NS_TEST_ASSERT_MSG_EQ(
+                    source->Send(Create<Packet>(46), target->GetAddress(), 0x0800),
+                    true,
+                    "second filler frame is queued");
+            });
+
+        Simulator::Run();
+        NS_TEST_ASSERT_MSG_EQ(m_executions, 1u, "the Write executes once before ACK loss");
+        NS_TEST_ASSERT_MSG_EQ(m_completions, 1u, "retry exhaustion completes once");
+        NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(m_status),
+                              static_cast<uint8_t>(RoceCompletionStatus::RETRY_EXHAUSTED),
+                              "retry exhaustion status");
+        NS_TEST_ASSERT_MSG_EQ(m_dataFrames,
+                              6u,
+                              "initial transmission plus one complete replay only");
+        Simulator::Destroy();
+    }
+
+    uint32_t m_executions{0};
+    uint32_t m_completions{0};
+    uint32_t m_dataFrames{0};
+    RoceCompletionStatus m_status{RoceCompletionStatus::ABORTED};
+};
+
 class RoceWriteRecoveryTestSuite : public TestSuite
 {
   public:
@@ -452,6 +566,7 @@ class RoceWriteRecoveryTestSuite : public TestSuite
                     TestCase::Duration::QUICK);
         AddTestCase(new RoceAtomicWriteAdmissionTest, TestCase::Duration::QUICK);
         AddTestCase(new RoceReplayBackpressureTest, TestCase::Duration::QUICK);
+        AddTestCase(new RoceReplayBudgetBackpressureTest, TestCase::Duration::QUICK);
     }
 } g_roceWriteRecoveryTestSuite;
 } // namespace

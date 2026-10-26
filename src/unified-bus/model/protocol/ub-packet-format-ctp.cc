@@ -128,9 +128,33 @@ RestoreCarrier(Ptr<Packet> packet, const CarrierHeaders& carrier)
 }
 
 bool
+RemoveDataPadding(Ptr<Packet> packet, uint32_t nthBytes, uint32_t padding,
+                  Ptr<Packet>& paddingTail, std::string& error)
+{
+    if (nthBytes % 4 != 0 || padding > 3 || packet->GetSize() < padding)
+    {
+        error = "invalid carrier padding length";
+        return false;
+    }
+    // Reuse the bounded validation fragment; only observation callers append it again.
+    if (padding != 0)
+    {
+        uint8_t tail[3]{};
+        paddingTail = packet->CreateFragment(packet->GetSize() - padding, padding);
+        paddingTail->CopyData(tail, padding);
+        if (std::any_of(tail, tail + padding, [](uint8_t byte) { return byte != 0; }))
+        {
+            error = "nonzero carrier padding";
+            return false;
+        }
+        packet->RemoveAtEnd(padding);
+    }
+    return true;
+}
+
+bool
 ReadData(Ptr<Packet> packet, const UbTaHeaderPlan* plan, UbFullTaHeader& transaction,
-         CtpDataParsed& parsed,
-         std::string& error)
+         CtpDataParsed& parsed, std::string& error)
 {
     const uint32_t wireBytes = packet->GetSize();
     CarrierHeaders carrier;
@@ -141,27 +165,11 @@ ReadData(Ptr<Packet> packet, const UbTaHeaderPlan* plan, UbFullTaHeader& transac
     }
     const uint32_t nthBytes = wireBytes - carrier.prefix.datalinkPacketHeader.GetSerializedSize();
     const uint32_t padding = carrier.prefix.ctpHeader.GetPadding();
-    if (nthBytes % 4 != 0 || padding > 3 || packet->GetSize() < padding)
+    Ptr<Packet> paddingTail;
+    if (!RemoveDataPadding(packet, nthBytes, padding, paddingTail, error))
     {
-        error = "invalid carrier padding length";
         RestoreCarrier(packet, carrier);
         return false;
-    }
-    // Retain the original bounded padding fragment only for this synchronous operation. No full
-    // packet snapshot is made, and no payload/packet reference is returned in parsed values.
-    Ptr<Packet> paddingTail;
-    if (padding != 0)
-    {
-        uint8_t tail[3]{};
-        paddingTail = packet->CreateFragment(packet->GetSize() - padding, padding);
-        paddingTail->CopyData(tail, padding);
-        if (std::any_of(tail, tail + padding, [](uint8_t byte) { return byte != 0; }))
-        {
-            error = "nonzero carrier padding";
-            RestoreCarrier(packet, carrier);
-            return false;
-        }
-        packet->RemoveAtEnd(padding);
     }
     bool success = DecodeFullTaBase(packet, transaction).IsSuccess();
     if (!success)
@@ -270,6 +278,15 @@ ParseCtpCarrier(Ptr<Packet> packet, CtpPrefix& parsed)
     return success;
 }
 
+bool
+ConsumeCtpCarrier(Ptr<Packet> packet, CtpPrefix& parsed)
+{
+    CarrierHeaders carrier;
+    const bool success = RemoveCarrier(packet, carrier, true);
+    parsed = carrier.prefix;
+    return success;
+}
+
 uint8_t
 ParseCnaNextProtocol(Ptr<Packet> packet, bool cna24)
 {
@@ -307,5 +324,23 @@ ParseCtpDataExtensions(Ptr<Packet> packet, const UbTaHeaderPlan& plan, CtpDataPa
     std::string error;
     UbFullTaHeader transaction;
     return ReadData(packet, &plan, transaction, parsed, error);
+}
+
+bool
+ConsumeCtpDataBase(Ptr<Packet> packet, const CtpPrefix& carrier, uint32_t wireBytes,
+                   UbFullTaHeader& parsed, std::string& error)
+{
+    const uint32_t nthBytes = wireBytes - carrier.datalinkPacketHeader.GetSerializedSize();
+    Ptr<Packet> paddingTail;
+    if (!RemoveDataPadding(packet, nthBytes, carrier.ctpHeader.GetPadding(), paddingTail, error))
+    {
+        return false;
+    }
+    if (!DecodeFullTaBase(packet, parsed).IsSuccess())
+    {
+        error = "truncated full TA base";
+        return false;
+    }
+    return true;
 }
 } // namespace ns3::UbPacketFormat

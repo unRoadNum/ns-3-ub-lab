@@ -189,6 +189,9 @@ class LdstRoundTripTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ_RETURNS_BOOL(context.requestBytes,
                                            (m_load ? 64u : 512u),
                                            "Remote request payload contract");
+        NS_TEST_ASSERT_MSG_EQ_RETURNS_BOOL(context.packetSize,
+                                           (m_load ? 76u : 524u),
+                                           "Request trace retains compact MAETAH plus payload");
         const auto opcode =
             m_load ? UbTransactionOpcode::READ_RESPONSE : UbTransactionOpcode::TAACK;
         Ptr<Packet> response;
@@ -205,7 +208,18 @@ class LdstRoundTripTest : public TestCase
                 response = Payload();
             }
         }
-        const auto respond = [sender, opcode, context, response]() {
+        const auto respond = [this, sender, opcode, context, response]() {
+            NS_TEST_ASSERT_MSG_NE(context.payload, nullptr,
+                                  "request payload remains owned until delayed response");
+            NS_TEST_ASSERT_MSG_EQ(context.payload->GetSize(), context.requestBytes,
+                                  "saved payload excludes all compact headers");
+            NS_TEST_ASSERT_MSG_EQ(context.payload->GetUid(), context.packetUid,
+                                  "saved payload preserves received packet identity");
+            if (m_endpoint && !m_load)
+            {
+                NS_TEST_ASSERT_MSG_EQ(PacketHex(context.payload), PacketHex(Payload()),
+                                      "delayed execution retains original STORE bytes");
+            }
             sender(opcode, context.responseBytes, response);
         };
         if (m_delayed)

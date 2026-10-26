@@ -89,13 +89,17 @@ struct RtpDataExtensions
     uint32_t headerBytes{0};
 };
 
-/** Owner resolves request-dependent response rules between these two complete-packet parses. */
+/** Complete-packet observers restore removed headers on success and decode failure. */
 UbTaDecodeResult ParseRtpDataBase(Ptr<Packet> packet, RtpDataBase& parsed);
 UbTaDecodeResult ParseRtpDataExtensions(Ptr<Packet> packet,
                                       const UbTaHeaderPlan& plan,
                                       RtpDataExtensions& parsed);
-/** Explicit terminal consumption, separate from the restoring parse operations above. */
-void ConsumeRtpDataHeaders(Ptr<Packet> packet, const RtpDataExtensions& parsed);
+/**
+ * Terminal receive consumes prefix/base and leaves the first TA extension at the packet front.
+ * The owner resolves the plan, then calls DecodeFullTaExtensions on this same packet.
+ * Failure may leave a partially consumed packet; no headers are restored.
+ */
+UbTaDecodeResult ConsumeRtpDataBase(Ptr<Packet> packet, RtpDataBase& parsed);
 /** ACK/NAK/SACK fields; inherited headers keep the received wire values. */
 struct RtpResponse
 {
@@ -132,7 +136,8 @@ struct RtpResponseParsed
 
 /** Complete-packet ACK/NAK/SACK/CNP parse with synchronous header restoration. */
 bool ParseRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& error);
-void ConsumeRtpResponseHeaders(Ptr<Packet> packet, const RtpResponseParsed& parsed);
+/** Terminal ACK/NAK/SACK/CNP receive; failure does not restore removed headers. */
+bool ConsumeRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& error);
 
 struct RtpCnp
 {
@@ -188,8 +193,10 @@ struct CtpPrefix
 };
 /** Switch observation retains its existing CNA16/CNA24 and optional EID handling. */
 void ParseCtpPrefix(Ptr<Packet> packet, CtpPrefix& parsed);
-/** Endpoint CFG6 carrier checks; CNP can return before DATA-specific parsing. */
+/** Observe a complete CFG6 carrier; restore removed headers even on rejection. */
 bool ParseCtpCarrier(Ptr<Packet> packet, CtpPrefix& parsed);
+/** Consume the complete endpoint carrier; rejection never restores removed headers. */
+bool ConsumeCtpCarrier(Ptr<Packet> packet, CtpPrefix& parsed);
 uint8_t ParseCnaNextProtocol(Ptr<Packet> packet, bool cna24);
 
 struct CtpDataParsed
@@ -200,9 +207,19 @@ struct CtpDataParsed
     uint32_t headerBytes{0};
 };
 /** DATA padding/base checks occur before the owner resolves a response's request. */
+/** Observe complete DATA packets, restoring carrier, TA headers and validated padding. */
 bool ParseCtpDataBase(Ptr<Packet> packet, UbFullTaHeader& parsed, std::string& error);
 bool ParseCtpDataExtensions(Ptr<Packet> packet, const UbTaHeaderPlan& plan,
                              CtpDataParsed& parsed);
+
+/**
+ * Continue after ConsumeCtpCarrier: validate/remove DATA padding, then consume the full TA base.
+ * wireBytes is the complete packet size before carrier consumption. After owner lookup, continue
+ * with DecodeFullTaExtensions. Failure does not restore removed headers or padding. CNP bypasses
+ * this DATA stage; successful extension consumption leaves only the original payload.
+ */
+bool ConsumeCtpDataBase(Ptr<Packet> packet, const CtpPrefix& carrier, uint32_t wireBytes,
+                       UbFullTaHeader& parsed, std::string& error);
 
 struct LdstPacket
 {
@@ -243,13 +260,30 @@ struct LdstResponseParsed
     UbCompactAckTransactionHeader transaction;
     uint32_t headerBytes{0};
 };
+/** Complete-packet observation restores the decoded compact headers synchronously. */
 void ParseLdstRequest(Ptr<Packet> packet, LdstRequestParsed& parsed);
 void ParseLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed);
-void ConsumeLdstRequestHeaders(Ptr<Packet> packet, const LdstRequestParsed& parsed);
-void ConsumeLdstResponseHeaders(Ptr<Packet> packet, const LdstResponseParsed& parsed);
+/**
+ * Consume a complete compact request/response to payload; removed headers are never restored.
+ * Parsed fields contain no packet ownership. Existing caller rejection policy remains in force.
+ */
+void ConsumeLdstRequest(Ptr<Packet> packet, LdstRequestParsed& parsed);
+void ConsumeLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed);
 
-void ModifyLink(Ptr<Packet> packet,
-                 const std::function<void(UbDatalinkPacketHeader&)>& modifier);
+/**
+ * Invoke the callable once in this stack frame, between RemoveHeader and AddHeader.
+ * Neither the callable nor the Header reference is retained. A callback early return still
+ * restores the header; callable dispatch does not require std::function capture storage.
+ */
+template <typename Modifier>
+void
+ModifyLink(Ptr<Packet> packet, Modifier&& modifier)
+{
+    UbDatalinkPacketHeader header;
+    packet->RemoveHeader(header);
+    modifier(header);
+    packet->AddHeader(header);
+}
 struct ControlCredit
 {
     std::array<uint8_t, 16> credits{};

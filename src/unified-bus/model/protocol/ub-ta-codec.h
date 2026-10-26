@@ -153,8 +153,9 @@ void PrependFullTaHeaders(Ptr<Packet> packet,
                          const UbMAExtTah& memory,
                          const UbTransactionFields& fields);
 
-/** Decode the base before the caller resolves a request-dependent response layout. */
+/** Consume the base before the caller resolves a request-dependent response layout. */
 UbTaDecodeResult DecodeFullTaBase(Ptr<Packet> packet, UbFullTaHeader& base);
+/** Consume extensions from the current packet front; failure does not restore consumed headers. */
 UbTaDecodeResult DecodeFullTaExtensions(Ptr<Packet> packet,
                                       const UbTaHeaderPlan& plan,
                                       UbMAExtTah& memory,

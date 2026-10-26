@@ -624,6 +624,7 @@ private:
     bool ShouldCompleteOnTpAck(const Ptr<UbWqeSegment>& segment) const;
     uint64_t GetCumulativeAckPsn() const;
     TpOpcode GetResponseOpcode(bool selectiveAck) const;
+    // Terminal receivers consume in place; rejection never restores already removed headers.
     bool ParseReceivedDataPacket(Ptr<Packet> packet, ReceivedDataPacketContext& ctx);
     bool ParseTransportResponsePacket(Ptr<Packet> packet, TransportResponseContext& ctx);
     bool HandleReceivedCnp(const TransportResponseContext& ctx);

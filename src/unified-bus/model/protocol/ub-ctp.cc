@@ -1046,8 +1046,9 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
         std::cerr << "Rejected CTP packet: " << reason << std::endl;
         return false;
     };
+    const uint32_t wireBytes = packet->GetSize();
     UbPacketFormat::CtpPrefix carrier;
-    if (!UbPacketFormat::ParseCtpCarrier(packet, carrier))
+    if (!UbPacketFormat::ConsumeCtpCarrier(packet, carrier))
     {
         return false;
     }
@@ -1116,7 +1117,7 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
         return false;
     UbFullTaHeader base;
     std::string formatError;
-    if (!UbPacketFormat::ParseCtpDataBase(packet, base, formatError))
+    if (!UbPacketFormat::ConsumeCtpDataBase(packet, carrier, wireBytes, base, formatError))
         return reject(formatError);
     if (base.isResponse)
     {
@@ -1150,15 +1151,16 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
                                   : rule->responseOpcode;
         if (ack.GetUbTransactionOpcode() != static_cast<uint8_t>(expected))
             return reject("response opcode mismatch");
-        UbPacketFormat::CtpDataParsed parsed;
-        if (!UbPacketFormat::ParseCtpDataExtensions(packet, UbTaHeaderPlan::ForResponse(*rule),
-                                                    parsed))
+        UbMAExtTah memory;
+        UbTransactionFields fields;
+        if (!DecodeFullTaExtensions(packet, UbTaHeaderPlan::ForResponse(*rule), memory,
+                                    fields).IsSuccess())
             return reject("malformed response extension layout");
-        const auto& fields = parsed.fields;
+        const uint32_t payloadBytes = packet->GetSize();
         const uint32_t expectedBytes = request->HasTransactionResolved()
                                          ? request->GetTransactionResolved().responsePayloadBytes
                                          : request->GetResponseBytes();
-        if (!IsAcceptedResponsePayloadBytes(request->GetType(), expectedBytes, parsed.payloadBytes) ||
+        if (!IsAcceptedResponsePayloadBytes(request->GetType(), expectedBytes, payloadBytes) ||
             (request->GetType() == UbTransactionOpcode::ATOMIC_SYNC &&
              fields.taskId != request->GetTransactionFields().taskId))
             return reject("response payload or TAID mismatch");
@@ -1178,16 +1180,16 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
         response->SetCtpRequesterIdentity(ack.GetIniRcId(), ack.GetIniRcType());
         response->SetTransactionFields(fields);
         response->SetTransactionCorrelation(request->GetTransactionCorrelation());
-        response->SetPayloadBytes(parsed.payloadBytes);
-        response->SetLogicalBytes(parsed.payloadBytes);
-        response->SetResponseBytes(parsed.payloadBytes);
-        response->SetSize(std::max(1u, parsed.payloadBytes));
-        response->SetCarrierBytes(std::max(1u, parsed.payloadBytes));
+        response->SetPayloadBytes(payloadBytes);
+        response->SetLogicalBytes(payloadBytes);
+        response->SetResponseBytes(payloadBytes);
+        response->SetSize(std::max(1u, payloadBytes));
+        response->SetCarrierBytes(std::max(1u, payloadBytes));
         response->SetNeedsTransactionResponse(false);
         UbPacketTraceTag traceTag;
         packet->PeekPacketTag(traceTag);
         CtpRecvNotify(packet->GetUid(), localKey, request->GetTaSsn(), PacketType::ACK,
-                      parsed.payloadBytes, request->GetTaskId(), traceTag);
+                      payloadBytes, request->GetTaskId(), traceTag);
         ++GetOrCreateEntityState(localKey).Rx().receivedPackets;
         CompleteFromTaAck(ownerKey, request->GetTaSsn(), response);
         return true;
@@ -1205,11 +1207,11 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
     presence.messageTarget = taHeader.GetMtEn();
     presence.userData = taHeader.GetUdFlg();
     const auto plan = UbTaHeaderPlan::ForRequest(*rule, presence);
-    UbPacketFormat::CtpDataParsed parsed;
-    if (!UbPacketFormat::ParseCtpDataExtensions(packet, plan, parsed))
+    UbMAExtTah maHeader;
+    UbTransactionFields transactionFields;
+    if (!DecodeFullTaExtensions(packet, plan, maHeader, transactionFields).IsSuccess())
         return reject("malformed request extension layout");
-    const auto& maHeader = parsed.memory;
-    auto& transactionFields = parsed.fields;
+    const uint32_t payloadBytes = packet->GetSize();
     const bool maetahPlanned = plan.Contains(UbTransactionHeaderKind::MAETAH);
     if (maetahPlanned)
     {
@@ -1223,13 +1225,13 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
     UbPacketTraceTag traceTag;
     packet->PeekPacketTag(traceTag);
     CtpRecvNotify(packet->GetUid(), localKey, taHeader.GetIniTaSsn(), PacketType::PACKET,
-                  parsed.payloadBytes, flowTag.GetFlowId(), traceTag);
+                  payloadBytes, flowTag.GetFlowId(), traceTag);
 
     Ptr<const Packet> explicitPayload;
     UbExplicitPayloadTag explicitPayloadTag;
     if (packet->PeekPacketTag(explicitPayloadTag))
     {
-        Ptr<Packet> headerFreePayload = packet->CreateFragment(parsed.headerBytes, parsed.payloadBytes);
+        Ptr<Packet> headerFreePayload = packet->Copy();
         headerFreePayload->RemovePacketTag(explicitPayloadTag);
         explicitPayload = headerFreePayload;
     }
@@ -1242,7 +1244,7 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
                                                         wireSrcNodeId,
                                                         wireDstNodeId,
                                                         localKey.vl,
-                                                        parsed.payloadBytes,
+                                                        payloadBytes,
                                                         flowTag.GetFlowId(),
                                                         flowTag.GetFlowSize(),
                                                         explicitPayload);

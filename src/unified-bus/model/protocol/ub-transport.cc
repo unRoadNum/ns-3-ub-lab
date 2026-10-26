@@ -1431,12 +1431,11 @@ UbTransportChannel::ParseTransportResponsePacket(Ptr<Packet> packet,
 
     ctx.packet = packet;
     std::string error;
-    if (!UbPacketFormat::ParseRtpResponse(packet, ctx, error))
+    if (!UbPacketFormat::ConsumeRtpResponse(packet, ctx, error))
     {
         NS_LOG_WARN("Dropping malformed TPSACK: " << error);
         return false;
     }
-    UbPacketFormat::ConsumeRtpResponseHeaders(packet, ctx);
     return true;
 }
 
@@ -1804,7 +1803,7 @@ UbTransportChannel::ParseReceivedDataPacket(Ptr<Packet> packet,
 
     ctx.packet = packet;
     UbPacketFormat::RtpDataBase parsedBase;
-    if (!UbPacketFormat::ParseRtpDataBase(packet, parsedBase).IsSuccess())
+    if (!UbPacketFormat::ConsumeRtpDataBase(packet, parsedBase).IsSuccess())
     {
         return false;
     }
@@ -1865,16 +1864,16 @@ UbTransportChannel::ParseReceivedDataPacket(Ptr<Packet> packet,
         plan = isResponse ? UbTaHeaderPlan::ForResponse(*transactionRule)
                           : UbTaHeaderPlan::ForRequest(*transactionRule, presence);
     }
-    UbPacketFormat::RtpDataExtensions parsed;
-    if (!UbPacketFormat::ParseRtpDataExtensions(packet, plan, parsed).IsSuccess())
+    UbMAExtTah memory;
+    UbTransactionFields fields;
+    if (!DecodeFullTaExtensions(packet, plan, memory, fields).IsSuccess())
     {
         return false;
     }
-    ctx.maExtHeader = parsed.memory;
-    ctx.transactionFields = parsed.fields;
-    ctx.payloadBytes = parsed.payloadBytes;
+    ctx.maExtHeader = memory;
+    ctx.transactionFields = fields;
+    ctx.payloadBytes = packet->GetSize();
     // Existing receive tracing and explicit payload ownership use the consumed payload stage.
-    UbPacketFormat::ConsumeRtpDataHeaders(packet, parsed);
     ctx.resLenBytes = ctx.maExtHeader.GetLength();
     UbExplicitPayloadTag explicitPayloadTag;
     if (packet->PeekPacketTag(explicitPayloadTag))

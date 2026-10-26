@@ -155,6 +155,8 @@ class UbCtpTransportService : public Object
     Ptr<Packet> BuildDataPacket(Ptr<UbWqeSegment> segment, const UbCtpEntityKey& key);
     Ptr<Packet> BuildResponsePacketForTest(Ptr<UbWqeSegment> response,
                                            const UbCtpEntityKey& key);
+    // Consumes terminal input in stages. DATA leaves payload; rejection does not restore headers.
+    // CNP returns after carrier validation, before DATA padding and TA processing.
     bool HandleReceivedPacket(Ptr<Packet> packet);
     bool HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingressPortId);
     bool SendSegment(Ptr<UbWqeSegment> segment, const UbCtpEntityKey& key);

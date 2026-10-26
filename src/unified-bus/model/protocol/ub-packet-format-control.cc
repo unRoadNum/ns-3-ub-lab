@@ -23,16 +23,6 @@ PrependLink(Ptr<Packet> packet, const Link& fields)
 }
 
 void
-ModifyLink(Ptr<Packet> packet,
-             const std::function<void(UbDatalinkPacketHeader&)>& modifier)
-{
-    UbDatalinkPacketHeader header;
-    packet->RemoveHeader(header);
-    modifier(header);
-    packet->AddHeader(header);
-}
-
-void
 EncodeControlCredit(Ptr<Packet> packet, const ControlCredit& description)
 {
     UbDatalinkControlCreditHeader header;

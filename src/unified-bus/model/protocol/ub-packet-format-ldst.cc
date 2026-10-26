@@ -146,8 +146,10 @@ ParseLdstPrefix(Ptr<Packet> packet, LdstPrefix& parsed)
     packet->AddHeader(parsed.datalinkPacketHeader);
 }
 
+namespace
+{
 void
-ParseLdstRequest(Ptr<Packet> packet, LdstRequestParsed& parsed)
+ReadLdstRequest(Ptr<Packet> packet, LdstRequestParsed& parsed, bool restore)
 {
     const uint32_t wireBytes = packet->GetSize();
     packet->RemoveHeader(parsed.link);
@@ -157,14 +159,17 @@ ParseLdstRequest(Ptr<Packet> packet, LdstRequestParsed& parsed)
     parsed.tracePacketSize = packet->GetSize();
     packet->RemoveHeader(parsed.memory);
     parsed.headerBytes = wireBytes - packet->GetSize();
-    packet->AddHeader(parsed.memory);
-    packet->AddHeader(parsed.transaction);
-    RestoreNetwork(packet, network);
-    packet->AddHeader(parsed.link);
+    if (restore)
+    {
+        packet->AddHeader(parsed.memory);
+        packet->AddHeader(parsed.transaction);
+        RestoreNetwork(packet, network);
+        packet->AddHeader(parsed.link);
+    }
 }
 
 void
-ParseLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed)
+ReadLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed, bool restore)
 {
     const uint32_t wireBytes = packet->GetSize();
     UbDatalinkPacketHeader link;
@@ -173,20 +178,36 @@ ParseLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed)
     parsed.network = RemoveNetwork(packet, link.GetConfig(), network);
     packet->RemoveHeader(parsed.transaction);
     parsed.headerBytes = wireBytes - packet->GetSize();
-    packet->AddHeader(parsed.transaction);
-    RestoreNetwork(packet, network);
-    packet->AddHeader(link);
+    if (restore)
+    {
+        packet->AddHeader(parsed.transaction);
+        RestoreNetwork(packet, network);
+        packet->AddHeader(link);
+    }
+}
+} // namespace
+
+void
+ParseLdstRequest(Ptr<Packet> packet, LdstRequestParsed& parsed)
+{
+    ReadLdstRequest(packet, parsed, true);
 }
 
 void
-ConsumeLdstRequestHeaders(Ptr<Packet> packet, const LdstRequestParsed& parsed)
+ParseLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed)
 {
-    packet->RemoveAtStart(parsed.headerBytes);
+    ReadLdstResponse(packet, parsed, true);
 }
 
 void
-ConsumeLdstResponseHeaders(Ptr<Packet> packet, const LdstResponseParsed& parsed)
+ConsumeLdstRequest(Ptr<Packet> packet, LdstRequestParsed& parsed)
 {
-    packet->RemoveAtStart(parsed.headerBytes);
+    ReadLdstRequest(packet, parsed, false);
+}
+
+void
+ConsumeLdstResponse(Ptr<Packet> packet, LdstResponseParsed& parsed)
+{
+    ReadLdstResponse(packet, parsed, false);
 }
 } // namespace ns3::UbPacketFormat

@@ -315,8 +315,7 @@ UbLdstApi::BuildRemoteRequestContext(Ptr<Packet> packet,
     }
 
     UbPacketFormat::LdstRequestParsed parsed;
-    UbPacketFormat::ParseLdstRequest(packet, parsed);
-    UbPacketFormat::ConsumeLdstRequestHeaders(packet, parsed);
+    UbPacketFormat::ConsumeLdstRequest(packet, parsed);
     linkPacketHeader = parsed.link;
     cTaHeader = parsed.transaction;
     const auto& network = parsed.network;
@@ -507,8 +506,7 @@ UbLdstApi::RecvResponse(Ptr<Packet> packet)
     NS_LOG_DEBUG("[UbLdstApi RecvResponse] packetUid: " << packet->GetUid());
     // Store/load response: DLH cNTH cATAH(0x11/0x12) Payload
     UbPacketFormat::LdstResponseParsed parsed;
-    UbPacketFormat::ParseLdstResponse(packet, parsed);
-    UbPacketFormat::ConsumeLdstResponseHeaders(packet, parsed);
+    UbPacketFormat::ConsumeLdstResponse(packet, parsed);
     const auto& network = parsed.network;
     const auto& caTaHeader = parsed.transaction;
 

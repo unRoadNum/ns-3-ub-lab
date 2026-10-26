@@ -154,3 +154,14 @@ normalization. Source input hashes also match. Evidence: `stage-2-suites.json`,
 `stage-2-cases/comparison.json` and stage2 logs under the local evidence root.
 Separate source review and delta audit confirm exact approved source `7d569d914` plus next's
 unchanged additions, including switch event pruning and tests. No unresolved findings.
+
+## Stage3 fresh acceptance
+
+Second destination commit: `3d3451be9` (packet-format encapsulation).
+Stage3 targeted build PASS;22/22 focused suites PASS. All six scenarios and parsers PASS;
+26,984 timestamped wire records and169 output artifacts equal stage1 exactly, without normalization.
+Evidence: `stage-3-suites.json`, `stage-3-cases/comparison.json` and stage3 logs.
+Separate review checked terminal rejection consumption, observer restoration, payload/tag lifetime,
+CTP owner validation order, LDST trace lengths and synchronous ModifyLink behavior.
+Source audit confirms exact `d1eb3a967` production/test code plus retained next additions.
+No unresolved findings or extra protocol changes.

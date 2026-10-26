@@ -22202,6 +22202,67 @@ class UbCbfcPiggybackRestoreClearsLocalCreditBitTest : public TestCase
                               before + 4,
                               "piggyback restore should add one data-grain worth of cells to the target VL");
 
+        // The shared implementation refills lower-index reserved VLs before the shared pool.
+        // Exercise it through the same production receive and admission boundary.
+        auto shared = CreateObject<UbCbfcSharedCredit>();
+        shared->Init(20, 8, 4, 1, 4, 64, 0,
+                     fixture.node->GetId(), fixture.ports[0]->GetIfIndex());
+        fixture.ports[0]->m_flowControl = shared;
+        const auto makeQueue = [](uint8_t vl, uint32_t bytes) {
+            auto queue = CreateObject<UbPacketQueue>();
+            queue->SetIngressPriority(vl);
+            queue->SetInPortId(0);
+            queue->SetOutPortId(0);
+            queue->Push(Create<Packet>(bytes));
+            return queue;
+        };
+        auto low = makeQueue(2, 640); // Four 160-byte cells.
+        auto high = makeQueue(6, 640);
+        for (auto queue : {low, high})
+        {
+            auto data = Create<Packet>(636);
+            UbPacketFormat::PrependLink(data,
+                {false, false, 0, static_cast<uint8_t>(queue->GetIngressPriority()),
+                 RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
+            shared->OnEgressEnqueued({.packet = data, .ingressQueue = queue,
+                                      .inPortId = 0, .outPortId = 0,
+                                      .priority = queue->GetIngressPriority()});
+            NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(queue), true,
+                                  "real egress spends the selected VL's reserved credits");
+        }
+        const auto returnCredit = [&]() {
+            auto credit = Create<Packet>(128);
+            UbPacketFormat::PrependLink(credit,
+                {true, false, 6, 3, RoutingType::PER_FLOW_ALL_PATHS,
+                 UbDatalinkHeaderConfig::PACKET_IPV4});
+            shared->OnDataPacketReceived(credit);
+            UbDatalinkPacketHeader returned;
+            credit->PeekHeader(returned);
+            NS_TEST_EXPECT_MSG_EQ(returned.GetCredit(), false, "shared restore clears credit");
+            NS_TEST_EXPECT_MSG_EQ(returned.GetCreditTargetVL(), 0u,
+                                  "shared restore clears target VL");
+            NS_TEST_EXPECT_MSG_EQ(returned.GetPacketVL(), 3u, "packet VL remains unchanged");
+            return credit;
+        };
+        returnCredit();
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(low), false,
+                              "shared return refills the lower-index reserved VL first");
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(high), true,
+                              "higher-index reserved deficit waits for the next return");
+        returnCredit();
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(high), false,
+                              "next return refills the remaining reserved deficit");
+        auto eightCells = makeQueue(3, 1280);
+        auto nineCells = makeQueue(3, 1440);
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(eightCells), true,
+                              "reserved credit alone cannot supply eight cells");
+        auto consumedCredit = returnCredit();
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(eightCells), false,
+                              "credit beyond reserved deficits remains in the shared pool");
+        shared->OnDataPacketReceived(consumedCredit);
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(nineCells), true,
+                              "cleared piggyback cannot restore the same credit twice");
+
         Simulator::Destroy();
         Config::Reset();
     }
@@ -31068,6 +31129,8 @@ class UbCtpWireTaAckCompletesJettyTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(service->HandleReceivedPacket(ackPacket, 0),
                               true,
                               "wire TAACK should be accepted by the CTP service");
+        NS_TEST_ASSERT_MSG_EQ(ackPacket->GetSize(), 0u,
+                              "terminal receive consumes TAACK headers and carrier padding");
         NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUnaForTest(),
                               1u,
                               "wire TAACK should advance the source Jetty ACK point");
@@ -34021,6 +34084,8 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
             UbTransportChannel::ReceivedDataPacketContext rejected;
             NS_TEST_ASSERT_MSG_EQ(receiverTp->ParseReceivedDataPacketForTest(truncated, rejected),
                                   false, "RTP caller rejects every truncated TA header prefix");
+            NS_TEST_ASSERT_MSG_LT(truncated->GetSize(), carrierBytes + length,
+                                  "terminal rejection does not restore consumed headers");
         }
         if (opcode == UbTransactionOpcode::WRITE)
         {
@@ -34046,11 +34111,31 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
                                   "RTP caller retains SV");
         }
 
+        const uint64_t receivedUid = decodeCopy->GetUid();
+        UbFlowTag payloadTag(0x1234, payloadBytes);
+        decodeCopy->AddByteTag(payloadTag);
+        UbFlowTag sentFlow;
+        NS_TEST_ASSERT_MSG_EQ(decodeCopy->PeekPacketTag(sentFlow), true,
+                              "production packet carries its business flow tag");
         UbTransportChannel::ReceivedDataPacketContext ctx;
         NS_TEST_ASSERT_MSG_EQ(receiverTp->ParseReceivedDataPacketForTest(decodeCopy, ctx), true,
                               "the production decoder accepts the planned layout");
         NS_TEST_ASSERT_MSG_EQ(ctx.payloadBytes, payloadBytes,
                               "the decoded payload equals the sent payload");
+        NS_TEST_ASSERT_MSG_EQ(decodeCopy->GetSize(), payloadBytes,
+                              "terminal receive leaves only the original payload");
+        NS_TEST_ASSERT_MSG_EQ(decodeCopy->GetUid(), receivedUid,
+                              "consumption preserves packet identity");
+        NS_TEST_ASSERT_MSG_EQ(ctx.flowTag.GetFlowId(), sentFlow.GetFlowId(),
+                              "business PacketTag survives staged consumption");
+        if (payloadBytes != 0)
+        {
+            UbFlowTag remainingTag;
+            NS_TEST_ASSERT_MSG_EQ(decodeCopy->FindFirstMatchingByteTag(remainingTag), true,
+                                  "ByteTag still covers the remaining payload");
+            NS_TEST_ASSERT_MSG_EQ(remainingTag.GetFlowId(), 0x1234u,
+                                  "payload ByteTag value survives consumption");
+        }
         const UbTransactionFields& decoded = ctx.transactionFields;
         const auto planned = [&expected](K kind) {
             return std::find(expected.begin(), expected.end(), kind) != expected.end();
@@ -34858,6 +34943,7 @@ static UbTestSuite g_ubTestSuite;
 UbCtpTransactionTestSuite::UbCtpTransactionTestSuite()
     : TestSuite("unified-bus-ctp-transaction", Type::UNIT)
 {
+    AddTestCase(new UbCtpWireTaAckCompletesJettyTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpTerminalRetiresWaitingJettyWqesTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpRequesterPreparationTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpSequenceAndConfigurationBoundaryTest(65535), TestCase::Duration::QUICK);
@@ -38958,13 +39044,45 @@ class UbCtpFullSegmentRoundTripTest : public TestCase
                                       "READ request has no payload");
                 m_bytes[task] += n;
                 ++m_segments[task];
-                done(UbWorkExecutionResult{});
+                // Retain the real target request across a delay, as the production executor may.
+                Simulator::Schedule(NanoSeconds(7), [this, request, done, task, offset, n]() {
+                    if (task != 1)
+                    {
+                        NS_TEST_EXPECT_MSG_EQ(request->HasExplicitPayload(), true,
+                                              "CTP retains explicitly supplied WRITE payload");
+                        auto payload = request->GetExplicitPayload();
+                        NS_TEST_ASSERT_MSG_NE(payload, nullptr, "delayed payload remains owned");
+                        NS_TEST_EXPECT_MSG_EQ(payload->GetSize(), n,
+                                              "saved payload excludes headers and padding");
+                        UbExplicitPayloadTag marker;
+                        NS_TEST_EXPECT_MSG_EQ(payload->PeekPacketTag(marker), false,
+                                              "internal explicit-payload marker is removed on copy");
+                        std::vector<uint8_t> actual(n), expected(n);
+                        payload->CopyData(actual.data(), n);
+                        for (uint32_t i = 0; i < n; ++i)
+                        {
+                            expected[i] = (offset + i) % 251;
+                        }
+                        NS_TEST_EXPECT_MSG_EQ((actual == expected), true,
+                                              "delayed payload bytes retain their original slice");
+                    }
+                    done(UbWorkExecutionResult{});
+                });
             }));
         for (uint32_t task = 0; task < m_sizes.size(); ++task)
         {
             auto wqe = function->CreateWqe(topo.sender->GetId(), topo.receiver->GetId(),
                                            m_sizes[task], task,
                                            task == 1 ? UbTransactionOpcode::READ : UbTransactionOpcode::WRITE);
+            if (task != 1)
+            {
+                std::vector<uint8_t> bytes(m_sizes[task]);
+                for (uint32_t i = 0; i < bytes.size(); ++i)
+                {
+                    bytes[i] = i % 251;
+                }
+                wqe->SetExplicitPayload(Create<Packet>(bytes.data(), bytes.size()));
+            }
             wqe->SetRemoteAddress(0x10000);
             wqe->SetRemoteTokenId(0x42);
             wqe->SetSrcEntityId(1);
@@ -39306,7 +39424,10 @@ class UbAtomicCtpRoundTripTest : public TestCase
                 const auto outstanding =
                     (context->GetTaSsnSndNxtForTest() - context->GetTaSsnSndUnaForTest());
                 const auto una = context->GetTaSsnSndUnaForTest();
+                const uint32_t invalidWireBytes = invalid->GetSize();
                 m_senderService->HandleReceivedPacket(invalid, 0);
+                NS_TEST_EXPECT_MSG_LT(invalid->GetSize(), invalidWireBytes,
+                                      "rejected terminal response does not restore carrier headers");
                 NS_TEST_EXPECT_MSG_EQ(context->GetTaSsnSndUnaForTest(),
                                       una,
                                       "Invalid ACK cannot advance window variant=" << variant);

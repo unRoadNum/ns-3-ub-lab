@@ -185,8 +185,7 @@ EncodeRtpData(Ptr<Packet> packet, const RtpData& description)
 UbTaDecodeResult
 ParseRtpDataBase(Ptr<Packet> packet, RtpDataBase& parsed)
 {
-    RemovePrefix(packet, parsed.prefix);
-    const auto result = DecodeFullTaBase(packet, parsed.transaction);
+    const auto result = ConsumeRtpDataBase(packet, parsed);
     if (result.IsSuccess())
     {
         RestoreBase(packet, parsed.transaction);
@@ -218,10 +217,11 @@ ParseRtpDataExtensions(Ptr<Packet> packet, const UbTaHeaderPlan& plan, RtpDataEx
     return result;
 }
 
-void
-ConsumeRtpDataHeaders(Ptr<Packet> packet, const RtpDataExtensions& parsed)
+UbTaDecodeResult
+ConsumeRtpDataBase(Ptr<Packet> packet, RtpDataBase& parsed)
 {
-    packet->RemoveAtStart(parsed.headerBytes);
+    RemovePrefix(packet, parsed.prefix);
+    return DecodeFullTaBase(packet, parsed.transaction);
 }
 uint32_t
 GetRtpResponseSize(const RtpResponse& description)
@@ -270,8 +270,10 @@ EncodeRtpResponse(Ptr<Packet> packet, const RtpResponse& description)
                         link.GetRoutingType(), UbDatalinkHeaderConfig::PACKET_IPV4});
 }
 
+namespace
+{
 bool
-ParseRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& error)
+ReadRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& error, bool restore)
 {
     const uint32_t wireBytes = packet->GetSize();
     RtpPrefix prefix;
@@ -290,8 +292,11 @@ ParseRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& err
     {
         packet->RemoveHeader(parsed.cnpHeader);
         parsed.headerBytes = wireBytes - packet->GetSize();
-        packet->AddHeader(parsed.cnpHeader);
-        RestorePrefix(packet, prefix);
+        if (restore)
+        {
+            packet->AddHeader(parsed.cnpHeader);
+            RestorePrefix(packet, prefix);
+        }
         return true;
     }
     if (parsed.hasCetph)
@@ -307,33 +312,46 @@ ParseRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& err
         catch (const std::invalid_argument& exception)
         {
             error = exception.what();
-            if (parsed.hasCetph)
+            if (restore)
             {
-                packet->AddHeader(parsed.congestionHeader);
+                if (parsed.hasCetph)
+                {
+                    packet->AddHeader(parsed.congestionHeader);
+                }
+                RestorePrefix(packet, prefix);
             }
-            RestorePrefix(packet, prefix);
             return false;
         }
     }
     packet->RemoveHeader(parsed.ackTransactionHeader);
     parsed.headerBytes = wireBytes - packet->GetSize();
-    packet->AddHeader(parsed.ackTransactionHeader);
-    if (parsed.hasSaetph)
+    if (restore)
     {
-        packet->AddHeader(parsed.selectiveAckHeader);
+        packet->AddHeader(parsed.ackTransactionHeader);
+        if (parsed.hasSaetph)
+        {
+            packet->AddHeader(parsed.selectiveAckHeader);
+        }
+        if (parsed.hasCetph)
+        {
+            packet->AddHeader(parsed.congestionHeader);
+        }
+        RestorePrefix(packet, prefix);
     }
-    if (parsed.hasCetph)
-    {
-        packet->AddHeader(parsed.congestionHeader);
-    }
-    RestorePrefix(packet, prefix);
     return true;
 }
+} // namespace
 
-void
-ConsumeRtpResponseHeaders(Ptr<Packet> packet, const RtpResponseParsed& parsed)
+bool
+ParseRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& error)
 {
-    packet->RemoveAtStart(parsed.headerBytes);
+    return ReadRtpResponse(packet, parsed, error, true);
+}
+
+bool
+ConsumeRtpResponse(Ptr<Packet> packet, RtpResponseParsed& parsed, std::string& error)
+{
+    return ReadRtpResponse(packet, parsed, error, false);
 }
 
 uint32_t

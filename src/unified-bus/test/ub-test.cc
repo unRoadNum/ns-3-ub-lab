@@ -20,6 +20,7 @@
 #include "ns3/test.h"
 #include "ns3/ub-app.h"
 #include "ns3/ub-ta-codec.h"
+#include "ns3/ub-packet-format.h"
 #include "ns3/ub-transaction-rules.h"
 #include "ns3/ub-caqm.h"
 #include "ns3/ub-congestion-control.h"
@@ -122,6 +123,7 @@ CreateCtpWriteSegment(uint32_t taSsn = 0)
     segment->SetPayloadBytes(64);
     segment->SetResLenBytes(64);
     segment->SetRemoteAddress(0);
+    segment->SetCtpRequesterIdentity(0, 1);
     return segment;
 }
 
@@ -150,8 +152,8 @@ CreateCtpTaAckResponseSegment(uint32_t requestTaSsn)
     Ptr<UbWqeSegment> segment = CreateObject<UbWqeSegment>();
     segment->SetSrc(1);
     segment->SetDest(0);
-    segment->SetSport(CTP_WILDCARD_PORT);
-    segment->SetDport(CTP_WILDCARD_PORT);
+    segment->SetSport(0);
+    segment->SetDport(0);
     segment->SetPriority(7);
     segment->SetType(UbTransactionOpcode::TAACK);
     segment->SetSize(0);
@@ -162,6 +164,7 @@ CreateCtpTaAckResponseSegment(uint32_t requestTaSsn)
     segment->SetPayloadBytes(0);
     segment->SetResLenBytes(0);
     segment->SetRemoteAddress(0);
+    segment->SetCtpRequesterIdentity(0, 1);
     return segment;
 }
 
@@ -191,13 +194,9 @@ BuildCtpCnpPacket(uint32_t srcNodeId, const UbCtpEntityKey& key)
     cnaHeader.SetNlp(UB_CNA_NLP_CTPH);
     packet->AddHeader(cnaHeader);
 
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                key.vl,
-                                key.vl,
-                                RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                UbDatalinkHeaderConfig::PACKET_CNA16);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, key.vl, key.vl,
+         RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_CNA16});
     return packet;
 }
 
@@ -315,6 +314,53 @@ BuildSinglePortCtpNode()
     Ptr<Node> node = CreateObject<Node>(0);
     InitNode(node, UB_DEVICE, 1);
     return node;
+}
+
+// Reuse real keyed preparation and admission when a fixture needs a wire-matchable request.
+Ptr<UbJetty>
+SubmitCtpFixture(Ptr<Node> node, const UbCtpEntityKey& key,
+                 uint32_t bytes = 64, uint32_t firstSsn = 0)
+{
+    auto controller = node->GetObject<UbController>();
+    auto function = controller->GetUbFunction();
+    auto service = controller->GetCtpTransportService();
+    function->CreateJetty(node->GetId(), key.dstNodeId, 0);
+    auto jetty = function->GetJetty(0);
+    jetty->SetTaSsnSendWindowForTest(firstSsn, firstSsn);
+    NS_ABORT_MSG_IF(!service->PrepareJetty(jetty, key), "fixture preparation failed");
+    auto wqe = CreateCtpWqeForKey(function, node->GetId(), key, 0);
+    wqe->SetSize(bytes);
+    wqe->SetSport(0);
+    NS_ABORT_MSG_IF(function->SubmitCtpWqe(wqe, 0, key).status != UbWqeSubmissionStatus::ACCEPTED,
+                    "fixture admission failed");
+    service->StartJetty(jetty, key);
+    return jetty;
+}
+
+bool
+SubmitCtpSegmentFixture(Ptr<UbCtpTransportService> service, Ptr<UbWqeSegment> segment,
+                        const UbCtpEntityKey& key)
+{
+    if (segment->GetBytesLeft() > service->GetTransactionConstraints().maxSegmentBytes)
+        return service->SendSegment(segment, key);
+    auto node = service->GetNode();
+    auto function = node->GetObject<UbController>()->GetUbFunction();
+    if (function->GetJetty(0) == nullptr)
+        function->CreateJetty(node->GetId(), key.dstNodeId, 0);
+    auto jetty = function->GetJetty(0);
+    if (jetty->PeekNextTaSsn() != segment->GetTaSsn() || jetty->IsLimited())
+        return service->SendSegment(segment, key);
+    if (!service->HasJettyPreparation(0) && !service->PrepareJetty(jetty, key)) return false;
+    auto wqe = function->CreateWqe(node->GetId(), key.dstNodeId, segment->GetSize(),
+                                    segment->GetTaSsn(), segment->GetType());
+    wqe->SetSrcEntityId(key.srcEntityId);
+    wqe->SetDstEntityId(key.dstEntityId);
+    wqe->SetPriority(key.vl);
+    wqe->SetSport(segment->GetSport());
+    wqe->SetDport(segment->GetDport());
+    wqe->SetRemoteAddress(segment->GetRemoteAddress());
+    wqe->SetRemoteTokenId(segment->GetRemoteTokenId());
+    return function->SubmitCtpWqe(wqe, 0, key).status == UbWqeSubmissionStatus::ACCEPTED;
 }
 
 LocalTpTopology
@@ -509,17 +555,13 @@ BuildReceiverDataPacketWithSequences(const LocalTpTopology& topo,
 
     UdpHeader udpHeader;
     data->AddHeader(udpHeader);
-    UbPort::AddIpv4Header(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
+    UbPacketFormat::PrependIpv4(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
 
     UbIpBasedNetworkHeader networkHeader;
     data->AddHeader(networkHeader);
-    UbDataLink::AddPacketHeader(data,
-                                false,
-                                false,
-                                kUrmaWriteRegressionPriority,
-                                kUrmaWriteRegressionPriority,
-                                routingType,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::PrependLink(data,
+        {false, false, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+         routingType, UbDatalinkHeaderConfig::PACKET_IPV4});
     return data;
 }
 
@@ -559,18 +601,14 @@ BuildInboundTpPacket(const LocalTpTopology& topo,
     transportHeader.SetLastPacket(true);
     packet->AddHeader(transportHeader);
 
-    UbPort::AddUdpHeader(packet, 0, topo.receiverPort->GetIfIndex());
-    UbPort::AddIpv4Header(packet, sourceIp, destinationIp);
+    UbPacketFormat::PrependUdp(packet, 0, topo.receiverPort->GetIfIndex());
+    UbPacketFormat::PrependIpv4(packet, sourceIp, destinationIp);
 
     UbIpBasedNetworkHeader networkHeader;
     packet->AddHeader(networkHeader);
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                priority,
-                                priority,
-                                RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                UbDatalinkHeaderConfig::PACKET_IPV4);
+    UbPacketFormat::PrependLink(packet,
+        {false, false, priority, priority,
+         RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
     return packet;
 }
 
@@ -620,6 +658,19 @@ DecodeReceiverAck(Ptr<Packet> ack)
 
     ack->RemoveHeader(decoded.taAckHeader);
     return decoded;
+}
+
+void
+DeliverRtpResponseBody(Ptr<UbTransportChannel> receiver, Ptr<Packet> packet)
+{
+    UdpHeader udp;
+    packet->AddHeader(udp);
+    UbPacketFormat::PrependIpv4(packet, Ipv4Address(), Ipv4Address());
+    packet->AddHeader(UbIpBasedNetworkHeader());
+    UbPacketFormat::PrependLink(packet,
+        {false, true, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+         RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
+    receiver->RecvTpAck(packet);
 }
 
 Ptr<Packet>
@@ -1841,7 +1892,7 @@ class UbAppCtpTransportModeEntryTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(controller->GetTransportChannelManager()->GetCount(),
                               initialTransportCount,
                               "CTP mode should not create RTP transport channels");
-        NS_TEST_ASSERT_MSG_EQ(service->HasTransactionContextForTesting(key),
+        NS_TEST_ASSERT_MSG_EQ(service->HasJettyPreparation(0),
                               true,
                               "CTP mode should create a transaction context for the app key");
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key),
@@ -1952,7 +2003,7 @@ class UbAppCtpRuntimeTaskUsesAppEntityAndWqePortsTest : public TestCase
                                    .dstEntityId = 1,
                                    .vl = 5};
 
-        NS_TEST_ASSERT_MSG_EQ(service->HasTransactionContextForTesting(explicitKey),
+        NS_TEST_ASSERT_MSG_EQ(service->HasJettyPreparation(0),
                               true,
                               "runtime CTP branch should use the App Entity ids");
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(explicitKey),
@@ -2345,14 +2396,7 @@ class UbAppCtpAdmissionBackpressurePreservesJettyTest : public TestCase
                            .dstEntityId = 1,
                            .vl = 5};
         Ptr<UbCtpTransportService> service = controller->GetCtpTransportService();
-        Ptr<UbCtpTransactionContext> context = service->GetOrCreateTransactionContext(key);
-        for (uint32_t sequence = 0; sequence < UB_JETTY_TASSN_OOO_THRESHOLD; ++sequence)
-        {
-            NS_TEST_ASSERT_MSG_EQ(context->TryAdmit(sequence),
-                                  true,
-                                  "test setup should fill the CTP admission window");
-        }
-
+        Config::SetDefault("ns3::UbJetty::UbJettyInflightMax", UintegerValue(1));
         UbTrafficGen::RuntimeTask task;
         task.taskId = 33;
         task.sourceNode = node->GetId();
@@ -2365,21 +2409,18 @@ class UbAppCtpAdmissionBackpressurePreservesJettyTest : public TestCase
         app->SendCtpUrmaTraffic(task);
 
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key),
-                              0u,
+                              1u,
                               "full CTP admission window should prevent app from queueing packets");
-        NS_TEST_ASSERT_MSG_EQ(context->GetSendNext(),
-                              UB_JETTY_TASSN_OOO_THRESHOLD,
-                              "blocked app send must not advance the transaction context");
-
         Ptr<UbJetty> jetty = controller->GetUbFunction()->GetJetty(0);
         NS_TEST_ASSERT_MSG_NE(jetty,
                               nullptr,
                               "blocked app send should still leave the created Jetty available");
         NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxtForTest(),
-                              0u,
-                              "blocked app send must not consume a Jetty segment");
+                              1u,
+                              "full Jetty window must leave the remaining WQE unsent");
 
         Simulator::Destroy();
+        Config::Reset();
     }
 };
 
@@ -4201,26 +4242,35 @@ public:
             transportHeader.SetRspSt(rspSt);
             packet->AddHeader(transportHeader);
             packet->AddHeader(UdpHeader());
-            UbPort::AddIpv4Header(packet, NodeIdToIp(0), NodeIdToIp(1));
+            UbPacketFormat::PrependIpv4(packet, NodeIdToIp(0), NodeIdToIp(1));
             packet->AddHeader(UbIpBasedNetworkHeader());
-            UbDataLink::AddPacketHeader(packet,
-                                        false,
-                                        true,
-                                        UB_PRIORITY_DEFAULT,
-                                        UB_PRIORITY_DEFAULT,
-                                        RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+            UbPacketFormat::PrependLink(packet,
+                {false, true, UB_PRIORITY_DEFAULT, UB_PRIORITY_DEFAULT,
+                 RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
             return packet;
         };
         const auto verifyType = [this, &buildPacket](TpOpcode opcode, uint8_t rspSt,
                                                      RetransFaultPacketType expected,
                                                      const std::string& name) {
+            auto packet = buildPacket(opcode, rspSt);
+            std::vector<uint8_t> before(packet->GetSize());
+            packet->CopyData(before.data(), before.size());
+            UbPacketFormat::RtpPrefix prefix;
+            UbPacketFormat::ParseRtpPrefix(packet, prefix);
+            NS_TEST_ASSERT_MSG_EQ(prefix.transportHeader.GetTPOpcode(),
+                                  static_cast<uint8_t>(opcode), name + " observed opcode");
+            NS_TEST_ASSERT_MSG_EQ(prefix.transportHeader.GetRspSt(), rspSt,
+                                  name + " observed response status");
             RetransFaultPacketInfo info;
             NS_TEST_ASSERT_MSG_EQ(CreateObject<UbFault>()->TryGetRetransFaultPacketInfo(
-                                      buildPacket(opcode, rspSt), 2, 1, 9001, info),
+                                      packet, 2, 1, 9001, info),
                                   true, name + " should decode");
             NS_TEST_ASSERT_MSG_EQ(static_cast<uint32_t>(info.packetType),
                                   static_cast<uint32_t>(expected), name + " classification");
+            std::vector<uint8_t> after(packet->GetSize());
+            packet->CopyData(after.data(), after.size());
+            NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                                  name + " prefix observation preserves wire bytes");
         };
 
         verifyType(TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH, 0,
@@ -4229,10 +4279,35 @@ public:
                    RetransFaultPacketType::TPNAK, "TPNAK");
         verifyType(TpOpcode::TP_OPCODE_ACK_WITH_CETPH, 3,
                    RetransFaultPacketType::TPNAK, "TPNAK-CC");
+        const auto complete = buildPacket(TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH, 0);
+        for (uint32_t length = 0; length < complete->GetSize(); ++length)
+        {
+            auto truncated = complete->CreateFragment(0, length);
+            const uint64_t uid = truncated->GetUid();
+            UbPacketFormat::RtpPrefix prefix;
+            NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::TryParseRtpPrefix(truncated, prefix), false,
+                                  "each incomplete prefix must be rejected");
+            // Existing UDP restoration normalizes its length to the truncated buffer size.
+            NS_TEST_ASSERT_MSG_EQ(truncated->GetSize(), length,
+                                  "rejected prefix observation restores removed header lengths");
+            NS_TEST_ASSERT_MSG_EQ(truncated->GetUid(), uid,
+                                  "rejected prefix observation preserves packet identity");
+        }
         RetransFaultPacketInfo info;
         NS_TEST_ASSERT_MSG_EQ(CreateObject<UbFault>()->TryGetRetransFaultPacketInfo(
                                   buildPacket(TpOpcode::TP_OPCODE_RESERVED1, 3), 2, 1, 9001, info),
                               false, "reserved TPOpcode 0x4 must not classify as TPNAK");
+        const uint8_t credits[16] = {1, 2, 3, 4};
+        auto control = UbDataLink::BuildControlCreditPacket(credits);
+        std::vector<uint8_t> before(control->GetSize());
+        control->CopyData(before.data(), before.size());
+        NS_TEST_ASSERT_MSG_EQ(CreateObject<UbFault>()->TryGetRetransFaultPacketInfo(
+                                  control, 2, 1, 9001, info),
+                              false, "credit is outside the RTP fault classification");
+        std::vector<uint8_t> after(control->GetSize());
+        control->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "fault classification preserves rejected control frames");
     }
 };
 
@@ -4418,17 +4493,13 @@ public:
 
         UdpHeader udpHeader;
         data->AddHeader(udpHeader);
-        UbPort::AddIpv4Header(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
+        UbPacketFormat::PrependIpv4(data, NodeIdToIp(topo.sender->GetId()), NodeIdToIp(topo.receiver->GetId()));
 
         UbIpBasedNetworkHeader networkHeader;
         data->AddHeader(networkHeader);
-        UbDataLink::AddPacketHeader(data,
-                                    false,
-                                    false,
-                                    kUrmaWriteRegressionPriority,
-                                    kUrmaWriteRegressionPriority,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(data,
+            {false, false, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         rxTp->RecvDataPacket(data);
         Ptr<Packet> ack = rxTp->GetNextPacketForTest();
@@ -4796,7 +4867,26 @@ public:
         rxTp->PopAckForTest();
         rxTp->RecvDataPacket(BuildReceiverDataPacket(topo, 2, true));
 
-        DecodedReceiverAck ack = DecodeReceiverAck(rxTp->PopAckForTest());
+        Ptr<Packet> response = rxTp->PopAckForTest();
+        std::vector<uint8_t> before(response->GetSize());
+        response->CopyData(before.data(), before.size());
+        UbPacketFormat::RtpResponseParsed parsed;
+        std::string error;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpResponse(response, parsed, error), true,
+                              "The actual queued SACK response must parse from its complete packet");
+        UbPacketFormat::RtpPrefix received;
+        UbPacketFormat::ParseRtpPrefix(response, received);
+        UbPacketFormat::RtpResponse description{received};
+        description.selectiveAck = parsed.hasSaetph;
+        description.selectiveAckHeader = parsed.selectiveAckHeader;
+        description.congestionHeader = parsed.congestionHeader;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::GetRtpResponseSize(description), response->GetSize(),
+                              "Size query must match the actual response layout");
+        std::vector<uint8_t> after(response->GetSize());
+        response->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "Complete response parsing must restore transmitted bytes");
+        DecodedReceiverAck ack = DecodeReceiverAck(response);
         NS_TEST_ASSERT_MSG_EQ(ack.tpHeader.GetTPOpcode(),
                               static_cast<uint8_t>(TpOpcode::TP_OPCODE_SACK_WITH_CETPH),
                               "CAQM-enabled selective gap response should use TPSACK with CETPH");
@@ -4836,20 +4926,29 @@ public:
         txTp->RetainSentPsnForTest(0, 16);
         txTp->RetainSentPsnForTest(1, 16);
         txTp->SetPsnSndUnaForTest(0);
-        txTp->RecvTpAck(BuildTpsackForSender(0, false, false));
+        DeliverRtpResponseBody(txTp, BuildTpsackForSender(0, false, false));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               0u,
                               "First-packet-loss TPSACK must not move cumulative sender ACK state");
 
-        txTp->RecvTpAck(BuildTpsackForSender(0, true, false));
+        DeliverRtpResponseBody(txTp, BuildTpsackForSender(0, true, false));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               1u,
                               "TPSACK with BitMap[0]=1 may advance cumulative sender ACK state");
 
-        txTp->RecvTpAck(BuildTpsackForSender(1, true, true));
+        DeliverRtpResponseBody(txTp, BuildTpsackForSender(1, true, true));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               2u,
                               "TPSACK-CC should remove CETPH and SAETPH before TAACK");
+
+        const uint8_t malformed[] = {5, 0, 0, 0};
+        Ptr<Packet> invalid = Create<Packet>(malformed, sizeof(malformed));
+        UbTransportHeader invalidTransport;
+        invalidTransport.SetTPOpcode(TpOpcode::TP_OPCODE_SACK_WITHOUT_CETPH);
+        invalid->AddHeader(invalidTransport);
+        DeliverRtpResponseBody(txTp, invalid);
+        NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(), 2u,
+                              "Malformed SAETPH must retain the original rejection behavior");
 
         Simulator::Destroy();
         Config::Reset();
@@ -4881,18 +4980,14 @@ public:
         Ptr<Packet> packet = BuildTpsackForSender(0, true, false);
         UdpHeader udpHeader;
         packet->AddHeader(udpHeader);
-        UbPort::AddIpv4Header(packet,
+        UbPacketFormat::PrependIpv4(packet,
                               NodeIdToIp(topo.receiver->GetId(), topo.receiverPort->GetIfIndex()),
                               NodeIdToIp(topo.sender->GetId(), topo.senderPort->GetIfIndex()));
         UbIpBasedNetworkHeader networkHeader;
         packet->AddHeader(networkHeader);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    true,
-                                    kUrmaWriteRegressionPriority,
-                                    kUrmaWriteRegressionPriority,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, true, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         topo.sender->GetObject<UbSwitch>()->SwitchHandlePacket(topo.senderPort, packet);
 
@@ -4929,13 +5024,13 @@ public:
         tpHeader.SetDestTpn(kUrmaWriteRegressionSenderTpn);
         packet->AddHeader(tpHeader);
         packet->AddHeader(UdpHeader());
-        UbPort::AddIpv4Header(packet,
+        UbPacketFormat::PrependIpv4(packet,
                               NodeIdToIp(topo.receiver->GetId(), topo.receiverPort->GetIfIndex()),
                               NodeIdToIp(topo.sender->GetId(), topo.senderPort->GetIfIndex()));
         packet->AddHeader(UbIpBasedNetworkHeader());
-        UbDataLink::GenPacketHeader(packet, false, true, kUrmaWriteRegressionPriority,
-                                    kUrmaWriteRegressionPriority, RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, true, kUrmaWriteRegressionPriority, kUrmaWriteRegressionPriority,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         txTp->SetPsnSndUnaForTest(7);
         txTp->SetPsnRecvNxtForTest(11);
         topo.sender->GetObject<UbSwitch>()->SwitchHandlePacket(topo.senderPort, packet);
@@ -5061,7 +5156,7 @@ public:
         txTp->RetainSentPsnForTest(7, 100);
         txTp->RetainSentPsnForTest(8, 200);
         txTp->SetPsnSndUnaForTest(7);
-        txTp->RecvTpAck(BuildTpnakForSender(7, true, 23));
+        DeliverRtpResponseBody(txTp, BuildTpnakForSender(7, true, 23));
         NS_TEST_ASSERT_MSG_EQ(senderCc->notificationCount, 1u,
                               "sender CC should consume TPNAK-CC feedback");
         NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(senderCc->lastOpcode),
@@ -5105,7 +5200,7 @@ public:
         }
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(11),
                               true,
@@ -5149,8 +5244,8 @@ public:
         }
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 13, {0, 2, 3}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(11),
                               true,
@@ -5207,7 +5302,7 @@ public:
         txTp->TraceConnectWithoutContext("SelectiveRetransmitNotify",
                                          MakeCallback(&RecordSelectiveRetransmitForTest));
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 12, {0, 2}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 12, {0, 2}));
 
         while (txTp->GetPendingSelectiveRetransmissionCountForTest() > 0)
         {
@@ -5269,7 +5364,7 @@ public:
         txTp->RetainSentPsnForTest(64, 16);
         txTp->SetPsnSndUnaForTest(0);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(0, 64, {0, 63}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(0, 64, {0, 63}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(64),
                               false,
@@ -5308,7 +5403,7 @@ public:
         txTp->RetainSentPsnForTest(12, 16);
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->WasPsnSelectivelyReportedMissingForTest(11),
                               true,
@@ -5350,7 +5445,7 @@ public:
         }
         txTp->SetPsnSndUnaForTest(ackBase);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(static_cast<uint32_t>(ackBase),
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(static_cast<uint32_t>(ackBase),
                                                    static_cast<uint32_t>(ackBase + 3),
                                                    {0, 1, 3},
                                                    64));
@@ -5396,7 +5491,7 @@ public:
         txTp->SetPsnSndUnaForTest(0x1000000ull);
         txTp->SetPsnSndNxtForTest(0x1000002ull);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(3, 3, {0}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(3, 3, {0}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               0x1000000ull,
@@ -5439,7 +5534,7 @@ public:
         txTp->SetPsnSndUnaForTest(11);
         txTp->SetPsnSndNxtForTest(12);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}, 64));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}, 64));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               11u,
@@ -5480,7 +5575,7 @@ public:
         txTp->SetPsnSndUnaForTest(0x1000000ull);
         txTp->SetPsnSndNxtForTest(0x1000002ull);
 
-        txTp->RecvTpAck(BuildTpackForSender(1));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(1));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               0x1000002ull,
@@ -5523,7 +5618,7 @@ public:
         {
             txTp->RetainGbnDescriptorForTest(psn);
         }
-        txTp->RecvTpAck(BuildTpnakForSender(1));
+        DeliverRtpResponseBody(txTp, BuildTpnakForSender(1));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndNxtForTest(),
                               0x1000004ull,
@@ -5732,7 +5827,7 @@ class UbGbnSenderCumulativeAckRetiresDescriptorsTest : public TestCase
             txTp->RetainGbnDescriptorForTest(psn);
         }
 
-        txTp->RecvTpAck(BuildTpackForSender(11));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(11));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetGbnDescriptorCountForTest(),
                               2u,
                               "Cumulative ACK should retire only the exact GBN prefix");
@@ -5743,7 +5838,7 @@ class UbGbnSenderCumulativeAckRetiresDescriptorsTest : public TestCase
                               true,
                               "ACK through PSN 11 should retain PSN 12");
 
-        txTp->RecvTpAck(BuildTpackForSender(13));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(13));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetGbnDescriptorCountForTest(),
                               0u,
                               "Final cumulative ACK should retire all GBN descriptors");
@@ -5849,7 +5944,7 @@ class UbGbnFinalAckWithPendingTaResponseLeavesTimerStoppedTest : public TestCase
                               beforeSend.activeTrackedEventLeases + 1,
                               "Running RTO should hold one tracked-event lease");
 
-        txTp->RecvTpAck(BuildTpackForSender(0));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(0));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetGbnDescriptorCountForTest(),
                               0u,
@@ -5896,7 +5991,7 @@ public:
         }
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpackForSender(13));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(13));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
                               14u,
@@ -5932,7 +6027,7 @@ public:
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {1}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {1}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->HasRetainedPsnForTest(11),
                               true,
@@ -6019,7 +6114,7 @@ public:
                               17u,
                               "initial missing PSN should carry the original CC hint");
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(0, 3, {0, 2, 3}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(0, 3, {0, 2, 3}));
         NS_TEST_ASSERT_MSG_EQ(txTp->IsEmpty(),
                               false,
                               "pending selective retransmission should make TP non-empty before dequeue");
@@ -6110,7 +6205,7 @@ public:
 
         txTp->RetainSentPsnForTest(11, 128);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->IsEmpty(),
                               false,
@@ -6153,12 +6248,12 @@ public:
 
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
         NS_TEST_ASSERT_MSG_EQ(txTp->GetRawSelectiveRetransmissionQueueCountForTest(),
                               1u,
                               "TPSACK should create one raw queue entry before ACK cleanup");
 
-        txTp->RecvTpAck(BuildTpackForSender(11));
+        DeliverRtpResponseBody(txTp, BuildTpackForSender(11));
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPendingSelectiveRetransmissionCountForTest(),
                               0u,
@@ -6195,7 +6290,7 @@ public:
 
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
         txTp->EnqueueAckForTest(BuildTpackForSender(10));
         txTp->EnqueueCnpForTest(Create<Packet>(1));
 
@@ -6419,7 +6514,7 @@ public:
         (void)cc->IsCcLimited(1);
         txTp->RetainSentPsnForTest(11, 64);
         txTp->SetPsnSndUnaForTest(11);
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}));
 
         const Time beforeRetransmit = cc->GetNextAvailableSendTimeForTest();
         Ptr<Packet> retransmission = txTp->GetNextPacketForTest();
@@ -6460,7 +6555,7 @@ public:
         txTp->RetainSentPsnForTest(11, 0);
         txTp->SetPsnSndUnaForTest(10);
 
-        txTp->RecvTpAck(BuildTpsackBitmapForSender(10, 11, {0}, 64, true, 1000));
+        DeliverRtpResponseBody(txTp, BuildTpsackBitmapForSender(10, 11, {0}, 64, true, 1000));
 
         NS_TEST_ASSERT_MSG_EQ(cc->congestionNotificationCount,
                               1u,
@@ -6650,12 +6745,12 @@ public:
         senderTp->RetainSentPsnForTest(11, 1000);
 
         Ptr<Packet> sack = BuildTpsackBitmapForSender(10, 11, {0}, 64, true, 1000);
-        senderTp->RecvTpAck(sack->Copy());
+        DeliverRtpResponseBody(senderTp, sack->Copy());
         NS_TEST_ASSERT_MSG_EQ(caqm->GetDataByteSentForTest(),
                               1000u,
                               "first TPSACK should report newly missing bytes");
 
-        senderTp->RecvTpAck(sack->Copy());
+        DeliverRtpResponseBody(senderTp, sack->Copy());
         NS_TEST_ASSERT_MSG_EQ(caqm->GetDataByteSentForTest(),
                               1000u,
                               "duplicate TPSACK should not report the same missing PSN twice");
@@ -6726,6 +6821,20 @@ public:
         uint32_t before = txTp->GetPsnSndUnaForTest();
 
         Ptr<Packet> cnpPacket = txTp->BuildDcqcnCnp(0x1, false);
+        UbPacketFormat::RtpCnp description;
+        NS_TEST_ASSERT_MSG_EQ(cnpPacket->GetSize(), UbPacketFormat::GetRtpCnpSize(description),
+                              "CNP size must describe the complete production packet");
+        std::vector<uint8_t> wireBefore(cnpPacket->GetSize());
+        cnpPacket->CopyData(wireBefore.data(), wireBefore.size());
+        UbPacketFormat::RtpResponseParsed parsed;
+        std::string error;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpResponse(cnpPacket, parsed, error), true,
+                              "Production CNP must parse through the complete response boundary");
+        NS_TEST_ASSERT_MSG_EQ(parsed.cnpHeader.GetEcn(), 1u, "CNP ECN must survive full parsing");
+        std::vector<uint8_t> wireAfter(cnpPacket->GetSize());
+        cnpPacket->CopyData(wireAfter.data(), wireAfter.size());
+        NS_TEST_ASSERT_MSG_EQ((wireBefore == wireAfter), true,
+                              "CNP parsing must restore the complete wire packet");
         txTp->RecvTpAck(cnpPacket);
 
         NS_TEST_ASSERT_MSG_EQ(txTp->GetPsnSndUnaForTest(),
@@ -14135,7 +14244,7 @@ class UbLifecycleTpgRetransmissionPinsResolvedTpGenerationTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(initialPacket->PeekPacketTag(initialFlow),
                               true,
                               "Initial packet should carry its flow tag");
-        m_resolvedTp->RecvTpAck(BuildTpnakForSender(0));
+        DeliverRtpResponseBody(m_resolvedTp, BuildTpnakForSender(0));
         NS_TEST_ASSERT_MSG_EQ(m_resolvedTp->GetPsnSndNxtForTest(),
                               1u,
                               "TPNAK must not rewind the first-never-sent PSN");
@@ -14395,7 +14504,7 @@ class UbLifecycleGbnRetransmissionTraceCleanupTest : public TestCase
         {
             std::_Exit(4);
         }
-        m_tp->RecvTpAck(BuildTpnakForSender(0));
+        DeliverRtpResponseBody(m_tp, BuildTpnakForSender(0));
         m_tp->TraceConnectWithoutContext(
             "FirstPacketSendsNotify",
             MakeCallback(&UbLifecycleGbnRetransmissionTraceCleanupTest::ObserveFirstTrace, this));
@@ -14583,7 +14692,7 @@ class UbLifecycleSelectiveRetransmissionTraceCleanupTest : public TestCase
         {
             std::_Exit(4);
         }
-        m_tp->RecvTpAck(BuildTpsackBitmapForSender(0, 0, {}, 64));
+        DeliverRtpResponseBody(m_tp, BuildTpsackBitmapForSender(0, 0, {}, 64));
         if (m_tp->GetPendingSelectiveRetransmissionCountForTest() != 1)
         {
             std::_Exit(5);
@@ -18573,6 +18682,7 @@ class UbLifecycleCtpBindingDestroyTest : public TestCase
                                  .dstNodeId = topo.receiver->GetId(),
                                  .dstEntityId = 2,
                                  .vl = 3};
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "prepare CTP binding");
         service->StartJetty(jetty, key);
         NS_TEST_ASSERT_MSG_EQ(service->HasJettyBindingForTest(kUrmaWriteRegressionJettyNum),
                               true,
@@ -20174,16 +20284,12 @@ class UbLifecycleFaultParserViewPreservesPacketTest : public TestCase
         packet->AddHeader(transportHeader);
         UdpHeader udpHeader;
         packet->AddHeader(udpHeader);
-        UbPort::AddIpv4Header(packet, NodeIdToIp(0), NodeIdToIp(1));
+        UbPacketFormat::PrependIpv4(packet, NodeIdToIp(0), NodeIdToIp(1));
         UbIpBasedNetworkHeader networkHeader;
         packet->AddHeader(networkHeader);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    UB_PRIORITY_DEFAULT,
-                                    UB_PRIORITY_DEFAULT,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, UB_PRIORITY_DEFAULT, UB_PRIORITY_DEFAULT,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         std::vector<uint8_t> originalBytes(packet->GetSize());
         packet->CopyData(originalBytes.data(), originalBytes.size());
@@ -20704,6 +20810,19 @@ class UbControlFrameUsesDedicatedAccountingTest : public TestCase
         uint8_t credits[16] = {};
         credits[0] = 1;
         Ptr<Packet> controlPacket = UbDataLink::BuildControlCreditPacket(credits);
+        UbPacketFormat::ControlCredit description;
+        description.credits[0] = 1;
+        NS_TEST_ASSERT_MSG_EQ(controlPacket->GetSize(),
+                              UbPacketFormat::GetControlCreditSize(description),
+                              "Control format size must not add an ordinary LPH");
+        std::vector<uint8_t> before(controlPacket->GetSize());
+        controlPacket->CopyData(before.data(), before.size());
+        UbDatalinkControlCreditHeader parsed;
+        UbPacketFormat::ParseControlCredit(controlPacket, parsed);
+        std::vector<uint8_t> after(controlPacket->GetSize());
+        controlPacket->CopyData(after.data(), after.size());
+        NS_TEST_ASSERT_MSG_EQ((before == after), true,
+                              "Credit observation must preserve serialized control fields");
         uint32_t controlBytes = controlPacket->GetSize();
         fixture.sw->SendControlFrame(controlPacket, 0);
 
@@ -20747,13 +20866,9 @@ class UbDataPacketHeaderRejectsPriorityZeroTest : public TestCase
     {
         int status = RunInChildProcess([]() {
             Ptr<Packet> packet = Create<Packet>(0);
-            UbDataLink::AddPacketHeader(packet,
-                                        false,
-                                        false,
-                                        0,
-                                        0,
-                                        RoutingType::PER_FLOW_ALL_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+            UbPacketFormat::PrependLink(packet,
+                {false, false, 0, 0,
+                 RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         });
 
         NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(status),
@@ -20787,13 +20902,9 @@ class UbSendControlFrameRejectsDataPacketTest : public TestCase
                                                         {});
 
             Ptr<Packet> dataPacket = Create<Packet>(0);
-            UbDataLink::AddPacketHeader(dataPacket,
-                                        false,
-                                        false,
-                                        1,
-                                        1,
-                                        RoutingType::PER_FLOW_ALL_PATHS,
-                                        UbDatalinkHeaderConfig::PACKET_IPV4);
+            UbPacketFormat::PrependLink(dataPacket,
+                {false, false, 1, 1,
+                 RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
             fixture.sw->SendControlFrame(dataPacket, 0);
         });
 
@@ -22038,13 +22149,9 @@ class UbCbfcPiggybackTargetVlCanDifferFromPacketVlTest : public TestCase
         }
 
         Ptr<Packet> packet = Create<Packet>(256);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    /*creditTargetVl*/ 1,
-                                    /*packetVl*/ 2,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, /*creditTargetVl*/ 1, /*packetVl*/ 2,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         Ptr<UbPacketQueue> ingressQueue = CreateObject<UbPacketQueue>();
         ingressQueue->SetIngressPriority(2);
         ingressQueue->SetInPortId(1);
@@ -22105,13 +22212,9 @@ class UbCbfcPiggybackRestoreClearsLocalCreditBitTest : public TestCase
 
         const int32_t before = probe->GetTxFreeCells(6);
         Ptr<Packet> packet = Create<Packet>(128);
-        UbDataLink::AddPacketHeader(packet,
-                                    true,
-                                    false,
-                                    /*creditTargetVl*/ 6,
-                                    /*packetVl*/ 3,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {true, false, /*creditTargetVl*/ 6, /*packetVl*/ 3,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         probe->OnDataPacketReceived(packet);
 
@@ -22126,6 +22229,67 @@ class UbCbfcPiggybackRestoreClearsLocalCreditBitTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(probe->GetTxFreeCells(6),
                               before + 4,
                               "piggyback restore should add one data-grain worth of cells to the target VL");
+
+        // The shared implementation refills lower-index reserved VLs before the shared pool.
+        // Exercise it through the same production receive and admission boundary.
+        auto shared = CreateObject<UbCbfcSharedCredit>();
+        shared->Init(20, 8, 4, 1, 4, 64, 0,
+                     fixture.node->GetId(), fixture.ports[0]->GetIfIndex());
+        fixture.ports[0]->m_flowControl = shared;
+        const auto makeQueue = [](uint8_t vl, uint32_t bytes) {
+            auto queue = CreateObject<UbPacketQueue>();
+            queue->SetIngressPriority(vl);
+            queue->SetInPortId(0);
+            queue->SetOutPortId(0);
+            queue->Push(Create<Packet>(bytes));
+            return queue;
+        };
+        auto low = makeQueue(2, 640); // Four 160-byte cells.
+        auto high = makeQueue(6, 640);
+        for (auto queue : {low, high})
+        {
+            auto data = Create<Packet>(636);
+            UbPacketFormat::PrependLink(data,
+                {false, false, 0, static_cast<uint8_t>(queue->GetIngressPriority()),
+                 RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
+            shared->OnEgressEnqueued({.packet = data, .ingressQueue = queue,
+                                      .inPortId = 0, .outPortId = 0,
+                                      .priority = queue->GetIngressPriority()});
+            NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(queue), true,
+                                  "real egress spends the selected VL's reserved credits");
+        }
+        const auto returnCredit = [&]() {
+            auto credit = Create<Packet>(128);
+            UbPacketFormat::PrependLink(credit,
+                {true, false, 6, 3, RoutingType::PER_FLOW_ALL_PATHS,
+                 UbDatalinkHeaderConfig::PACKET_IPV4});
+            shared->OnDataPacketReceived(credit);
+            UbDatalinkPacketHeader returned;
+            credit->PeekHeader(returned);
+            NS_TEST_EXPECT_MSG_EQ(returned.GetCredit(), false, "shared restore clears credit");
+            NS_TEST_EXPECT_MSG_EQ(returned.GetCreditTargetVL(), 0u,
+                                  "shared restore clears target VL");
+            NS_TEST_EXPECT_MSG_EQ(returned.GetPacketVL(), 3u, "packet VL remains unchanged");
+            return credit;
+        };
+        returnCredit();
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(low), false,
+                              "shared return refills the lower-index reserved VL first");
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(high), true,
+                              "higher-index reserved deficit waits for the next return");
+        returnCredit();
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(high), false,
+                              "next return refills the remaining reserved deficit");
+        auto eightCells = makeQueue(3, 1280);
+        auto nineCells = makeQueue(3, 1440);
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(eightCells), true,
+                              "reserved credit alone cannot supply eight cells");
+        auto consumedCredit = returnCredit();
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(eightCells), false,
+                              "credit beyond reserved deficits remains in the shared pool");
+        shared->OnDataPacketReceived(consumedCredit);
+        NS_TEST_ASSERT_MSG_EQ(shared->IsFcLimited(nineCells), true,
+                              "cleared piggyback cannot restore the same credit twice");
 
         Simulator::Destroy();
         Config::Reset();
@@ -22406,13 +22570,9 @@ class UbCbfcForwardedReleaseUsesIngressPortThresholdStateTest : public TestCase
                               "egress-side flow control should stay below the ctrl-credit-return threshold in this setup");
 
         Ptr<Packet> packet = Create<Packet>(128);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    /*creditTargetVl*/ 1,
-                                    /*packetVl*/ 5,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, /*creditTargetVl*/ 1, /*packetVl*/ 5,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
         Ptr<UbPacketQueue> ingressQueue = CreateObject<UbPacketQueue>();
         ingressQueue->SetIngressPriority(5);
         ingressQueue->SetInPortId(ingressPort->GetIfIndex());
@@ -22480,13 +22640,9 @@ class UbCbfcForwardedIngressEnqueueDoesNotAccumulateReturnCreditTest : public Te
         fixture.ports[kIngressPort]->m_flowControl = ingressProbe;
 
         Ptr<Packet> packet = Create<Packet>(kPayloadBytes);
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    /*creditTargetVl*/ kPriority,
-                                    /*packetVl*/ kPriority,
-                                    RoutingType::PER_FLOW_ALL_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_IPV4);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, /*creditTargetVl*/ kPriority, /*packetVl*/ kPriority,
+             RoutingType::PER_FLOW_ALL_PATHS, UbDatalinkHeaderConfig::PACKET_IPV4});
 
         fixture.sw->SendPacket(packet, kIngressPort, kEgressPort, kPriority);
 
@@ -24866,6 +25022,120 @@ class UbCsvTraceEndpointSemanticsTest : public TestCase
     }
 };
 
+class UbTraceGateRuntimeUpdatesTest : public TestCase
+{
+  public:
+    UbTraceGateRuntimeUpdatesTest()
+        : TestCase("UnifiedBus - trace gates observe live configuration across simulator runs")
+    {
+    }
+
+    void DoRun() override
+    {
+        using utils::UbUtils;
+        namespace fs = std::filesystem;
+        UbUtils::Get()->Destroy();
+        const std::vector<std::string> names = {
+            "UB_TRACE_ENABLE", "UB_FLOW_CONTROL_TRACE_ENABLE", "UB_CONGESTION_CONTROL_TRACE_ENABLE",
+            "UB_QUEUE_TRACE_ENABLE", "UB_TP_DEBUG_ENABLE", "UB_TP_DEBUG_NODE_ID", "UB_TP_DEBUG_TPN",
+            "UB_TP_DEBUG_START_NS", "UB_TP_DEBUG_END_NS"};
+        std::vector<std::pair<GlobalValue*, StringValue>> saved;
+        for (auto it = GlobalValue::Begin(); it != GlobalValue::End(); ++it)
+        {
+            if (std::find(names.begin(), names.end(), (*it)->GetName()) != names.end())
+            {
+                StringValue value;
+                (*it)->GetValue(value);
+                saved.emplace_back(*it, value);
+            }
+        }
+        const fs::path root = fs::temp_directory_path() /
+            ("ub-live-trace-gates-" +
+             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        for (uint32_t run = 0; run < 2; ++run)
+        {
+            const fs::path caseDir = root / std::to_string(run);
+            fs::create_directories(caseDir / "runlog");
+            UbUtils::SetTracePathForTest(caseDir.string());
+            for (const bool master : {false, true, false, true})
+            {
+                GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(master));
+                for (const bool category : {false, true, false})
+                {
+                    GlobalValue::Bind("UB_FLOW_CONTROL_TRACE_ENABLE", BooleanValue(category));
+                    GlobalValue::Bind("UB_CONGESTION_CONTROL_TRACE_ENABLE", BooleanValue(category));
+                    GlobalValue::Bind("UB_QUEUE_TRACE_ENABLE", BooleanValue(category));
+                    NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTraceEnabled(), master, "Master update is live");
+                    NS_TEST_ASSERT_MSG_EQ(UbUtils::IsFlowControlTraceEnabled(), master && category,
+                                          "Flow gate combines current master and category");
+                    NS_TEST_ASSERT_MSG_EQ(UbUtils::IsCongestionControlTraceEnabled(), master && category,
+                                          "Congestion gate combines current master and category");
+                    NS_TEST_ASSERT_MSG_EQ(UbUtils::IsQueueTraceEnabled(), master && category,
+                                          "Queue gate combines current master and category");
+                }
+            }
+            GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(false));
+            GlobalValue::Bind("UB_TP_DEBUG_NODE_ID", UintegerValue(3));
+            GlobalValue::Bind("UB_TP_DEBUG_TPN", UintegerValue(9));
+            GlobalValue::Bind("UB_TP_DEBUG_START_NS", UintegerValue(5));
+            GlobalValue::Bind("UB_TP_DEBUG_END_NS", UintegerValue(7));
+            GlobalValue::Bind("UB_TP_DEBUG_ENABLE", BooleanValue(true));
+            NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "Before debug window");
+            const auto emit = []() {
+                UbUtils::TpDebugStateNotify(3, 9, "live", 2, 1, 1, 8, false, false, false,
+                                           1, 2, 0, 0);
+            };
+            Simulator::Schedule(NanoSeconds(5), [this, emit]() {
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), true,
+                                      "Debug start is inclusive and independent of master trace");
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(4, 9), false, "Node filter");
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 8), false, "TP filter");
+                emit();
+                GlobalValue::Bind("UB_TP_DEBUG_ENABLE", BooleanValue(false));
+                emit();
+                GlobalValue::Bind("UB_TP_DEBUG_ENABLE", BooleanValue(true));
+            });
+            Simulator::Schedule(NanoSeconds(7), [this, emit]() {
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), true, "End is inclusive");
+                emit();
+            });
+            Simulator::Schedule(NanoSeconds(8), [this, emit]() {
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "After debug end");
+                emit();
+                GlobalValue::Bind("UB_TP_DEBUG_END_NS", UintegerValue(0));
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), true, "Zero end is open");
+                GlobalValue::Bind("UB_TP_DEBUG_NODE_ID", UintegerValue(4));
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "Live node filter");
+                GlobalValue::Bind("UB_TP_DEBUG_NODE_ID", UintegerValue(3));
+                GlobalValue::Bind("UB_TP_DEBUG_TPN", UintegerValue(10));
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "Live TP filter");
+                GlobalValue::Bind("UB_TP_DEBUG_TPN", UintegerValue(9));
+                GlobalValue::Bind("UB_TP_DEBUG_START_NS", UintegerValue(9));
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "Live start filter");
+            });
+            Simulator::Run();
+            UbUtils::Get()->Destroy();
+            Simulator::Destroy();
+            std::ifstream input(caseDir / "runlog/TpDebugTrace_node_3_tpn_9.csv");
+            const std::string text((std::istreambuf_iterator<char>(input)), {});
+            const std::string expected =
+                "time_ps,event,reason,psn_snd_nxt,psn_snd_una,inflight_packets,max_inflight_packets,"
+                "inflight_limited,cc_limited,send_window_limited,active_segments,total_segments,"
+                "ack_queue_len,cnp_queue_len\n"
+                "5000,TP DEBUG,live,2,1,1,8,0,0,0,1,2,0,0\n"
+                "7000,TP DEBUG,live,2,1,1,8,0,0,0,1,2,0,0\n";
+            NS_TEST_ASSERT_MSG_EQ(text, expected, "Only enabled debug rows retain exact CSV bytes");
+            NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false,
+                                  "Simulator time resets below the retained debug start between runs");
+        }
+        for (const auto& [global, value] : saved)
+        {
+            global->SetValue(value);
+        }
+        fs::remove_all(root);
+    }
+};
+
 class UbAlgorithmTraceGateDefaultOffTest : public TestCase
 {
   public:
@@ -25176,10 +25446,10 @@ class UbCtpPacketTraceConnectsLazyServiceTest : public TestCase
         segment->SetDest(topo.receiver->GetId());
         segment->SetSport(static_cast<uint8_t>(topo.senderPort->GetIfIndex()));
         segment->SetDport(static_cast<uint8_t>(topo.receiverPort->GetIfIndex()));
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(segment, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, segment, key),
                               true,
                               "CTP send should emit packet trace");
-        service->CompleteFromTaAckForTest(key, 0);
+        service->CompleteFromTaAckForTest(0, 0);
 
         Simulator::Destroy();
         utils::UbUtils::Get()->Destroy();
@@ -28836,29 +29106,344 @@ class UbCompactMAExtTahRoundTripTest : public TestCase
     }
 };
 
-class UbCtpTransactionContextHolTest : public TestCase
+class UbCtpSequenceAndConfigurationBoundaryTest : public TestCase
 {
   public:
-    UbCtpTransactionContextHolTest()
-        : TestCase("UnifiedBus - CTP TAACK HOL blocks transaction admission")
-    {
-    }
-
-  private:
+    explicit UbCtpSequenceAndConfigurationBoundaryTest(uint32_t base)
+        : TestCase(base == 65535 ? "CTP real outstanding crosses wire wrap with a same-Jetty hole"
+                                : "CTP whole-WQE reservations drain at the sequence sentinel"),
+          m_base(base) {}
     void DoRun() override
     {
-        UbCtpEntityKey key{.srcEntityId = 1,
-                           .dstNodeId = 1,
-                           .dstEntityId = 1,
-                           .vl = 7};
-        UbCtpTransactionContext context(key);
+        Config::Reset();
+        auto topo = BuildLocalTpTopology();
+        auto controller = topo.sender->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        auto service = controller->GetCtpTransportService();
+        auto transaction = controller->GetUbTransaction();
+        const UbCtpEntityKey key{1, topo.receiver->GetId(), 1, 7};
+        function->CreateJetty(topo.sender->GetId(), topo.receiver->GetId(), 31);
+        auto jetty = function->GetJetty(31);
+        jetty->SetAttribute("UbJettyInflightMax", UintegerValue(2));
+        jetty->ResetSsnAckBitset(2);
+        jetty->SetTaSegmentBytes(64);
+        jetty->SetTaSsnSendWindowForTest(m_base, m_base);
+        NS_TEST_ASSERT_MSG_EQ(
+            service->PrepareJetty(jetty, key), true, "prepare boundary requester");
+        const auto rcid = *transaction->GetCtpRequesterRcid(31);
+        jetty->SetClientCallback(
+            MakeCallback(&UbCtpSequenceAndConfigurationBoundaryTest::OnComplete, this));
+        controller->SetAttribute("InitiatorProtocolDispatchDelay", TimeValue(MicroSeconds(1)));
+        topo.receiver->GetObject<UbController>()->GetUbTransaction()->SetTargetExecutor(
+            UbTargetExecutor([this](Ptr<const UbWqeSegment> request, const UbTransactionRule&,
+                                   UbTargetCompletion done) {
+                m_wireSequences.push_back(request->GetTaSsn());
+                if (request->GetTaskId() == 0) m_held.push_back(done);
+                else done(UbWorkExecutionResult{});
+            }));
+        auto make = [&](uint32_t task, uint32_t bytes) {
+            auto wqe = function->CreateWqe(topo.sender->GetId(), topo.receiver->GetId(),
+                                            bytes, task, UbTransactionOpcode::WRITE);
+            wqe->SetSrcEntityId(1); wqe->SetDstEntityId(1);
+            wqe->SetSport(0); wqe->SetDport(0); wqe->SetPriority(7);
+            return wqe;
+        };
+        if (m_base == UINT32_MAX - 2)
+        {
+            auto tooLarge = make(99, 129);
+            NS_TEST_ASSERT_MSG_EQ(
+                static_cast<int>(function->SubmitCtpWqe(tooLarge, 31, key).status),
+                                  static_cast<int>(UbWqeSubmissionStatus::CTP_SEQUENCE_EXHAUSTED),
+                                  "whole WQE rejected without partial acceptance");
+            NS_TEST_ASSERT_MSG_EQ(tooLarge->IsLifecycleManaged(), false, "no rejected lifecycle");
+            NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "no half operation");
+        }
+        for (uint32_t id : {0u, 1u})
+            NS_TEST_ASSERT_MSG_EQ(
+                static_cast<int>(function->SubmitCtpWqe(make(id, 64), 31, key).status),
+                                  0, "two accepted WQEs reserve two different sequences");
+        NS_TEST_ASSERT_MSG_EQ(
+            jetty->GetTaSsnSndNxtForTest(), m_base, "dispatch delay retains reservation only");
+        if (m_base == UINT32_MAX - 2)
+        {
+            auto queuedOverflow = make(2, 1);
+            NS_TEST_ASSERT_MSG_EQ(
+                static_cast<int>(function->SubmitCtpWqe(queuedOverflow, 31, key).status),
+                                  static_cast<int>(UbWqeSubmissionStatus::CTP_SEQUENCE_EXHAUSTED),
+                                  "queued reservations count before any segment is sent");
+            NS_TEST_ASSERT_MSG_EQ(
+                queuedOverflow->IsLifecycleManaged(), false, "rejection remains atomic");
+        }
+        CheckBusyParameters(jetty);
+        Simulator::Stop(MicroSeconds(10));
+        Simulator::Run();
+        NS_TEST_ASSERT_MSG_EQ(m_wireSequences.size(), 2u, "both real segments reached target");
+        NS_TEST_EXPECT_MSG_EQ(
+            m_wireSequences[0], static_cast<uint16_t>(m_base), "first wire sequence");
+        NS_TEST_EXPECT_MSG_EQ(
+            m_wireSequences[1], static_cast<uint16_t>(m_base + 1), "next wire sequence");
+        NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndUnaForTest(), m_base, "B ACK cannot cross A hole");
+        NS_TEST_EXPECT_MSG_EQ(
+            m_completed[1], 0u, "later WQE success waits for same-Jetty frontier");
+        NS_TEST_EXPECT_MSG_EQ(
+            transaction->GetResidentSegmentCount(), 1u, "B record already retired once");
+        UbCtpEntityKey matched;
+        std::string reason;
+        NS_TEST_EXPECT_MSG_EQ(
+            transaction->FindCtpOutstanding(rcid, static_cast<uint16_t>(m_base + 1),
+                                                             matched, reason), nullptr,
+                              "window candidate without SegmentRecord authorizes no completion");
+        CheckBusyParameters(jetty);
+        NS_TEST_ASSERT_MSG_EQ(
+            jetty->ResetSsnAckBitset(2), true, "equal capacity is a bitmap-preserving no-op");
+        for (auto& done : m_held) done(UbWorkExecutionResult{});
+        m_held.clear();
+        Simulator::Stop(MicroSeconds(10));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(m_completed[0], 1u, "first WQE completed once");
+        NS_TEST_EXPECT_MSG_EQ(m_completed[1], 1u, "second WQE completed once after hole closes");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->GetTaSsnSndUnaForTest(), m_base + 2, "drained frontier including sentinel");
+        NS_TEST_EXPECT_MSG_EQ(
+            transaction->GetActiveOperationCount(), 0u, "accepted work fully drained");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->SetAttributeFailSafe("JettyOooAckThreshold", UintegerValue(4)), true,
+                              "idle capacity resize");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->SetAttributeFailSafe("UbJettyInflightMax", UintegerValue(4)), true,
+                              "idle inflight resize");
+        NS_TEST_EXPECT_MSG_EQ(jetty->SetTaSegmentBytes(32), true, "idle geometry change");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->GetTaSsnSndUnaForTest(), m_base + 2, "resize preserves logical base");
+        NS_TEST_EXPECT_MSG_EQ(
+            *transaction->GetCtpRequesterRcid(31), rcid, "resize preserves requester identity");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->SetAttributeFailSafe("UbJettyInflightMax", UintegerValue(0)), false,
+                              "zero inflight rejected even idle");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->SetAttributeFailSafe("UbJettyInflightMax", UintegerValue(32769)), false,
+                              "half-modulus bound enforced");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->ResetSsnAckBitset(3), false, "capacity below inflight rejected atomically");
+        NS_TEST_EXPECT_MSG_EQ(jetty->SetTaSegmentBytes(0), false, "zero geometry rejected");
+        if (m_base == UINT32_MAX - 2)
+            NS_TEST_EXPECT_MSG_EQ(
+                static_cast<int>(function->SubmitCtpWqe(make(3, 1), 31, key).status),
+                                  static_cast<int>(UbWqeSubmissionStatus::CTP_SEQUENCE_EXHAUSTED),
+                                  "sentinel cannot become an assigned sequence after drain");
+        std::cout << "CTP-M3 boundary base=" << m_base << " drained="
+                  << jetty->GetTaSsnSndUnaForTest() << " RCID=" << rcid << std::endl;
+        Simulator::Destroy();
+        Config::Reset();
+    }
+  private:
+    void CheckBusyParameters(Ptr<UbJetty> jetty)
+    {
+        for (auto [name, value] : std::vector<std::pair<std::string, uint32_t>>{
+                 {"UbJettyInflightMax", 1}, {"JettyOooAckThreshold", 4}, {"TaSegmentBytes", 32}})
+            NS_TEST_EXPECT_MSG_EQ(jetty->SetAttributeFailSafe(name, UintegerValue(value)), false,
+                                  "busy attribute preserves geometry and progress " << name);
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->SetTaSegmentBytes(32), false, "public setter cannot bypass guard");
+        NS_TEST_EXPECT_MSG_EQ(jetty->ResetSsnAckBitset(4), false, "reset cannot bypass guard");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->SetAttributeFailSafe("UbJettyInflightMax", UintegerValue(2)), true,
+                              "equal inflight no-op");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->SetAttributeFailSafe("JettyOooAckThreshold", UintegerValue(2)), true,
+                              "equal ACK capacity no-op");
+        NS_TEST_EXPECT_MSG_EQ(jetty->SetTaSegmentBytes(64), true, "equal geometry no-op");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->GetTaSegmentBytes(), 64u, "busy rejection preserves segment geometry");
+    }
+    void OnComplete(uint32_t task, uint32_t) { ++m_completed[task]; }
+    uint32_t m_base;
+    std::map<uint32_t, uint32_t> m_completed;
+    std::vector<uint32_t> m_wireSequences;
+    std::vector<UbTargetCompletion> m_held;
+};
 
-        NS_TEST_ASSERT_MSG_EQ(context.TryAdmit(0), true, "seq 0 admitted");
-        NS_TEST_ASSERT_MSG_EQ(context.TryAdmit(1), true, "seq 1 admitted");
-        context.MarkTaAck(1);
-        NS_TEST_ASSERT_MSG_EQ(context.GetCompleteUna(), 0, "out-of-order TAACK does not advance");
-        context.MarkTaAck(0);
-        NS_TEST_ASSERT_MSG_EQ(context.GetCompleteUna(), 2, "contiguous TAACK advances");
+class UbCtpFullSequenceCycleRoundTripTest : public TestCase
+{
+  public:
+    UbCtpFullSequenceCycleRoundTripTest()
+        : TestCase("CTP real network drains a complete wire TASSN cycle from zero") {}
+
+    void DoRun() override
+    {
+        Config::Reset();
+        auto topo = BuildLocalTpTopology();
+        auto controller = topo.sender->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        auto transaction = controller->GetUbTransaction();
+        auto service = controller->GetCtpTransportService();
+        const UbCtpEntityKey key{1, topo.receiver->GetId(), 1, 7};
+        function->CreateJetty(topo.sender->GetId(), key.dstNodeId, 0);
+        auto jetty = function->GetJetty(0);
+        jetty->SetTaSegmentBytes(64);
+        jetty->SetInflightMax(128);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true,
+                              "prepare zero-based requester");
+        const auto rcid = *transaction->GetCtpRequesterRcid(0);
+        jetty->SetClientCallback(
+            MakeCallback(&UbCtpFullSequenceCycleRoundTripTest::OnComplete, this));
+        topo.receiver->GetObject<UbController>()->GetUbTransaction()->SetTargetExecutor(
+            UbTargetExecutor([this, rcid](Ptr<const UbWqeSegment> request, const UbTransactionRule&,
+                                         UbTargetCompletion done) {
+                if (*request->GetCtpRcid() != rcid || request->GetTaSsn() >= m_wireCounts.size())
+                    m_badIdentity = true;
+                else
+                    ++m_wireCounts[request->GetTaSsn()];
+                ++m_requests;
+                done(UbWorkExecutionResult{});
+            }));
+        constexpr uint32_t segments = 65538;
+        auto wqe = function->CreateWqe(topo.sender->GetId(), key.dstNodeId,
+                                        segments * 64, 777, UbTransactionOpcode::WRITE);
+        wqe->SetSrcEntityId(key.srcEntityId);
+        wqe->SetDstEntityId(key.dstEntityId);
+        wqe->SetPriority(key.vl);
+        wqe->SetSport(CTP_WILDCARD_PORT);
+        wqe->SetDport(CTP_WILDCARD_PORT);
+        NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->SubmitCtpWqe(wqe, 0, key).status),
+                              0, "accept full-cycle WQE through production admission");
+        Simulator::Stop(MilliSeconds(10));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(m_badIdentity, false, "actual target sees expected RCID/wire16");
+        NS_TEST_EXPECT_MSG_EQ(m_requests, segments, "all actual wire requests reach target once");
+        for (uint32_t wire = 0; wire < m_wireCounts.size(); ++wire)
+            NS_TEST_EXPECT_MSG_EQ(m_wireCounts[wire], (wire < 2 ? 2u : 1u),
+                                  "complete wire cycle with exactly two post-wrap requests");
+        NS_TEST_EXPECT_MSG_EQ(m_completed, 1u, "one WQE completion across the entire cycle");
+        NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndUna(), segments,
+                              "logical completion does not wrap");
+        NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndNxt(), segments, "logical send does not wrap");
+        NS_TEST_EXPECT_MSG_EQ(*transaction->GetCtpRequesterRcid(0), rcid, "RCID unchanged at wrap");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "no operation residue");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetResidentSegmentCount(), 0u, "no segment residue");
+        NS_TEST_EXPECT_MSG_EQ(service->GetQueuedPacketCountForTest(key), 0u,
+                              "source queue drained");
+        std::cout << "CTP-M5 full-cycle requests=" << m_requests << " una/nxt="
+                  << jetty->GetTaSsnSndUna() << "/" << jetty->GetTaSsnSndNxt()
+                  << " completions=" << m_completed << std::endl;
+        Simulator::Destroy();
+        Config::Reset();
+    }
+  private:
+    void OnComplete(uint32_t task, uint32_t)
+    {
+        NS_TEST_EXPECT_MSG_EQ(task, 777u, "expected task identity");
+        ++m_completed;
+    }
+    std::array<uint32_t, 65536> m_wireCounts{};
+    uint32_t m_requests{0}, m_completed{0};
+    bool m_badIdentity{false};
+};
+
+class UbCtpIndependentJettyRoundTripTest : public TestCase
+{
+  public:
+    UbCtpIndependentJettyRoundTripTest()
+        : TestCase("CTP live prepared Jettys independently drain a shared Entity and VL") {}
+
+    void DoRun() override
+    {
+        Config::Reset();
+        auto topo = BuildLocalTpTopology();
+        auto controller = topo.sender->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        auto service = controller->GetCtpTransportService();
+        auto transaction = controller->GetUbTransaction();
+        const UbCtpEntityKey key{1, topo.receiver->GetId(), 1, 7};
+        std::vector<Ptr<UbJetty>> jettys;
+        for (uint32_t id : {101u, 102u})
+        {
+            function->CreateJetty(topo.sender->GetId(), topo.receiver->GetId(), id);
+            auto jetty = function->GetJetty(id);
+            jetty->SetAttribute("UbJettyInflightMax", UintegerValue(1));
+            NS_TEST_ASSERT_MSG_EQ(
+                service->PrepareJetty(jetty, key), true, "prepare exact requester");
+            jetty->SetClientCallback(
+                MakeCallback(&UbCtpIndependentJettyRoundTripTest::OnComplete, this));
+            jettys.push_back(jetty);
+        }
+        NS_TEST_ASSERT_MSG_NE(*transaction->GetCtpRequesterRcid(101),
+                              *transaction->GetCtpRequesterRcid(102), "independent RCID");
+        topo.receiver->GetObject<UbController>()->GetUbTransaction()->SetTargetExecutor(
+            UbTargetExecutor([this](Ptr<const UbWqeSegment> request, const UbTransactionRule&,
+                                   UbTargetCompletion done) {
+                ++m_requests[request->GetTaskId()];
+                m_firstSequence.try_emplace(request->GetTaskId(), request->GetTaSsn());
+                m_rcid[request->GetTaskId()] = *request->GetCtpRcid();
+                if (request->GetTaskId() == 101 && m_requests[101] == 1)
+                    m_held.push_back(done);
+                else
+                    done(UbWorkExecutionResult{});
+            }));
+        for (uint32_t id : {101u, 102u})
+        {
+            auto wqe = function->CreateWqe(topo.sender->GetId(), topo.receiver->GetId(),
+                                            2 * UB_MTU_BYTE, id, UbTransactionOpcode::WRITE);
+            wqe->SetSrcEntityId(1);
+            wqe->SetDstEntityId(1);
+            wqe->SetPriority(7);
+            wqe->SetSport(0);
+            wqe->SetDport(0);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->SubmitCtpWqe(wqe, id, key).status),
+                                  0, "accept full WQE");
+        }
+        std::cout << "CTP-M3 initial held/fast nxt=" << jettys[0]->GetTaSsnSndNxtForTest()
+                  << "/" << jettys[1]->GetTaSsnSndNxtForTest() << " shared queued="
+                  << service->GetQueuedPacketCountForTest(key) << std::endl;
+        Simulator::Stop(MicroSeconds(10));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(m_completed[101], 0u, "held window cannot complete");
+        NS_TEST_EXPECT_MSG_EQ(m_completed[102], 1u, "other requester completes exactly once");
+        NS_TEST_EXPECT_MSG_EQ(m_requests[101], 1u, "full held window admits no second segment");
+        NS_TEST_EXPECT_MSG_EQ(m_requests[102], 2u, "other requester drains both segments");
+        NS_TEST_EXPECT_MSG_EQ(m_firstSequence[101], 0u, "first requester starts at zero");
+        NS_TEST_EXPECT_MSG_EQ(m_firstSequence[102], 0u, "independent first sequence also zero");
+        NS_TEST_EXPECT_MSG_NE(m_rcid[101], m_rcid[102], "wire carries distinct RCID");
+        std::cout << "CTP-M3 held una/nxt=" << jettys[0]->GetTaSsnSndUnaForTest() << "/"
+                  << jettys[0]->GetTaSsnSndNxtForTest() << " fast una/nxt="
+                  << jettys[1]->GetTaSsnSndUnaForTest() << "/"
+                  << jettys[1]->GetTaSsnSndNxtForTest() << " shared queued="
+                  << service->GetQueuedPacketCountForTest(key) << std::endl;
+        for (auto& done : m_held) done(UbWorkExecutionResult{});
+        m_held.clear();
+        Simulator::Stop(MicroSeconds(10));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(m_completed[101], 1u, "released requester completes once");
+        NS_TEST_EXPECT_MSG_EQ(m_completed[102], 1u, "other completion remains once");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "all operations drain");
+        for (auto jetty : jettys)
+        {
+            NS_TEST_EXPECT_MSG_EQ(
+                jetty->GetTaSsnSndUnaForTest(), 2u, "independent complete frontier");
+            NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndNxtForTest(), 2u, "independent send frontier");
+        }
+        Simulator::Destroy();
+        Config::Reset();
+    }
+  private:
+    void OnComplete(uint32_t task, uint32_t) { ++m_completed[task]; }
+    std::map<uint32_t, uint32_t> m_completed, m_requests, m_firstSequence, m_rcid;
+    std::vector<UbTargetCompletion> m_held;
+};
+
+class UbCtpJettyHolTest : public TestCase
+{
+  public:
+    UbCtpJettyHolTest() : TestCase("UbCtpJettyHolTest: authoritative Jetty ACK window") {}
+    void DoRun() override
+    {
+        auto jetty = CreateObject<UbJetty>();
+        jetty->Init();
+        jetty->SetTaSsnSendWindowForTest(0, 2);
+        NS_TEST_ASSERT_MSG_EQ(jetty->ProcessWqeSegmentComplete(1), true, "mark second ACK");
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUnaForTest(), 0u, "hole retains frontier");
+        NS_TEST_ASSERT_MSG_EQ(jetty->ProcessWqeSegmentComplete(0), true, "mark first ACK");
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUnaForTest(), 2u, "contiguous completion");
     }
 };
 
@@ -28876,10 +29461,14 @@ class UbCtpReportsConstraintsWithoutMutatingJettyTest : public TestCase
         Ptr<Node> node = BuildSinglePortCtpNode();
         Ptr<UbCtpTransportService> service =
             node->GetObject<UbController>()->GetCtpTransportService();
-        Ptr<UbJetty> jetty = CreateObject<UbJetty>();
+        auto function = node->GetObject<UbController>()->GetUbFunction();
+        function->CreateJetty(node->GetId(), node->GetId() + 1, 29);
+        auto jetty = function->GetJetty(29);
         const uint32_t before = jetty->GetTaSegmentBytes();
 
-        service->PrepareJetty(jetty);
+        NS_TEST_ASSERT_MSG_EQ(
+            service->PrepareJetty(jetty, {1, node->GetId() + 1, 1, 7}), true,
+            "real keyed preparation preserves segment geometry");
         const UbCtpTransportConstraints constraints = service->GetTransactionConstraints();
 
         NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSegmentBytes(),
@@ -28895,39 +29484,25 @@ class UbCtpReportsConstraintsWithoutMutatingJettyTest : public TestCase
     }
 };
 
-class UbCtpTransactionContextAckWindowAdmissionTest : public TestCase
+class UbCtpJettyAckWindowAdmissionTest : public TestCase
 {
   public:
-    UbCtpTransactionContextAckWindowAdmissionTest()
-        : TestCase("UnifiedBus - CTP transaction admission is bounded by ack bitmap window")
-    {
-    }
-
-  private:
+    UbCtpJettyAckWindowAdmissionTest()
+        : TestCase("UbCtpJettyAckWindowAdmissionTest: authoritative Jetty ACK window")
+    {}
     void DoRun() override
     {
-        UbCtpEntityKey key{.srcEntityId = 1,
-                           .dstNodeId = 1,
-                           .dstEntityId = 1,
-                           .vl = 7};
-        UbCtpTransactionContext context(key);
-
-        for (uint32_t sequence = 0; sequence < UB_JETTY_TASSN_OOO_THRESHOLD; ++sequence)
-        {
-            NS_TEST_ASSERT_MSG_EQ(context.TryAdmit(sequence),
-                                  true,
-                                  "Sequence inside the ack bitmap window should be admitted");
-        }
-
-        NS_TEST_ASSERT_MSG_EQ(context.TryAdmit(UB_JETTY_TASSN_OOO_THRESHOLD),
-                              false,
-                              "A full ack bitmap window should block the next transaction");
-
-        context.MarkTaAck(0);
-
-        NS_TEST_ASSERT_MSG_EQ(context.TryAdmit(UB_JETTY_TASSN_OOO_THRESHOLD),
-                              true,
-                              "Acking the base transaction should reopen one admission slot");
+        auto jetty = CreateObject<UbJetty>();
+        jetty->Init();
+        jetty->SetAttribute("UbJettyInflightMax", UintegerValue(2));
+        jetty->ResetSsnAckBitset(2);
+        jetty->SetTaSsnSendWindowForTest(0, 2);
+        NS_TEST_ASSERT_MSG_EQ(jetty->HasValidCtpWindow(), true, "actual bitmap covers window");
+        NS_TEST_ASSERT_MSG_EQ(jetty->IsLimited(), true, "full authoritative window blocks");
+        jetty->ProcessWqeSegmentComplete(1);
+        NS_TEST_ASSERT_MSG_EQ(jetty->IsLimited(), true, "out of order response retains hole");
+        jetty->ProcessWqeSegmentComplete(0);
+        NS_TEST_ASSERT_MSG_EQ(jetty->IsLimited(), false, "contiguous ACK reopens admission");
     }
 };
 
@@ -28954,14 +29529,14 @@ class UbCtpServiceDoesNotCreateRtpTpTest : public TestCase
                            .dstEntityId = 1,
                            .vl = 7};
 
-        service->GetOrCreateTransactionContext(key);
         NS_TEST_ASSERT_MSG_EQ(controller->GetTransportChannelManager()->GetCount(),
                               initialTransportCount,
                               "Creating a CTP context must not allocate RTP transport channels");
 
         Ptr<UbWqeSegment> segment = CreateCtpWriteSegment(0);
         segment->SetSport(0);
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(segment, key), true, "CTP send should admit seq 0");
+        NS_TEST_ASSERT_MSG_EQ(
+            SubmitCtpSegmentFixture(service, segment, key), true, "CTP send should admit seq 0");
         NS_TEST_ASSERT_MSG_EQ(controller->GetTransportChannelManager()->GetCount(),
                               initialTransportCount,
                               "Sending a CTP segment must not allocate RTP transport channels");
@@ -29141,6 +29716,104 @@ class UbJettyTransportPreparationExclusivityTest : public TestCase
                               false,
                               "CTP preparation must reject an RTP-bound Jetty");
 
+        Simulator::Destroy();
+    }
+};
+
+class UbCtpRequesterPreparationTest : public TestCase
+{
+  public:
+    UbCtpRequesterPreparationTest()
+        : TestCase("CTP keyed preparation owns non-reused RCIDs and rejects atomically")
+    {
+    }
+
+    void DoRun() override
+    {
+        auto node = BuildSinglePortCtpNode();
+        auto controller = node->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        auto transaction = controller->GetUbTransaction();
+        auto service = controller->GetCtpTransportService();
+        const UbCtpEntityKey key{1, node->GetId() + 1, 1, 7};
+        constexpr uint32_t firstId = 0xabc;
+        constexpr uint32_t secondId = 0x100abc; // same low 20 bits, distinct legal caller IDs
+        function->CreateJetty(node->GetId(), key.dstNodeId, firstId);
+        auto first = function->GetJetty(firstId);
+        auto wqe = function->CreateWqe(node->GetId(), key.dstNodeId, 64, 19);
+        wqe->SetSrcEntityId(1);
+        wqe->SetDstEntityId(1);
+        wqe->SetPriority(7);
+        auto rejected = function->SubmitCtpWqe(wqe, firstId, key);
+        NS_TEST_ASSERT_MSG_NE(static_cast<int>(rejected.status),
+                              static_cast<int>(UbWqeSubmissionStatus::ACCEPTED),
+                              "unprepared direct UB submission is rejected");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetResidentOperationCount(), 0u, "no operation created");
+        NS_TEST_ASSERT_MSG_EQ(first->GetActiveWqeCount(), 0u, "no WQE accepted");
+        NS_TEST_ASSERT_MSG_EQ(first->GetTaSsnSndNxtForTest(), 0u, "no sequence consumed");
+        NS_TEST_ASSERT_MSG_EQ(wqe->GetOriginJettyNum(), UINT32_MAX, "no WQE identity assigned");
+        NS_TEST_ASSERT_MSG_EQ(wqe->IsLifecycleManaged(), false, "no WQE lifecycle created");
+        NS_TEST_ASSERT_MSG_EQ(function->IsJettyDrainReady(firstId), true, "no dispatch event retained");
+
+        for (uint32_t inflight : {0u, 2049u, 32769u})
+        {
+            first->SetAttribute("UbJettyInflightMax", UintegerValue(inflight));
+            auto invalid = service->PrepareJettyWithResult(first, key);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<int>(invalid.status),
+                                  static_cast<int>(UbCtpPreparationStatus::INVALID_WINDOW),
+                                  "zero, actual-capacity and half-wire-space violations reject");
+            NS_TEST_ASSERT_MSG_EQ(transaction->GetNextCtpRcidForTest(), 0u,
+                                  "failure consumes no RCID");
+            NS_TEST_ASSERT_MSG_EQ(service->HasJettyPreparation(firstId), false, "no half binding");
+        }
+        first->SetAttribute("UbJettyInflightMax", UintegerValue(512));
+        auto otherKey = key;
+        ++otherKey.dstNodeId;
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJettyWithResult(first, otherKey).IsSuccess(), false,
+                              "binding mismatch cannot allocate");
+        auto prepared = service->PrepareJettyWithResult(first, key);
+        NS_TEST_ASSERT_MSG_EQ(prepared.IsSuccess(), true, "valid preparation");
+        NS_TEST_ASSERT_MSG_EQ(prepared.rcid.value_or(UINT32_MAX), 0u, "RCID zero is usable");
+        auto invalidWqe = function->CreateWqe(node->GetId(), key.dstNodeId, 0, 20);
+        invalidWqe->SetSrcEntityId(1);
+        invalidWqe->SetDstEntityId(1);
+        invalidWqe->SetPriority(7);
+        NS_TEST_ASSERT_MSG_NE(
+            static_cast<int>(function->SubmitCtpWqe(invalidWqe, firstId, key).status),
+            static_cast<int>(UbWqeSubmissionStatus::ACCEPTED), "invalid WQE is rejected");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetNextCtpRcidForTest(), 1u,
+                              "WQE rejection never rolls back committed preparation");
+        function->CreateJetty(node->GetId(), key.dstNodeId, secondId);
+        auto second = service->PrepareJettyWithResult(function->GetJetty(secondId), key);
+        NS_TEST_ASSERT_MSG_EQ(second.rcid.value_or(UINT32_MAX), 1u, "caller IDs do not alias");
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJettyWithResult(first, key).rcid.value_or(UINT32_MAX),
+                              0u, "repeat preparation retains RCID");
+        NS_TEST_ASSERT_MSG_EQ(service->UnprepareJetty(firstId), true, "idle unprepare");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetCtpRequesterRcid(firstId).value_or(UINT32_MAX), 0u,
+                              "unprepare retains requester identity");
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJettyWithResult(first, key).rcid.value_or(UINT32_MAX),
+                              0u, "idle reprepare retains RCID");
+        function->DestroyJetty(firstId);
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetCtpRequesterRcid(firstId).has_value(), false,
+                              "destroy retires the live association");
+        function->CreateJetty(node->GetId(), key.dstNodeId, firstId);
+        first = function->GetJetty(firstId);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJettyWithResult(first, key).rcid.value_or(UINT32_MAX),
+                              2u, "new generation never reuses retired RCID");
+        transaction->SetNextCtpRcidForTest(0xfffff);
+        function->CreateJetty(node->GetId(), key.dstNodeId, 77);
+        NS_TEST_ASSERT_MSG_EQ(
+            service->PrepareJettyWithResult(function->GetJetty(77), key).rcid.value_or(UINT32_MAX),
+            0xfffffu, "maximum wire RCID remains allocatable");
+        function->CreateJetty(node->GetId(), key.dstNodeId, 78);
+        auto exhausted = service->PrepareJettyWithResult(function->GetJetty(78), key);
+        NS_TEST_ASSERT_MSG_EQ(static_cast<int>(exhausted.status),
+                              static_cast<int>(UbCtpPreparationStatus::ID_SPACE_EXHAUSTED),
+                              "exhaustion is distinct and never wraps");
+        NS_TEST_ASSERT_MSG_EQ(service->HasJettyPreparation(78), false, "exhaustion is atomic");
+        NS_TEST_ASSERT_MSG_EQ(service->UnprepareJetty(firstId), true, "existing requester unprepares");
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJettyWithResult(first, key).rcid.value_or(UINT32_MAX),
+                              2u, "existing association works after namespace exhaustion");
         Simulator::Destroy();
     }
 };
@@ -29599,7 +30272,7 @@ class UbCtpBuildDataPacketHeaderTest : public TestCase
 {
   public:
     UbCtpBuildDataPacketHeaderTest()
-        : TestCase("UnifiedBus - CTP data packet builds reference compact CTP header stack")
+        : TestCase("UnifiedBus - CTP data packet builds full CFG6 CTP header stack")
     {
     }
 
@@ -29609,17 +30282,48 @@ class UbCtpBuildDataPacketHeaderTest : public TestCase
         Ptr<UbCtpTransportService> service = CreateObject<UbCtpTransportService>();
         Ptr<Node> node = CreateObject<Node>();
         service->SetNode(node);
+        for (uint32_t oldValue : {0u, 128u})
+            NS_TEST_ASSERT_MSG_EQ(service->SetAttributeFailSafe("ExperimentTaAckPacketBytes",
+                                                               UintegerValue(oldValue)),
+                                  false, "removed attribute has no zero-value compatibility");
         UbCtpEntityKey key{.srcEntityId = 1,
                            .dstNodeId = 1,
                            .dstEntityId = 1,
                            .vl = 7};
         Ptr<UbWqeSegment> segment = CreateCtpWriteSegment(0);
+        segment->SetCtpRequesterIdentity(0xabcde, 1);
         segment->SetSport(2);
         segment->SetDport(3);
         Ptr<Packet> packet = service->BuildDataPacket(segment, key);
+        std::vector<uint8_t> wire(packet->GetSize());
+        packet->CopyData(wire.data(), wire.size());
+        std::ostringstream wireHex;
+        for (uint8_t byte : wire)
+            wireHex << std::hex << std::setfill('0') << std::setw(2) << unsigned(byte);
+        std::cout << "CTP-M2-WRITE64 " << wireHex.str() << std::endl;
         NS_TEST_ASSERT_MSG_EQ(packet->GetSize(),
-                              100u,
-                              "64B CTP write should carry the 36B reference compact header stack");
+                              108u,
+                              "64B CTP write should carry the 44B full header stack");
+
+        UbPacketFormat::CtpData description;
+        description.payloadBytes = 64;
+        description.logicalBytes = 64;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::GetCtpDataSize(description), packet->GetSize(),
+                              "Pure CTP size must match the existing production packet");
+        UbFullTaHeader parsedBase;
+        std::string parseError;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseCtpDataBase(packet, parsedBase, parseError), true,
+                              "The complete CTP packet must support staged base parsing");
+        UbPacketFormat::CtpDataParsed parsed;
+        const auto plan = UbTaHeaderPlan::ForRequest(
+            *FindTransactionRule(UbTransactionOpcode::WRITE), {});
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseCtpDataExtensions(packet, plan, parsed), true,
+                              "The resolved request layout must parse without consuming the packet");
+        NS_TEST_ASSERT_MSG_EQ(parsed.payloadBytes, 64u, "Parsed payload excludes carrier padding");
+        std::vector<uint8_t> restored(packet->GetSize());
+        packet->CopyData(restored.data(), restored.size());
+        NS_TEST_ASSERT_MSG_EQ((wire == restored), true,
+                              "Both CTP parse stages must restore the original wire bytes");
 
         UbDatalinkPacketHeader datalinkHeader;
         packet->RemoveHeader(datalinkHeader);
@@ -29658,18 +30362,20 @@ class UbCtpBuildDataPacketHeaderTest : public TestCase
                               key.dstEntityId,
                               "compact EID should carry destination entity");
 
-        UbCompactTransactionHeader compactTah;
+        UbTransactionHeader compactTah;
         packet->RemoveHeader(compactTah);
         NS_TEST_ASSERT_MSG_EQ(compactTah.GetUbTransactionOpcode(),
                               static_cast<uint8_t>(UbTransactionOpcode::WRITE),
                               "compact TAH opcode should come from the WQE segment");
         NS_TEST_ASSERT_MSG_EQ(compactTah.GetIniTaSsn(), 0, "compact TAH should carry TA SSN");
 
-        UbCompactMAExtTah maHeader;
+        NS_TEST_ASSERT_MSG_EQ(compactTah.GetIniRcId(), 0xabcdeu, "wire RCID independent of Jetty");
+        NS_TEST_ASSERT_MSG_EQ(compactTah.GetIniRcType(), 1u, "local SQ type 01");
+        UbMAExtTah maHeader;
         packet->RemoveHeader(maHeader);
         NS_TEST_ASSERT_MSG_EQ(maHeader.GetLength(),
-                              0u,
-                              "64B compact MA length should encode one 64B unit");
+                              64u,
+                              "full MA length carries exact bytes");
         NS_TEST_ASSERT_MSG_EQ(packet->GetSize(), 64, "payload size should remain intact");
 
         Simulator::Destroy();
@@ -29834,7 +30540,7 @@ class UbCtpBuildResponsePacketTaAckTest : public TestCase
 {
   public:
     UbCtpBuildResponsePacketTaAckTest()
-        : TestCase("UnifiedBus - CTP TAACK response uses compact ACK transaction header")
+        : TestCase("UnifiedBus - CTP TAACK response uses full ACK transaction header")
     {
     }
 
@@ -29854,8 +30560,8 @@ class UbCtpBuildResponsePacketTaAckTest : public TestCase
         response->SetDport(0);
         Ptr<Packet> packet = service->BuildResponsePacketForTest(response, key);
         NS_TEST_ASSERT_MSG_EQ(packet->GetSize(),
-                              24u,
-                              "CTP TAACK should carry the 24B reference compact header stack");
+                              28u,
+                              "CTP TAACK carries a full ATAH");
 
         UbDatalinkPacketHeader datalinkHeader;
         packet->RemoveHeader(datalinkHeader);
@@ -29889,7 +30595,7 @@ class UbCtpBuildResponsePacketTaAckTest : public TestCase
                               key.dstEntityId,
                               "TAACK compact EID should carry destination entity");
 
-        UbCompactAckTransactionHeader compactAck;
+        UbAckTransactionHeader compactAck;
         packet->RemoveHeader(compactAck);
         NS_TEST_ASSERT_MSG_EQ(compactAck.GetUbTransactionOpcode(),
                               static_cast<uint8_t>(UbTransactionOpcode::TAACK),
@@ -29978,7 +30684,7 @@ class UbCtpLocalDataPacketGeneratesTaAckTest : public TestCase
         ackPacket->RemoveHeader(upiHeader);
         UbCompactEidHeader eidHeader;
         ackPacket->RemoveHeader(eidHeader);
-        UbCompactAckTransactionHeader compactAck;
+        UbAckTransactionHeader compactAck;
         ackPacket->RemoveHeader(compactAck);
 
         NS_TEST_ASSERT_MSG_EQ(
@@ -30541,12 +31247,15 @@ class UbCtpWireTaAckCompletesJettyTest : public TestCase
         wqe->SetPriority(key.vl);
         wqe->SetSport(0);
         wqe->SetDport(CTP_WILDCARD_PORT);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "keyed preparation");
+        wqe->SetSrcEntityId(key.srcEntityId);
+        wqe->SetDstEntityId(key.dstEntityId);
         NS_TEST_ASSERT_MSG_EQ(
             static_cast<uint32_t>(function->SubmitCtpWqe(wqe, kJettyNum, key).status),
             static_cast<uint32_t>(UbWqeSubmissionStatus::ACCEPTED),
             "test setup should admit the CTP WQE through the Transaction owner");
         service->StartJetty(jetty, key);
-        NS_TEST_ASSERT_MSG_EQ(service->GetOrCreateTransactionContext(key)->GetOutstandingCount(),
+        NS_TEST_ASSERT_MSG_EQ((jetty->GetTaSsnSndNxtForTest() - jetty->GetTaSsnSndUnaForTest()),
                               1u,
                               "test setup should make one CTP transaction outstanding");
 
@@ -30562,6 +31271,8 @@ class UbCtpWireTaAckCompletesJettyTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(service->HandleReceivedPacket(ackPacket, 0),
                               true,
                               "wire TAACK should be accepted by the CTP service");
+        NS_TEST_ASSERT_MSG_EQ(ackPacket->GetSize(), 0u,
+                              "terminal receive consumes TAACK headers and carrier padding");
         NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUnaForTest(),
                               1u,
                               "wire TAACK should advance the source Jetty ACK point");
@@ -30620,6 +31331,9 @@ class UbCtpWireTaAckContinuesInflightLimitedWqeTest : public TestCase
         wqe->SetPriority(key.vl);
         wqe->SetSport(0);
         wqe->SetDport(CTP_WILDCARD_PORT);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "keyed preparation");
+        wqe->SetSrcEntityId(key.srcEntityId);
+        wqe->SetDstEntityId(key.dstEntityId);
         NS_TEST_ASSERT_MSG_EQ(
             static_cast<uint32_t>(function->SubmitCtpWqe(wqe, kJettyNum, key).status),
             static_cast<uint32_t>(UbWqeSubmissionStatus::ACCEPTED),
@@ -30629,7 +31343,7 @@ class UbCtpWireTaAckContinuesInflightLimitedWqeTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxtForTest(),
                               1u,
                               "Only the first CTP WQE segment should enter the Jetty window");
-        NS_TEST_ASSERT_MSG_EQ(service->GetOrCreateTransactionContext(key)->GetOutstandingCount(),
+        NS_TEST_ASSERT_MSG_EQ((jetty->GetTaSsnSndNxtForTest() - jetty->GetTaSsnSndUnaForTest()),
                               1u,
                               "Only the first CTP segment should occupy the entity window");
 
@@ -30647,7 +31361,7 @@ class UbCtpWireTaAckContinuesInflightLimitedWqeTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxtForTest(),
                               2u,
                               "First wire TAACK should admit the next WQE segment exactly once");
-        NS_TEST_ASSERT_MSG_EQ(service->GetOrCreateTransactionContext(key)->GetOutstandingCount(),
+        NS_TEST_ASSERT_MSG_EQ((jetty->GetTaSsnSndNxtForTest() - jetty->GetTaSsnSndUnaForTest()),
                               1u,
                               "The continued CTP segment should occupy the released entity slot");
 
@@ -30724,12 +31438,15 @@ class UbCtpOutOfOrderWireTaAckCompletesContiguousJettyRangeTest : public TestCas
         wqe->SetPriority(key.vl);
         wqe->SetSport(0);
         wqe->SetDport(CTP_WILDCARD_PORT);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "keyed preparation");
+        wqe->SetSrcEntityId(key.srcEntityId);
+        wqe->SetDstEntityId(key.dstEntityId);
         NS_TEST_ASSERT_MSG_EQ(
             static_cast<uint32_t>(function->SubmitCtpWqe(wqe, kJettyNum, key).status),
             static_cast<uint32_t>(UbWqeSubmissionStatus::ACCEPTED),
             "test setup should admit the CTP WQE through the Transaction owner");
         service->StartJetty(jetty, key);
-        NS_TEST_ASSERT_MSG_EQ(service->GetOrCreateTransactionContext(key)->GetOutstandingCount(),
+        NS_TEST_ASSERT_MSG_EQ((jetty->GetTaSsnSndNxtForTest() - jetty->GetTaSsnSndUnaForTest()),
                               2u,
                               "test setup should make both CTP transactions outstanding");
 
@@ -30782,11 +31499,11 @@ class UbCtpOutOfOrderWireTaAckCompletesContiguousJettyRangeTest : public TestCas
     bool m_completed{false};
 };
 
-class UbCtpTerminalRecoveryWithoutTaAckContinuesWaitingJettyWqeTest : public TestCase
+class UbCtpTerminalRetiresWaitingJettyWqesTest : public TestCase
 {
   public:
-    UbCtpTerminalRecoveryWithoutTaAckContinuesWaitingJettyWqeTest()
-        : TestCase("UnifiedBus - CTP terminal recovery without TAACK continues a waiting WQE")
+    UbCtpTerminalRetiresWaitingJettyWqesTest()
+        : TestCase("CTP abandonment retires waiting WQEs and requires a new requester")
     {
     }
 
@@ -30814,7 +31531,7 @@ class UbCtpTerminalRecoveryWithoutTaAckContinuesWaitingJettyWqeTest : public Tes
         jetty->SetAttribute("UbJettyInflightMax", UintegerValue(1));
         jetty->SetTaSegmentBytes(64);
         jetty->SetWqeCompletionCallback(
-            MakeCallback(&UbCtpTerminalRecoveryWithoutTaAckContinuesWaitingJettyWqeTest::
+            MakeCallback(&UbCtpTerminalRetiresWaitingJettyWqesTest::
                              OnCompletion,
                          this));
 
@@ -30834,6 +31551,11 @@ class UbCtpTerminalRecoveryWithoutTaAckContinuesWaitingJettyWqeTest : public Tes
         first->SetDport(CTP_WILDCARD_PORT);
         second->SetSport(0);
         second->SetDport(CTP_WILDCARD_PORT);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "keyed preparation");
+        first->SetSrcEntityId(key.srcEntityId);
+        first->SetDstEntityId(key.dstEntityId);
+        second->SetSrcEntityId(key.srcEntityId);
+        second->SetDstEntityId(key.dstEntityId);
         NS_TEST_ASSERT_MSG_EQ(
             static_cast<uint32_t>(function->SubmitCtpWqe(first, kJettyNum, key).status),
             static_cast<uint32_t>(UbWqeSubmissionStatus::ACCEPTED),
@@ -30854,43 +31576,37 @@ class UbCtpTerminalRecoveryWithoutTaAckContinuesWaitingJettyWqeTest : public Tes
                               2u,
                               "Both CTP WQEs should remain lifecycle-managed before terminal cleanup");
 
+        const auto oldRcid = *transaction->GetCtpRequesterRcid(kJettyNum);
         transaction->CompleteWqeOperation(kJettyNum, kFirstTaskId, UbWorkOutcome::CANCELED);
-
-        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxtForTest(),
-                              2u,
-                              "CTP terminal progress should admit the waiting WQE without TAACK");
-        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUnaForTest(),
-                              1u,
-                              "CTP terminal progress should release exactly the first TASSN");
-        NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(),
-                              1u,
-                              "The waiting CTP WQE should remain as the only active operation");
-        NS_TEST_ASSERT_MSG_EQ(service->GetOrCreateTransactionContext(key)->GetOutstandingCount(),
-                              1u,
-                              "The continued CTP WQE should occupy one entity window slot");
-
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxt(), 1u,
+                              "abandonment cannot dispatch waiting work in the same generation");
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUna(), 1u, "retire the admitted segment");
+        NS_TEST_ASSERT_MSG_EQ(function->GetJetty(kJettyNum), nullptr, "retire exact old requester");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "both WQEs retired");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetResidentSegmentCount(), 0u, "no old segment backing");
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetActiveWqeCount(), 0u, "remove both old WQEs");
+        NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key), 0u,
+                              "remove the old unsent request");
+        NS_TEST_ASSERT_MSG_EQ(m_failedCompletions, 2u, "accepted WQEs fail exactly once");
         service->TryContinueJettyTransmission(key);
         service->TryContinueJettyTransmission(key);
-        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxtForTest(),
-                              2u,
-                              "Repeated CTP continuation checks must not duplicate a segment");
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxt(), 1u, "no cleanup-induced resurrection");
 
-        transaction->CompleteWqeOperation(kJettyNum, kSecondTaskId, UbWorkOutcome::CANCELED);
-        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUnaForTest(),
-                              2u,
-                              "Terminal cleanup should release the continued CTP TASSN");
-        NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(),
-                              0u,
-                              "CTP terminal cleanup should retire both operations");
-        NS_TEST_ASSERT_MSG_EQ(transaction->GetResidentSegmentCount(),
-                              0u,
-                              "CTP terminal cleanup should retire both admitted segments");
-        NS_TEST_ASSERT_MSG_EQ(jetty->GetActiveWqeCount(),
-                              0u,
-                              "CTP terminal cleanup should remove both WQEs from the Jetty");
-        NS_TEST_ASSERT_MSG_EQ(m_canceledCompletions,
-                              2u,
-                              "Each CTP terminalized WQE should complete exactly once");
+        function->CreateJetty(node->GetId(), key.dstNodeId, kJettyNum);
+        auto replacement = function->GetJetty(kJettyNum);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(replacement, key), true,
+                              "prepare new requester");
+        NS_TEST_ASSERT_MSG_NE(*transaction->GetCtpRequesterRcid(kJettyNum), oldRcid,
+                              "new generation uses fresh RCID");
+        auto next = CreateCtpWqeForKey(function, node->GetId(), key, kSecondTaskId + 1);
+        next->SetSport(0);
+        NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->SubmitCtpWqe(next, kJettyNum, key).status),
+                              0, "new generation can continue useful work");
+        service->GetOrCreateQueue(key, 0, key.vl)->GetNextPacket();
+        service->CompleteFromTaAckForTest(kJettyNum, 0);
+        NS_TEST_ASSERT_MSG_EQ(replacement->GetTaSsnSndUna(), 1u, "new work completes normally");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "all new backing drains");
+        NS_TEST_ASSERT_MSG_EQ(m_failedCompletions, 2u, "old terminals remain exactly once");
 
         Simulator::Destroy();
     }
@@ -30898,13 +31614,13 @@ class UbCtpTerminalRecoveryWithoutTaAckContinuesWaitingJettyWqeTest : public Tes
     void OnCompletion(UbWqeCompletion completion)
     {
         if ((completion.wqeId == kFirstTaskId || completion.wqeId == kSecondTaskId) &&
-            completion.outcome == UbWorkOutcome::CANCELED)
+            completion.outcome == UbWorkOutcome::FAILED)
         {
-            ++m_canceledCompletions;
+            ++m_failedCompletions;
         }
     }
 
-    uint32_t m_canceledCompletions{0};
+    uint32_t m_failedCompletions{0};
 };
 
 class UbCtpOutOfOrderWireTaAckTracesArrivalTest : public TestCase
@@ -30944,12 +31660,15 @@ class UbCtpOutOfOrderWireTaAckTracesArrivalTest : public TestCase
         wqe->SetPriority(key.vl);
         wqe->SetSport(0);
         wqe->SetDport(CTP_WILDCARD_PORT);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "keyed preparation");
+        wqe->SetSrcEntityId(key.srcEntityId);
+        wqe->SetDstEntityId(key.dstEntityId);
         NS_TEST_ASSERT_MSG_EQ(
             static_cast<uint32_t>(function->SubmitCtpWqe(wqe, kJettyNum, key).status),
             static_cast<uint32_t>(UbWqeSubmissionStatus::ACCEPTED),
             "test setup should admit the CTP WQE through the Transaction owner");
         service->StartJetty(jetty, key);
-        NS_TEST_ASSERT_MSG_EQ(service->GetOrCreateTransactionContext(key)->GetOutstandingCount(),
+        NS_TEST_ASSERT_MSG_EQ((jetty->GetTaSsnSndNxtForTest() - jetty->GetTaSsnSndUnaForTest()),
                               2u,
                               "test setup should make both CTP transactions outstanding");
 
@@ -31013,13 +31732,14 @@ class UbCtpCnpDoesNotAckTransactionTest : public TestCase
                            .dstNodeId = 1,
                            .dstEntityId = 11,
                            .vl = 7};
-        Ptr<UbCtpTransactionContext> context = service->GetOrCreateTransactionContext(key);
+        auto context = CreateObject<UbJetty>();
+        context->Init();
 
-        NS_TEST_ASSERT_MSG_EQ(context->TryAdmit(0), true, "seq 0 should be outstanding");
+        context->SetTaSsnSendWindowForTest(0, 1);
 
         service->RecordCnpForTest(key);
 
-        NS_TEST_ASSERT_MSG_EQ(context->GetCompleteUna(),
+        NS_TEST_ASSERT_MSG_EQ(context->GetTaSsnSndUnaForTest(),
                               0u,
                               "CNP must not advance transaction ACK state");
         NS_TEST_ASSERT_MSG_EQ(service->GetCongestionStateCountForTest(),
@@ -31030,61 +31750,32 @@ class UbCtpCnpDoesNotAckTransactionTest : public TestCase
     }
 };
 
-class UbCtpTransactionStateCreatesSendContextLazilyTest : public TestCase
+class UbCtpIdleReprepareKeepsJettyProgressTest : public TestCase
 {
   public:
-    UbCtpTransactionStateCreatesSendContextLazilyTest()
-        : TestCase("UnifiedBus - finite CTP Transaction state creates send context lazily")
-    {
-    }
-
-  private:
+    UbCtpIdleReprepareKeepsJettyProgressTest()
+        : TestCase("CTP idle unprepare and reprepare retain Jetty cursor and RCID") {}
     void DoRun() override
     {
-        Ptr<Node> node = BuildSinglePortCtpNode();
-        Ptr<UbController> controller = node->GetObject<UbController>();
-        Ptr<UbTransaction> transaction = controller->GetUbTransaction();
-        Ptr<UbCtpTransportService> service = controller->GetCtpTransportService();
-        UbCtpEntityKey key{.srcEntityId = 10,
-                           .dstNodeId = 1,
-                           .dstEntityId = 11,
-                           .vl = 7};
-
-        UbCtpTransactionState& state = transaction->GetOrCreateCtpTransactionState(key);
-        NS_TEST_ASSERT_MSG_EQ(state.context,
-                              nullptr,
-                              "Pre-send Transaction state must not allocate a send window");
-        NS_TEST_ASSERT_MSG_EQ(service->HasTransactionContextForTesting(key),
-                              false,
-                              "State presence must not be reported as send-context presence");
-        NS_TEST_ASSERT_MSG_EQ(transaction->TryRetireCtpTransactionState(key),
-                              true,
-                              "Context-free state should retire without a send window");
-        NS_TEST_ASSERT_MSG_EQ(transaction->FindCtpTransactionState(key),
-                              nullptr,
-                              "Receiver-only retirement should erase the finite state");
-
-        Ptr<UbCtpTransactionContext> context = service->GetOrCreateTransactionContext(key);
-        NS_TEST_ASSERT_MSG_NE(context,
-                              nullptr,
-                              "The existing send-window seam should allocate on first use");
-        NS_TEST_ASSERT_MSG_EQ(service->HasTransactionContextForTesting(key),
-                              true,
-                              "The context query should observe the allocated send window");
-        NS_TEST_ASSERT_MSG_EQ(context->TryAdmit(0), true, "Sequence zero should enter the window");
-        context->MarkTaAck(0);
-        NS_TEST_ASSERT_MSG_EQ(transaction->TryRetireCtpTransactionState(key),
-                              true,
-                              "A drained send window should permit finite state retirement");
-
-        UbCtpTransactionState& recreated = transaction->GetOrCreateCtpTransactionState(key);
-        NS_TEST_ASSERT_MSG_EQ(recreated.context,
-                              nullptr,
-                              "Recreated finite state should remain lightweight until send use");
-        NS_TEST_ASSERT_MSG_EQ(service->GetOrCreateTransactionContext(key)->GetSendNext(),
-                              1u,
-                              "Lazy context recreation must preserve the retained TASSN cursor");
-
+        auto node = BuildSinglePortCtpNode();
+        auto peer = BuildSinglePortCtpNode();
+        auto controller = node->GetObject<UbController>();
+        auto service = controller->GetCtpTransportService();
+        const UbCtpEntityKey key{1, peer->GetId(), 1, 7};
+        auto jetty = SubmitCtpFixture(node, key);
+        auto rcid = controller->GetUbTransaction()->GetCtpRequesterRcid(0);
+        NS_TEST_ASSERT_MSG_EQ(service->UnprepareJetty(0), false, "active work prevents unprepare");
+        NS_TEST_ASSERT_MSG_NE(service->GetOrCreateQueue(key, 0, key.vl)->GetNextPacket(), nullptr,
+                              "model request handoff before injecting its response");
+        service->CompleteFromTaAckForTest(0, 0);
+        NS_TEST_ASSERT_MSG_EQ(controller->GetUbTransaction()->GetResidentSegmentCount(), 0u,
+                              "sole segment backing retired");
+        NS_TEST_ASSERT_MSG_EQ(service->UnprepareJetty(0), true, "idle unprepare");
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "reprepare same generation");
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxtForTest(), 1u, "send cursor retained");
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUnaForTest(), 1u, "completion cursor retained");
+        NS_TEST_ASSERT_MSG_EQ(*controller->GetUbTransaction()->GetCtpRequesterRcid(0), *rcid,
+                              "same generation retains RCID");
         Simulator::Destroy();
     }
 };
@@ -31177,29 +31868,27 @@ class UbCtpTaAckCompletionHelperTest : public TestCase
     void DoRun() override
     {
         Ptr<Node> node = BuildSinglePortCtpNode();
+        BuildSinglePortCtpNode();
         Ptr<UbCtpTransportService> service =
             node->GetObject<UbController>()->GetCtpTransportService();
-        UbCtpEntityKey key{.srcEntityId = 10,
+        UbCtpEntityKey key{.srcEntityId = 1,
                            .dstNodeId = 1,
-                           .dstEntityId = 11,
+                           .dstEntityId = 1,
                            .vl = 7};
-        Ptr<UbCtpTransactionContext> context = service->GetOrCreateTransactionContext(key);
-
-        NS_TEST_ASSERT_MSG_EQ(context->TryAdmit(0), true, "seq 0 should be outstanding");
-        NS_TEST_ASSERT_MSG_EQ(context->TryAdmit(1), true, "seq 1 should be outstanding");
+        auto context = SubmitCtpFixture(node, key, 2 * UB_MTU_BYTE);
 
         service->RecordCnpForTest(key);
-        NS_TEST_ASSERT_MSG_EQ(context->GetCompleteUna(),
+        NS_TEST_ASSERT_MSG_EQ(context->GetTaSsnSndUnaForTest(),
                               0u,
                               "CNP must not complete a transaction");
 
-        service->CompleteFromTaAckForTest(key, 1);
-        NS_TEST_ASSERT_MSG_EQ(context->GetCompleteUna(),
+        service->CompleteFromTaAckForTest(0, 1);
+        NS_TEST_ASSERT_MSG_EQ(context->GetTaSsnSndUnaForTest(),
                               0u,
                               "out-of-order TAACK should wait for the base sequence");
 
-        service->CompleteFromTaAckForTest(key, 0);
-        NS_TEST_ASSERT_MSG_EQ(context->GetCompleteUna(),
+        service->CompleteFromTaAckForTest(0, 0);
+        NS_TEST_ASSERT_MSG_EQ(context->GetTaSsnSndUnaForTest(),
                               2u,
                               "contiguous TAACKs should advance complete UNA");
 
@@ -31225,6 +31914,11 @@ class UbCtpWireAckRequiresExactEntityContextTest : public TestCase
         controller->CreateCtpEntity(7, {0});
         controller->FreezeCtpEntities();
         Ptr<Node> remoteNode = CreateObject<Node>();
+        InitNode(remoteNode, UB_DEVICE, 1, false);
+        auto peer = remoteNode->GetObject<UbController>();
+        peer->CreateCtpEntity(50, {0});
+        peer->CreateCtpEntity(70, {0});
+        peer->FreezeCtpEntities();
         Ptr<UbCtpTransportService> service = controller->GetCtpTransportService();
         UbCtpEntityKey entity5{.srcEntityId = 5,
                                .dstNodeId = 1,
@@ -31234,12 +31928,7 @@ class UbCtpWireAckRequiresExactEntityContextTest : public TestCase
                                .dstNodeId = 1,
                                .dstEntityId = 70,
                                .vl = 7};
-        Ptr<UbCtpTransactionContext> entity5Context =
-            service->GetOrCreateTransactionContext(entity5);
-        service->GetOrCreateTransactionContext(entity7);
-        NS_TEST_ASSERT_MSG_EQ(entity5Context->TryAdmit(0),
-                              true,
-                              "entity 5 should have one outstanding transaction");
+        auto entity5Context = SubmitCtpFixture(node, entity5);
 
         UbCtpEntityKey ackWireKey{.srcEntityId = 70,
                                   .dstNodeId = node->GetId(),
@@ -31251,9 +31940,9 @@ class UbCtpWireAckRequiresExactEntityContextTest : public TestCase
                                            ackWireKey);
 
         NS_TEST_ASSERT_MSG_EQ(service->HandleReceivedPacket(ackPacket, 0),
-                              true,
+                              false,
                               "wire TAACK should remain scoped to its exact Entity context");
-        NS_TEST_ASSERT_MSG_EQ(entity5Context->GetCompleteUna(),
+        NS_TEST_ASSERT_MSG_EQ(entity5Context->GetTaSsnSndUnaForTest(),
                               0u,
                               "wire TAACK for Entity 7 must not complete Entity 5");
 
@@ -31273,17 +31962,14 @@ class UbCtpWireTaAckCompletesReverseEntityContextTest : public TestCase
     void DoRun() override
     {
         Ptr<Node> node = BuildSinglePortCtpNode();
-        Ptr<Node> remoteNode = CreateObject<Node>();
+        Ptr<Node> remoteNode = BuildSinglePortCtpNode();
         Ptr<UbCtpTransportService> service =
             node->GetObject<UbController>()->GetCtpTransportService();
         UbCtpEntityKey requestKey{.srcEntityId = 1,
                                   .dstNodeId = 1,
                                   .dstEntityId = 1,
                                   .vl = 7};
-        Ptr<UbCtpTransactionContext> context = service->GetOrCreateTransactionContext(requestKey);
-        NS_TEST_ASSERT_MSG_EQ(context->TryAdmit(0),
-                              true,
-                              "request Entity context should admit sequence 0");
+        auto context = SubmitCtpFixture(node, requestKey);
 
         UbCtpEntityKey responseWireKey{.srcEntityId = 1,
                                        .dstNodeId = 0,
@@ -31297,7 +31983,7 @@ class UbCtpWireTaAckCompletesReverseEntityContextTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(service->HandleReceivedPacket(ackPacket, 0),
                               true,
                               "response-direction wire TAACK should match request context");
-        NS_TEST_ASSERT_MSG_EQ(context->GetCompleteUna(),
+        NS_TEST_ASSERT_MSG_EQ(context->GetTaSsnSndUnaForTest(),
                               1u,
                               "request context should complete sequence 0");
 
@@ -31359,15 +32045,14 @@ class UbCtpWireTaAckUnwrapsLogicalTassnTest : public TestCase
     void DoRun() override
     {
         Ptr<Node> node = BuildSinglePortCtpNode();
-        Ptr<Node> remoteNode = CreateObject<Node>();
+        Ptr<Node> remoteNode = BuildSinglePortCtpNode();
         Ptr<UbCtpTransportService> service =
             node->GetObject<UbController>()->GetCtpTransportService();
         UbCtpEntityKey requestKey{.srcEntityId = 1,
                                   .dstNodeId = 1,
                                   .dstEntityId = 1,
                                   .vl = 7};
-        Ptr<UbCtpTransactionContext> context = service->GetOrCreateTransactionContext(requestKey);
-        context->SetWindowForTest(65536, 65537);
+        auto context = SubmitCtpFixture(node, requestKey, 64, 65536);
 
         UbCtpEntityKey responseWireKey{.srcEntityId = 1,
                                        .dstNodeId = 0,
@@ -31381,7 +32066,7 @@ class UbCtpWireTaAckUnwrapsLogicalTassnTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(service->HandleReceivedPacket(ackPacket, 0),
                               true,
                               "wire TAACK should unwrap low 16 bits into outstanding range");
-        NS_TEST_ASSERT_MSG_EQ(context->GetCompleteUna(),
+        NS_TEST_ASSERT_MSG_EQ(context->GetTaSsnSndUnaForTest(),
                               65537u,
                               "logical TASSN 65536 should complete from wire ACK 0");
 
@@ -31413,21 +32098,16 @@ class UbCtpSendSegmentFragmentsPayloadTest : public TestCase
         segment->SetResLenBytes(payloadBytes);
         segment->SetCarrierBytes(payloadBytes);
 
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(segment, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, segment, key),
                               false,
                               "CTP must reject segmentation work that belongs to Transaction");
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key),
                               0u,
                               "Rejected oversized segment must not queue a packet");
 
-        Ptr<UbCtpTransactionContext> context = service->GetOrCreateTransactionContext(key);
-        NS_TEST_ASSERT_MSG_EQ(context->GetSendNext(),
-                              0u,
-                              "Rejected oversized segment must not consume a TASSN");
-        NS_TEST_ASSERT_MSG_EQ(context->GetOutstandingCount(),
-                              0u,
-                              "Rejected oversized segment must not occupy a transaction slot");
-
+        NS_TEST_ASSERT_MSG_EQ(
+            node->GetObject<UbController>()->GetUbTransaction()->GetResidentSegmentCount(),
+                              0u, "rejected oversized work creates no segment backing");
         Simulator::Destroy();
     }
 };
@@ -31456,7 +32136,7 @@ class UbCtpSendSegmentRemainderPayloadTest : public TestCase
         segment->SetResLenBytes(payloadBytes);
         segment->SetCarrierBytes(payloadBytes);
 
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(segment, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, segment, key),
                               false,
                               "Transaction must split a segment before CTP admission");
 
@@ -31497,23 +32177,23 @@ class UbCtpFragmentedSegmentDoesNotBlockNextTaSsnTest : public TestCase
         first->SetResLenBytes(16u * UB_MTU_BYTE);
         first->SetCarrierBytes(16u * UB_MTU_BYTE);
 
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(first, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, first, key),
                               false,
                               "Oversized segment should be rejected at the CTP seam");
         Ptr<UbWqeSegment> valid = CreateCtpWriteSegment(0);
         valid->SetSport(0);
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(valid, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, valid, key),
                               true,
                               "Next valid segment should retain TASSN 0 after rejection");
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key),
                               1u,
                               "Only the valid one-packet segment should be queued");
 
-        Ptr<UbCtpTransactionContext> context = service->GetOrCreateTransactionContext(key);
-        NS_TEST_ASSERT_MSG_EQ(context->GetSendNext(),
+        auto context = node->GetObject<UbController>()->GetUbFunction()->GetJetty(0);
+        NS_TEST_ASSERT_MSG_EQ(context->GetTaSsnSndNxtForTest(),
                               1u,
                               "Only the valid segment should consume one transaction sequence");
-        NS_TEST_ASSERT_MSG_EQ(context->GetOutstandingCount(),
+        NS_TEST_ASSERT_MSG_EQ((context->GetTaSsnSndNxtForTest() - context->GetTaSsnSndUnaForTest()),
                               1u,
                               "Rejected oversized work must not consume a transaction slot");
 
@@ -31543,7 +32223,7 @@ class UbCtpSendSegmentQueueTest : public TestCase
 
         Ptr<UbWqeSegment> first = CreateCtpWriteSegment(0);
         first->SetSport(0);
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(first, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, first, key),
                               true,
                               "first in-order CTP segment should be queued");
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key),
@@ -31552,7 +32232,7 @@ class UbCtpSendSegmentQueueTest : public TestCase
 
         Ptr<UbWqeSegment> duplicate = CreateCtpWriteSegment(0);
         duplicate->SetSport(0);
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(duplicate, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, duplicate, key),
                               false,
                               "duplicate TA SSN should be rejected by TryAdmit");
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key),
@@ -31583,10 +32263,6 @@ class UbCtpRejectedSegmentDoesNotCreateQueueOrRequireRouteTest : public TestCase
                            .dstEntityId = 11,
                            .vl = 7};
 
-        Ptr<UbCtpTransactionContext> context = service->GetOrCreateTransactionContext(key);
-        NS_TEST_ASSERT_MSG_EQ(context->TryAdmit(0),
-                              true,
-                              "test setup should reserve the first CTP transaction sequence");
         NS_TEST_ASSERT_MSG_EQ(service->SendSegment(CreateCtpWriteSegment(0), key),
                               false,
                               "rejected duplicate CTP segment should return false without routing");
@@ -31624,7 +32300,7 @@ class UbCtpExplicitSourcePortRequiresPeerEntityTest : public TestCase
                                .vl = 7};
             Ptr<UbWqeSegment> segment = CreateCtpWriteSegment(0);
             segment->SetSport(0);
-            service->SendSegment(segment, key);
+            SubmitCtpSegmentFixture(service, segment, key);
         });
 
         NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(status),
@@ -31703,7 +32379,7 @@ class UbCtpSendSegmentRegistersAndTriggersPortTest : public TestCase
         first->SetSrc(topo.sender->GetId());
         first->SetDest(topo.receiver->GetId());
         first->SetSport(static_cast<uint8_t>(outPort));
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(first, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, first, key),
                               true,
                               "CTP send should admit and enqueue seq 0");
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key, outPort, key.vl),
@@ -31717,7 +32393,7 @@ class UbCtpSendSegmentRegistersAndTriggersPortTest : public TestCase
         second->SetSrc(topo.sender->GetId());
         second->SetDest(topo.receiver->GetId());
         second->SetSport(static_cast<uint8_t>(outPort));
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(second, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, second, key),
                               true,
                               "CTP send should admit and enqueue seq 1");
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key, outPort, key.vl),
@@ -31771,7 +32447,7 @@ class UbCtpQueueBackpressurePreservesPacketAndRegistrationTest : public TestCase
         segment->SetSrc(topo.sender->GetId());
         segment->SetDest(topo.receiver->GetId());
         segment->SetSport(static_cast<uint8_t>(outPort));
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(segment, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, segment, key),
                               true,
                               "CTP send should enqueue before egress backpressure is observed");
         Simulator::Stop(NanoSeconds(100));
@@ -31824,28 +32500,22 @@ class UbCtpDataAckLifecycleAndTransactionCleanupTest : public TestCase
                            .dstEntityId = 1,
                            .vl = 7};
 
-        Ptr<UbWqeSegment> segment = CreateCtpWriteSegment(0);
-        segment->SetSrc(topo.sender->GetId());
-        segment->SetDest(topo.receiver->GetId());
-        segment->SetSport(static_cast<uint8_t>(topo.senderPort->GetIfIndex()));
-        NS_TEST_ASSERT_MSG_EQ(senderService->SendSegment(segment, key),
-                              true,
-                              "CTP DATA should enter the production transmit path");
+        SubmitCtpFixture(topo.sender, key);
 
         Simulator::Stop(MilliSeconds(1));
         Simulator::Run();
 
         Ptr<UbController> receiverController = topo.receiver->GetObject<UbController>();
-        NS_TEST_ASSERT_MSG_EQ(senderController->GetUbTransaction()->FindCtpTransactionState(key),
-                              nullptr,
+        NS_TEST_ASSERT_MSG_EQ(senderController->GetUbTransaction()->GetResidentSegmentCount(),
+                              0u,
                               "Completed initiator Transaction state should retire independently");
         UbCtpEntityKey reverseKey{.srcEntityId = key.dstEntityId,
                                   .dstNodeId = topo.sender->GetId(),
                                   .dstEntityId = key.srcEntityId,
                                   .vl = key.vl};
         NS_TEST_ASSERT_MSG_EQ(
-            receiverController->GetUbTransaction()->FindCtpTransactionState(reverseKey),
-            nullptr,
+            receiverController->GetUbTransaction()->GetResidentSegmentCount(),
+            0u,
             "One complete CTP TP Packet must leave no target-side assembly state");
 
         Simulator::Destroy();
@@ -31881,26 +32551,533 @@ class UbCtpRouteLossKeepsTransactionOutstandingTest : public TestCase
         segment->SetSrc(topo.sender->GetId());
         segment->SetDest(topo.receiver->GetId());
         segment->SetSport(static_cast<uint8_t>(topo.senderPort->GetIfIndex()));
-        NS_TEST_ASSERT_MSG_EQ(service->SendSegment(segment, key),
+        NS_TEST_ASSERT_MSG_EQ(SubmitCtpSegmentFixture(service, segment, key),
                               true,
                               "CTP DATA should be admitted before downstream route loss");
 
         Simulator::Stop(MilliSeconds(1));
         Simulator::Run();
 
-        const UbCtpTransactionState* state =
-            controller->GetUbTransaction()->FindCtpTransactionState(key);
-        NS_TEST_ASSERT_MSG_NE(state,
-                              nullptr,
-                              "Loss without recovery must keep Transaction work visible");
-        NS_TEST_ASSERT_MSG_EQ(state->outstandingSegments.size(),
-                              1u,
-                              "Unresolved CTP loss must not force-complete the segment");
-        NS_TEST_ASSERT_MSG_EQ(state->context->GetOutstandingCount(),
-                              1u,
-                              "Unresolved CTP loss must retain window occupancy");
+        NS_TEST_ASSERT_MSG_EQ(controller->GetUbTransaction()->GetResidentSegmentCount(),
+                              1u, "unresolved route loss retains the exact SegmentRecord");
+        auto jetty = controller->GetUbFunction()->GetJetty(0);
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxtForTest() - jetty->GetTaSsnSndUnaForTest(),
+                              1u, "unresolved route loss retains Jetty window occupancy");
 
         Simulator::Destroy();
+    }
+};
+
+class UbCtpRequesterQueueRetirementTest : public TestCase
+{
+  public:
+    explicit UbCtpRequesterQueueRetirementTest(UbDestroyReason reason)
+        : TestCase(reason == UbDestroyReason::ERROR
+                       ? "CTP abort removes only exact requester source packets"
+                       : "CTP run-stop removes only exact requester source packets"),
+          m_reason(reason) {}
+
+    void DoRun() override
+    {
+        Config::Reset();
+        auto topo = BuildLocalTpTopology();
+        auto controller = topo.sender->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        auto transaction = controller->GetUbTransaction();
+        auto service = controller->GetCtpTransportService();
+        const UbCtpEntityKey key{1, topo.receiver->GetId(), 1, 7};
+        topo.senderPort->GetUbQueue()->SetAttribute("MaxEgressBytes", UintegerValue(0));
+        for (uint32_t id : {0u, 1u})
+        {
+            function->CreateJetty(topo.sender->GetId(), key.dstNodeId, id);
+            auto jetty = function->GetJetty(id);
+            NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "prepare requester");
+            jetty->SetWqeCompletionCallback(
+                MakeCallback(&UbCtpRequesterQueueRetirementTest::OnComplete, this));
+            auto wqe = CreateCtpWqeForKey(function, topo.sender->GetId(), key, id);
+            wqe->SetSport(0);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->SubmitCtpWqe(wqe, id, key).status),
+                                  0, "admit real request");
+        }
+        auto queue = service->GetOrCreateQueue(key, 0, key.vl);
+        auto firstRequest = queue->PeekNextPacket();
+        // A target response goes in the same source queue and echoes remote RCID0, which
+        // numerically collides with the local requester. It has no local requester ownership.
+        auto response = CreateCtpTaAckResponseSegment(0);
+        response->SetSrc(topo.sender->GetId());
+        response->SetDest(key.dstNodeId);
+        NS_TEST_ASSERT_MSG_EQ(service->SendResponseSegmentForTest(response, key), true,
+                              "enqueue reverse target ACK with the same numeric RCID");
+        auto ack = queue->PeekNextPacket();
+        response->SetType(UbTransactionOpcode::READ_RESPONSE);
+        response->SetRequestOpcode(UbTransactionOpcode::READ);
+        response->SetSize(64);
+        response->SetPayloadBytes(64);
+        NS_TEST_ASSERT_MSG_EQ(service->SendResponseSegmentForTest(response, key), true,
+                              "enqueue reverse response in DATA class too");
+        auto cnp = BuildCtpCnpPacket(topo.sender->GetId(), key);
+        queue->EnqueueCnp(cnp);
+        Simulator::Stop(NanoSeconds(100));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(queue->GetQueuedPacketCountForTest(), 5u, "all packets retained");
+        UbLifecycleResourceIdentity oldOwner;
+        function->TryGetJettyLifecycleIdentity(0, oldOwner);
+        const auto oldRcid = *transaction->GetCtpRequesterRcid(0);
+        NS_TEST_EXPECT_MSG_EQ(static_cast<int>(function->DestroyJetty(0, m_reason)),
+                              static_cast<int>(UbDestroyStatus::COMPLETED), "abort drains locally");
+        NS_TEST_EXPECT_MSG_EQ(queue->GetQueuedPacketCountForTest(), 4u,
+                              "remove only the canceled local request");
+        NS_TEST_EXPECT_MSG_EQ(m_completions[0], 1u, "terminal exactly once");
+        NS_TEST_EXPECT_MSG_EQ(static_cast<int>(m_outcomes[0]),
+                              static_cast<int>(m_reason == UbDestroyReason::ERROR
+                                                   ? UbWorkOutcome::FAILED
+                                                   : UbWorkOutcome::FLUSHED),
+                              "preserve typed terminal");
+        NS_TEST_EXPECT_MSG_EQ(m_completions[1], 0u, "other requester still pending");
+        NS_TEST_EXPECT_MSG_EQ(queue->GetNextPacket(), cnp, "CNP remains highest priority");
+        NS_TEST_EXPECT_MSG_EQ(queue->GetNextPacket(), ack, "ACK remains ahead of DATA");
+        auto retained = queue->GetNextPacket();
+        NS_TEST_EXPECT_MSG_NE(retained, firstRequest, "DATA head belongs to other requester");
+        NS_TEST_EXPECT_MSG_NE(queue->GetNextPacket(), nullptr, "reverse DATA response retained");
+        while (!queue->IsEmpty()) queue->GetNextPacket(); // Keep RED cleanup bounded too.
+        auto snapshot = topo.sender->GetObject<UbLifecycleCoordinator>()->GetSnapshot(oldOwner);
+        NS_TEST_EXPECT_MSG_EQ(snapshot.retired, true, "old owner backing retired");
+        NS_TEST_EXPECT_MSG_EQ(snapshot.activeTrackedEventLeases, 0u, "no old event residue");
+        function->CreateJetty(topo.sender->GetId(), key.dstNodeId, 0);
+        auto replacement = function->GetJetty(0);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(replacement, key), true, "recreate caller ID");
+        UbLifecycleResourceIdentity newOwner;
+        function->TryGetJettyLifecycleIdentity(0, newOwner);
+        NS_TEST_EXPECT_MSG_NE(newOwner.generation, oldOwner.generation, "fresh exact owner");
+        NS_TEST_EXPECT_MSG_NE(*transaction->GetCtpRequesterRcid(0), oldRcid, "RCID never reused");
+        auto fresh = CreateCtpWqeForKey(function, topo.sender->GetId(), key, 2);
+        fresh->SetSport(0);
+        NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->SubmitCtpWqe(fresh, 0, key).status),
+                              0, "replacement owns a new queued request");
+        service->RemoveRequesterPackets(oldOwner);
+        NS_TEST_EXPECT_MSG_EQ(queue->GetQueuedPacketCountForTest(), 1u,
+                              "old generation cleanup cannot delete replacement request");
+        NS_TEST_EXPECT_MSG_EQ(service->HasRequesterPackets(newOwner), true, "exact new ownership");
+        Simulator::Destroy();
+        Config::Reset();
+    }
+  private:
+    void OnComplete(UbWqeCompletion completion)
+    {
+        ++m_completions[completion.wqeId];
+        m_outcomes[completion.wqeId] = completion.outcome;
+    }
+    UbDestroyReason m_reason;
+    std::map<uint32_t, uint32_t> m_completions;
+    std::map<uint32_t, UbWorkOutcome> m_outcomes;
+};
+
+class UbCtpDelayedRequesterRetirementTest : public TestCase
+{
+  public:
+    UbCtpDelayedRequesterRetirementTest(UbDestroyReason reason, bool running)
+        : TestCase("CTP delayed requester retirement reason=" +
+                   std::to_string(static_cast<int>(reason)) + (running ? " running" : " pending")),
+          m_reason(reason), m_running(running) {}
+
+    void DoRun() override
+    {
+        Config::Reset();
+        auto node = BuildSinglePortCtpNode();
+        auto peer = BuildSinglePortCtpNode();
+        auto controller = node->GetObject<UbController>();
+        m_function = controller->GetUbFunction();
+        auto transaction = controller->GetUbTransaction();
+        auto service = controller->GetCtpTransportService();
+        const UbCtpEntityKey key{1, peer->GetId(), 1, 7};
+        service->SetAttribute("DelayTaAckSrcNode", UintegerValue(node->GetId()));
+        service->SetAttribute("DelayTaAckDstNode", UintegerValue(key.dstNodeId));
+        service->SetAttribute("DelayTaAckSequence", UintegerValue(0));
+        service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(10)));
+        auto jetty = SubmitCtpFixture(node, key);
+        // The injected response models a request already handed off from the source queue.
+        auto queue = service->GetOrCreateQueue(key, 0, key.vl);
+        NS_TEST_ASSERT_MSG_NE(queue->GetNextPacket(), nullptr, "handoff before response");
+        jetty->SetWqeCompletionCallback(
+            MakeCallback(&UbCtpDelayedRequesterRetirementTest::OnComplete, this));
+        m_function->TryGetJettyLifecycleIdentity(0, m_owner);
+        m_coordinator = node->GetObject<UbLifecycleCoordinator>();
+        const auto oldRcid = *transaction->GetCtpRequesterRcid(0);
+        service->CompleteFromTaAckForTest(0, 0);
+        service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(20)));
+        service->CompleteFromTaAckForTest(0, 0); // Duplicate validated before either resolves.
+        NS_TEST_EXPECT_MSG_EQ(m_coordinator->GetSnapshot(m_owner).activeTrackedEventLeases,
+                              2u, "both callbacks lease exact requester");
+        if (m_running)
+        {
+            service->TraceConnectWithoutContext("LastPacketACKsNotify",
+                MakeCallback(&UbCtpDelayedRequesterRetirementTest::OnAck, this));
+        }
+        else
+        {
+            RequestDestroy();
+        }
+        Simulator::Stop(NanoSeconds(5));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(m_completed, 0u, "completion delay must not be skipped");
+        if (m_reason == UbDestroyReason::EXPLICIT || m_running)
+            NS_TEST_EXPECT_MSG_NE(m_function->GetJetty(0), nullptr, "backing retained for delay");
+        Simulator::Stop(NanoSeconds(30));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(m_function->GetJetty(0), nullptr, "retire after local obligations");
+        NS_TEST_EXPECT_MSG_EQ(m_terminals, 1u, "one typed terminal despite duplicate callback");
+        NS_TEST_EXPECT_MSG_EQ(m_completed, (m_reason == UbDestroyReason::EXPLICIT ? 1u : 0u),
+                              "grace completes, abort or force does not succeed");
+        NS_TEST_EXPECT_MSG_EQ(m_destroyed,
+                              (m_reason == UbDestroyReason::EXPLICIT || m_running ? 1u : 0u),
+                              "only asynchronous destroy invokes callback");
+        auto snapshot = m_coordinator->GetSnapshot(m_owner);
+        NS_TEST_EXPECT_MSG_EQ(snapshot.retired, true, "exact old owner retired");
+        NS_TEST_EXPECT_MSG_EQ(snapshot.activeTrackedEventLeases, 0u, "running lease resolved");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "no operation residue");
+        m_function->CreateJetty(node->GetId(), key.dstNodeId, 0);
+        auto replacement = m_function->GetJetty(0);
+        NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(replacement, key), true,
+                              "recreate after unwind");
+        NS_TEST_EXPECT_MSG_NE(*transaction->GetCtpRequesterRcid(0), oldRcid, "new wire identity");
+        service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(0)));
+        auto wqe = CreateCtpWqeForKey(m_function, node->GetId(), key, 44);
+        wqe->SetSport(0);
+        NS_TEST_ASSERT_MSG_EQ(static_cast<int>(m_function->SubmitCtpWqe(wqe, 0, key).status),
+                              0, "new generation accepts new work");
+        auto oldAck = CreateCtpTaAckResponseSegment(0);
+        oldAck->SetCtpRequesterIdentity(oldRcid, 1);
+        const UbCtpEntityKey reverse{1, node->GetId(), 1, 7};
+        NS_TEST_EXPECT_MSG_EQ(service->HandleReceivedPacket(
+            BuildCtpResponsePacketFromNode(peer, oldAck, reverse), 0), false,
+            "retired RCID late wire response rejected");
+        Simulator::Stop(NanoSeconds(30));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(replacement->GetTaSsnSndUna(), 0u,
+                              "old canceled callbacks and late wire cannot finish replacement");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetActiveOperationCount(), 1u, "new work still live");
+        Simulator::Destroy();
+        Config::Reset();
+    }
+  private:
+    void RequestDestroy()
+    {
+        auto result = m_function->DestroyJetty(0, m_reason,
+            MakeCallback(&UbCtpDelayedRequesterRetirementTest::OnDestroyed, this));
+        NS_TEST_EXPECT_MSG_EQ(static_cast<int>(result),
+            static_cast<int>(m_running || m_reason == UbDestroyReason::EXPLICIT
+                                 ? UbDestroyStatus::PENDING : UbDestroyStatus::COMPLETED),
+            "running callback retains backing until unwind");
+    }
+    void OnAck(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t,
+               uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)
+    {
+        NS_TEST_EXPECT_MSG_EQ(m_coordinator->GetSnapshot(m_owner).activeTrackedEventLeases,
+                              2u, "one running and one pending completion");
+        RequestDestroy();
+        NS_TEST_EXPECT_MSG_NE(m_function->GetJetty(0), nullptr, "running callback pins owner");
+    }
+    void OnComplete(UbWqeCompletion completion)
+    {
+        ++m_terminals;
+        if (completion.outcome == UbWorkOutcome::COMPLETED) ++m_completed;
+        else NS_TEST_EXPECT_MSG_EQ(static_cast<int>(completion.outcome),
+            static_cast<int>(m_reason == UbDestroyReason::ERROR
+                                 ? UbWorkOutcome::FAILED : UbWorkOutcome::FLUSHED),
+                                 "typed failure");
+    }
+    void OnDestroyed(UbLifecycleResourceIdentity owner, UbDestroyStatus status)
+    {
+        NS_TEST_EXPECT_MSG_EQ(owner, m_owner, "callback identifies exact old generation");
+        NS_TEST_EXPECT_MSG_EQ(static_cast<int>(status),
+                              static_cast<int>(UbDestroyStatus::COMPLETED),
+                              "destroy succeeded");
+        NS_TEST_EXPECT_MSG_EQ(m_function->GetJetty(0), nullptr, "erase before callback");
+        ++m_destroyed;
+    }
+    UbDestroyReason m_reason;
+    bool m_running;
+    Ptr<UbFunction> m_function;
+    Ptr<UbLifecycleCoordinator> m_coordinator;
+    UbLifecycleResourceIdentity m_owner;
+    uint32_t m_terminals{0}, m_completed{0}, m_destroyed{0};
+};
+
+class UbCtpRequesterNetworkRetirementTest : public TestCase
+{
+  public:
+    UbCtpRequesterNetworkRetirementTest(UbDestroyReason reason, bool afterHandoff)
+        : TestCase("CTP network requester retirement reason=" +
+                   std::to_string(static_cast<int>(reason)) +
+                   (afterHandoff ? " after handoff" : " dispatch pending")),
+          m_reason(reason), m_afterHandoff(afterHandoff) {}
+
+    void DoRun() override
+    {
+        Config::Reset();
+        auto topo = BuildLocalTpTopology();
+        auto controller = topo.sender->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        auto transaction = controller->GetUbTransaction();
+        auto service = controller->GetCtpTransportService();
+        controller->SetAttribute("InitiatorProtocolDispatchDelay", TimeValue(NanoSeconds(100)));
+        const UbCtpEntityKey key{1, topo.receiver->GetId(), 1, 7};
+        topo.receiver->GetObject<UbController>()->GetUbTransaction()->SetTargetExecutor(
+            UbTargetExecutor([this](Ptr<const UbWqeSegment> request, const UbTransactionRule&,
+                                   UbTargetCompletion done) {
+                ++m_requests[request->GetTaskId()];
+                m_held[request->GetTaskId()] = done;
+            }));
+        for (uint32_t id : {0u, 1u})
+        {
+            function->CreateJetty(topo.sender->GetId(), key.dstNodeId, id);
+            auto jetty = function->GetJetty(id);
+            NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true,
+                                  "prepare live requester");
+            jetty->SetWqeCompletionCallback(
+                MakeCallback(&UbCtpRequesterNetworkRetirementTest::OnComplete, this));
+            auto wqe = CreateCtpWqeForKey(function, topo.sender->GetId(), key, 100 + id);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->SubmitCtpWqe(wqe, id, key).status),
+                                  0, "accepted before dispatch");
+        }
+        NS_TEST_EXPECT_MSG_EQ(service->GetQueuedPacketCountForTest(key), 0u, "dispatch delay kept");
+        const auto oldRcid = *transaction->GetCtpRequesterRcid(0);
+        if (m_afterHandoff)
+        {
+            Simulator::Stop(MicroSeconds(10));
+            Simulator::Run();
+            NS_TEST_ASSERT_MSG_EQ(m_requests[100], 1u, "old request already at target");
+        }
+        auto result = function->DestroyJetty(0, m_reason,
+            MakeCallback(&UbCtpRequesterNetworkRetirementTest::OnDestroyed, this));
+        NS_TEST_EXPECT_MSG_EQ(static_cast<int>(result),
+            static_cast<int>(m_reason == UbDestroyReason::EXPLICIT
+                                 ? UbDestroyStatus::PENDING : UbDestroyStatus::COMPLETED),
+            "grace waits, abort cancels local accepted obligations");
+        if (m_reason == UbDestroyReason::EXPLICIT)
+        {
+            auto rejected = CreateCtpWqeForKey(function, topo.sender->GetId(), key, 103);
+            NS_TEST_EXPECT_MSG_NE(static_cast<int>(function->SubmitCtpWqe(rejected, 0, key).status),
+                                  0, "grace closes admission");
+            Simulator::Stop(NanoSeconds(50));
+            Simulator::Run();
+            NS_TEST_EXPECT_MSG_EQ(m_requests[100], 0u, "grace cannot bypass dispatch delay");
+            Simulator::Stop(MicroSeconds(10));
+            Simulator::Run();
+            NS_TEST_ASSERT_MSG_EQ(m_requests[100], 1u, "accepted work dispatches while draining");
+            NS_TEST_ASSERT_MSG_EQ(m_requests[101], 1u, "other requester remains held");
+            m_held.at(100)(UbWorkExecutionResult{});
+            Simulator::Stop(MicroSeconds(10));
+            Simulator::Run();
+            NS_TEST_EXPECT_MSG_EQ(function->GetJetty(0), nullptr, "owner-local grace finishes");
+            NS_TEST_EXPECT_MSG_NE(function->GetJetty(1), nullptr, "unrelated requester still live");
+            NS_TEST_EXPECT_MSG_EQ(m_terminals[100], 1u, "grace terminal once");
+            NS_TEST_EXPECT_MSG_EQ(static_cast<int>(m_outcomes[100]),
+                                  static_cast<int>(UbWorkOutcome::COMPLETED), "grace succeeds");
+            NS_TEST_EXPECT_MSG_EQ(m_destroyed, 1u, "pending destruction callback once");
+            NS_TEST_EXPECT_MSG_EQ(m_terminals[101], 0u, "no dependency on unrelated target");
+        }
+        else
+        {
+            NS_TEST_EXPECT_MSG_EQ(m_terminals[100], 1u, "abort or force terminal once");
+            NS_TEST_EXPECT_MSG_EQ(static_cast<int>(m_outcomes[100]),
+                static_cast<int>(m_reason == UbDestroyReason::ERROR
+                                     ? UbWorkOutcome::FAILED : UbWorkOutcome::FLUSHED),
+                "preserve terminal outcome");
+            function->CreateJetty(topo.sender->GetId(), key.dstNodeId, 0);
+            auto replacement = function->GetJetty(0);
+            NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(replacement, key), true,
+                                  "recreate caller ID");
+            NS_TEST_EXPECT_MSG_NE(*transaction->GetCtpRequesterRcid(0), oldRcid, "fresh RCID");
+            replacement->SetWqeCompletionCallback(
+                MakeCallback(&UbCtpRequesterNetworkRetirementTest::OnComplete, this));
+            auto fresh = CreateCtpWqeForKey(function, topo.sender->GetId(), key, 102);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->SubmitCtpWqe(fresh, 0, key).status),
+                                  0, "new generation accepts work");
+            Simulator::Stop(NanoSeconds(50));
+            Simulator::Run();
+            NS_TEST_EXPECT_MSG_EQ(m_requests[102], 0u, "new dispatch delay preserved");
+            Simulator::Stop(MicroSeconds(10));
+            Simulator::Run();
+            NS_TEST_ASSERT_MSG_EQ(m_requests[102], 1u, "new request reaches common executor");
+            NS_TEST_EXPECT_MSG_EQ(m_requests[100], (m_afterHandoff ? 1u : 0u),
+                                  "cancel pending dispatch; handed-off request may execute");
+            if (m_afterHandoff)
+            {
+                m_held.at(100)(UbWorkExecutionResult{}); // Remote execution finishes after abort.
+                Simulator::Stop(MicroSeconds(10));
+                Simulator::Run();
+                NS_TEST_EXPECT_MSG_EQ(replacement->GetTaSsnSndUna(), 0u,
+                                      "late real wire ACK cannot finish new generation");
+                NS_TEST_EXPECT_MSG_EQ(m_terminals[102], 0u, "new work remains held");
+                NS_TEST_EXPECT_MSG_EQ(m_terminals[100], 1u, "old terminal remains once");
+            }
+            m_held.at(102)(UbWorkExecutionResult{});
+            Simulator::Stop(MicroSeconds(10));
+            Simulator::Run();
+            NS_TEST_EXPECT_MSG_EQ(m_terminals[102], 1u, "new response completes new work once");
+        }
+        NS_TEST_ASSERT_MSG_EQ(m_requests[101], 1u, "unrelated request survives cleanup");
+        m_held.at(101)(UbWorkExecutionResult{});
+        Simulator::Stop(MicroSeconds(10));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(m_terminals[101], 1u, "unrelated requester completes once");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "all local work drains");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetResidentSegmentCount(), 0u, "no resident segments");
+        Simulator::Destroy();
+        Config::Reset();
+    }
+  private:
+    void OnComplete(UbWqeCompletion completion)
+    {
+        ++m_terminals[completion.wqeId];
+        m_outcomes[completion.wqeId] = completion.outcome;
+    }
+    void OnDestroyed(UbLifecycleResourceIdentity, UbDestroyStatus status)
+    {
+        NS_TEST_EXPECT_MSG_EQ(static_cast<int>(status),
+                              static_cast<int>(UbDestroyStatus::COMPLETED),
+                              "local drain callback");
+        ++m_destroyed;
+    }
+    UbDestroyReason m_reason;
+    bool m_afterHandoff;
+    uint32_t m_destroyed{0};
+    std::map<uint32_t, uint32_t> m_requests, m_terminals;
+    std::map<uint32_t, UbWorkOutcome> m_outcomes;
+    std::map<uint32_t, UbTargetCompletion> m_held;
+};
+
+class UbCtpPendingCallbackRecreateTest : public TestCase
+{
+  public:
+    UbCtpPendingCallbackRecreateTest()
+        : TestCase("CTP canceled delayed callback cannot reach replacement before old deadline") {}
+
+    void DoRun() override
+    {
+        Config::Reset();
+        auto node = BuildSinglePortCtpNode();
+        auto peer = BuildSinglePortCtpNode();
+        auto controller = node->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        auto service = controller->GetCtpTransportService();
+        auto transaction = controller->GetUbTransaction();
+        const UbCtpEntityKey key{1, peer->GetId(), 1, 7};
+        auto old = SubmitCtpFixture(node, key);
+        auto queue = service->GetOrCreateQueue(key, 0, key.vl);
+        queue->GetNextPacket();
+        service->SetAttribute("DelayTaAckSrcNode", UintegerValue(node->GetId()));
+        service->SetAttribute("DelayTaAckDstNode", UintegerValue(peer->GetId()));
+        service->SetAttribute("DelayTaAckSequence", UintegerValue(0));
+        service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(100)));
+        service->CompleteFromTaAckForTest(0, 0);
+        const auto oldRcid = *transaction->GetCtpRequesterRcid(0);
+        NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->DestroyJetty(0, UbDestroyReason::ERROR)),
+                              static_cast<int>(UbDestroyStatus::COMPLETED), "cancel old event");
+        auto fresh = SubmitCtpFixture(node, key);
+        queue->GetNextPacket();
+        NS_TEST_EXPECT_MSG_NE(*transaction->GetCtpRequesterRcid(0), oldRcid, "fresh RCID");
+        Simulator::Stop(NanoSeconds(200));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(fresh->GetTaSsnSndUna(), 0u, "old deadline cannot complete new work");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetResidentSegmentCount(), 1u, "new backing remains");
+        service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(0)));
+        service->CompleteFromTaAckForTest(0, 0);
+        NS_TEST_EXPECT_MSG_EQ(fresh->GetTaSsnSndUna(), 1u, "only new response completes it");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "new work drains");
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
+#ifndef _WIN32
+class UbCtpDelayedLiveIdentityMismatchTest : public TestCase
+{
+  public:
+    UbCtpDelayedLiveIdentityMismatchTest()
+        : TestCase("CTP delayed completion asserts contradictory live segment identity") {}
+
+    void DoRun() override
+    {
+        const int status = RunInChildProcess([]() {
+            auto node = BuildSinglePortCtpNode();
+            auto peer = BuildSinglePortCtpNode();
+            auto controller = node->GetObject<UbController>();
+            auto service = controller->GetCtpTransportService();
+            auto transaction = controller->GetUbTransaction();
+            const UbCtpEntityKey key{1, peer->GetId(), 1, 7};
+            SubmitCtpFixture(node, key);
+            service->GetOrCreateQueue(key, 0, key.vl)->GetNextPacket();
+            service->SetAttribute("DelayTaAckSrcNode", UintegerValue(node->GetId()));
+            service->SetAttribute("DelayTaAckDstNode", UintegerValue(peer->GetId()));
+            service->SetAttribute("DelayTaAckSequence", UintegerValue(0));
+            service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(10)));
+            service->CompleteFromTaAckForTest(0, 0);
+            UbCtpEntityKey matched;
+            std::string rejection;
+            auto request = transaction->FindCtpOutstanding(0, 0, matched, rejection);
+            auto corrupt = request->GetTransactionSegmentIdentity();
+            ++corrupt.generation;
+            request->SetTransactionCorrelation(request->GetTransactionOperationIdentity(), corrupt);
+            Simulator::Stop(NanoSeconds(20));
+            Simulator::Run();
+        });
+        NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(status), 1,
+                              "live contradiction is not ordinary stale work");
+        if (WIFSIGNALED(status))
+            NS_TEST_EXPECT_MSG_EQ(WTERMSIG(status), SIGABRT, "explicit internal error");
+    }
+};
+#endif
+
+class UbCtpDelayedDuplicateAcrossWrapTest : public TestCase
+{
+  public:
+    UbCtpDelayedDuplicateAcrossWrapTest()
+        : TestCase("CTP delayed duplicate retains absolute TASSN across later wire reuse") {}
+
+    void DoRun() override
+    {
+        Config::Reset();
+        auto node = BuildSinglePortCtpNode();
+        auto peer = BuildSinglePortCtpNode();
+        auto controller = node->GetObject<UbController>();
+        auto service = controller->GetCtpTransportService();
+        auto function = controller->GetUbFunction();
+        auto transaction = controller->GetUbTransaction();
+        const UbCtpEntityKey key{1, peer->GetId(), 1, 7};
+        auto jetty = SubmitCtpFixture(node, key);
+        auto queue = service->GetOrCreateQueue(key, 0, key.vl);
+        queue->GetNextPacket();
+        service->SetAttribute("DelayTaAckSrcNode", UintegerValue(node->GetId()));
+        service->SetAttribute("DelayTaAckDstNode", UintegerValue(peer->GetId()));
+        service->SetAttribute("DelayTaAckSequence", UintegerValue(0));
+        service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(10)));
+        service->CompleteFromTaAckForTest(0, 0);
+        service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(20)));
+        service->CompleteFromTaAckForTest(0, 0);
+        Simulator::Stop(NanoSeconds(15));
+        Simulator::Run();
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "original WQE resolved");
+        // Position the empty Jetty at the next wire cycle, then admit a real operation.
+        // The still-pending duplicate belongs to logical0, never to logical65536.
+        jetty->SetTaSsnSendWindowForTest(65536, 65536);
+        auto next = CreateCtpWqeForKey(function, node->GetId(), key, 42);
+        next->SetSport(0);
+        NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->SubmitCtpWqe(next, 0, key).status),
+                              0, "real accepted outstanding at repeated wire sequence");
+        queue->GetNextPacket();
+        Simulator::Stop(NanoSeconds(10));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndUna(), 65536u,
+                              "old callback leaves new work intact");
+        NS_TEST_EXPECT_MSG_EQ(transaction->GetResidentSegmentCount(), 1u, "new record still live");
+        service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(0)));
+        service->CompleteFromTaAckForTest(0, 65536);
+        NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndUna(), 65537u, "exact new response completes");
+        Simulator::Destroy();
+        Config::Reset();
     }
 };
 
@@ -31916,35 +33093,46 @@ class UbCtpDelayedTaAckTrackedEventCleanupTest : public TestCase
     void DoRun() override
     {
         Ptr<Node> node = BuildSinglePortCtpNode();
+        BuildSinglePortCtpNode();
         Ptr<UbController> controller = node->GetObject<UbController>();
         Ptr<UbCtpTransportService> service = controller->GetCtpTransportService();
-        UbCtpEntityKey key{.srcEntityId = 10,
+        UbCtpEntityKey key{.srcEntityId = 1,
                            .dstNodeId = 1,
-                           .dstEntityId = 11,
+                           .dstEntityId = 1,
                            .vl = 7};
         service->SetAttribute("DelayTaAckSrcNode", UintegerValue(node->GetId()));
         service->SetAttribute("DelayTaAckDstNode", UintegerValue(key.dstNodeId));
         service->SetAttribute("DelayTaAckSequence", UintegerValue(0));
         service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(10)));
-        NS_TEST_ASSERT_MSG_EQ(service->AdmitSegmentForTest(CreateCtpWriteSegment(0), key, 0),
-                              true,
-                              "Delayed TAACK fixture should admit one finite segment");
+        auto jetty = SubmitCtpFixture(node, key);
 
-        service->CompleteFromTaAckForTest(key, 0);
+        service->CompleteFromTaAckForTest(0, 0);
+        service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(20)));
+        service->CompleteFromTaAckForTest(0, 0);
         Ptr<UbLifecycleCoordinator> coordinator = node->GetObject<UbLifecycleCoordinator>();
-        const UbLifecycleResourceIdentity owner = service->GetLifecycleOwnerForTest();
+        UbLifecycleResourceIdentity owner;
+        controller->GetUbFunction()->TryGetJettyLifecycleIdentity(0, owner);
         NS_TEST_ASSERT_MSG_EQ(coordinator->GetSnapshot(owner).activeTrackedEventLeases,
-                              1u,
-                              "Pending delayed TAACK should hold one tracked-event lease");
+                              2u,
+                              "Each delayed completion leases the exact Jetty generation");
 
-        Simulator::Stop(NanoSeconds(20));
+        Simulator::Stop(NanoSeconds(15));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(controller->GetUbTransaction()->GetActiveOperationCount(), 0u,
+                              "first completion already retired WQE");
+        NS_TEST_EXPECT_MSG_EQ(coordinator->GetSnapshot(owner).activeTrackedEventLeases, 1u,
+                              "a later duplicate callback still belongs to this requester");
+        NS_TEST_EXPECT_MSG_EQ(
+            jetty->SetAttributeFailSafe("TaSegmentBytes", UintegerValue(64)), false,
+                              "pending owner callback prevents an idle parameter change");
+        Simulator::Stop(NanoSeconds(10));
         Simulator::Run();
 
         NS_TEST_ASSERT_MSG_EQ(coordinator->GetSnapshot(owner).activeTrackedEventLeases,
                               0u,
                               "Delayed TAACK callback should resolve its tracked-event lease");
-        NS_TEST_ASSERT_MSG_EQ(controller->GetUbTransaction()->FindCtpTransactionState(key),
-                              nullptr,
+        NS_TEST_ASSERT_MSG_EQ(controller->GetUbTransaction()->GetResidentSegmentCount(),
+                              0u,
                               "Delayed completion should retire the finite Transaction record");
 
         Simulator::Destroy();
@@ -31963,23 +33151,24 @@ class UbCtpDelayedTaAckDisposeKeepsUnresolvedWorkTest : public TestCase
     void DoRun() override
     {
         Ptr<Node> node = BuildSinglePortCtpNode();
+        BuildSinglePortCtpNode();
         Ptr<UbController> controller = node->GetObject<UbController>();
         Ptr<UbCtpTransportService> service = controller->GetCtpTransportService();
-        UbCtpEntityKey key{.srcEntityId = 10,
+        UbCtpEntityKey key{.srcEntityId = 1,
                            .dstNodeId = 1,
-                           .dstEntityId = 11,
+                           .dstEntityId = 1,
                            .vl = 7};
         service->SetAttribute("DelayTaAckSrcNode", UintegerValue(node->GetId()));
         service->SetAttribute("DelayTaAckDstNode", UintegerValue(key.dstNodeId));
         service->SetAttribute("DelayTaAckSequence", UintegerValue(0));
         service->SetAttribute("DelayTaAckTime", TimeValue(NanoSeconds(10)));
-        NS_TEST_ASSERT_MSG_EQ(service->AdmitSegmentForTest(CreateCtpWriteSegment(0), key, 0),
-                              true,
-                              "Dispose fixture should admit one finite segment");
-        service->CompleteFromTaAckForTest(key, 0);
+        auto jetty = SubmitCtpFixture(node, key);
+
+        service->CompleteFromTaAckForTest(0, 0);
 
         Ptr<UbLifecycleCoordinator> coordinator = node->GetObject<UbLifecycleCoordinator>();
-        const UbLifecycleResourceIdentity owner = service->GetLifecycleOwnerForTest();
+        UbLifecycleResourceIdentity owner;
+        controller->GetUbFunction()->TryGetJettyLifecycleIdentity(0, owner);
         NS_TEST_ASSERT_MSG_EQ(coordinator->GetSnapshot(owner).activeTrackedEventLeases,
                               1u,
                               "Pending delayed TAACK should hold a tracked-event lease");
@@ -31988,23 +33177,10 @@ class UbCtpDelayedTaAckDisposeKeepsUnresolvedWorkTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(coordinator->GetSnapshot(owner).activeTrackedEventLeases,
                               0u,
                               "CTP dispose should cancel and resolve the pending event lease");
-        const UbCtpTransactionState* state =
-            controller->GetUbTransaction()->FindCtpTransactionState(key);
-        NS_TEST_ASSERT_MSG_NE(state,
-                              nullptr,
-                              "Canceling the event must leave unresolved Transaction work visible");
-        if (state != nullptr)
-        {
-            NS_TEST_ASSERT_MSG_EQ(state->pendingCompletionEvents,
-                                  0u,
-                                  "Canceled delayed completion should release its Transaction hold");
-            NS_TEST_ASSERT_MSG_EQ(state->outstandingSegments.size(),
-                                  1u,
-                                  "Canceled delayed completion must not retire outstanding work");
-            NS_TEST_ASSERT_MSG_EQ(state->context->GetOutstandingCount(),
-                                  1u,
-                                  "Canceled delayed completion must not release window capacity");
-        }
+        NS_TEST_ASSERT_MSG_EQ(controller->GetUbTransaction()->GetResidentSegmentCount(),
+                              1u, "canceling completion retains unresolved operation backing");
+        NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUnaForTest(), 0u,
+                              "canceling completion cannot advance requester");
 
         Simulator::Stop(NanoSeconds(20));
         Simulator::Run();
@@ -32042,13 +33218,9 @@ class UbSwitchLdstRoutingKeyKeepsLegacySourcePortTest : public TestCase
         cnaHeader.SetNlp(UB_CNA_NLP_RTPH);
         packet->AddHeader(cnaHeader);
 
-        UbDataLink::AddPacketHeader(packet,
-                                    false,
-                                    false,
-                                    priority,
-                                    priority,
-                                    RoutingType::PER_PACKET_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_UB_MEM);
+        UbPacketFormat::PrependLink(packet,
+            {false, false, priority, priority,
+             RoutingType::PER_PACKET_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_UB_MEM});
 
         Ptr<UbSwitch> sw = CreateObject<UbSwitch>();
         const RoutingKey rtKey = sw->GetLdstRoutingKeyForTest(packet);
@@ -32100,13 +33272,9 @@ class UbSwitchClassifiesCtpCnaPacketTest : public TestCase
         cna24Header.SetServiceLevel(key.vl);
         cna24Header.SetNlp(UB_CNA_NLP_CTPH);
         ctp24Packet->AddHeader(cna24Header);
-        UbDataLink::AddPacketHeader(ctp24Packet,
-                                    false,
-                                    false,
-                                    key.vl,
-                                    key.vl,
-                                    RoutingType::PER_FLOW_SHORTEST_PATHS,
-                                    UbDatalinkHeaderConfig::PACKET_CNA24);
+        UbPacketFormat::PrependLink(ctp24Packet,
+            {false, false, key.vl, key.vl,
+             RoutingType::PER_FLOW_SHORTEST_PATHS, UbDatalinkHeaderConfig::PACKET_CNA24});
         NS_TEST_ASSERT_MSG_EQ(sw->GetPacketTypeForTest(ctp24Packet),
                               UB_CTP_DATA_PACKET,
                               "CNA24 CTPH packet should classify as CTP data");
@@ -32390,21 +33558,15 @@ class UbCtpReadWriteUsesTransactionLifecycleTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(),
                               1u,
                               "CTP WRITE should create one common Transaction operation");
-        const UbCtpTransactionState* writeState = transaction->FindCtpTransactionState(key);
-        NS_TEST_ASSERT_MSG_NE(writeState,
-                              nullptr,
-                              "CTP WRITE state should live in the Transaction owner");
-        NS_TEST_ASSERT_MSG_EQ(writeState->context->GetSendNext(),
-                              2u,
-                              "Two-MTU WRITE should allocate two Transaction-owned TASSNs");
-        NS_TEST_ASSERT_MSG_EQ(writeState->outstandingSegments.size(),
-                              2u,
-                              "WRITE should retain two one-packet Transaction segments");
-        service->CompleteFromTaAckForTest(key, 0);
+        NS_TEST_ASSERT_MSG_EQ(controller->GetUbFunction()->GetJetty(0)->GetTaSsnSndNxtForTest(),
+                              2u, "shared Jetty retains contiguous sequence across WQEs");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetResidentSegmentCount(),
+                              2u, "two real segment records retained");
+        service->CompleteFromTaAckForTest(0, 0);
         NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(),
                               1u,
                               "First WRITE TAACK should not finish the two-segment operation");
-        service->CompleteFromTaAckForTest(key, 1);
+        service->CompleteFromTaAckForTest(0, 1);
         NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(),
                               0u,
                               "Final WRITE TAACK should retire the common Transaction operation");
@@ -32412,18 +33574,12 @@ class UbCtpReadWriteUsesTransactionLifecycleTest : public TestCase
         task.taskId = 101;
         task.op = UbTrafficGen::RuntimeTaskOp::URMA_READ;
         app->SendCtpUrmaTraffic(task);
-        const UbCtpTransactionState* readState = transaction->FindCtpTransactionState(key);
-        NS_TEST_ASSERT_MSG_NE(readState,
-                              nullptr,
-                              "CTP READ should reuse Transaction-owned key state");
-        NS_TEST_ASSERT_MSG_EQ(readState->context->GetSendNext(),
-                              4u,
-                              "Two-MTU READ should allocate two more request TASSNs");
-        NS_TEST_ASSERT_MSG_EQ(readState->outstandingSegments.size(),
-                              2u,
-                              "READ should retain two one-packet request/response units");
-        service->CompleteFromTaAckForTest(key, 2);
-        service->CompleteFromTaAckForTest(key, 3);
+        NS_TEST_ASSERT_MSG_EQ(controller->GetUbFunction()->GetJetty(0)->GetTaSsnSndNxtForTest(),
+                              4u, "shared Jetty retains contiguous sequence across WQEs");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetResidentSegmentCount(),
+                              2u, "two real segment records retained");
+        service->CompleteFromTaAckForTest(0, 2);
+        service->CompleteFromTaAckForTest(0, 3);
         NS_TEST_ASSERT_MSG_EQ(transaction->GetActiveOperationCount(),
                               0u,
                               "Final READ response should retire the common Transaction operation");
@@ -32474,11 +33630,8 @@ class UbCtpForcedTerminalCleansTransactionStateTest : public TestCase
         task.hasSrcPortId = true;
         app->SendCtpUrmaTraffic(task);
 
-        const UbCtpTransactionState* before = transaction->FindCtpTransactionState(key);
-        NS_TEST_ASSERT_MSG_NE(before, nullptr, "CTP state should exist before forced terminal");
-        NS_TEST_ASSERT_MSG_EQ(before->outstandingSegments.size(),
-                              2u,
-                              "Two-MTU WRITE should retain two segments before terminal");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetResidentSegmentCount(), 2u,
+                              "two real segment records before forced termination");
 
         NS_TEST_ASSERT_MSG_EQ(static_cast<uint32_t>(
                                   function->DestroyJetty(0, UbDestroyReason::ERROR)),
@@ -32488,10 +33641,8 @@ class UbCtpForcedTerminalCleansTransactionStateTest : public TestCase
                               0u,
                               "Forced CTP terminal should erase the common operation");
 
-        const UbCtpTransactionState* after = transaction->FindCtpTransactionState(key);
-        NS_TEST_ASSERT_MSG_EQ(after,
-                              nullptr,
-                              "Forced terminal must retire the finite CTP Transaction record");
+        NS_TEST_ASSERT_MSG_EQ(transaction->GetResidentSegmentCount(), 0u,
+                              "forced termination retires all segment backing");
 
         Simulator::Destroy();
     }
@@ -32982,12 +34133,89 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         senderTp->UpDateMsnCnt(1);
         senderTp->PushWqeSegment(segment);
         const uint32_t estimatedSize = senderTp->GetNextPacketSize();
+        NS_TEST_ASSERT_MSG_EQ(senderTp->GetNextPacketSize(), estimatedSize,
+                              "a repeated size query leaves the next packet unchanged");
         Ptr<Packet> packet = senderTp->GetNextPacketForTest();
         NS_TEST_ASSERT_MSG_NE(packet, nullptr, "RTP packet is generated");
         NS_TEST_ASSERT_MSG_EQ(estimatedSize,
                               packet->GetSize(),
                               "the packet size estimate equals the built packet size");
+        // Frozen from the pre-extraction RTP builder at a4e7025844dd.
+        const std::map<uint8_t, std::string> expectedTaBytes{
+            {3,
+             "03000000001000000000000000001000000042000000004000000000000000000000000000000000"
+             "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+             "0000000000000000"},
+            {6,
+             "060000000010000000000000000010000000420000000040"},
+            {8,
+             "0800000000100000000000000000100000004200000000080000000000000000"},
+            {0,
+             "00000000081000000211234500000000000000000000000000000000000000000000000000000000"
+             "00000000"},
+            {1,
+             "01000000081000000211234511121314151617180000009900000020000000000000000000000000"
+             "0000000000000000000000000000000000000000"},
+            {4,
+             "04000000081000000211234500000000000010000000420000000020111213141516171800000099"
+             "000000200000000000000000000000000000000000000000000000000000000000000000"},
+            {5,
+             "05000000001000000000000000001000000042000000002000000000000010000000420000000099"
+             "00000000000000ab0000000000000000000000000000000000000000000000000000000000000000"},
+            {16,
+             "10000000001000000200002000000000000000000000000000000000000000000000000000000000"
+             "00000000"},
+        };
+        // Characterize restoring parses at the existing production-builder seam. The old frozen
+        // TA literals below and the owner receive assertions remain independent acceptance checks.
+        std::vector<uint8_t> beforeParse(packet->GetSize());
+        packet->CopyData(beforeParse.data(), beforeParse.size());
+        UbPacketFormat::RtpDataBase parsedBase;
+        NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::ParseRtpDataBase(packet, parsedBase).IsSuccess(),
+                              true, "the full DATA base parses without consuming payload");
+        const uint64_t observedUid = packet->GetUid();
+        for (uint32_t observation = 0; observation < 4; ++observation)
+        {
+            UbPacketFormat::RtpPrefix prefix;
+            UbPacketFormat::ParseRtpPrefix(packet, prefix);
+            NS_TEST_ASSERT_MSG_EQ(prefix.transportHeader.GetPsn(),
+                                  parsedBase.prefix.transportHeader.GetPsn(),
+                                  "repeated per-hop observation preserves PSN");
+            NS_TEST_ASSERT_MSG_EQ(prefix.transportHeader.GetDestTpn(),
+                                  parsedBase.prefix.transportHeader.GetDestTpn(),
+                                  "repeated per-hop observation preserves destination TPN");
+            NS_TEST_ASSERT_MSG_EQ(UbPacketFormat::TryParseRtpPrefix(packet, prefix), true,
+                                  "the bounded observer accepts production DATA");
+        }
+        NS_TEST_ASSERT_MSG_EQ(packet->GetUid(), observedUid,
+                              "prefix observation preserves packet identity");
+        const auto& base = parsedBase.transaction.request;
+        const auto plan = UbTaHeaderPlan::ForRequest(
+            *FindTransactionRule(opcode), {base.GetTvEn(), base.GetMtEn(), base.GetUdFlg()});
+        UbPacketFormat::RtpDataExtensions parsedExtensions;
+        NS_TEST_ASSERT_MSG_EQ(
+            UbPacketFormat::ParseRtpDataExtensions(packet, plan, parsedExtensions).IsSuccess(),
+            true, "the owner-selected extension plan parses");
+        NS_TEST_ASSERT_MSG_EQ(parsedExtensions.payloadBytes, payloadBytes,
+                              "restoring parsing records payload length separately");
+        std::vector<uint8_t> afterParse(packet->GetSize());
+        packet->CopyData(afterParse.data(), afterParse.size());
+        NS_TEST_ASSERT_MSG_EQ((beforeParse == afterParse), true,
+                              "supported production DATA bytes survive both parse stages");
+        auto taCopy = StripRtpCarrier(packet->Copy());
+        std::vector<uint8_t> captured(taCopy->GetSize());
+        taCopy->CopyData(captured.data(), captured.size());
+        std::ostringstream capturedHex;
+        for (auto byte : captured)
+        {
+            capturedHex << std::hex << std::setfill('0') << std::setw(2) << unsigned(byte);
+        }
+        NS_TEST_ASSERT_MSG_EQ(capturedHex.str(), expectedTaBytes.at(static_cast<uint8_t>(opcode)),
+                              "valid RTP TA and payload bytes preserve the frozen baseline");
         Ptr<Packet> decodeCopy = packet->Copy();
+        const uint32_t carrierBytes = packet->GetSize() - taCopy->GetSize();
+        auto carrierPrefix = packet->CreateFragment(0, carrierBytes);
+
 
         Ptr<Packet> body = StripRtpCarrier(packet);
         UbTransactionHeader taHeader;
@@ -33002,13 +34230,90 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         const uint32_t extensionBytes = ConsumeExpectedHeaders(body, expected);
         NS_TEST_ASSERT_MSG_EQ(body->GetSize(), payloadBytes,
                               "the declared headers never leak into the packet payload");
+        NS_TEST_ASSERT_MSG_EQ(parsedBase.transaction.request.GetUbTransactionOpcode(),
+                              static_cast<uint8_t>(opcode),
+                              "parsed values remain valid after consuming the original packet");
         NS_TEST_ASSERT_MSG_GT(extensionBytes, 0u, "the plan declares its extension bytes");
 
+        for (uint32_t length = 0; length < UB_TA_FULL_BASE_HEADER_BYTES + extensionBytes;
+             ++length)
+        {
+            auto truncated = decodeCopy->CreateFragment(0, carrierBytes + length);
+            UbTransportChannel::ReceivedDataPacketContext rejected;
+            NS_TEST_ASSERT_MSG_EQ(receiverTp->ParseReceivedDataPacketForTest(truncated, rejected),
+                                  false, "RTP caller rejects every truncated TA header prefix");
+            NS_TEST_ASSERT_MSG_LT(truncated->GetSize(), carrierBytes + length,
+                                  "terminal rejection does not restore consumed headers");
+        }
+        if (opcode == UbTransactionOpcode::WRITE)
+        {
+            UbAckTransactionHeader response;
+            response.SetUbTransactionOpcode(UbTransactionOpcode::TAACK);
+            response.SetIniTaSsn(0x1234);
+            response.SetIniRcType(1);
+            response.SetIniRcId(0x5678);
+            response.SetRspStatus(5);
+            response.SetRspInfo(17);
+            response.SetSV(1);
+            auto responseBody = Create<Packet>();
+            responseBody->AddHeader(response);
+            carrierPrefix->AddAtEnd(responseBody);
+            UbTransportChannel::ReceivedDataPacketContext received;
+            NS_TEST_ASSERT_MSG_EQ(
+                receiverTp->ParseReceivedDataPacketForTest(carrierPrefix, received), true,
+                "RTP decoder exposes full ATAH for caller policy");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.isResponse, true,
+                                  "response header is preserved separately from the request view");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.response.GetRspStatus(), 5,
+                                  "RTP caller retains status");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.response.GetRspInfo(), 17,
+                                  "RTP caller retains response info");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.response.GetSV(), 1,
+                                  "RTP caller retains SV");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.request.GetUbTransactionOpcode(),
+                                  static_cast<uint8_t>(UbTransactionOpcode::TAACK),
+                                  "response common view retains the opcode");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.request.GetIniTaSsn(), 0x1234u,
+                                  "response common view retains TA SSN");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.request.GetIniRcType(), 1u,
+                                  "response common view retains RC type");
+            NS_TEST_ASSERT_MSG_EQ(received.base.transaction.request.GetIniRcId(), 0x5678u,
+                                  "response common view retains RC identity");
+        }
+
+        const uint64_t receivedUid = decodeCopy->GetUid();
+        UbFlowTag payloadTag(0x1234, payloadBytes);
+        decodeCopy->AddByteTag(payloadTag);
+        UbFlowTag sentFlow;
+        NS_TEST_ASSERT_MSG_EQ(decodeCopy->PeekPacketTag(sentFlow), true,
+                              "production packet carries its business flow tag");
         UbTransportChannel::ReceivedDataPacketContext ctx;
         NS_TEST_ASSERT_MSG_EQ(receiverTp->ParseReceivedDataPacketForTest(decodeCopy, ctx), true,
                               "the production decoder accepts the planned layout");
+        NS_TEST_ASSERT_MSG_EQ(ctx.base.prefix.transportHeader.GetPsn(),
+                              parsedBase.prefix.transportHeader.GetPsn(),
+                              "terminal context retains the received transport header");
+        NS_TEST_ASSERT_MSG_EQ(ctx.base.transaction.request.GetUbTransactionOpcode(),
+                              static_cast<uint8_t>(opcode),
+                              "terminal context retains the request opcode");
+        NS_TEST_ASSERT_MSG_EQ(ctx.base.transaction.isResponse, false,
+                              "request context has no response header");
         NS_TEST_ASSERT_MSG_EQ(ctx.payloadBytes, payloadBytes,
                               "the decoded payload equals the sent payload");
+        NS_TEST_ASSERT_MSG_EQ(decodeCopy->GetSize(), payloadBytes,
+                              "terminal receive leaves only the original payload");
+        NS_TEST_ASSERT_MSG_EQ(decodeCopy->GetUid(), receivedUid,
+                              "consumption preserves packet identity");
+        NS_TEST_ASSERT_MSG_EQ(ctx.flowTag.GetFlowId(), sentFlow.GetFlowId(),
+                              "business PacketTag survives staged consumption");
+        if (payloadBytes != 0)
+        {
+            UbFlowTag remainingTag;
+            NS_TEST_ASSERT_MSG_EQ(decodeCopy->FindFirstMatchingByteTag(remainingTag), true,
+                                  "ByteTag still covers the remaining payload");
+            NS_TEST_ASSERT_MSG_EQ(remainingTag.GetFlowId(), 0x1234u,
+                                  "payload ByteTag value survives consumption");
+        }
         const UbTransactionFields& decoded = ctx.transactionFields;
         const auto planned = [&expected](K kind) {
             return std::find(expected.begin(), expected.end(), kind) != expected.end();
@@ -33121,7 +34426,7 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         senderTp->SetRetransmissionMode(UbRetransmissionMode::GBN);
         senderTp->SetRetransEnable(true);
 
-        constexpr uint32_t segmentBytes = 2 * UB_MTU_BYTE;
+        constexpr uint32_t segmentBytes = UB_MTU_BYTE + 17;
         Ptr<UbWqeSegment> segment = BuildRequestSegment(topo,
                                                         senderTp,
                                                         UbTransactionOpcode::WRITE,
@@ -33192,6 +34497,43 @@ class UbRtpRuleDrivenHeaderLayoutTest : public TestCase
         CheckRequestLayout(topo, senderTp, receiverTp, UbTransactionOpcode::MANAGEMENT, 32, 32,
                            {K::MGMTETAH}, false, false, false);
 
+        // Size queries honor variable field lengths and a response's original request rule.
+        const auto checkSize = [&](UbTransactionOpcode opcode,
+                                   UbTransactionOpcode requestOpcode,
+                                   UbTransactionSegmentKind kind,
+                                   uint32_t payloadBytes,
+                                   const UbTransactionFields& fields) {
+            auto segment = BuildRequestSegment(topo, senderTp, opcode, payloadBytes,
+                                               payloadBytes, fields);
+            segment->SetSegmentKind(kind);
+            segment->SetRequestOpcode(requestOpcode);
+            senderTp->UpdatePsnCnt(segment->GetPsnSize());
+            senderTp->UpDateMsnCnt(1);
+            senderTp->PushWqeSegment(segment);
+            const uint32_t estimated = senderTp->GetNextPacketSize();
+            NS_TEST_ASSERT_MSG_EQ(senderTp->GetNextPacketSize(), estimated,
+                                  "repeated queries preserve the pending packet");
+            auto packet = senderTp->GetNextPacketForTest();
+            NS_TEST_ASSERT_MSG_NE(packet, nullptr, "size query leaves a sendable packet");
+            NS_TEST_ASSERT_MSG_EQ(estimated, packet->GetSize(),
+                                  "size query agrees with the production encoder");
+        };
+        for (uint32_t width : {64u, 128u, 256u, 512u, 1024u})
+        {
+            UbTransactionFields fields;
+            fields.byteEnable = UbByteEnableFields{std::vector<uint8_t>(width / 8, 0xa5)};
+            checkSize(UbTransactionOpcode::WRITE_WITH_BE, UbTransactionOpcode::WRITE_WITH_BE,
+                      UbTransactionSegmentKind::REQUEST, width, fields);
+        }
+        checkSize(UbTransactionOpcode::READ_RESPONSE, UbTransactionOpcode::READ,
+                  UbTransactionSegmentKind::RESPONSE, 64, {});
+        checkSize(UbTransactionOpcode::ATOMIC_RESPONSE, UbTransactionOpcode::ATOMIC_SWAP,
+                  UbTransactionSegmentKind::RESPONSE, 8, {});
+        UbTransactionFields syncFields;
+        syncFields.taskId = 17;
+        checkSize(UbTransactionOpcode::ATOMIC_RESPONSE, UbTransactionOpcode::ATOMIC_SYNC,
+                  UbTransactionSegmentKind::RESPONSE, 8, syncFields);
+
         CheckClaimedHeaderWithoutBytesRejected(topo, senderTp, receiverTp);
 
         CheckGbnRetransmissionEstimate();
@@ -33239,6 +34581,7 @@ class UbCtpRuleDrivenDecodeTest : public TestCase
         segment->SetRemoteAddress(0x1000);
         segment->SetRemoteTokenId(0x42);
         segment->SetTransactionFields(fields);
+        segment->SetCtpRequesterIdentity(0, 1);
         return segment;
     }
 
@@ -33278,6 +34621,7 @@ class UbCtpRuleDrivenDecodeTest : public TestCase
         // left those bytes in the payload would reject the request as a payload-bearing READ.
         Ptr<UbWqeSegment> readRequest =
             RequestSegment(topo, UbTransactionOpcode::READ, 0, 64, 0, UbTransactionFields{});
+        readRequest->SetCtpRequesterIdentity(123, 0);
         readRequest->SetSport(0);
         readRequest->SetDport(0);
         Ptr<Packet> readPacket = senderService->BuildDataPacket(readRequest, requestKey);
@@ -33293,12 +34637,14 @@ class UbCtpRuleDrivenDecodeTest : public TestCase
         if (responsePacket != nullptr)
         {
             Ptr<Packet> body = StripCompactCarrier(responsePacket);
-            UbCompactTransactionHeader responseHeader;
+            UbAckTransactionHeader responseHeader;
             NS_TEST_ASSERT_MSG_NE(body->RemoveHeader(responseHeader), 0u,
                                   "READ_RESPONSE compact header decodes");
             NS_TEST_ASSERT_MSG_EQ(responseHeader.GetUbTransactionOpcode(),
                                   static_cast<uint8_t>(UbTransactionOpcode::READ_RESPONSE),
                                   "READ request is answered with READ_RESPONSE");
+            NS_TEST_ASSERT_MSG_EQ(responseHeader.GetIniRcType(), 0u, "target echoes supported SQ type00");
+            NS_TEST_ASSERT_MSG_EQ(responseHeader.GetIniRcId(), 123u, "target echoes requester identity");
             NS_TEST_ASSERT_MSG_EQ(body->GetSize(), 64u,
                                   "READ_RESPONSE carries the requested length");
         }
@@ -33443,7 +34789,7 @@ UbTestSuite::UbTestSuite()
     AddTestCase(new UbTrafficGenDependencyVisibilityDefaultTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpHeaderEncodeDecodeTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbMAExtTahRoundTripTest(), TestCase::Duration::QUICK);
-    AddTestCase(new UbCompactMAExtTahRoundTripTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbMAExtTahRoundTripTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbTransactionJettyTpBindingQueryTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpJettyPreparationLifecycleTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbJettyTransportPreparationExclusivityTest(), TestCase::Duration::QUICK);
@@ -33453,10 +34799,15 @@ UbTestSuite::UbTestSuite()
                 TestCase::Duration::QUICK);
     AddTestCase(new UbControllerSubmitsUnboundSourceCtpDestinationsTest(),
                 TestCase::Duration::QUICK);
-    AddTestCase(new UbCtpTransactionContextHolTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpSequenceAndConfigurationBoundaryTest(65535), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpSequenceAndConfigurationBoundaryTest(UINT32_MAX - 2),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpFullSequenceCycleRoundTripTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpIndependentJettyRoundTripTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpJettyHolTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpReportsConstraintsWithoutMutatingJettyTest(),
                 TestCase::Duration::QUICK);
-    AddTestCase(new UbCtpTransactionContextAckWindowAdmissionTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpJettyAckWindowAdmissionTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpServiceDoesNotCreateRtpTpTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpEntityRegistryLifecycleTest(), TestCase::Duration::QUICK);
 #ifndef _WIN32
@@ -33486,7 +34837,7 @@ UbTestSuite::UbTestSuite()
     AddTestCase(new UbCtpWireTaAckCompletesJettyTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpWireTaAckContinuesInflightLimitedWqeTest(),
                 TestCase::Duration::QUICK);
-    AddTestCase(new UbCtpTerminalRecoveryWithoutTaAckContinuesWaitingJettyWqeTest(),
+    AddTestCase(new UbCtpTerminalRetiresWaitingJettyWqesTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbCtpOutOfOrderWireTaAckCompletesContiguousJettyRangeTest(),
                 TestCase::Duration::QUICK);
@@ -33514,6 +34865,31 @@ UbTestSuite::UbTestSuite()
                 TestCase::Duration::QUICK);
 #endif
     AddTestCase(new UbCtpSendSegmentRegistersAndTriggersPortTest(), TestCase::Duration::QUICK);
+    for (auto reason : {UbDestroyReason::EXPLICIT, UbDestroyReason::ERROR,
+                        UbDestroyReason::SIMULATION_STOP})
+    {
+        AddTestCase(new UbCtpDelayedRequesterRetirementTest(reason, false),
+                    TestCase::Duration::QUICK);
+        AddTestCase(new UbCtpDelayedRequesterRetirementTest(reason, true),
+                    TestCase::Duration::QUICK);
+    }
+    AddTestCase(new UbCtpRequesterNetworkRetirementTest(UbDestroyReason::EXPLICIT, false),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpRequesterNetworkRetirementTest(UbDestroyReason::ERROR, false),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpRequesterNetworkRetirementTest(UbDestroyReason::ERROR, true),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpRequesterNetworkRetirementTest(UbDestroyReason::SIMULATION_STOP, false),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpDelayedDuplicateAcrossWrapTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpPendingCallbackRecreateTest(), TestCase::Duration::QUICK);
+#ifndef _WIN32
+    AddTestCase(new UbCtpDelayedLiveIdentityMismatchTest(), TestCase::Duration::QUICK);
+#endif
+    AddTestCase(new UbCtpRequesterQueueRetirementTest(UbDestroyReason::ERROR),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpRequesterQueueRetirementTest(UbDestroyReason::SIMULATION_STOP),
+                TestCase::Duration::QUICK);
     AddTestCase(new UbCtpQueueBackpressurePreservesPacketAndRegistrationTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbSwitchLdstRoutingKeyKeepsLegacySourcePortTest(), TestCase::Duration::QUICK);
@@ -33640,6 +35016,7 @@ UbTestSuite::UbTestSuite()
     AddTestCase(new UbUrmaReadMultiSliceRequestPacketSemanticsTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbTraceDirSetupTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCsvTraceEndpointSemanticsTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbTraceGateRuntimeUpdatesTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbAlgorithmTraceGateDefaultOffTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbAlgorithmTraceCategoryGateTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbQueueTraceCategoryGateTest(), TestCase::Duration::QUICK);
@@ -33782,12 +35159,20 @@ static UbTestSuite g_ubTestSuite;
 UbCtpTransactionTestSuite::UbCtpTransactionTestSuite()
     : TestSuite("unified-bus-ctp-transaction", Type::UNIT)
 {
-    AddTestCase(new UbCtpTransactionContextHolTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpWireTaAckCompletesJettyTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpTerminalRetiresWaitingJettyWqesTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpRequesterPreparationTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpSequenceAndConfigurationBoundaryTest(65535), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpSequenceAndConfigurationBoundaryTest(UINT32_MAX - 2),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpFullSequenceCycleRoundTripTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpIndependentJettyRoundTripTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpJettyHolTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpReportsConstraintsWithoutMutatingJettyTest(),
                 TestCase::Duration::QUICK);
-    AddTestCase(new UbCtpTransactionContextAckWindowAdmissionTest(),
+    AddTestCase(new UbCtpJettyAckWindowAdmissionTest(),
                 TestCase::Duration::QUICK);
-    AddTestCase(new UbCtpTransactionStateCreatesSendContextLazilyTest(),
+    AddTestCase(new UbCtpIdleReprepareKeepsJettyProgressTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbCtpServiceDoesNotCreateRtpTpTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCtpEntityRegistryLifecycleTest(), TestCase::Duration::QUICK);
@@ -33824,6 +35209,31 @@ UbCtpLifecycleTestSuite::UbCtpLifecycleTestSuite()
     AddTestCase(new UbCtpCompactQueueCarriesLocalGenerationMetadataTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbCtpSendSegmentRegistersAndTriggersPortTest(), TestCase::Duration::QUICK);
+    for (auto reason : {UbDestroyReason::EXPLICIT, UbDestroyReason::ERROR,
+                        UbDestroyReason::SIMULATION_STOP})
+    {
+        AddTestCase(new UbCtpDelayedRequesterRetirementTest(reason, false),
+                    TestCase::Duration::QUICK);
+        AddTestCase(new UbCtpDelayedRequesterRetirementTest(reason, true),
+                    TestCase::Duration::QUICK);
+    }
+    AddTestCase(new UbCtpRequesterNetworkRetirementTest(UbDestroyReason::EXPLICIT, false),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpRequesterNetworkRetirementTest(UbDestroyReason::ERROR, false),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpRequesterNetworkRetirementTest(UbDestroyReason::ERROR, true),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpRequesterNetworkRetirementTest(UbDestroyReason::SIMULATION_STOP, false),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpDelayedDuplicateAcrossWrapTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpPendingCallbackRecreateTest(), TestCase::Duration::QUICK);
+#ifndef _WIN32
+    AddTestCase(new UbCtpDelayedLiveIdentityMismatchTest(), TestCase::Duration::QUICK);
+#endif
+    AddTestCase(new UbCtpRequesterQueueRetirementTest(UbDestroyReason::ERROR),
+                TestCase::Duration::QUICK);
+    AddTestCase(new UbCtpRequesterQueueRetirementTest(UbDestroyReason::SIMULATION_STOP),
+                TestCase::Duration::QUICK);
     AddTestCase(new UbCtpQueueBackpressurePreservesPacketAndRegistrationTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbCtpDataAckLifecycleAndTransactionCleanupTest(),
@@ -34568,6 +35978,7 @@ UbRuntimeToolsTestSuite::UbRuntimeToolsTestSuite()
 {
     AddTestCase(new UbTraceDirSetupTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCsvTraceEndpointSemanticsTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbTraceGateRuntimeUpdatesTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbAlgorithmTraceGateDefaultOffTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbAlgorithmTraceCategoryGateTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbQueueTraceCategoryGateTest(), TestCase::Duration::QUICK);
@@ -37323,7 +38734,7 @@ class UbAtomicAdmissionTest : public TestCase
         auto controller = topo.sender->GetObject<UbController>();
         auto function = controller->GetUbFunction();
         auto transaction = controller->GetUbTransaction();
-        const uint32_t jettyNum = 17;
+        uint32_t jettyNum = 17;
         function->CreateJetty(topo.sender->GetId(), topo.receiver->GetId(), jettyNum);
         auto jetty = function->GetJetty(jettyNum);
         NS_TEST_ASSERT_MSG_EQ(transaction->JettyBindTp(topo.sender->GetId(),
@@ -37336,6 +38747,14 @@ class UbAtomicAdmissionTest : public TestCase
         UbCtpEntityKey key{1, topo.receiver->GetId(), 1, 7};
         for (bool ctp : {false, true})
         {
+            if (ctp)
+            {
+                jettyNum = 18;
+                function->CreateJetty(topo.sender->GetId(), topo.receiver->GetId(), jettyNum);
+                jetty = function->GetJetty(jettyNum);
+                NS_TEST_ASSERT_MSG_EQ(controller->GetCtpTransportService()->PrepareJetty(jetty, key),
+                                      true, "prepare independent CTP validation fixture");
+            }
             for (uint32_t invalid = 0; invalid < 10; ++invalid)
             {
                 auto wqe = function->CreateWqe(topo.sender->GetId(),
@@ -37373,6 +38792,9 @@ class UbAtomicAdmissionTest : public TestCase
                         static_cast<TransactionServiceMode>(invalid - 6));
                 }
                 wqe->SetAtomicOptions(options);
+                wqe->SetSrcEntityId(1);
+                wqe->SetDstEntityId(1);
+                wqe->SetPriority(7);
                 auto result = ctp ? function->SubmitCtpWqe(wqe, jettyNum, key)
                                   : function->SubmitWqe(wqe, jettyNum);
                 NS_TEST_ASSERT_MSG_EQ(
@@ -37392,6 +38814,8 @@ class UbAtomicAdmissionTest : public TestCase
                 transaction->SetTransactionServiceMode(jettyNum, TransactionServiceMode::ROI);
             }
         }
+        jettyNum = 17;
+        jetty = function->GetJetty(jettyNum);
         auto valid = function->CreateWqe(topo.sender->GetId(),
                                          topo.receiver->GetId(),
                                          8,
@@ -37785,6 +39209,187 @@ class UbAtomicRtpRoundTripTest : public TestCase
         m_completions, m_acks;
 };
 
+class UbCtpFullSegmentRoundTripTest : public TestCase
+{
+  public:
+    UbCtpFullSegmentRoundTripTest()
+        : TestCase("CTP full headers preserve exact tail addresses and all padding widths") {}
+    void DoRun() override
+    {
+        Config::Reset();
+        auto topo = BuildLocalTpTopology();
+        auto controller = topo.sender->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        m_sender = controller->GetCtpTransportService();
+        m_receiver = topo.receiver->GetObject<UbController>()->GetCtpTransportService();
+        m_sourceId = topo.sender->GetId();
+        const UbCtpEntityKey key{1, topo.receiver->GetId(), 1, 7};
+        function->CreateJetty(topo.sender->GetId(), topo.receiver->GetId(), 0x100abc);
+        auto jetty = function->GetJetty(0x100abc);
+        NS_TEST_ASSERT_MSG_EQ(controller->GetCtpTransportService()->PrepareJetty(jetty, key),
+                              true, "keyed preparation");
+        for (bool overflow : {false, true})
+        {
+            auto invalid = CreateCtpWqeForKey(function, topo.sender->GetId(), key, 999);
+            auto fields = invalid->GetTransactionFields();
+            fields.memoryAccess = UbMemoryAccessFields{
+                overflow ? UINT64_MAX - 31 : 0x10000, 0x42, overflow ? 64u : 63u};
+            invalid->SetTransactionFields(fields);
+            NS_TEST_ASSERT_MSG_NE(
+                static_cast<int>(function->SubmitCtpWqe(invalid, 0x100abc, key).status), 0,
+                "inconsistent length and overflowing memory range reject before admission");
+            NS_TEST_ASSERT_MSG_EQ(invalid->IsLifecycleManaged(), false,
+                                  "invalid memory range creates no lifecycle");
+            NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxtForTest(), 0u,
+                                  "invalid memory range consumes no sequence");
+        }
+        jetty->SetClientCallback(MakeCallback(&UbCtpFullSegmentRoundTripTest::OnComplete, this));
+        topo.senderPort->SetFaultCallBack(MakeCallback(&UbCtpFullSegmentRoundTripTest::OnWire, this));
+        topo.receiverPort->SetFaultCallBack(MakeCallback(&UbCtpFullSegmentRoundTripTest::OnWire, this));
+        topo.receiver->GetObject<UbController>()->GetUbTransaction()->SetTargetExecutor(
+            UbTargetExecutor([this](Ptr<const UbWqeSegment> request, const UbTransactionRule&,
+                                   UbTargetCompletion done) {
+                const auto task = request->GetTaskId();
+                const uint32_t offset = m_bytes[task];
+                const uint32_t n = std::min(4096u, m_sizes[task] - offset);
+                NS_TEST_EXPECT_MSG_EQ(request->GetLogicalBytes(), n, "accurate tail length");
+                NS_TEST_EXPECT_MSG_EQ(request->GetRemoteAddress(), 0x10000u + offset,
+                                      "base plus per-WQE offset");
+                NS_TEST_EXPECT_MSG_EQ(request->GetTransactionFields().memoryAccess->length, n,
+                                      "normalized and wire lengths agree");
+                NS_TEST_EXPECT_MSG_EQ(request->GetPayloadBytes(), (task == 1 ? 0u : n),
+                                      "READ request has no payload");
+                m_bytes[task] += n;
+                ++m_segments[task];
+                // Retain the real target request across a delay, as the production executor may.
+                Simulator::Schedule(NanoSeconds(7), [this, request, done, task, offset, n]() {
+                    if (task != 1)
+                    {
+                        NS_TEST_EXPECT_MSG_EQ(request->HasExplicitPayload(), true,
+                                              "CTP retains explicitly supplied WRITE payload");
+                        auto payload = request->GetExplicitPayload();
+                        NS_TEST_ASSERT_MSG_NE(payload, nullptr, "delayed payload remains owned");
+                        NS_TEST_EXPECT_MSG_EQ(payload->GetSize(), n,
+                                              "saved payload excludes headers and padding");
+                        UbExplicitPayloadTag marker;
+                        NS_TEST_EXPECT_MSG_EQ(payload->PeekPacketTag(marker), false,
+                                              "internal explicit-payload marker is removed on copy");
+                        std::vector<uint8_t> actual(n), expected(n);
+                        payload->CopyData(actual.data(), n);
+                        for (uint32_t i = 0; i < n; ++i)
+                        {
+                            expected[i] = (offset + i) % 251;
+                        }
+                        NS_TEST_EXPECT_MSG_EQ((actual == expected), true,
+                                              "delayed payload bytes retain their original slice");
+                    }
+                    done(UbWorkExecutionResult{});
+                });
+            }));
+        for (uint32_t task = 0; task < m_sizes.size(); ++task)
+        {
+            auto wqe = function->CreateWqe(topo.sender->GetId(), topo.receiver->GetId(),
+                                           m_sizes[task], task,
+                                           task == 1 ? UbTransactionOpcode::READ : UbTransactionOpcode::WRITE);
+            if (task != 1)
+            {
+                std::vector<uint8_t> bytes(m_sizes[task]);
+                for (uint32_t i = 0; i < bytes.size(); ++i)
+                {
+                    bytes[i] = i % 251;
+                }
+                wqe->SetExplicitPayload(Create<Packet>(bytes.data(), bytes.size()));
+            }
+            wqe->SetRemoteAddress(0x10000);
+            wqe->SetRemoteTokenId(0x42);
+            wqe->SetSrcEntityId(1);
+            wqe->SetDstEntityId(1);
+            wqe->SetPriority(7);
+            wqe->SetSport(0);
+            wqe->SetDport(0);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<int>(function->SubmitCtpWqe(wqe, 0x100abc, key).status),
+                                  0, "accept request");
+        }
+        Simulator::Stop(MilliSeconds(1));
+        Simulator::Run();
+        for (uint32_t task = 0; task < m_sizes.size(); ++task)
+        {
+            NS_TEST_EXPECT_MSG_EQ(m_completed[task], 1u, "whole WQE completes exactly once");
+            NS_TEST_EXPECT_MSG_EQ(m_bytes[task], m_sizes[task], "all bytes executed");
+            NS_TEST_EXPECT_MSG_EQ(m_segments[task], (task < 2 ? 2u : 1u), "4096-byte payload MTU");
+        }
+        NS_TEST_EXPECT_MSG_EQ(m_padding.size(), 4u, "exercise padding lengths 0,1,2,3");
+        NS_TEST_EXPECT_MSG_EQ(controller->GetUbTransaction()->GetActiveOperationCount(), 0u,
+                              "all exact requester records drained");
+        Simulator::Destroy();
+        Config::Reset();
+    }
+  private:
+    void OnComplete(uint32_t task, uint32_t) { ++m_completed[task]; }
+    int OnWire(Ptr<Packet> original, uint32_t node, uint32_t, Ptr<UbPort> port)
+    {
+        auto packet = original->Copy();
+        UbDatalinkPacketHeader dl;
+        packet->RemoveHeader(dl);
+        if (dl.GetConfig() == static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_CNA16))
+        {
+            NS_TEST_EXPECT_MSG_EQ(packet->GetSize() % 4, 0u, "NTH through payload is aligned");
+            UbCna16NetworkHeader cna;
+            UbCtpHeader ctp;
+            packet->RemoveHeader(cna);
+            packet->RemoveHeader(ctp);
+            auto destination = node == m_sourceId ? m_receiver : m_sender;
+            if (node == m_sourceId)
+            {
+                const uint32_t baseOffset = dl.GetSerializedSize() + cna.GetSerializedSize() +
+                                            ctp.GetSerializedSize() +
+                                            UbCompactUpiHeader().GetSerializedSize() +
+                                            UbCompactEidHeader().GetSerializedSize();
+                for (uint32_t variant = 0; variant < 3; ++variant)
+                {
+                    std::vector<uint8_t> bytes(original->GetSize());
+                    original->CopyData(bytes.data(), bytes.size());
+                    if (variant == 0) bytes[baseOffset + 4] |= 0x80; // No_TAACK
+                    if (variant == 1) bytes[baseOffset + 5] |= 0x20; // unsupported RC type
+                    if (variant == 2) bytes[baseOffset + 1] |= 0x40; // TA version
+                    NS_TEST_EXPECT_MSG_EQ(destination->HandleReceivedPacket(
+                                              Create<Packet>(bytes.data(), bytes.size()), 0), false,
+                                          "unsupported request profile is rejected");
+                }
+            }
+            if (node != m_sourceId)
+            {
+                auto extra = original->Copy();
+                extra->AddPaddingAtEnd(4);
+                NS_TEST_EXPECT_MSG_EQ(destination->HandleReceivedPacket(extra, 0), false,
+                                      "aligned excess response payload cannot complete");
+            }
+            m_padding.insert(ctp.GetPadding());
+            if (ctp.GetPadding())
+            {
+                std::vector<uint8_t> bytes(original->GetSize());
+                original->CopyData(bytes.data(), bytes.size());
+                bytes.back() = 1;
+                NS_TEST_EXPECT_MSG_EQ(destination->HandleReceivedPacket(
+                                          Create<Packet>(bytes.data(), bytes.size()), 0), false,
+                                      "nonzero declared padding is rejected");
+                uint8_t tail[3]{};
+                packet->CreateFragment(packet->GetSize() - ctp.GetPadding(), ctp.GetPadding())
+                    ->CopyData(tail, ctp.GetPadding());
+                for (uint8_t i = 0; i < ctp.GetPadding(); ++i)
+                    NS_TEST_EXPECT_MSG_EQ(tail[i], 0u, "padding bytes are zero");
+            }
+        }
+        port->TransmitPacket(original, Time(0));
+        return 0;
+    }
+    Ptr<UbCtpTransportService> m_sender, m_receiver;
+    uint32_t m_sourceId{0};
+    const std::array<uint32_t, 5> m_sizes{5000, 5000, 1, 2, 3};
+    std::map<uint32_t, uint32_t> m_bytes, m_segments, m_completed;
+    std::set<uint8_t> m_padding;
+};
+
 class UbAtomicCtpRoundTripTest : public TestCase
 {
   public:
@@ -37812,6 +39417,7 @@ class UbAtomicCtpRoundTripTest : public TestCase
         m_key = {1, m_destination, 1, 7};
         function->CreateJetty(m_source, m_destination, 23);
         auto jetty = function->GetJetty(23);
+        NS_TEST_ASSERT_MSG_EQ(m_senderService->PrepareJetty(jetty, m_key), true, "prepare CTP");
         jetty->SetClientCallback(MakeCallback(&UbAtomicCtpRoundTripTest::OnComplete, this));
         NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(topo.receiver->GetObject<UbController>()
                                                    ->GetUbTransaction() != nullptr),
@@ -37850,6 +39456,8 @@ class UbAtomicCtpRoundTripTest : public TestCase
                     wqe->SetSport(0);
                     wqe->SetDport(CTP_WILDCARD_PORT);
                     wqe->SetPriority(m_key.vl);
+                    wqe->SetSrcEntityId(m_key.srcEntityId);
+                    wqe->SetDstEntityId(m_key.dstEntityId);
                     NS_TEST_ASSERT_MSG_EQ(
                         static_cast<uint8_t>(function->SubmitCtpWqe(wqe, 23, m_key).status),
                         0u,
@@ -37874,7 +39482,8 @@ class UbAtomicCtpRoundTripTest : public TestCase
                               0u,
                               "No retained atomic operation");
         NS_TEST_EXPECT_MSG_EQ(
-            m_senderService->GetOrCreateTransactionContext(m_key)->GetOutstandingCount(),
+            m_senderService->GetNode()
+                ->GetObject<UbController>()->GetUbTransaction()->GetResidentSegmentCount(),
             0u,
             "CTP window drains");
         Simulator::Destroy();
@@ -37930,41 +39539,46 @@ class UbAtomicCtpRoundTripTest : public TestCase
         packet->RemoveHeader(ctp);
         packet->RemoveHeader(upi);
         packet->RemoveHeader(eid);
+        packet->RemoveAtEnd(ctp.GetPadding());
         uint32_t headerBytes = dl.GetSerializedSize() + cna.GetSerializedSize() +
                                ctp.GetSerializedSize() + upi.GetSerializedSize() +
                                eid.GetSerializedSize();
         if (node == m_source)
         {
-            UbCompactTransactionHeader ta;
-            UbCompactMAExtTah ma;
+            UbTransactionHeader ta;
+            UbMAExtTah ma;
             packet->RemoveHeader(ta);
             packet->RemoveHeader(ma);
             headerBytes += ta.GetSerializedSize() + ma.GetSerializedSize();
             NS_TEST_EXPECT_MSG_EQ(ta.GetUbTransactionOpcode(), expected.code, "Request opcode");
+            NS_TEST_EXPECT_MSG_EQ(ma.GetLength(), expected.width, "MA carries exact N independently of tag");
+            NS_TEST_EXPECT_MSG_EQ(ta.GetIniRcId(), 0u, "prepared RCID zero is usable");
+            NS_TEST_EXPECT_MSG_EQ(ta.GetIniRcType(), 1u, "local SQ type");
             NS_TEST_EXPECT_MSG_EQ(packet->GetSize(), expected.payload, "Actual request P");
             ++m_requests[task];
             if (task == 0)
             {
                 for (uint32_t width : {0u, 3u, 65u})
                 {
-                    auto invalid = original->Copy();
-                    UbFlowTag removed;
-                    invalid->RemovePacketTag(removed);
-                    invalid->AddPacketTag(UbFlowTag(task, width));
+                    auto invalid = packet->Copy();
+                    auto invalidMa = ma;
+                    invalidMa.SetLength(width);
+                    invalid->AddHeader(invalidMa);
+                    invalid->AddHeader(ta);
+                    invalid->AddHeader(eid);
+                    invalid->AddHeader(upi);
+                    invalid->AddAtEnd(Create<Packet>(ctp.GetPadding()));
+                    invalid->AddHeader(ctp);
+                    invalid->AddHeader(cna);
+                    invalid->AddHeader(dl);
                     NS_TEST_EXPECT_MSG_EQ(m_receiverService->HandleReceivedPacket(invalid, 0),
-                                          false,
-                                          "Illegal FlowTag width explicitly rejected");
+                                          false, "Illegal wire operand width rejected");
                 }
-                auto missing = original->Copy();
-                missing->RemovePacketTag(flow);
-                NS_TEST_EXPECT_MSG_EQ(m_receiverService->HandleReceivedPacket(missing, 0),
-                                      false,
-                                      "Missing FlowTag explicitly rejected");
             }
         }
         else
         {
-            UbCompactAckTransactionHeader ack;
+            UbAckTransactionHeader ack;
             packet->RemoveHeader(ack);
             headerBytes += ack.GetSerializedSize();
             NS_TEST_EXPECT_MSG_EQ(ack.GetUbTransactionOpcode(), 0x13u, "Unified atomic response");
@@ -37973,7 +39587,7 @@ class UbAtomicCtpRoundTripTest : public TestCase
                                   "Actual S excludes compact ACK header");
             ++m_responses[task];
             m_latePackets.push_back(original->Copy());
-            for (uint32_t variant = 0; variant < 7; ++variant)
+            for (uint32_t variant = 0; variant < 11; ++variant)
             {
                 auto invalid = packet->Copy();
                 auto invalidAck = ack;
@@ -37990,46 +39604,64 @@ class UbAtomicCtpRoundTripTest : public TestCase
                 case 2:
                     invalidAck.SetIniTaSsn(ack.GetIniTaSsn() + 500);
                     break;
-                case 3: {
-                    UbFlowTag removed;
-                    invalid->RemovePacketTag(removed);
-                    invalid->AddPacketTag(UbFlowTag(task + 10000, expected.width));
+                case 3:
+                    invalidAck.SetIniRcId(0xabcde);
                     break;
-                }
                 case 4:
                     invalidCna.SetScna(NodeIdToCna16(m_destination + 10));
                     break;
                 case 5:
                     invalidEid.SetSourceEid(2);
                     break;
-                case 6: {
-                    UbFlowTag removed;
-                    invalid->RemovePacketTag(removed);
+                case 6:
+                    invalidAck.SetRspStatus(5);
                     break;
-                }
+                case 7:
+                    invalidAck.SetSV(1);
+                    break;
+                case 8:
+                    invalidAck.SetRspInfo(1);
+                    break;
+                case 9:
+                    invalidAck.SetIniRcType(0);
+                    break;
+                case 10:
+                    invalidAck.SetPoison(true);
+                    break;
                 }
                 invalid->AddHeader(invalidAck);
                 invalid->AddHeader(invalidEid);
                 invalid->AddHeader(upi);
+                invalid->AddAtEnd(Create<Packet>(ctp.GetPadding()));
                 invalid->AddHeader(ctp);
                 invalid->AddHeader(invalidCna);
                 invalid->AddHeader(dl);
-                auto context = m_senderService->GetOrCreateTransactionContext(m_key);
-                const auto outstanding = context->GetOutstandingCount();
-                const auto una = context->GetCompleteUna();
+                auto context = m_senderService->GetNode()
+                    ->GetObject<UbController>()->GetUbFunction()->GetJetty(23);
+                const auto outstanding =
+                    (context->GetTaSsnSndNxtForTest() - context->GetTaSsnSndUnaForTest());
+                const auto una = context->GetTaSsnSndUnaForTest();
+                const uint32_t invalidWireBytes = invalid->GetSize();
                 m_senderService->HandleReceivedPacket(invalid, 0);
-                NS_TEST_EXPECT_MSG_EQ(context->GetCompleteUna(),
+                NS_TEST_EXPECT_MSG_LT(invalid->GetSize(), invalidWireBytes,
+                                      "rejected terminal response does not restore carrier headers");
+                NS_TEST_EXPECT_MSG_EQ(context->GetTaSsnSndUnaForTest(),
                                       una,
                                       "Invalid ACK cannot advance window variant=" << variant);
-                NS_TEST_EXPECT_MSG_EQ(context->GetOutstandingCount(),
+                NS_TEST_EXPECT_MSG_EQ(
+                    (context->GetTaSsnSndNxtForTest() - context->GetTaSsnSndUnaForTest()),
                                       outstanding,
                                       "Invalid ACK cannot retire request variant=" << variant);
                 NS_TEST_EXPECT_MSG_EQ(m_completed[task], 0u,
                                       "Invalid ACK cannot complete task variant=" << variant);
             }
+            // Valid identity survives both missing and incorrect observation tags.
+            UbFlowTag removed;
+            original->RemovePacketTag(removed);
+            if (task % 2 == 0) original->AddPacketTag(UbFlowTag(task + 10000, 999));
         }
         NS_TEST_EXPECT_MSG_EQ(original->GetSize(),
-                              headerBytes + packet->GetSize(),
+                              headerBytes + packet->GetSize() + ctp.GetPadding(),
                               "Existing CTP headers only");
     }
 
@@ -38426,6 +40058,7 @@ class UbAtomicTestSuite : public TestSuite
         AddTestCase(new UbAtomicRtpRoundTripTest(), TestCase::Duration::QUICK);
         AddTestCase(new UbAtomicRtpRoundTripTest(1), TestCase::Duration::QUICK);
         AddTestCase(new UbAtomicRtpRoundTripTest(2), TestCase::Duration::QUICK);
+        AddTestCase(new UbCtpFullSegmentRoundTripTest(), TestCase::Duration::QUICK);
         AddTestCase(new UbAtomicCtpRoundTripTest(false), TestCase::Duration::QUICK);
         AddTestCase(new UbAtomicCtpRoundTripTest(true), TestCase::Duration::QUICK);
         AddTestCase(new UbAtomicCsvInputTest(), TestCase::Duration::QUICK);
@@ -38502,6 +40135,11 @@ class UbTransactionExtensionsRoundTripTest : public TestCase
         topo.senderPort->SetFaultCallBack(MakeCallback(&UbTransactionExtensionsRoundTripTest::OnWire, this));
         topo.receiverPort->SetFaultCallBack(MakeCallback(&UbTransactionExtensionsRoundTripTest::OnWire, this));
         const UbCtpEntityKey key{1, topo.receiver->GetId(), 1, 7};
+        if (m_ctp)
+        {
+            NS_TEST_ASSERT_MSG_EQ(controller->GetCtpTransportService()->PrepareJetty(jetty, key),
+                                  true, "prepare CTP before WQE admission");
+        }
         for (uint32_t n : {1u, 2u, 4u, 8u, 16u, 32u, 64u})
         {
             const uint32_t task = m_sizes.size();
@@ -38511,6 +40149,8 @@ class UbTransactionExtensionsRoundTripTest : public TestCase
             wqe->SetSport(0);
             wqe->SetDport(CTP_WILDCARD_PORT);
             wqe->SetPriority(7);
+            wqe->SetSrcEntityId(1);
+            wqe->SetDstEntityId(1);
             const auto result = m_ctp ? function->SubmitCtpWqe(wqe, kUrmaWriteRegressionJettyNum, key)
                                      : function->SubmitWqe(wqe, kUrmaWriteRegressionJettyNum);
             NS_TEST_ASSERT_MSG_EQ(static_cast<uint32_t>(result.status), 0u, "public API admission");
@@ -38538,6 +40178,8 @@ class UbTransactionExtensionsRoundTripTest : public TestCase
                 wqe->SetSport(0);
                 wqe->SetDport(CTP_WILDCARD_PORT);
                 wqe->SetPriority(7);
+                wqe->SetSrcEntityId(1);
+                wqe->SetDstEntityId(1);
                 const auto result = m_ctp ? function->SubmitCtpWqe(wqe, kUrmaWriteRegressionJettyNum, key)
                                           : function->SubmitWqe(wqe, kUrmaWriteRegressionJettyNum);
                 NS_TEST_ASSERT_MSG_EQ(static_cast<uint32_t>(result.status), 0u,
@@ -38587,7 +40229,7 @@ class UbTransactionExtensionsRoundTripTest : public TestCase
                 UbCtpHeader ctp;
                 UbCompactUpiHeader upi;
                 UbCompactEidHeader eid;
-                UbCompactAckTransactionHeader ack;
+                UbAckTransactionHeader ack;
                 copy->RemoveHeader(network);
                 copy->RemoveHeader(ctp);
                 copy->RemoveHeader(upi);
@@ -38690,6 +40332,11 @@ class UbAtomicSyncRoundTripTest : public TestCase
                 Simulator::Schedule(NanoSeconds(200), [done, result]() { done(result); });
             }));
         const UbCtpEntityKey key{1, topo.receiver->GetId(), 1, 7};
+        if (m_ctp)
+        {
+            NS_TEST_ASSERT_MSG_EQ(controller->GetCtpTransportService()->PrepareJetty(jetty, key),
+                                  true, "prepare CTP before WQE admission");
+        }
         for (uint32_t index = 0; index < 7; ++index)
         {
             const uint32_t n = 1u << index;
@@ -38707,6 +40354,8 @@ class UbAtomicSyncRoundTripTest : public TestCase
             wqe->SetSport(0);
             wqe->SetDport(CTP_WILDCARD_PORT);
             wqe->SetPriority(7);
+            wqe->SetSrcEntityId(1);
+            wqe->SetDstEntityId(1);
             const auto result =
                 m_ctp ? function->SubmitCtpWqe(wqe, kUrmaWriteRegressionJettyNum, key)
                       : function->SubmitWqe(wqe, kUrmaWriteRegressionJettyNum);

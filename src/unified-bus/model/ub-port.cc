@@ -957,57 +957,6 @@ void UbPort::NotifyLinkUp (void)
 }
 
 
-uint32_t UbPort::ParseHeader(Ptr<Packet> p, Header& h)
-{
-    return p->RemoveHeader(h);
-}
-
-void UbPort::AddUdpHeader(Ptr<Packet> p, Ptr<UbTransportChannel> tp)
-{
-    UdpHeader udpHeader;
-    udpHeader.SetDestinationPort(tp->GetDport());
-    udpHeader.SetSourcePort(tp->GetUdpSport());
-    p->AddHeader(udpHeader);
-}
-
-void UbPort::AddUdpHeader(Ptr<Packet> p, uint16_t sPort, uint16_t dPort)
-{
-    UdpHeader udpHeader;
-    udpHeader.SetDestinationPort(dPort);
-    udpHeader.SetSourcePort(sPort);
-    p->AddHeader(udpHeader);
-}
-
-void UbPort::AddIpv4Header(Ptr<Packet> p, Ptr<UbTransportChannel> tp)
-{
-    Ipv4Header ipHeader;
-    ipHeader.SetSource(tp->GetSip());
-    ipHeader.SetDestination(tp->GetDip());
-    ipHeader.SetProtocol(0x11);
-    ipHeader.SetPayloadSize(p->GetSize());
-    ipHeader.SetTtl(TIME_TO_LIVE);
-    ipHeader.SetTos(0);
-    p->AddHeader(ipHeader);
-}
-
-void UbPort::AddIpv4Header(Ptr<Packet> p, Ipv4Address sIp, Ipv4Address dIp)
-{
-    Ipv4Header ipHeader;
-    ipHeader.SetSource(sIp);
-    ipHeader.SetDestination(dIp);
-    ipHeader.SetProtocol(0x11);
-    ipHeader.SetPayloadSize(p->GetSize());
-    ipHeader.SetTtl(TIME_TO_LIVE);
-    ipHeader.SetTos(0);
-    p->AddHeader(ipHeader);
-}
-
-void UbPort::AddNetHeader(Ptr<Packet> p)
-{
-    UbIpBasedNetworkHeader netHeader;
-    p->AddHeader(netHeader);
-}
-
 Ptr<Channel> UbPort::GetChannel(void) const
 {
     return m_channel;

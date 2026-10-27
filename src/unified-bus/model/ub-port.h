@@ -24,7 +24,6 @@
 #include "ns3/ub-reliable-rerouting.h"
 #include "ns3/ub-small-fifo-queue.h"
 
-#define TIME_TO_LIVE   64
 
 
 namespace ns3 {
@@ -62,8 +61,6 @@ public:
     bool CanEnqueue(uint32_t packetBytes) const;
     PacketEntry Peekqueue(void);
     PacketEntry DoDequeue(void);
-    // 为报文添加UDP、IPV4、DL packet头
-    void AddPacketHeader(Ptr<UbTransportChannel> tp, Ptr<Packet> p, bool credit, bool ack);
 
     bool IsEmpty();
 
@@ -241,18 +238,6 @@ public:
     static const uint32_t qCnt = 16;
 
     static std::unordered_map<UbNodeType_t, std::string> g_node_type_map;
-
-    static uint32_t ParseHeader(Ptr<Packet> p, Header& h);
-
-    static void AddUdpHeader(Ptr<Packet> p, Ptr<UbTransportChannel> tp);
-
-    static void AddUdpHeader(Ptr<Packet> p, uint16_t sPort, uint16_t dPort);
-
-    static void AddIpv4Header(Ptr<Packet> p, Ptr<UbTransportChannel> tp);
-
-    static void AddIpv4Header(Ptr<Packet> p, Ipv4Address sIp, Ipv4Address dIp);
-
-    static void AddNetHeader(Ptr<Packet> p);
 
     uint8_t m_credits[qCnt]; // 需要返回的信用证
 

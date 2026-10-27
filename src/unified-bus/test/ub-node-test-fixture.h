@@ -6,6 +6,7 @@
 #include "ns3/ub-port.h"
 #include "ns3/ub-switch.h"
 #include "ns3/ub-network-address.h"
+#include "ub-wire-evidence.h"
 namespace
 {
 using namespace ns3;
@@ -15,6 +16,7 @@ CreatePort(Ptr<Node> node)
     Ptr<UbPort> port = CreateObject<UbPort>();
     port->SetAddress(Mac48Address::Allocate());
     node->AddDevice(port);
+    ConnectUbWireEvidence(port);
     return port;
 }
 

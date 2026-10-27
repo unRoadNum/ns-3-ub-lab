@@ -8,6 +8,7 @@
 #include "ns3/ub-datatype.h"
 #include "ns3/ub-ldst-endpoint.h"
 #include "ns3/ub-ldst-packet-utils.h"
+#include "ns3/ub-packet-format.h"
 
 #include <algorithm>
 #include <limits>
@@ -257,20 +258,19 @@ UbLdstApi::GenDataPacket(Ptr<UbLdstTaskSegment> taskSegment)
                         !IsLdstAddressEncodable(static_cast<uint8_t>(m_headerConfig), destination),
                     "LDST address cannot be encoded for HeaderConfig " << unsigned(m_headerConfig));
     // Store/load request: DLH cNTH cTAH(0x03/0x06) [cMAETAH] Payload
-    UbCompactMAExtTah cMAETah;
-    UbCompactTransactionHeader cTaHeader;
+    UbPacketFormat::LdstPacket description;
     uint32_t length = taskSegment->GetLength();
     uint32_t payloadSize = 0;
     uint32_t dataSize = taskSegment->PeekNextDataSize();
     // add cTAH (Compact Transaction Header)
     if (taskSegment->GetType() == UbMemOperationType::STORE)
     {
-        cTaHeader.SetUbTransactionOpcode(UbTransactionOpcode::WRITE);
+        description.opcode = UbTransactionOpcode::WRITE;
         payloadSize = dataSize;
     }
     else if (taskSegment->GetType() == UbMemOperationType::LOAD)
     {
-        cTaHeader.SetUbTransactionOpcode(UbTransactionOpcode::READ);
+        description.opcode = UbTransactionOpcode::READ;
         payloadSize = taskSegment->GetPacketSize();
     }
 
@@ -287,24 +287,14 @@ UbLdstApi::GenDataPacket(Ptr<UbLdstTaskSegment> taskSegment)
     }
     Ptr<Packet> packet = Create<Packet>(payloadSize);
     taskSegment->UpdateSentBytes(dataSize);
-    // Gen Headers
-    cMAETah.SetLength((uint8_t)length);
-    cTaHeader.SetIniTaSsn(taskSegment->GetTaskSegmentId()); // taskid
-    packet->AddHeader(cMAETah);
-    packet->AddHeader(cTaHeader);
-    AddLdstNetworkHeader(packet,
-                         {source, destination, static_cast<uint8_t>(m_lbHashSalt),
-                          taskSegment->GetPriority()},
-                         m_headerConfig);
-
-    // add dl header
-    UbDataLink::AddPacketHeader(packet,
-                                false,
-                                false,
-                                taskSegment->GetPriority(),
-                                taskSegment->GetPriority(),
-                                m_routingType,
-                                m_headerConfig);
+    description.payloadBytes = payloadSize;
+    description.encodedLength = static_cast<uint8_t>(length);
+    description.requestId = taskSegment->GetTaskSegmentId();
+    description.network = {source, destination, static_cast<uint8_t>(m_lbHashSalt),
+                           taskSegment->GetPriority()};
+    description.link = {false, false, taskSegment->GetPriority(), taskSegment->GetPriority(),
+                        m_routingType, m_headerConfig};
+    UbPacketFormat::EncodeLdst(packet, description);
     UbFlowTag flowTag(taskSegment->GetTaskId(), taskSegment->GetSize());
     packet->AddPacketTag(flowTag);
     NS_LOG_DEBUG("[UbLdstApi GenDataPacket] packetUid: " << packet->GetUid()
@@ -324,13 +314,13 @@ UbLdstApi::BuildRemoteRequestContext(Ptr<Packet> packet,
         return false;
     }
 
-    packet->RemoveHeader(linkPacketHeader);
-    const auto network = RemoveLdstNetworkHeader(packet, linkPacketHeader.GetConfig());
-    packet->RemoveHeader(cTaHeader);
-
-    const uint32_t tracePacketSize = packet->GetSize();
-    UbCompactMAExtTah cMAETah;
-    packet->RemoveHeader(cMAETah);
+    UbPacketFormat::LdstRequestParsed parsed;
+    UbPacketFormat::ConsumeLdstRequest(packet, parsed);
+    linkPacketHeader = parsed.link;
+    cTaHeader = parsed.transaction;
+    const auto& network = parsed.network;
+    const auto& cMAETah = parsed.memory;
+    const uint32_t tracePacketSize = parsed.tracePacketSize;
 
     const uint8_t opcode = cTaHeader.GetUbTransactionOpcode();
     if (opcode != static_cast<uint8_t>(UbTransactionOpcode::WRITE) &&
@@ -388,25 +378,19 @@ UbLdstApi::SendRemoteResponse(const UbLdstRemoteRequestContext& context,
     Ptr<Packet> ackp = payload != nullptr ? payload->Copy() : Create<Packet>(payloadBytes);
     NS_ABORT_MSG_IF(ackp->GetSize() != payloadBytes, "LDST response payload size mismatch");
 
-    UbCompactAckTransactionHeader caTaHeader;
-    caTaHeader.SetUbTransactionOpcode(responseOpcode);
-    caTaHeader.SetIniTaSsn(context.requestId);
-
-    ackp->AddHeader(caTaHeader);
-    AddLdstNetworkHeader(ackp,
-                         {{context.destNode, context.dstPortId, context.hasDstPortId},
-                          {context.srcNode, context.srcPortId, context.hasSrcPortId},
-                          context.lb, context.priority},
-                         context.headerConfig);
+    UbPacketFormat::LdstPacket description;
+    description.payloadBytes = payloadBytes;
+    description.response = true;
+    description.opcode = responseOpcode;
+    description.requestId = context.requestId;
+    description.network = {{context.destNode, context.dstPortId, context.hasDstPortId},
+                           {context.srcNode, context.srcPortId, context.hasSrcPortId},
+                           context.lb, context.priority};
     const RoutingType responseRoutingType =
         MakeRoutingType(context.usePacketSpray, context.useShortestPaths);
-    UbDataLink::AddPacketHeader(ackp,
-                                false,
-                                true,
-                                context.creditTargetVl,
-                                context.packetVl,
-                                responseRoutingType,
-                                context.headerConfig);
+    description.link = {false, true, context.creditTargetVl, context.packetVl,
+                        responseRoutingType, context.headerConfig};
+    UbPacketFormat::EncodeLdst(ackp, description);
 
     RoutingKey rtKey;
     rtKey.sip = context.hasDstPortId ? utils::NodeIdToIp(context.destNode, context.dstPortId).Get()
@@ -521,11 +505,10 @@ UbLdstApi::RecvResponse(Ptr<Packet> packet)
     }
     NS_LOG_DEBUG("[UbLdstApi RecvResponse] packetUid: " << packet->GetUid());
     // Store/load response: DLH cNTH cATAH(0x11/0x12) Payload
-    UbDatalinkPacketHeader linkPacketHeader;
-    UbCompactAckTransactionHeader caTaHeader;
-    packet->RemoveHeader(linkPacketHeader);
-    const auto network = RemoveLdstNetworkHeader(packet, linkPacketHeader.GetConfig());
-    packet->RemoveHeader(caTaHeader);
+    UbPacketFormat::LdstResponseParsed parsed;
+    UbPacketFormat::ConsumeLdstResponse(packet, parsed);
+    const auto& network = parsed.network;
+    const auto& caTaHeader = parsed.transaction;
 
     if (m_pktTraceEnabled)
     {

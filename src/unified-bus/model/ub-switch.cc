@@ -689,26 +689,17 @@ UbPacketType_t UbSwitch::GetPacketType(Ptr<Packet> packet)
     if (dlHeader.IsPacketIpv4Header())
         return UB_URMA_DATA_PACKET;
     if (dlHeader.GetConfig() == static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_CNA16)) {
-        Ptr<Packet> copy = CopyPacketView(packet);
-        UbDatalinkPacketHeader packetHeader;
-        UbCna16NetworkHeader cna16Header;
-        copy->RemoveHeader(packetHeader);
-        copy->RemoveHeader(cna16Header);
-        if (cna16Header.GetNlp() == UB_CNA_NLP_CTPH) {
+        if (UbPacketFormat::ParseCnaNextProtocol(packet, false) == UB_CNA_NLP_CTPH) {
             return UB_CTP_DATA_PACKET;
         }
         return UB_LDST_DATA_PACKET;
     }
     if (dlHeader.GetConfig() == static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_CNA24)) {
-        Ptr<Packet> copy = CopyPacketView(packet);
-        UbDatalinkPacketHeader packetHeader;
-        UbCna24NetworkHeader cna24Header;
-        copy->RemoveHeader(packetHeader);
-        copy->RemoveHeader(cna24Header);
-        if (cna24Header.GetNlp() == UB_CNA_NLP_CTPH) {
+        const uint8_t nlp = UbPacketFormat::ParseCnaNextProtocol(packet, true);
+        if (nlp == UB_CNA_NLP_CTPH) {
             return UB_CTP_DATA_PACKET;
         }
-        if (cna24Header.GetNlp() == UB_CNA_NLP_LDST_BYPASS) {
+        if (nlp == UB_CNA_NLP_LDST_BYPASS) {
             return UB_LDST_DATA_PACKET;
         }
     }
@@ -761,7 +752,7 @@ void UbSwitch::HandleURMADataPacket(Ptr<UbPort> port, Ptr<Packet> packet)
 {
     // Parse headers once for efficient reuse
     ParsedURMAHeaders headers;
-    ParseURMAPacketHeader(packet, headers);
+    UbPacketFormat::ParseRtpPrefix(packet, headers);
 
     switch (GetNodeType()) {
         case UB_DEVICE:
@@ -784,7 +775,7 @@ void UbSwitch::HandleLdstDataPacket(Ptr<UbPort> port, Ptr<Packet> packet)
 {
     // Parse headers once for efficient reuse
     ParsedLdstHeaders headers;
-    ParseLdstPacketHeader(packet, headers);
+    UbPacketFormat::ParseLdstPrefix(packet, headers);
 
     switch (GetNodeType()) {
         case UB_DEVICE:
@@ -806,7 +797,7 @@ void UbSwitch::HandleLdstDataPacket(Ptr<UbPort> port, Ptr<Packet> packet)
 void UbSwitch::HandleCtpDataPacket(Ptr<UbPort> port, Ptr<Packet> packet)
 {
     ParsedCtpHeaders headers;
-    ParseCtpPacketHeader(packet, headers);
+    UbPacketFormat::ParseCtpPrefix(packet, headers);
 
     switch (GetNodeType()) {
         case UB_DEVICE:
@@ -872,14 +863,6 @@ bool UbSwitch::SinkTpDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const Pars
     const uint8_t tpOpcode = headers.transportHeader.GetTPOpcode();
     if (UbTransportChannel::IsTransportResponseOpcode(tpOpcode)) {
         NS_LOG_DEBUG("[UbPort recv] is ACK");
-        UbDatalinkPacketHeader tempDlHeader;
-        UbIpBasedNetworkHeader tempNetHeader;
-        Ipv4Header tempIpv4Header;
-        UdpHeader tempUdpHeader;
-        packet->RemoveHeader(tempDlHeader);
-        packet->RemoveHeader(tempNetHeader);
-        packet->RemoveHeader(tempIpv4Header);
-        packet->RemoveHeader(tempUdpHeader);
         targetTp->RecvTpAck(packet);
     } else if (tpOpcode == static_cast<uint8_t>(TpOpcode::TP_OPCODE_UNRELIABLE_TA) ||
                tpOpcode == static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA)) {
@@ -1083,13 +1066,11 @@ void UbSwitch::ForwardDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const Par
 
 void UbSwitch::ForceShortestPathRouting(Ptr<Packet> packet, const UbDatalinkPacketHeader &parsedHeader)
 {
-    UbDatalinkPacketHeader modifiedHeader = parsedHeader;
-    modifiedHeader.SetRoutingType(
-        MakeRoutingType(RoutingTypeIsPerPacket(parsedHeader.GetRoutingType()), true));
-
-    UbDatalinkPacketHeader tempHeader;
-    packet->RemoveHeader(tempHeader);
-    packet->AddHeader(modifiedHeader);
+    UbPacketFormat::ModifyLink(packet, [&](UbDatalinkPacketHeader& header) {
+        header = parsedHeader;
+        header.SetRoutingType(
+            MakeRoutingType(RoutingTypeIsPerPacket(parsedHeader.GetRoutingType()), true));
+    });
 }
 
 /**
@@ -1212,57 +1193,6 @@ UbSwitch::ReportForwardingRouteFailure(const RoutingKey& key, uint32_t inPort)
     NS_LOG_WARN("The route cannot be found. Packet Dropped!");
 }
 
-void UbSwitch::ParseURMAPacketHeader(Ptr<Packet> packet, ParsedURMAHeaders &headers)
-{
-    // Parse headers needed by switch (store all that must be removed anyway)
-    // Order: DLH -> NH -> IPv4 -> UDP -> TP -> ...
-    packet->RemoveHeader(headers.datalinkPacketHeader);
-    packet->RemoveHeader(headers.networkHeader);
-    packet->RemoveHeader(headers.ipv4Header);
-    packet->RemoveHeader(headers.udpHeader);
-    packet->PeekHeader(headers.transportHeader);
-    packet->AddHeader(headers.udpHeader);
-    packet->AddHeader(headers.ipv4Header);
-    packet->AddHeader(headers.networkHeader);
-    packet->AddHeader(headers.datalinkPacketHeader);
-}
-
-void UbSwitch::ParseLdstPacketHeader(Ptr<Packet> packet, ParsedLdstHeaders &headers)
-{
-    // Use a read-only view: reconstructing from decoded fields would lose CCI bits.
-    Ptr<Packet> view = CopyPacketView(packet);
-    view->RemoveHeader(headers.datalinkPacketHeader);
-    headers.network = RemoveLdstNetworkHeader(view, headers.datalinkPacketHeader.GetConfig());
-    view->PeekHeader(headers.dummyTransactionHeader);
-}
-
-void UbSwitch::ParseCtpPacketHeader(Ptr<Packet> packet, ParsedCtpHeaders &headers)
-{
-    packet->RemoveHeader(headers.datalinkPacketHeader);
-    headers.isCna24 = headers.datalinkPacketHeader.GetConfig() ==
-                      static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_CNA24);
-    if (headers.isCna24) {
-        packet->RemoveHeader(headers.cna24NetworkHeader);
-    } else {
-        packet->RemoveHeader(headers.cna16NetworkHeader);
-    }
-    packet->RemoveHeader(headers.ctpHeader);
-    if (headers.ctpHeader.GetNlp() == UB_CTPH_NLP_UPI16_EID40_TAH)
-    {
-        UbCompactUpiHeader upiHeader;
-        packet->RemoveHeader(upiHeader);
-        packet->PeekHeader(headers.compactEidHeader);
-        packet->AddHeader(upiHeader);
-    }
-    packet->AddHeader(headers.ctpHeader);
-    if (headers.isCna24) {
-        packet->AddHeader(headers.cna24NetworkHeader);
-    } else {
-        packet->AddHeader(headers.cna16NetworkHeader);
-    }
-    packet->AddHeader(headers.datalinkPacketHeader);
-}
-
 void UbSwitch::GetURMARoutingKey(const ParsedURMAHeaders &headers, RoutingKey &rtKey)
 {
     rtKey.sip = headers.ipv4Header.GetSource().Get();
@@ -1350,7 +1280,7 @@ void
 UbSwitch::SendLastAck(Ptr<Packet> packet)
 {
     UbLastAckMessage message;
-    NS_ABORT_MSG_IF(!ParseReliableReroutingLastAck(packet, message), "Invalid local LastAck");
+    NS_ABORT_MSG_IF(!UbPacketFormat::ParseLastAck(packet, message), "Invalid local LastAck");
     RoutingKey key{};
     key.sip = utils::NodeIdToIp(message.sourceNode).Get();
     key.dip = utils::NodeIdToIp(message.destinationNode).Get();
@@ -1370,7 +1300,7 @@ UbSwitch::HandleLastAck(Ptr<UbPort> port, Ptr<Packet> packet)
     const auto node = GetObject<Node>();
     TraceReliableReroutingLastAck(packet, node->GetId(), port->GetIfIndex(), "lastack_hop_receive");
     UbLastAckMessage message;
-    if (!ParseReliableReroutingLastAck(packet, message))
+    if (!UbPacketFormat::ParseLastAck(packet, message))
     {
         TraceReliableReroutingLastAck(packet, node->GetId(), port->GetIfIndex(), "lastack_format_rejected");
         return;
@@ -1716,16 +1646,13 @@ UbSwitch::ClearOldLinkPiggybackMetadata(Ptr<Packet> packet)
     }
     // A retained packet may carry the failed link's piggyback credit or link-ACK indication. The
     // alternate neighbour must never receive either; the new output attaches its own.
-    UbDatalinkPacketHeader header;
-    packet->RemoveHeader(header);
-    if (header.GetCredit() || header.GetACK())
-    {
-        header.SetCredit(false);
-        header.SetACK(false);
-        packet->AddHeader(header);
-        return;
-    }
-    packet->AddHeader(header);
+    UbPacketFormat::ModifyLink(packet, [](UbDatalinkPacketHeader& header) {
+        if (header.GetCredit() || header.GetACK())
+        {
+            header.SetCredit(false);
+            header.SetACK(false);
+        }
+    });
 }
 
 bool
@@ -1746,7 +1673,7 @@ UbSwitch::ResolveRecoveryOutput(Ptr<Packet> packet,
     case UB_URMA_DATA_PACKET:
     {
         ParsedURMAHeaders headers;
-        ParseURMAPacketHeader(packet, headers);
+        UbPacketFormat::ParseRtpPrefix(packet, headers);
         packetFamily = "RTP/URMA";
         resolved = ResolveURMAOutput(packet, headers, inPort, rtKey, selectedShortestPath);
         break;
@@ -1754,7 +1681,7 @@ UbSwitch::ResolveRecoveryOutput(Ptr<Packet> packet,
     case UB_LDST_DATA_PACKET:
     {
         ParsedLdstHeaders headers;
-        ParseLdstPacketHeader(packet, headers);
+        UbPacketFormat::ParseLdstPrefix(packet, headers);
         packetFamily = "LDST";
         resolved = ResolveLdstOutput(packet, headers, inPort, rtKey, selectedShortestPath);
         break;
@@ -1762,7 +1689,7 @@ UbSwitch::ResolveRecoveryOutput(Ptr<Packet> packet,
     case UB_CTP_DATA_PACKET:
     {
         ParsedCtpHeaders headers;
-        ParseCtpPacketHeader(packet, headers);
+        UbPacketFormat::ParseCtpPrefix(packet, headers);
         packetFamily = "CTP";
         resolved = ResolveCtpOutput(packet, headers, inPort, rtKey, selectedShortestPath);
         break;
@@ -1940,7 +1867,7 @@ RoutingKey
 UbSwitch::GetLdstRoutingKeyForTest(Ptr<Packet> packet)
 {
     ParsedLdstHeaders headers;
-    ParseLdstPacketHeader(packet, headers);
+    UbPacketFormat::ParseLdstPrefix(packet, headers);
 
     RoutingKey rtKey;
     GetLdstRoutingKey(headers, rtKey);
@@ -1951,7 +1878,7 @@ RoutingKey
 UbSwitch::GetCtpRoutingKeyForTest(Ptr<Packet> packet)
 {
     ParsedCtpHeaders headers;
-    ParseCtpPacketHeader(packet, headers);
+    UbPacketFormat::ParseCtpPrefix(packet, headers);
 
     RoutingKey rtKey;
     GetCtpRoutingKey(headers, rtKey);

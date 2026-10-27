@@ -62,9 +62,11 @@ class UbLdstApi : public Object
 
   public:
     void SetNodeId(uint32_t nodeId);
+    // Terminal input is consumed in place; rejection does not restore headers.
     void RecvResponse(Ptr<Packet> packet);
     void SetRoutingType(RoutingType routingType);
     void ValidateRoutingConfiguration() const;
+    // Terminal input is consumed; retained asynchronous payloads have independent ownership.
     void RecvDataPacket(Ptr<Packet> packet,
                         uint32_t ingressPort = std::numeric_limits<uint32_t>::max());
     void LdstProcess(Ptr<UbLdstTaskSegment> taskSegment);

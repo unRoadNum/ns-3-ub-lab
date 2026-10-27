@@ -1831,10 +1831,7 @@ bool
 UbUtils::IsTraceEnabled()
 {
     BooleanValue enabled;
-    if (!GlobalValue::GetValueByNameFailSafe("UB_TRACE_ENABLE", enabled))
-    {
-        return false;
-    }
+    Get()->g_trace_enable.GetValue(enabled);
     return enabled.Get();
 }
 
@@ -1847,10 +1844,7 @@ UbUtils::IsFlowControlTraceEnabled()
     }
 
     BooleanValue enabled;
-    if (!GlobalValue::GetValueByNameFailSafe("UB_FLOW_CONTROL_TRACE_ENABLE", enabled))
-    {
-        return false;
-    }
+    Get()->g_flow_control_trace_enable.GetValue(enabled);
     return enabled.Get();
 }
 
@@ -1863,10 +1857,7 @@ UbUtils::IsCongestionControlTraceEnabled()
     }
 
     BooleanValue enabled;
-    if (!GlobalValue::GetValueByNameFailSafe("UB_CONGESTION_CONTROL_TRACE_ENABLE", enabled))
-    {
-        return false;
-    }
+    Get()->g_congestion_control_trace_enable.GetValue(enabled);
     return enabled.Get();
 }
 
@@ -1879,10 +1870,7 @@ UbUtils::IsQueueTraceEnabled()
     }
 
     BooleanValue enabled;
-    if (!GlobalValue::GetValueByNameFailSafe("UB_QUEUE_TRACE_ENABLE", enabled))
-    {
-        return false;
-    }
+    Get()->g_queue_trace_enable.GetValue(enabled);
     return enabled.Get();
 }
 
@@ -3190,7 +3178,9 @@ UbUtils::CaqmSenderStateNotify(uint32_t nodeId,
 bool UbUtils::IsTpDebugEnabledFor(uint32_t nodeId, uint32_t tpn)
 {
     BooleanValue enabledValue;
-    if (!GlobalValue::GetValueByNameFailSafe("UB_TP_DEBUG_ENABLE", enabledValue) || !enabledValue.Get())
+    auto* utils = Get();
+    utils->g_tp_debug_enable.GetValue(enabledValue);
+    if (!enabledValue.Get())
     {
         return false;
     }
@@ -3199,10 +3189,10 @@ bool UbUtils::IsTpDebugEnabledFor(uint32_t nodeId, uint32_t tpn)
     UintegerValue debugTpnValue;
     UintegerValue debugStartNsValue;
     UintegerValue debugEndNsValue;
-    GlobalValue::GetValueByName("UB_TP_DEBUG_NODE_ID", debugNodeIdValue);
-    GlobalValue::GetValueByName("UB_TP_DEBUG_TPN", debugTpnValue);
-    GlobalValue::GetValueByName("UB_TP_DEBUG_START_NS", debugStartNsValue);
-    GlobalValue::GetValueByName("UB_TP_DEBUG_END_NS", debugEndNsValue);
+    utils->g_tp_debug_node_id.GetValue(debugNodeIdValue);
+    utils->g_tp_debug_tpn.GetValue(debugTpnValue);
+    utils->g_tp_debug_start_ns.GetValue(debugStartNsValue);
+    utils->g_tp_debug_end_ns.GetValue(debugEndNsValue);
 
     if (nodeId != debugNodeIdValue.Get() || tpn != debugTpnValue.Get())
     {

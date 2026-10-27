@@ -2,6 +2,7 @@
 #ifndef UB_SWITCH_H
 #define UB_SWITCH_H
 #include "ns3/ub-ldst-packet-utils.h"
+#include "ns3/ub-packet-format.h"
 
 #include <cstddef>
 #include <optional>
@@ -50,34 +51,17 @@ typedef enum {
 /**
  * @brief Parsed URMA packet headers (for efficient single-pass parsing)
  */
-struct ParsedURMAHeaders {
-    UbDatalinkPacketHeader datalinkPacketHeader;
-    UbIpBasedNetworkHeader networkHeader;  // Must remove to access inner headers
-    Ipv4Header ipv4Header;
-    UdpHeader udpHeader;
-    UbTransportHeader transportHeader;
-};
+using ParsedURMAHeaders = UbPacketFormat::RtpPrefix;
 
 /**
  * @brief Parsed LDST packet headers (for efficient single-pass parsing)
  */
-struct ParsedLdstHeaders {
-    UbDatalinkPacketHeader datalinkPacketHeader;
-    UbLdstNetworkFields network;
-    UbDummyTransactionHeader dummyTransactionHeader;  // Compatible with both Compact and CompactAck
-};
+using ParsedLdstHeaders = UbPacketFormat::LdstPrefix;
 
 /**
  * @brief Parsed CTP packet headers used by switch dispatch/routing.
  */
-struct ParsedCtpHeaders {
-    UbDatalinkPacketHeader datalinkPacketHeader;
-    UbCna16NetworkHeader cna16NetworkHeader;
-    UbCna24NetworkHeader cna24NetworkHeader;
-    UbCtpHeader ctpHeader;
-    UbCompactEidHeader compactEidHeader;
-    bool isCna24{false};
-};
+using ParsedCtpHeaders = UbPacketFormat::CtpPrefix;
 
 /**
  * @brief 交换机
@@ -279,9 +263,6 @@ private:
     bool SinkTpDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const ParsedURMAHeaders &headers);
     bool SinkLdstDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const ParsedLdstHeaders &headers);
     bool SinkCtpDataPacket(Ptr<UbPort> port, Ptr<Packet> packet, const ParsedCtpHeaders &headers);
-    void ParseURMAPacketHeader(Ptr<Packet> packet, ParsedURMAHeaders &headers);
-    void ParseLdstPacketHeader(Ptr<Packet> packet, ParsedLdstHeaders &headers);
-    void ParseCtpPacketHeader(Ptr<Packet> packet, ParsedCtpHeaders &headers);
     void GetURMARoutingKey(const ParsedURMAHeaders &headers, RoutingKey &rtKey);
     void GetLdstRoutingKey(const ParsedLdstHeaders &headers, RoutingKey &rtKey);
     void GetCtpRoutingKey(const ParsedCtpHeaders &headers, RoutingKey &rtKey);

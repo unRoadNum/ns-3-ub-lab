@@ -134,7 +134,7 @@ Ptr<UbWqe> UbFunction::CreateWqe(uint32_t src,
     const auto* rule = FindTransactionRule(type);
     ubWqe->SetNeedsTransactionResponse(rule != nullptr && rule->requiresResponse);
     ubWqe->SetResLenBytes(size);
-    ubWqe->SetPayloadBytes(type == UbTransactionOpcode::READ ? 0 : size);
+    ubWqe->SetPayloadBytes(IsPayloadFreeRequest(type) ? 0 : size);
     ubWqe->SetCarrierBytes(type == UbTransactionOpcode::READ ? ubWqe->GetTaSsnSize() : size);
     return ubWqe;
 }
@@ -175,12 +175,15 @@ UbWqeSubmissionResult UbFunction::SubmitWqe(Ptr<UbWqe> wqe, uint32_t jettyNum)
         fields.memoryAccess = UbMemoryAccessFields{wqe->GetRemoteAddress(), wqe->GetRemoteTokenId(), wqe->GetSize()};
     }
     const uint32_t validationPayload =
-        (wqe->GetPayloadBytes() == 0 && wqe->GetType() != UbTransactionOpcode::READ)
+        (wqe->GetPayloadBytes() == 0 && !IsPayloadFreeRequest(wqe->GetType()))
             ? wqe->GetSize() : wqe->GetPayloadBytes();
     UbTransactionRequestInput request;
     request.opcode = wqe->GetType();
     request.logicalBytes = wqe->GetSize();
-    request.payloadBytes = validationPayload;
+    request.payloadBytes = wqe->GetType() == UbTransactionOpcode::PREFETCH_TGT &&
+                                   wqe->HasExplicitPayload()
+                               ? std::max(validationPayload, wqe->GetExplicitPayload()->GetSize())
+                               : validationPayload;
     request.fields = fields;
     request.atomicOptions = wqe->GetAtomicOptions();
     request.maxPayloadBytes =
@@ -288,17 +291,21 @@ UbFunction::SubmitCtpWqe(Ptr<UbWqe> wqe,
         return {UbWqeSubmissionStatus::INVALID_TRANSACTION_REQUEST, {}};
     }
     const uint32_t validationPayload =
-        (wqe->GetPayloadBytes() == 0 && wqe->GetType() != UbTransactionOpcode::READ)
+        (wqe->GetPayloadBytes() == 0 && !IsPayloadFreeRequest(wqe->GetType()))
             ? wqe->GetSize() : wqe->GetPayloadBytes();
     UbTransactionRequestInput request;
     request.opcode = wqe->GetType();
     request.logicalBytes = wqe->GetSize();
-    request.payloadBytes = validationPayload;
+    request.payloadBytes = wqe->GetType() == UbTransactionOpcode::PREFETCH_TGT &&
+                                   wqe->HasExplicitPayload()
+                               ? std::max(validationPayload, wqe->GetExplicitPayload()->GetSize())
+                               : validationPayload;
     request.fields = fields;
     request.atomicOptions = wqe->GetAtomicOptions();
     request.maxPayloadBytes =
-        IsAtomicTransaction(wqe->GetType()) ? UbCtpTransportConstraints{}.maxSegmentBytes
-                                            : UINT32_MAX;
+        (IsAtomicTransaction(wqe->GetType()) || IsSendTransaction(wqe->GetType()))
+            ? UbCtpTransportConstraints{}.maxSegmentBytes
+            : UINT32_MAX;
     request.origin = UbTransactionRequestOrigin::LOCAL_SUBMISSION;
     const auto ruleResult = ValidateTransactionRequest(request);
     if (!ruleResult.IsValid())
@@ -432,6 +439,12 @@ void
 UbFunction::ResolveJettyEvent(uint32_t jettyNum, uint64_t token)
 {
     m_jettyManager->ResolveEvent(jettyNum, token);
+}
+
+void
+UbFunction::CancelJettyEvent(uint32_t jettyNum, uint64_t token)
+{
+    m_jettyManager->CancelEvent(jettyNum, token);
 }
 
 bool
@@ -863,6 +876,16 @@ UbJettyManager::ResolveEvent(uint32_t jettyNum, uint64_t token)
     TryFinalizeJettyDestroy(jettyNum);
 }
 
+void
+UbJettyManager::CancelEvent(uint32_t jettyNum, uint64_t token)
+{
+    const auto it = m_jettyRecordsByNum.find(jettyNum);
+    if (it == m_jettyRecordsByNum.end()) return;
+    for (const auto& cleanup : m_jettyEvents.CancelPending(it->second.identity, token))
+        cleanup();
+    TryFinalizeJettyDestroy(jettyNum);
+}
+
 UbDestroyStatus
 UbJettyManager::DestroyJetty(uint32_t jettyNum,
                              UbDestroyReason reason,
@@ -1181,8 +1204,12 @@ UbJetty::CanReserveCtpWqe(Ptr<UbWqe> wqe, uint32_t maxSegmentBytes) const
 {
     const uint32_t limit = std::min(m_taSegmentBytes, maxSegmentBytes);
     if (wqe == nullptr || limit == 0) return false;
-    const uint64_t demand = IsAtomicTransaction(wqe->GetType())
-                                ? 1 : (uint64_t{wqe->GetSize()} + limit - 1) / limit;
+    if (IsSendTransaction(wqe->GetType()) && wqe->GetSize() > maxSegmentBytes) return false;
+    const uint64_t demand = (IsAtomicTransaction(wqe->GetType()) ||
+                             IsSendTransaction(wqe->GetType()) ||
+                             wqe->GetType() == UbTransactionOpcode::PREFETCH_TGT)
+                                ? 1
+                                : (uint64_t{wqe->GetSize()} + limit - 1) / limit;
     return demand > 0 && uint64_t{m_taSsnCnt} + demand <= UINT32_MAX;
 }
 
@@ -1280,7 +1307,9 @@ Ptr<UbWqeSegment> UbJetty::PrepareNextWqeSegment(Ptr<UbWqe> expectedWqe,
 
     uint64_t segmentSize = currentWqe->GetBytesLeft();
     const uint32_t segmentLimit = std::min(m_taSegmentBytes, maxSegmentBytes);
-    if (segmentSize > segmentLimit && !IsAtomicTransaction(currentWqe->GetType()))
+    if (segmentSize > segmentLimit && !IsAtomicTransaction(currentWqe->GetType()) &&
+        !IsSendTransaction(currentWqe->GetType()) &&
+        currentWqe->GetType() != UbTransactionOpcode::PREFETCH_TGT)
     {
         segmentSize = segmentLimit;
     }
@@ -1385,7 +1414,7 @@ Ptr<UbWqeSegment> UbJetty::GenWqeSegment(Ptr<UbWqe> wqe, uint32_t segmentSize)
         return nullptr;
     }
 
-    if (segmentSize == 0) {
+    if (segmentSize == 0 && !IsSendTransaction(wqe->GetType())) {
         NS_LOG_ERROR("Segment size is zero");
         return nullptr;
     }
@@ -1435,9 +1464,18 @@ Ptr<UbWqeSegment> UbJetty::GenWqeSegment(Ptr<UbWqe> wqe, uint32_t segmentSize)
     segment->SetRemoteTokenId(wqe->GetRemoteTokenId());
     segment->SetNeedsTransactionResponse(wqe->NeedsTransactionResponse());
     segment->SetTransactionFields(wqe->GetTransactionFields());
+    if (wqe->GetType() == UbTransactionOpcode::PREFETCH_TGT &&
+        wqe->GetTransactionFields().memoryAccess)
+    {
+        const auto& memory = *wqe->GetTransactionFields().memoryAccess;
+        segment->SetRemoteAddress(memory.address);
+        segment->SetRemoteTokenId(memory.tokenId);
+    }
     segment->SetResLenBytes(segmentSize);
-    segment->SetPayloadBytes(wqe->GetType() == UbTransactionOpcode::READ ? 0 : segmentSize);
-    segment->SetCarrierBytes(wqe->GetType() == UbTransactionOpcode::READ ? 1 : segmentSize);
+    segment->SetPayloadBytes(IsPayloadFreeRequest(wqe->GetType()) ? 0 : segmentSize);
+    segment->SetCarrierBytes(IsPayloadFreeRequest(wqe->GetType())
+                                 ? 1
+                                 : std::max(1u, segmentSize));
     const bool atomic = IsAtomicTransaction(wqe->GetType());
     if (atomic)
     {
@@ -1456,7 +1494,7 @@ Ptr<UbWqeSegment> UbJetty::GenWqeSegment(Ptr<UbWqe> wqe, uint32_t segmentSize)
         segment->SetTransactionResolved(resolved);
         segment->SetResponseBytes(resolved.responsePayloadBytes);
     }
-    if (wqe->HasExplicitPayload())
+    if (wqe->HasExplicitPayload() && wqe->GetType() != UbTransactionOpcode::PREFETCH_TGT)
     {
         Ptr<const Packet> payload = wqe->GetExplicitPayload();
         const uint32_t segmentOffset =
@@ -1502,9 +1540,10 @@ void UbJetty::PushWqe(Ptr<UbWqe> ubWqe, uint32_t maxSegmentBytes)
     ubWqe->SetTaSsnStart(m_taSsnCnt);
     const uint32_t segmentLimit = std::min(m_taSegmentBytes, maxSegmentBytes);
     const bool atomic = IsAtomicTransaction(ubWqe->GetType());
-    const uint64_t ssnSize = atomic ? 1 : IsCtpRequester()
-        ? (uint64_t{ubWqe->GetSize()} + segmentLimit - 1) / segmentLimit
-        : (ubWqe->GetSize() + segmentLimit - 1) / segmentLimit;
+    const uint64_t ssnSize = (atomic || IsSendTransaction(ubWqe->GetType()) ||
+                              ubWqe->GetType() == UbTransactionOpcode::PREFETCH_TGT)
+                                 ? 1
+                                 : (uint64_t{ubWqe->GetSize()} + segmentLimit - 1) / segmentLimit;
     ubWqe->SetTaSsnSize(ssnSize);
     // Assign request identity only after Jetty binding is known.
     ubWqe->SetSegmentKind(UbTransactionSegmentKind::REQUEST);
@@ -1518,7 +1557,7 @@ void UbJetty::PushWqe(Ptr<UbWqe> ubWqe, uint32_t maxSegmentBytes)
         // The response requirement comes from the static rule and its cached normalized result; it
         // is never rewritten from the opcode here and never cleared when a response arrives.
         ubWqe->SetResLenBytes(ubWqe->GetSize());
-        ubWqe->SetPayloadBytes(ubWqe->GetType() == UbTransactionOpcode::READ ? 0 : ubWqe->GetSize());
+        ubWqe->SetPayloadBytes(IsPayloadFreeRequest(ubWqe->GetType()) ? 0 : ubWqe->GetSize());
         ubWqe->SetCarrierBytes(ubWqe->GetType() == UbTransactionOpcode::READ ? ssnSize
                                                                             : ubWqe->GetSize());
     }

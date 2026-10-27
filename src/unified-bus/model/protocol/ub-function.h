@@ -145,6 +145,7 @@ namespace ns3 {
                               Callback<void> cancelCleanup = {});
         bool BeginJettyEvent(uint32_t jettyNum, uint64_t token);
         void ResolveJettyEvent(uint32_t jettyNum, uint64_t token);
+        void CancelJettyEvent(uint32_t jettyNum, uint64_t token);
         bool TryGetJettyLifecycleIdentity(uint32_t jettyNum,
                                           UbLifecycleResourceIdentity& identity) const;
         bool TryGetJettyState(uint32_t jettyNum, UbJettyLifecycleState& state) const;
@@ -216,6 +217,7 @@ namespace ns3 {
                          Callback<void> cancelCleanup);
         bool BeginEvent(uint32_t jettyNum, uint64_t token);
         void ResolveEvent(uint32_t jettyNum, uint64_t token);
+        void CancelEvent(uint32_t jettyNum, uint64_t token);
         bool TryGetIdentity(uint32_t jettyNum, UbLifecycleResourceIdentity& identity) const;
         void ReplaceRtpBinding(
             uint32_t jettyNum,

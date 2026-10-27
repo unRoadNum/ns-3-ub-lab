@@ -698,7 +698,7 @@ UbTransaction::TryContinueJettyTransmission(uint32_t jettyNum)
         OperationRecord& record = operation->second;
         Ptr<UbWqe> wqe = record.wqe;
         if (record.ctp || !record.dispatchReady || record.awaitingTpSegmentCleanup ||
-            wqe == nullptr || wqe->GetBytesLeft() == 0 || wqe->IsSentCompleted() ||
+            wqe == nullptr || wqe->IsSentCompleted() ||
             (!wqe->CanSend() && !IsOrderedByInitiator(jettyNum, wqe)))
         {
             continue;
@@ -928,7 +928,7 @@ UbTransaction::FindCtpRequester(uint32_t rcid) const
 }
 
 Ptr<UbWqeSegment>
-UbTransaction::FindCtpOutstanding(uint32_t rcid,
+UbTransaction::FindCtpAdmitted(uint32_t rcid,
                                    uint16_t wireSsn,
                                    UbCtpEntityKey& key,
                                    std::string& rejection)
@@ -968,6 +968,120 @@ UbTransaction::FindCtpOutstanding(uint32_t rcid,
     }
     rejection = "no outstanding segment in active requester window";
     return nullptr;
+}
+
+Ptr<UbWqeSegment>
+UbTransaction::FindCtpOutstanding(uint32_t rcid, uint16_t wireSsn,
+                                  UbCtpEntityKey& key, std::string& rejection)
+{
+    auto segment = FindCtpAdmitted(rcid, wireSsn, key, rejection);
+    if (segment != nullptr && !segment->NeedsTransactionResponse())
+    {
+        rejection = "request has no transaction response";
+        return nullptr;
+    }
+    return segment;
+}
+
+void
+UbTransaction::NotifyCtpPacketHandedOff(Ptr<const Packet> packet)
+{
+    UbTransactionCorrelationTag tag;
+    if (packet == nullptr || !packet->PeekPacketTag(tag)) return;
+    // Only Prefetch request packets carry this local CTP completion correlation.
+    for (const auto& [key, operation] : m_operations)
+    {
+        if (!operation.ctp || operation.operationIdentity != tag.GetIdentity().operation) continue;
+        for (const auto& [ssn, record] : operation.segments)
+        {
+            if (record.identity == tag.GetIdentity().segment)
+            {
+                NotifyLocalHandoff(record.segment);
+                return;
+            }
+        }
+    }
+}
+
+void
+UbTransaction::NotifyLocalHandoff(Ptr<UbWqeSegment> segment)
+{
+    if (segment == nullptr || segment->GetType() != UbTransactionOpcode::PREFETCH_TGT ||
+        segment->GetSegmentKind() != UbTransactionSegmentKind::REQUEST ||
+        !segment->HasTransactionCorrelation()) return;
+    const auto operation = m_operations.find({segment->GetJettyNum(), segment->GetTaskId()});
+    if (operation == m_operations.end() || operation->second.awaitingTpSegmentCleanup ||
+        operation->second.localCompletionRegistered ||
+        operation->second.operationIdentity != segment->GetTransactionOperationIdentity()) return;
+    const auto record = operation->second.segments.find(segment->GetTaSsn());
+    if (record == operation->second.segments.end() || record->second.segment != segment ||
+        record->second.identity != segment->GetTransactionSegmentIdentity()) return;
+    if (!operation->second.ctp &&
+        (!segment->HasResolvedTpIdentity() ||
+         segment->GetResolvedTpIdentity() != record->second.resolvedTpIdentity ||
+         !m_coordinator->IsResourceActive(record->second.resolvedTpIdentity))) return;
+    UbLifecycleResourceIdentity requester;
+    const uint32_t jetty = segment->GetJettyNum();
+    if (!GetFunction()->TryGetJettyLifecycleIdentity(jetty, requester)) return;
+    operation->second.localCompletionRegistered = true;
+    const auto token = GetFunction()->TrackJettyEvent(jetty);
+    operation->second.localCompletionEvent = token;
+    const auto event = Simulator::Schedule(m_localCompletionDelay,
+                                           &UbTransaction::RunLocalCompletion,
+                                           this, segment, requester, token);
+    GetFunction()->AttachJettyEvent(jetty, token, event);
+}
+
+void
+UbTransaction::RunLocalCompletion(Ptr<UbWqeSegment> segment,
+                                   UbLifecycleResourceIdentity requester, uint64_t token)
+{
+    Ptr<UbTransaction> keepAlive = this;
+    Ptr<UbFunction> function = GetFunction();
+    const uint32_t jettyNum = segment->GetJettyNum();
+    UbLifecycleResourceIdentity current;
+    if (!function->TryGetJettyLifecycleIdentity(jettyNum, current) || current != requester ||
+        !function->BeginJettyEvent(jettyNum, token)) return;
+    const auto operation = m_operations.find({jettyNum, segment->GetTaskId()});
+    if (operation != m_operations.end() && !operation->second.awaitingTpSegmentCleanup &&
+        operation->second.operationIdentity == segment->GetTransactionOperationIdentity() &&
+        operation->second.localCompletionEvent == token)
+    {
+        const auto record = operation->second.segments.find(segment->GetTaSsn());
+        if (record != operation->second.segments.end() && record->second.segment == segment &&
+            record->second.identity == segment->GetTransactionSegmentIdentity() &&
+            (operation->second.ctp ||
+             (record->second.resolvedTpIdentity == segment->GetResolvedTpIdentity() &&
+              m_coordinator->IsResourceActive(record->second.resolvedTpIdentity))))
+        {
+            operation->second.localCompletionEvent.reset();
+            operation->second.localCompletionReady = true;
+            if (operation->second.ctp)
+            {
+                ProcessWqeSegmentComplete(segment);
+            }
+            else
+            {
+                // ACK may have already retired the TP's copy while this owned event waited.
+                const auto tp = m_transportByTpn.at(segment->GetTpn());
+                if (tp->GetPsnSndUna() >= segment->GetPsnStart() + segment->GetPsnSize())
+                    RecordSegmentSuccess(jettyNum, segment->GetTaskId(), segment->GetTaSsn(), segment);
+                GetJetty(jettyNum)->ProcessWqeSegmentComplete(segment->GetTaSsn());
+            }
+        }
+    }
+    function->ResolveJettyEvent(jettyNum, token);
+}
+
+void
+UbTransaction::CancelLocalCompletion(OperationRecord& operation)
+{
+    if (operation.localCompletionEvent)
+    {
+        const auto token = *operation.localCompletionEvent;
+        operation.localCompletionEvent.reset();
+        GetFunction()->CancelJettyEvent(operation.wqe->GetJettyNum(), token);
+    }
 }
 
 void
@@ -1843,6 +1957,12 @@ bool UbTransaction::ProcessWqeSegmentComplete(Ptr<UbWqeSegment> wqeSegment)
     const auto operation = m_operations.find({jettyNum, wqeSegment->GetTaskId()});
     const bool awaitingTpSegmentCleanup =
         operation != m_operations.end() && operation->second.awaitingTpSegmentCleanup;
+    if (operation != m_operations.end() && !operation->second.ctp &&
+        wqeSegment->GetType() == UbTransactionOpcode::PREFETCH_TGT && !awaitingTpSegmentCleanup)
+    {
+        if (!operation->second.localCompletionReady) return true;
+        return RecordSegmentSuccess(jettyNum, wqeSegment->GetTaskId(), taSsn, wqeSegment);
+    }
     if (!RecordSegmentSuccess(jettyNum, wqeSegment->GetTaskId(), taSsn, wqeSegment))
     {
         return false;
@@ -1937,10 +2057,13 @@ UbTransaction::RunInboundTransaction(uint32_t localTpn,
         *completed = true;
         auto response = BuildTransactionResponse(localTpn, request,
                                                   *FindTransactionRule(request->GetType()), result);
-        if (sink.IsNull())
-            EnqueueInboundTaResponse(localTpn, response);
-        else
-            sink(response);
+        if (response != nullptr)
+        {
+            if (sink.IsNull())
+                EnqueueInboundTaResponse(localTpn, response);
+            else
+                sink(response);
+        }
         ReleasePendingInboundRequest(localTpn);
     });
     if (m_targetExecutor.IsNull())
@@ -1969,6 +2092,7 @@ UbTransaction::BuildTransactionResponse(uint32_t localTpn,
                                         UbWorkExecutionResult result) const
 {
     if (request == nullptr || rule.role != UbTransactionSegmentKind::REQUEST ||
+        !rule.requiresResponse ||
         result.outcome != UbWorkOutcome::COMPLETED ||
         result.protocolStatus != UbTransactionProtocolStatus::SUCCESS) return nullptr;
     UbTransactionOpcode responseOpcode = request->HasTransactionResolved()
@@ -2050,7 +2174,8 @@ bool UbTransaction::ProcessInboundTaResponse(Ptr<UbWqeSegment> response)
         return false;
     }
     const auto* rule = FindTransactionRule(request->GetType());
-    if (rule == nullptr || rule->role != UbTransactionSegmentKind::REQUEST)
+    if (rule == nullptr || rule->role != UbTransactionSegmentKind::REQUEST ||
+        !rule->requiresResponse)
         return false;
     const auto expected = request->HasTransactionResolved()
                               ? request->GetTransactionResolved().responseOpcode
@@ -2569,6 +2694,7 @@ UbTransaction::FinishWqe(uint32_t jettyNum,
             return;
         }
         operation->second.dispatchReady = false;
+        CancelLocalCompletion(operation->second);
         CancelDispatchEvent(operation->second);
         const UbCtpEntityKey ctpKey = operation->second.ctpKey;
         const UbLifecycleResourceIdentity wqeIdentity = operation->second.wqeIdentity;
@@ -2625,6 +2751,7 @@ UbTransaction::FinishWqe(uint32_t jettyNum,
         NS_ABORT_MSG_IF(operation->second.awaitingTpSegmentCleanup,
                         "WqeFinish references an operation already awaiting transport cleanup");
         hadLifecycleOperation = true;
+        CancelLocalCompletion(operation->second);
         CancelDispatchEvent(operation->second);
         DetachRtpTxEntry(operation->second);
         wqeIdentity = operation->second.wqeIdentity;
@@ -2643,7 +2770,11 @@ UbTransaction::FinishWqe(uint32_t jettyNum,
             Ptr<UbJetty> jetty = GetJetty(jettyNum);
             NS_ABORT_MSG_IF(jetty == nullptr,
                             "Admitted Transaction segments require their Jetty owner");
-            jetty->AdvanceTaSsnForWqeCleanup(terminalTaSsns);
+            // Local readiness already marked this SSN, even when an earlier WQE blocks
+            // its upper completion and a subsequent cancellation supplies the terminal.
+            if (!operation->second.localCompletionReady ||
+                wqe->GetType() != UbTransactionOpcode::PREFETCH_TGT)
+                jetty->AdvanceTaSsnForWqeCleanup(terminalTaSsns);
         }
         std::vector<uint32_t> canceledTaSsns;
         for (auto segment = operation->second.segments.rbegin();
@@ -2657,8 +2788,14 @@ UbTransaction::FinishWqe(uint32_t jettyNum,
             NS_ABORT_MSG_IF(transport == m_transportByTpn.end() || transport->second == nullptr ||
                                 transport->second->GetLifecycleOwner() != record.resolvedTpIdentity,
                             "Admitted Transaction terminal lost its exact TP generation");
-            const UbWqeSegmentTerminalDisposition disposition =
-                transport->second->TryCancelUnsentWqeSegment(
+            const bool localSuccess = outcome == UbWorkOutcome::COMPLETED &&
+                                      wqe->GetType() == UbTransactionOpcode::PREFETCH_TGT;
+            const UbWqeSegmentTerminalDisposition disposition = localSuccess
+                ? (transport->second->GetPsnSndUna() >=
+                           record.segment->GetPsnStart() + record.segment->GetPsnSize()
+                       ? UbWqeSegmentTerminalDisposition::TRANSPORT_CLEANED
+                       : UbWqeSegmentTerminalDisposition::RETAINED)
+                : transport->second->TryCancelUnsentWqeSegment(
                     record.segment,
                     {operation->second.operationIdentity, record.identity},
                     record.resolvedTpIdentity);
@@ -2891,6 +3028,7 @@ UbTransaction::DoDispose()
     for (auto& [key, operation] : m_operations)
     {
         (void)key;
+        CancelLocalCompletion(operation);
         CancelDispatchEvent(operation);
     }
     m_operations.clear();

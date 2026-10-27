@@ -155,6 +155,14 @@ WriteTransactionExtension(const UbTransactionFields& fields, UbTransactionExtens
                                 fields.messageTarget->targetContextId,
                                 fields.messageTarget->hint);
         return true;
+    case K::OFSTETAH:
+    {
+        const uint64_t bytes = fields.offset.value_or(0);
+        if (bytes % 1024 != 0 || bytes / 1024 > 0xffffff)
+            return false;
+        header.SetOffset(static_cast<uint32_t>(bytes / 1024));
+        return true;
+    }
     case K::IMMETAH:
         if (!fields.immediate)
         {
@@ -202,7 +210,7 @@ WriteTransactionExtension(const UbTransactionFields& fields, UbTransactionExtens
                              fields.management->pduLength);
         return true;
     default:
-        // UDETAH and the inactive TAIDETAH/OFSTETAH carry no normalized field in this phase.
+        // Unsupported kinds have no normalized extension value.
         return false;
     }
 }
@@ -219,6 +227,9 @@ ReadTransactionExtension(const UbTransactionExtensionHeader& header, UbTransacti
         fields.messageTarget = UbMessageTargetFields{header.GetTargetContextType(),
                                                      header.GetTargetContextId(),
                                                      header.GetHint()};
+        break;
+    case K::OFSTETAH:
+        fields.offset = uint64_t{header.GetOffset()} * 1024;
         break;
     case K::IMMETAH:
         fields.immediate = UbImmediateFields{header.GetImmediateData(),
@@ -262,6 +273,14 @@ PrependFullTaHeaders(Ptr<Packet> packet,
                      const UbMAExtTah& memory,
                      const UbTransactionFields& fields)
 {
+    auto wireFields = fields;
+    if (!base.isResponse && base.request.GetUbTransactionOpcode() ==
+                                static_cast<uint8_t>(UbTransactionOpcode::SEND_WITH_IMMEDIATE) &&
+        wireFields.immediate)
+    {
+        wireFields.immediate->tokenValue = 0;
+        wireFields.immediate->messageLength = 0;
+    }
     // Extracted from BuildRtpDataPacket: AddHeader prepends, so emit the plan in reverse.
     for (int index = static_cast<int>(plan.GetCount()) - 1; index >= 0; --index)
     {
@@ -272,8 +291,9 @@ PrependFullTaHeaders(Ptr<Packet> packet,
             continue;
         }
         UbTransactionExtensionHeader header(kind);
-        if (!WriteTransactionExtension(fields, header))
+        if (!WriteTransactionExtension(wireFields, header))
         {
+            NS_ABORT_MSG_IF(kind == K::OFSTETAH, "Send offset must be aligned and fit 24-bit KiB units");
             continue;
         }
         packet->AddHeader(header);

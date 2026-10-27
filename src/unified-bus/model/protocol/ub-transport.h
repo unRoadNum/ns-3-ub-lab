@@ -140,6 +140,7 @@ public:
      * @param port Port to send through
      */
     Ptr<Packet> GetNextPacket() override;
+    void NotifyPacketHandedOff(Ptr<const Packet> packet) override;
     uint32_t GetNextPacketSize() override;
     bool IsEmpty() override;
     bool IsLimited() override;
@@ -547,6 +548,8 @@ private:
         Ptr<UbWqeSegment> segment;
         uint32_t bytesReceived{0};
         Ptr<Packet> explicitPayload;
+        uint8_t requesterType{0};
+        bool discarding{false};
     };
 
     struct BufferedInboundPacket

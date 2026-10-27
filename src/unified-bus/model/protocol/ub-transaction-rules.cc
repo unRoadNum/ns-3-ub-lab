@@ -15,8 +15,8 @@ constexpr K RS[]={K::BTAH,K::UDETAH,K::MAETAH};
 constexpr K RSB[]={K::BTAH,K::UDETAH,K::MAETAH,K::BEETAH};
 constexpr K AS[]={K::BTAH,K::UDETAH,K::MAETAH,K::TAIDETAH};
 constexpr K ASR[]={K::ATAH,K::TAIDETAH};
-constexpr K SND[]={K::BTAH,K::UDETAH,K::MTETAH};
-constexpr K SIM[]={K::BTAH,K::UDETAH,K::MTETAH,K::IMMETAH};
+constexpr K SND[]={K::BTAH,K::UDETAH,K::MTETAH,K::OFSTETAH};
+constexpr K SIM[]={K::BTAH,K::UDETAH,K::MTETAH,K::OFSTETAH,K::IMMETAH};
 constexpr K WI[]={K::BTAH,K::UDETAH,K::MTETAH,K::MAETAH,K::IMMETAH};
 constexpr K P[]={K::BTAH,K::UDETAH,K::MAETAH};
 constexpr K M[]={K::BTAH,K::UDETAH,K::MGMTETAH};
@@ -65,7 +65,7 @@ constexpr UbTransactionRule Resp(O o, T t, uint32_t min, uint32_t max)
     return {o, t, S::RESPONSE, ACK, 1, min, max, min != 0, false, o, nullptr, 0, 0, 0, false};
 }
 constexpr std::array<UbTransactionRule,28> RULES={{
- Q(O::SEND,T::MESSAGE,SND,std::size(SND),true),Q(O::SEND_WITH_IMMEDIATE,T::MESSAGE,SIM,std::size(SIM),true),
+ Q(O::SEND,T::MESSAGE,SND,std::size(SND),false,false),Q(O::SEND_WITH_IMMEDIATE,T::MESSAGE,SIM,std::size(SIM),false,false),
  Q(O::WRITE,T::MEMORY,W,std::size(W),true),Q(O::WRITE_WITH_IMMEDIATE,T::MESSAGE,WI,std::size(WI),true),
  Q(O::WRITE_WITH_NOTIFY,T::MEMORY,N,std::size(N),true),Q(O::READ,T::MEMORY,R,std::size(R)),
  Q(O::ATOMIC_COMPARE_SWAP,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),Q(O::ATOMIC_SWAP,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),
@@ -74,7 +74,7 @@ constexpr std::array<UbTransactionRule,28> RULES={{
  Q(O::ATOMIC_FETCH_AND,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),Q(O::ATOMIC_FETCH_OR,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),
  Q(O::ATOMIC_FETCH_XOR,T::MEMORY,A,std::size(A),true,true,UB_MTU_BYTE),Resp(O::TAACK,T::MEMORY,0,0),
  {O::READ_RESPONSE,T::MEMORY,S::RESPONSE,RR,std::size(RR),1,UINT32_MAX,true,false},{O::ATOMIC_RESPONSE,T::MEMORY,S::RESPONSE,AR,std::size(AR),1,UB_MTU_BYTE,true,false},
- Q(O::PREFETCH_TGT,T::MAINTENANCE,P,std::size(P)),
+ Q(O::PREFETCH_TGT,T::MAINTENANCE,P,std::size(P),false,true,0,false),
  Q(O::WRITEBACK,T::MEMORY,W,std::size(W),true),
  Q(O::MANAGEMENT,T::MANAGEMENT,M,std::size(M),false,false,1024),
  Q(O::WRITE_WITH_BE,T::MEMORY,WB,std::size(WB),true,true,1024),
@@ -272,6 +272,8 @@ bool CheckRequiredFields(UbTransactionOpcode opcode, const UbTransactionFields& 
     default:
         break;
     }
+    if (missing.empty() && IsSendTransaction(opcode) && !fields.offset)
+        missing = "offset";
     if (!missing.empty())
     {
         result.code = UbTransactionErrorCode::MISSING_FIELD;
@@ -376,8 +378,28 @@ UbTransactionValidationResult ValidateTransactionRequest(const UbTransactionRequ
     {
         ApplyRequiredFieldDefaults(request.opcode, result.fields, request.payloadBytes);
     }
+    if (IsSendTransaction(request.opcode) &&
+        request.origin == UbTransactionRequestOrigin::LOCAL_SUBMISSION && !result.fields.offset)
+    {
+        result.fields.offset = 0;
+    }
+    // These IMMETAH fields are reserved only for Send_with_immediate (Appendix B.2).
+    if (request.opcode == O::SEND_WITH_IMMEDIATE && result.fields.immediate)
+    {
+        result.fields.immediate->tokenValue = 0;
+        result.fields.immediate->messageLength = 0;
+    }
     if (!CheckRequiredFields(request.opcode, result.fields, request.payloadBytes, result))
     {
+        return result;
+    }
+    if (request.opcode == O::PREFETCH_TGT && result.fields.memoryAccess &&
+        (result.fields.memoryAccess->length != request.logicalBytes ||
+         request.logicalBytes > UINT64_MAX - result.fields.memoryAccess->address))
+    {
+        result.code = UbTransactionErrorCode::INVALID_LENGTH;
+        result.field = "memoryAccess";
+        result.message = "Prefetch requires a consistent, non-overflowing address range";
         return result;
     }
     if (result.fields.memoryAccess &&

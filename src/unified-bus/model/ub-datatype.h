@@ -169,8 +169,8 @@ struct UbTransactionFields
     std::optional<UbMessageTargetFields> messageTarget;
     /** Optional wire task identifier. */
     std::optional<uint16_t> taskId;
-    /** Optional byte offset. */
-    std::optional<uint32_t> offset;
+    /** Byte offset; wide enough to preserve every decoded 24-bit KiB wire value. */
+    std::optional<uint64_t> offset;
     /** IMMETAH: immediate value, token, and message length. */
     std::optional<UbImmediateFields> immediate;
     /** NTFETAH: notify address, token, and payload. */
@@ -239,6 +239,19 @@ enum class UbTransactionOpcode : uint8_t {
     ATOMIC_SYNC = 0x1D,
     MAX_OPCODE = 0x1E               // 无效的TA OPCODE
 };
+
+/** Requests whose logical memory range is not request data. */
+constexpr bool IsPayloadFreeRequest(UbTransactionOpcode opcode)
+{
+    return opcode == UbTransactionOpcode::READ || opcode == UbTransactionOpcode::PREFETCH_TGT;
+}
+
+/** Whether an opcode carries one complete Send message. */
+constexpr bool IsSendTransaction(UbTransactionOpcode opcode)
+{
+    return opcode == UbTransactionOpcode::SEND ||
+           opcode == UbTransactionOpcode::SEND_WITH_IMMEDIATE;
+}
 
 /**
  * Atomic sub-operation selected by a local Atomic_load or Atomic_store submission.
@@ -792,7 +805,8 @@ public:
           m_priority(priority),
           m_taMsn(0),
           m_taSsnStart(0),
-          m_taSsnSize((m_size + UB_WQE_TA_SEGMENT_BYTE - 1) / UB_WQE_TA_SEGMENT_BYTE),
+          m_taSsnSize((IsSendTransaction(type) || type == UbTransactionOpcode::PREFETCH_TGT) ? 1 :
+              (uint64_t{m_size} + UB_WQE_TA_SEGMENT_BYTE - 1) / UB_WQE_TA_SEGMENT_BYTE),
           m_bytesLeft(size)
     {
     }
@@ -934,7 +948,8 @@ public:
         m_size = size;
         m_bytesLeft = size;
         // 计算TA层分段数
-        m_taSsnSize = (m_size + UB_WQE_TA_SEGMENT_BYTE - 1) / UB_WQE_TA_SEGMENT_BYTE;
+        m_taSsnSize = (IsSendTransaction(m_type) || m_type == UbTransactionOpcode::PREFETCH_TGT) ? 1 :
+            (uint64_t{m_size} + UB_WQE_TA_SEGMENT_BYTE - 1) / UB_WQE_TA_SEGMENT_BYTE;
     }
 
     void SetPriority(UbPriority priority)
@@ -1033,7 +1048,8 @@ public:
     bool IsSentCompleted() const
     {
         // 已发送完成：所有数据都已发送，剩余字节为0
-        return m_bytesLeft == 0;
+        return m_bytesLeft == 0 &&
+               !(IsSendTransaction(m_type) && m_size == 0 && !m_canSend);
     }
 
     /**
@@ -1042,6 +1058,10 @@ public:
     void Reset()
     {
         m_bytesLeft = m_carrierBytes == 0 ? m_size : m_carrierBytes;
+        if (IsSendTransaction(m_type) && m_size == 0)
+        {
+            m_canSend = false;
+        }
     }
 
     /**
@@ -1070,7 +1090,8 @@ public:
      */
     bool IsValid() const
     {
-        return m_size > 0 && IsValidPriority(m_priority) && m_src != m_dest;
+        return (m_size > 0 || IsSendTransaction(m_type)) &&
+               IsValidPriority(m_priority) && m_src != m_dest;
     }
 
     bool CanSend() const
@@ -1422,7 +1443,7 @@ public:
         m_size = size;
         m_bytesLeft = size;
         // 计算TA层分段数
-        m_psnSize = (m_size + UB_MTU_BYTE - 1) / UB_MTU_BYTE;
+        m_psnSize = (uint64_t{m_size} + UB_MTU_BYTE - 1) / UB_MTU_BYTE;
     }
 
     void SetPriority(UbPriority priority)
@@ -1613,7 +1634,9 @@ public:
      */
     void Reset()
     {
-        m_bytesLeft = m_size;
+        m_bytesLeft = m_type == UbTransactionOpcode::PREFETCH_TGT ||
+                              (IsSendTransaction(m_type) && m_size == 0)
+                          ? m_carrierBytes : m_size;
     }
 
     /**
@@ -1622,7 +1645,8 @@ public:
      */
     bool IsValid() const
     {
-        return m_size > 0 && IsValidPriority(m_priority) && m_src != m_dest;
+        return (m_size > 0 || IsSendTransaction(m_type)) &&
+               IsValidPriority(m_priority) && m_src != m_dest;
     }
 
     void SetOrderType(OrderType type) { m_orderType = type; }
@@ -1812,7 +1836,7 @@ public:
     {
         m_carrierBytes = carrierBytes;
         m_bytesLeft = carrierBytes;
-        m_psnSize = (carrierBytes + UB_MTU_BYTE - 1) / UB_MTU_BYTE;
+        m_psnSize = (uint64_t{carrierBytes} + UB_MTU_BYTE - 1) / UB_MTU_BYTE;
     }
 
     uint32_t GetCarrierBytes() const

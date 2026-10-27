@@ -153,11 +153,11 @@ Whether successful completion of a request requires its corresponding transactio
 _Avoid_: response pending, response received
 
 **Transaction segment**:
-A TASSN-identified transaction-layer slice of a transaction operation that is completed by its corresponding transaction response.
+A TASSN-identified transaction-layer slice of a transaction operation, distinct from transport packetization. Whether it requires a transaction response is determined by the transaction semantics.
 _Avoid_: WQE segment, packet, whole WQE
 
 **Transaction segment sequence number (TASSN)**:
-The transaction request or segment identifier carried in the 16-bit INI_TASSN field and returned in its transaction response for correlation. Each CTP transaction segment occupies one packet and has its own TASSN.
+The transaction request or segment identifier carried in the 16-bit INI_TASSN field and echoed for correlation when a transaction response is required. Each CTP transaction segment occupies one packet and has its own TASSN.
 _Avoid_: transport PSN, Jetty identifier, necessarily Entity-wide sequence
 
 **Requester context identifier (RCID)**:
@@ -240,9 +240,21 @@ _Avoid_: transaction queue, Atomic_store sub-operation
 A transaction type used for two-sided message communication.
 _Avoid_: URMA write
 
+**Send message**:
+The complete message carried by one Send or Send_with_immediate transaction, including a message with zero data bytes. With RTP it occupies one transaction segment on one TP channel, potentially spanning multiple packets; with CTP it occupies one packet. UNO restricts a Send message to one packet.
+_Avoid_: one message per MTU, independently executable Send fragments
+
+**Message packet offset**:
+The position of one Send packet within its complete message, expressed in units of 1 KiB by OFSTETAH.Offset. For CTP Send, this wire field is reserved.
+_Avoid_: byte-valued wire offset, transaction segment number
+
 **Maintenance transaction**:
 A transaction type used to affect target operating state, such as prefetching data for a later read.
 _Avoid_: management command
+
+**Prefetch transaction**:
+A maintenance transaction that asks a target to optionally prefetch data, using one request packet with no data payload. The initiator completes after sending the request without requiring a transaction response; completion does not establish that the target performed the prefetch.
+_Avoid_: Read transaction, data transfer, proof of target cache residency
 
 **Management transaction**:
 A transaction type carrying management commands or events for device configuration, resource management, and fault reporting.

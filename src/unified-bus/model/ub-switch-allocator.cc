@@ -698,6 +698,7 @@ void UbRoundRobinAllocator::AllocateNextPacket(Ptr<UbPort> outPort)
         NS_ASSERT_MSG(enqueueOk,
                       "allocator pre-check promised egress queue capacity, but DoEnqueue still failed");
         outPort->GetFlowControl()->OnEgressEnqueued(context);
+        if (enqueueOk) ingressQueue->NotifyPacketHandedOff(packet);
 
         // Packet moved from VOQ to EgressQueue, notify Switch to update buffer statistics
         if (ingressQueue->GetIngressQueueType() != IngressQueueType::TP &&
@@ -1018,6 +1019,7 @@ void UbDwrrAllocator::AllocateNextPacket(Ptr<UbPort> outPort)
                 NS_ASSERT_MSG(enqueueOk,
                               "allocator pre-check promised egress queue capacity, but DoEnqueue still failed");
                 outPort->GetFlowControl()->OnEgressEnqueued(context);
+                if (enqueueOk) q->NotifyPacketHandedOff(packet);
 
                 // Packet moved from VOQ to EgressQueue, notify Switch to update buffer statistics
                 if (q->GetIngressQueueType() != IngressQueueType::TP &&

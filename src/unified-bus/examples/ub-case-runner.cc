@@ -1227,6 +1227,9 @@ void ReportResult(const QuickExampleOptions& options,
 
 int RunUbCaseRunner(int argc, char* argv[])
 {
+    // Apply the quick-entry default before queries and --SchedulerType overrides.
+    GlobalValue::Bind("SchedulerType", StringValue("ns3::PriorityQueueScheduler"));
+
     if (HandleAttributeQuery(argc, argv))
     {
         return 0;

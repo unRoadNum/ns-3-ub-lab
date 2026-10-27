@@ -242,6 +242,9 @@ UB 模块是基于灵衢基础规范实现的仿真组件：
 
 ### 2. 核心仿真特性
 
+`ub-quick-example` 默认使用 `ns3::PriorityQueueScheduler` 作为仿真事件调度器。
+运行时可通过 `--SchedulerType=<类型名>` 配置，例如 `--SchedulerType=ns3::MapScheduler`。
+
 #### 拓扑和流量支持
 
 - **任意拓扑**：支持任意拓扑的仿真与建模，用户可基于 UB 工具集快速构建拓扑与路由表

@@ -242,6 +242,9 @@ The UB module is a simulation component implemented based on the UB Base Specifi
 
 ### 2. Core Simulation Features
 
+`ub-quick-example` uses `ns3::PriorityQueueScheduler` as its default simulation event scheduler.
+Override it at runtime with `--SchedulerType=<type-name>`, for example `--SchedulerType=ns3::MapScheduler`.
+
 #### Topology and Traffic Support
 
 - **Arbitrary Topology**: Supports simulation and modeling of arbitrary topologies. Users can quickly build topologies and routing tables using UB toolsets

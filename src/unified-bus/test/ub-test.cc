@@ -25022,6 +25022,120 @@ class UbCsvTraceEndpointSemanticsTest : public TestCase
     }
 };
 
+class UbTraceGateRuntimeUpdatesTest : public TestCase
+{
+  public:
+    UbTraceGateRuntimeUpdatesTest()
+        : TestCase("UnifiedBus - trace gates observe live configuration across simulator runs")
+    {
+    }
+
+    void DoRun() override
+    {
+        using utils::UbUtils;
+        namespace fs = std::filesystem;
+        UbUtils::Get()->Destroy();
+        const std::vector<std::string> names = {
+            "UB_TRACE_ENABLE", "UB_FLOW_CONTROL_TRACE_ENABLE", "UB_CONGESTION_CONTROL_TRACE_ENABLE",
+            "UB_QUEUE_TRACE_ENABLE", "UB_TP_DEBUG_ENABLE", "UB_TP_DEBUG_NODE_ID", "UB_TP_DEBUG_TPN",
+            "UB_TP_DEBUG_START_NS", "UB_TP_DEBUG_END_NS"};
+        std::vector<std::pair<GlobalValue*, StringValue>> saved;
+        for (auto it = GlobalValue::Begin(); it != GlobalValue::End(); ++it)
+        {
+            if (std::find(names.begin(), names.end(), (*it)->GetName()) != names.end())
+            {
+                StringValue value;
+                (*it)->GetValue(value);
+                saved.emplace_back(*it, value);
+            }
+        }
+        const fs::path root = fs::temp_directory_path() /
+            ("ub-live-trace-gates-" +
+             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        for (uint32_t run = 0; run < 2; ++run)
+        {
+            const fs::path caseDir = root / std::to_string(run);
+            fs::create_directories(caseDir / "runlog");
+            UbUtils::SetTracePathForTest(caseDir.string());
+            for (const bool master : {false, true, false, true})
+            {
+                GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(master));
+                for (const bool category : {false, true, false})
+                {
+                    GlobalValue::Bind("UB_FLOW_CONTROL_TRACE_ENABLE", BooleanValue(category));
+                    GlobalValue::Bind("UB_CONGESTION_CONTROL_TRACE_ENABLE", BooleanValue(category));
+                    GlobalValue::Bind("UB_QUEUE_TRACE_ENABLE", BooleanValue(category));
+                    NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTraceEnabled(), master, "Master update is live");
+                    NS_TEST_ASSERT_MSG_EQ(UbUtils::IsFlowControlTraceEnabled(), master && category,
+                                          "Flow gate combines current master and category");
+                    NS_TEST_ASSERT_MSG_EQ(UbUtils::IsCongestionControlTraceEnabled(), master && category,
+                                          "Congestion gate combines current master and category");
+                    NS_TEST_ASSERT_MSG_EQ(UbUtils::IsQueueTraceEnabled(), master && category,
+                                          "Queue gate combines current master and category");
+                }
+            }
+            GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(false));
+            GlobalValue::Bind("UB_TP_DEBUG_NODE_ID", UintegerValue(3));
+            GlobalValue::Bind("UB_TP_DEBUG_TPN", UintegerValue(9));
+            GlobalValue::Bind("UB_TP_DEBUG_START_NS", UintegerValue(5));
+            GlobalValue::Bind("UB_TP_DEBUG_END_NS", UintegerValue(7));
+            GlobalValue::Bind("UB_TP_DEBUG_ENABLE", BooleanValue(true));
+            NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "Before debug window");
+            const auto emit = []() {
+                UbUtils::TpDebugStateNotify(3, 9, "live", 2, 1, 1, 8, false, false, false,
+                                           1, 2, 0, 0);
+            };
+            Simulator::Schedule(NanoSeconds(5), [this, emit]() {
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), true,
+                                      "Debug start is inclusive and independent of master trace");
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(4, 9), false, "Node filter");
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 8), false, "TP filter");
+                emit();
+                GlobalValue::Bind("UB_TP_DEBUG_ENABLE", BooleanValue(false));
+                emit();
+                GlobalValue::Bind("UB_TP_DEBUG_ENABLE", BooleanValue(true));
+            });
+            Simulator::Schedule(NanoSeconds(7), [this, emit]() {
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), true, "End is inclusive");
+                emit();
+            });
+            Simulator::Schedule(NanoSeconds(8), [this, emit]() {
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "After debug end");
+                emit();
+                GlobalValue::Bind("UB_TP_DEBUG_END_NS", UintegerValue(0));
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), true, "Zero end is open");
+                GlobalValue::Bind("UB_TP_DEBUG_NODE_ID", UintegerValue(4));
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "Live node filter");
+                GlobalValue::Bind("UB_TP_DEBUG_NODE_ID", UintegerValue(3));
+                GlobalValue::Bind("UB_TP_DEBUG_TPN", UintegerValue(10));
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "Live TP filter");
+                GlobalValue::Bind("UB_TP_DEBUG_TPN", UintegerValue(9));
+                GlobalValue::Bind("UB_TP_DEBUG_START_NS", UintegerValue(9));
+                NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false, "Live start filter");
+            });
+            Simulator::Run();
+            UbUtils::Get()->Destroy();
+            Simulator::Destroy();
+            std::ifstream input(caseDir / "runlog/TpDebugTrace_node_3_tpn_9.csv");
+            const std::string text((std::istreambuf_iterator<char>(input)), {});
+            const std::string expected =
+                "time_ps,event,reason,psn_snd_nxt,psn_snd_una,inflight_packets,max_inflight_packets,"
+                "inflight_limited,cc_limited,send_window_limited,active_segments,total_segments,"
+                "ack_queue_len,cnp_queue_len\n"
+                "5000,TP DEBUG,live,2,1,1,8,0,0,0,1,2,0,0\n"
+                "7000,TP DEBUG,live,2,1,1,8,0,0,0,1,2,0,0\n";
+            NS_TEST_ASSERT_MSG_EQ(text, expected, "Only enabled debug rows retain exact CSV bytes");
+            NS_TEST_ASSERT_MSG_EQ(UbUtils::IsTpDebugEnabledFor(3, 9), false,
+                                  "Simulator time resets below the retained debug start between runs");
+        }
+        for (const auto& [global, value] : saved)
+        {
+            global->SetValue(value);
+        }
+        fs::remove_all(root);
+    }
+};
+
 class UbAlgorithmTraceGateDefaultOffTest : public TestCase
 {
   public:
@@ -34902,6 +35016,7 @@ UbTestSuite::UbTestSuite()
     AddTestCase(new UbUrmaReadMultiSliceRequestPacketSemanticsTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbTraceDirSetupTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCsvTraceEndpointSemanticsTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbTraceGateRuntimeUpdatesTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbAlgorithmTraceGateDefaultOffTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbAlgorithmTraceCategoryGateTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbQueueTraceCategoryGateTest(), TestCase::Duration::QUICK);
@@ -35863,6 +35978,7 @@ UbRuntimeToolsTestSuite::UbRuntimeToolsTestSuite()
 {
     AddTestCase(new UbTraceDirSetupTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCsvTraceEndpointSemanticsTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbTraceGateRuntimeUpdatesTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbAlgorithmTraceGateDefaultOffTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbAlgorithmTraceCategoryGateTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbQueueTraceCategoryGateTest(), TestCase::Duration::QUICK);

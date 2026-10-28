@@ -21,6 +21,11 @@ class RoceBthHeader : public Header
     static constexpr uint8_t RC_RDMA_WRITE_MIDDLE = 0x07;
     static constexpr uint8_t RC_RDMA_WRITE_LAST = 0x08;
     static constexpr uint8_t RC_RDMA_WRITE_ONLY = 0x0a;
+    static constexpr uint8_t RC_RDMA_READ_REQUEST = 0x0c;
+    static constexpr uint8_t RC_RDMA_READ_RESPONSE_FIRST = 0x0d;
+    static constexpr uint8_t RC_RDMA_READ_RESPONSE_MIDDLE = 0x0e;
+    static constexpr uint8_t RC_RDMA_READ_RESPONSE_LAST = 0x0f;
+    static constexpr uint8_t RC_RDMA_READ_RESPONSE_ONLY = 0x10;
     static constexpr uint8_t RC_ACK = 0x11;
 
     void SetOpcode(uint8_t opcode)

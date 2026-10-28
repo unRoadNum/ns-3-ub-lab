@@ -79,12 +79,12 @@ RoceTransportService::GetTypeId()
                           MakeTimeAccessor(&RoceTransportService::m_executionDelay),
                           MakeTimeChecker(Seconds(0)))
             .AddAttribute("PathMtu",
-                          "Maximum payload bytes carried by one Write/Send segment.",
+                          "Maximum payload bytes per Write/Send or Read response segment.",
                           UintegerValue(4096),
                           MakeUintegerAccessor(&RoceTransportService::m_pmtu),
                           MakeUintegerChecker<uint32_t>(1, 4096))
             .AddAttribute("RetryTimeout",
-                          "RC timeout before replaying the oldest unacknowledged Write/Send.",
+                          "RC timeout before retrying the oldest unacknowledged operation.",
                           TimeValue(MicroSeconds(1)),
                           MakeTimeAccessor(&RoceTransportService::m_retryTimeout),
                           MakeTimeChecker(Time(0)))
@@ -103,6 +103,12 @@ RoceTransportService::GetTypeId()
                           UintegerValue(16),
                           MakeUintegerAccessor(&RoceTransportService::m_sendWindow),
                           MakeUintegerChecker<uint32_t>(1))
+            .AddAttribute("MaxReadOutstanding",
+                          "Negotiated maximum outstanding Reads and responder replay FIFO depth; "
+                          "configure the same value at both peers.",
+                          UintegerValue(1),
+                          MakeUintegerAccessor(&RoceTransportService::m_maxReadOutstanding),
+                          MakeUintegerChecker<uint32_t>(1, 65536))
             .AddAttribute("NextQpn",
                           "Next automatically allocated local QPN.",
                           UintegerValue(3),
@@ -113,7 +119,7 @@ RoceTransportService::GetTypeId()
                             MakeTraceSourceAccessor(&RoceTransportService::m_executionCompleted),
                             "ns3::TracedCallback::Uint32Uint32")
             .AddTraceSource("TransportAcknowledged",
-                            "Requester accepted a successful RC ACK: QPN, PSN.",
+                            "Requester accepted an RC ACK or Read response confirmation: QPN, PSN.",
                             MakeTraceSourceAccessor(&RoceTransportService::m_transportAcknowledged),
                             "ns3::TracedCallback::Uint32Uint32")
             .AddTraceSource(
@@ -235,27 +241,54 @@ RoceTransportService::Send(uint32_t qpn, uint64_t id, Ptr<Packet> payload)
 }
 
 bool
+RoceTransportService::Read(uint32_t qpn,
+                           uint64_t id,
+                           uint64_t address,
+                           uint32_t rkey,
+                           uint32_t bytes)
+{
+    return SubmitData(RoceOperation::READ, qpn, id, address, rkey, nullptr, bytes);
+}
+
+bool
 RoceTransportService::SubmitData(RoceOperation operation,
                                  uint32_t qpn,
                                  uint64_t id,
                                  uint64_t address,
                                  uint32_t rkey,
-                                 Ptr<Packet> payload)
+                                 Ptr<Packet> payload,
+                                 uint32_t readBytes)
 {
     auto found = m_queuePairs.find(qpn);
-    if (!*m_alive || found == m_queuePairs.end() || !payload)
+    if (!*m_alive || found == m_queuePairs.end() || (!payload && operation != RoceOperation::READ))
     {
         return false;
     }
     Ptr<RoceQueuePair> qp = found->second;
-    if (qp->m_closed || qp->m_error || qp->m_requests.size() >= m_sendWindow)
+    if (qp->m_closed || qp->m_error)
     {
         return false;
     }
 
-    const uint32_t bytes = payload->GetSize();
+    const auto reads =
+        std::count_if(qp->m_requests.begin(), qp->m_requests.end(), [](const auto& request) {
+            return request.operation == RoceOperation::READ;
+        });
+    if ((operation == RoceOperation::READ &&
+         (uint64_t(readBytes) > UINT64_MAX - address || reads >= m_maxReadOutstanding)) ||
+        (operation != RoceOperation::READ && qp->m_requests.size() - reads >= m_sendWindow))
+    {
+        return false;
+    }
+    const uint32_t bytes = operation == RoceOperation::READ ? readBytes : payload->GetSize();
     const uint32_t segments = bytes == 0 ? 1u : 1u + (bytes - 1) / m_pmtu;
-    if (segments >= PSN_HALF_RANGE)
+    uint64_t reserved = segments;
+    for (const auto& pending : qp->m_requests)
+    {
+        reserved += pending.segmentCount;
+    }
+    if (segments >= PSN_HALF_RANGE ||
+        ((operation == RoceOperation::READ || reads > 0) && reserved >= PSN_HALF_RANGE))
     {
         return false;
     }
@@ -270,11 +303,15 @@ RoceTransportService::SubmitData(RoceOperation operation,
     request.firstPsn = qp->m_nextPsn;
     request.lastPsn = (request.firstPsn + segments - 1) & 0xffffff;
     request.segmentCount = segments;
-    request.payload = payload->Copy();
+    request.payload = payload ? payload->Copy() : nullptr;
+    if (operation == RoceOperation::READ)
+    {
+        request.readData = Create<Packet>();
+    }
     qp->m_requests.push_back(request);
     qp->m_nextPsn = (qp->m_nextPsn + segments) & PSN_MASK;
     EnqueueReadyQp(qpn);
-    if (!m_dataPumpEvent.IsPending())
+    if (!m_pumpingData && !m_dataPumpEvent.IsPending())
     {
         PumpReadyData();
     }
@@ -286,6 +323,21 @@ RoceTransportService::SendDataSegment(Ptr<RoceQueuePair> qp,
                                       const RoceQueuePair::DataRequest& request,
                                       uint32_t segment)
 {
+    if (request.operation == RoceOperation::READ)
+    {
+        const uint32_t offset = request.readNextSegment * m_pmtu;
+        RoceRethHeader reth;
+        reth.SetVirtualAddress(request.address + offset);
+        reth.SetRkey(request.rkey);
+        reth.SetDmaLength(request.bytes - offset);
+        auto body = Create<Packet>();
+        body->AddHeader(reth);
+        RoceBthHeader bth;
+        bth.SetOpcode(RoceBthHeader::RC_RDMA_READ_REQUEST);
+        bth.SetDestinationQp(qp->m_peerQpn);
+        bth.SetPsn((request.firstPsn + request.readNextSegment) & PSN_MASK);
+        return SendTransport(qp, bth, body);
+    }
     const uint32_t offset = segment * m_pmtu;
     const uint32_t length = request.bytes == 0 ? 0 : std::min(m_pmtu, request.bytes - offset);
     Ptr<Packet> body = request.payload->CreateFragment(offset, length);
@@ -354,11 +406,23 @@ RoceTransportService::EnqueueReadyQp(uint32_t qpn)
 void
 RoceTransportService::PumpReadyData()
 {
-    m_dataPumpEvent = EventId();
-    if (!*m_alive || m_readyQps.empty())
+    Ptr<RoceTransportService> keepAlive(this);
+    if (!*m_alive || m_pumpingData || m_readyQps.empty())
     {
         return;
     }
+    m_dataPumpEvent = EventId();
+    m_pumpingData = true;
+
+    struct PumpScope
+    {
+        bool& active;
+
+        ~PumpScope()
+        {
+            active = false;
+        }
+    } pumpScope{m_pumpingData};
 
     const size_t rounds = m_readyQps.size();
     bool waitingForTxReady = false;
@@ -374,7 +438,90 @@ RoceTransportService::PumpReadyData()
             continue;
         }
         Ptr<RoceQueuePair> qp = found->second;
-        if (qp->m_error || qp->m_requests.empty())
+        if (qp->m_error)
+        {
+            continue;
+        }
+        if (HasReadResponse(qp))
+        {
+            auto response =
+                std::find_if(qp->m_readReplay.begin(),
+                             qp->m_readReplay.end(),
+                             [](const auto& record) {
+                                 return record.data && record.nextSegment < record.segmentCount;
+                             });
+            const uint32_t firstPsn = response->firstPsn;
+            const bool sent = SendReadResponse(qp, *response);
+            if (!*m_alive || qp->m_error)
+            {
+                return;
+            }
+            response = std::find_if(qp->m_readReplay.begin(),
+                                    qp->m_readReplay.end(),
+                                    [firstPsn](const auto& record) {
+                                        return record.firstPsn == firstPsn && record.data &&
+                                               record.nextSegment < record.segmentCount;
+                                    });
+            if (response == qp->m_readReplay.end())
+            {
+                continue;
+            }
+            if (sent)
+            {
+                ++response->nextSegment;
+                if (response->nextSegment == response->segmentCount)
+                {
+                    StartNextExecution(qp);
+                }
+            }
+            waitingForTxReady = waitingForTxReady || !sent;
+            if (HasReadResponse(qp) || !qp->m_requests.empty() ||
+                std::any_of(qp->m_responseReplayRecords.begin(),
+                            qp->m_responseReplayRecords.end(),
+                            [](const auto& ack) { return ack.pending; }))
+            {
+                EnqueueReadyQp(qpn);
+            }
+            MaybeReleaseQueuePair(qpn, qp);
+            continue;
+        }
+        auto pendingAck = std::find_if(qp->m_responseReplayRecords.begin(),
+                                       qp->m_responseReplayRecords.end(),
+                                       [](const auto& response) { return response.pending; });
+        if (pendingAck != qp->m_responseReplayRecords.end())
+        {
+            const auto response = *pendingAck;
+            pendingAck->pending = false;
+            if (!pendingAck->replayExpiryEvent.IsPending())
+            {
+                pendingAck->replayExpiryEvent =
+                    Simulator::Schedule(m_ackReplayTimeout,
+                                        &RoceTransportService::ExpireResponseReplayRecord,
+                                        this,
+                                        qpn,
+                                        response.psn);
+            }
+            const bool sent = SendAckOrNak(qp, response.psn, response.msn, response.syndrome);
+            if (!*m_alive || qp->m_error)
+            {
+                return;
+            }
+            if (!sent)
+            {
+                pendingAck = std::find_if(
+                    qp->m_responseReplayRecords.begin(),
+                    qp->m_responseReplayRecords.end(),
+                    [psn = response.psn](const auto& candidate) { return candidate.psn == psn; });
+                if (pendingAck != qp->m_responseReplayRecords.end())
+                {
+                    pendingAck->pending = true;
+                }
+                waitingForTxReady = true;
+            }
+            EnqueueReadyQp(qpn);
+            continue;
+        }
+        if (qp->m_requests.empty())
         {
             continue;
         }
@@ -391,14 +538,43 @@ RoceTransportService::PumpReadyData()
 
         bool blocked = false;
         const uint32_t segment = request->nextSegment;
-        if (!SendDataSegment(qp, *request, segment))
+        const uint64_t id = request->workRequestId;
+        const uint32_t firstPsn = request->firstPsn;
+        const bool sent = SendDataSegment(qp, *request, segment);
+        if (!*m_alive || qp->m_error)
+        {
+            return;
+        }
+        request =
+            std::find_if(qp->m_requests.begin(),
+                         qp->m_requests.end(),
+                         [id, firstPsn](const auto& candidate) {
+                             return candidate.workRequestId == id && candidate.firstPsn == firstPsn;
+                         });
+        if (request == qp->m_requests.end())
+        {
+            continue;
+        }
+        if (!sent)
         {
             blocked = true;
         }
         else
         {
-            ++request->nextSegment;
-            qp->m_nextPsnToTransmit = (qp->m_nextPsnToTransmit + 1) & PSN_MASK;
+            if (request->operation == RoceOperation::READ)
+            {
+                request->nextSegment = request->segmentCount;
+                request->readRequestSent = true;
+                if (!request->replayInProgress)
+                {
+                    qp->m_nextPsnToTransmit = (request->lastPsn + 1) & PSN_MASK;
+                }
+            }
+            else
+            {
+                ++request->nextSegment;
+                qp->m_nextPsnToTransmit = (qp->m_nextPsnToTransmit + 1) & PSN_MASK;
+            }
         }
         if (request->nextSegment == request->segmentCount)
         {
@@ -514,6 +690,15 @@ RoceTransportService::Receive(Ptr<NetDevice>,
     }
     packet->RemoveAtEnd(4 + bth.GetPadCount());
     const uint8_t opcode = bth.GetOpcode();
+    if (opcode == RoceBthHeader::RC_RDMA_READ_REQUEST)
+    {
+        return ReceiveReadRequest(qp, bth.GetPsn(), packet) ? true : reject();
+    }
+    if (opcode >= RoceBthHeader::RC_RDMA_READ_RESPONSE_FIRST &&
+        opcode <= RoceBthHeader::RC_RDMA_READ_RESPONSE_ONLY)
+    {
+        return ReceiveReadResponse(qp, bth, packet) ? true : reject();
+    }
     const bool write = opcode == RoceBthHeader::RC_RDMA_WRITE_ONLY ||
                        opcode == RoceBthHeader::RC_RDMA_WRITE_FIRST ||
                        opcode == RoceBthHeader::RC_RDMA_WRITE_MIDDLE ||
@@ -533,11 +718,12 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                               opcode == RoceBthHeader::RC_SEND_ONLY ||
                               opcode == RoceBthHeader::RC_SEND_LAST;
         const auto operation = send ? RoceOperation::SEND : RoceOperation::WRITE;
-        auto completed = std::find_if(qp->m_responseReplayRecords.begin(),
-                                      qp->m_responseReplayRecords.end(),
-                                      [psn](const RoceQueuePair::ResponseReplayRecord& response) {
-                                          return response.psn == psn;
-                                      });
+        auto completed =
+            std::find_if(qp->m_responseReplayRecords.begin(),
+                         qp->m_responseReplayRecords.end(),
+                         [psn, operation](const auto& response) {
+                             return response.psn == psn && response.operation == operation;
+                         });
         if (terminal && completed != qp->m_responseReplayRecords.end())
         {
             SendAckOrNak(qp, psn, completed->msn, completed->syndrome);
@@ -679,6 +865,7 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                                  return candidate.lastPsn == psn;
                              });
             if (terminalRequest == qp->m_requests.end() ||
+                terminalRequest->operation == RoceOperation::READ ||
                 terminalRequest->nextSegment != terminalRequest->segmentCount ||
                 terminalRequest->replayInProgress ||
                 Is24BitSequenceBefore(aeth.GetMsn(), terminalRequest->ssn))
@@ -689,7 +876,8 @@ RoceTransportService::Receive(Ptr<NetDevice>,
             std::vector<uint32_t> completed;
             for (auto candidate = qp->m_requests.begin();; ++candidate)
             {
-                if (candidate->nextSegment != candidate->segmentCount ||
+                if (candidate->operation == RoceOperation::READ ||
+                    candidate->nextSegment != candidate->segmentCount ||
                     candidate->replayInProgress ||
                     Is24BitSequenceBefore(aeth.GetMsn(), candidate->ssn))
                 {
@@ -705,8 +893,13 @@ RoceTransportService::Receive(Ptr<NetDevice>,
             m_transportAcknowledged(qp->GetQpn(), bth.GetPsn());
             for (const uint32_t completedPsn : completed)
             {
+                if (!*m_alive || qp->m_error)
+                {
+                    return true;
+                }
                 CompleteRequest(qp, RoceCompletionStatus::SUCCESS, completedPsn);
             }
+            CompleteReadyReads(qp);
             return true;
         }
         if (aeth.GetSyndrome() == 0x63)
@@ -715,7 +908,11 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                 std::find_if(qp->m_requests.begin(),
                              qp->m_requests.end(),
                              [psn = bth.GetPsn()](const RoceQueuePair::DataRequest& candidate) {
-                                 return candidate.lastPsn == psn &&
+                                 return (candidate.lastPsn == psn ||
+                                         (candidate.operation == RoceOperation::READ &&
+                                          IsPsnInWindow(psn,
+                                                        candidate.firstPsn,
+                                                        (candidate.lastPsn + 1) & PSN_MASK))) &&
                                         candidate.nextSegment == candidate.segmentCount &&
                                         !candidate.replayInProgress;
                              });
@@ -730,10 +927,311 @@ RoceTransportService::Receive(Ptr<NetDevice>,
     return reject();
 }
 
+bool
+RoceTransportService::HasReadResponse(Ptr<RoceQueuePair> qp) const
+{
+    return std::any_of(qp->m_readReplay.begin(), qp->m_readReplay.end(), [](const auto& record) {
+        return record.data && record.nextSegment < record.segmentCount;
+    });
+}
+
+bool
+RoceTransportService::SendReadResponse(Ptr<RoceQueuePair> qp,
+                                       const RoceQueuePair::ReadReplayRecord& response)
+{
+    const uint32_t segment = response.nextSegment;
+    const uint32_t offset = segment * m_pmtu;
+    const uint32_t length = response.bytes == 0 ? 0 : std::min(m_pmtu, response.bytes - offset);
+    auto body = response.data->CreateFragment(offset, length);
+    const bool first = segment == 0;
+    const bool last = segment + 1 == response.segmentCount;
+    if (first || last)
+    {
+        RoceAethHeader aeth;
+        aeth.SetMsn(response.msn); // Preserve the original AETH on every replay.
+        aeth.SetSyndrome(0x1f);
+        body->AddHeader(aeth);
+    }
+    RoceBthHeader bth;
+    bth.SetOpcode(response.segmentCount == 1 ? RoceBthHeader::RC_RDMA_READ_RESPONSE_ONLY
+                  : first                    ? RoceBthHeader::RC_RDMA_READ_RESPONSE_FIRST
+                  : last                     ? RoceBthHeader::RC_RDMA_READ_RESPONSE_LAST
+                                             : RoceBthHeader::RC_RDMA_READ_RESPONSE_MIDDLE);
+    bth.SetDestinationQp(qp->m_peerQpn);
+    bth.SetPsn((response.firstPsn + segment) & PSN_MASK);
+    return SendTransport(qp, bth, body);
+}
+
+bool
+RoceTransportService::ReceiveReadRequest(Ptr<RoceQueuePair> qp, uint32_t psn, Ptr<Packet> packet)
+{
+    if (packet->GetSize() != 16)
+    {
+        return false;
+    }
+    RoceRethHeader reth;
+    packet->RemoveHeader(reth);
+    if (uint64_t(reth.GetDmaLength()) > UINT64_MAX - reth.GetVirtualAddress())
+    {
+        return false;
+    }
+    auto failed = std::find_if(qp->m_responseReplayRecords.begin(),
+                               qp->m_responseReplayRecords.end(),
+                               [psn](const auto& response) {
+                                   return response.psn == psn && !response.success &&
+                                          response.operation == RoceOperation::READ;
+                               });
+    if (failed != qp->m_responseReplayRecords.end())
+    {
+        SendAckOrNak(qp, psn, failed->msn, failed->syndrome);
+        return true;
+    }
+    if (qp->m_error)
+    {
+        return false;
+    }
+    // Classify against current ePSN before consulting records from an older PSN cycle.
+    if (psn != qp->m_expectedPsn)
+    {
+        if (!IsPsnBefore(psn, qp->m_expectedPsn))
+        {
+            return false;
+        }
+        // A repeated Read must be an exact PMTU-aligned suffix of its retained original.
+        for (auto it = qp->m_readReplay.rbegin(); it != qp->m_readReplay.rend(); ++it)
+        {
+            auto& response = *it;
+            const uint32_t segment = (psn - response.firstPsn) & PSN_MASK;
+            if (segment >= response.segmentCount)
+            {
+                continue;
+            }
+            const uint64_t offset = uint64_t(segment) * m_pmtu;
+            if (reth.GetVirtualAddress() != response.address + offset ||
+                reth.GetRkey() != response.rkey || reth.GetDmaLength() != response.bytes - offset)
+            {
+                return false;
+            }
+            if (response.data)
+            {
+                response.nextSegment = std::min(response.nextSegment, segment);
+                EnqueueReadyQp(qp->GetQpn());
+                ScheduleDataPump();
+            }
+            return true; // Pending execution still owns the one original operation.
+        }
+        return false;
+    }
+    if (qp->m_closed || qp->m_incoming.active)
+    {
+        return false;
+    }
+    const uint32_t bytes = reth.GetDmaLength();
+    const uint32_t count = bytes == 0 ? 1u : 1u + (bytes - 1) / m_pmtu;
+    if (count >= PSN_HALF_RANGE)
+    {
+        return false;
+    }
+    if (qp->m_readReplay.size() >= m_maxReadOutstanding)
+    {
+        const auto& oldest = qp->m_readReplay.front();
+        if (!oldest.data || oldest.nextSegment != oldest.segmentCount)
+        {
+            return false;
+        }
+        qp->m_readReplay.pop_front();
+    }
+    RoceQueuePair::ReadReplayRecord response;
+    response.firstPsn = psn;
+    response.segmentCount = count;
+    response.address = reth.GetVirtualAddress();
+    response.rkey = reth.GetRkey();
+    response.bytes = bytes;
+    response.nextSegment = count;
+    qp->m_readReplay.push_back(response);
+    RoceQueuePair::IncomingData incoming;
+    incoming.operation = RoceOperation::READ;
+    incoming.firstPsn = psn;
+    incoming.lastPsn = (psn + count - 1) & PSN_MASK;
+    incoming.totalBytes = bytes;
+    incoming.address = response.address;
+    incoming.rkey = response.rkey;
+    qp->m_expectedPsn = (incoming.lastPsn + 1) & PSN_MASK;
+    qp->m_incomingQueue.push_back(incoming);
+    StartNextExecution(qp);
+    return true;
+}
+
+bool
+RoceTransportService::AcknowledgeDataBefore(Ptr<RoceQueuePair> qp, uint32_t psn, uint32_t msn)
+{
+    std::vector<uint32_t> completed;
+    for (const auto& request : qp->m_requests)
+    {
+        if (!IsPsnBefore(request.lastPsn, psn) || request.operation == RoceOperation::READ ||
+            (request.nextSegment != request.segmentCount && !request.replayInProgress) ||
+            Is24BitSequenceBefore(msn, request.ssn))
+        {
+            break;
+        }
+        completed.push_back(request.lastPsn);
+    }
+    if (!completed.empty() && !Is24BitSequenceBefore(msn, qp->m_lastObservedMsn))
+    {
+        qp->m_lastObservedMsn = msn;
+    }
+    if (!completed.empty())
+    {
+        m_transportAcknowledged(qp->GetQpn(), psn);
+    }
+    for (auto last : completed)
+    {
+        if (!*m_alive || qp->m_error)
+        {
+            return false;
+        }
+        CompleteRequest(qp, RoceCompletionStatus::SUCCESS, last);
+    }
+    return !completed.empty();
+}
+
+bool
+RoceTransportService::ReceiveReadResponse(Ptr<RoceQueuePair> qp,
+                                          const RoceBthHeader& bth,
+                                          Ptr<Packet> packet)
+{
+    if (qp->m_error)
+    {
+        return false;
+    }
+    const uint32_t psn = bth.GetPsn();
+    auto request =
+        std::find_if(qp->m_requests.begin(), qp->m_requests.end(), [psn](const auto& entry) {
+            return entry.operation == RoceOperation::READ &&
+                   ((psn - entry.firstPsn) & PSN_MASK) < entry.segmentCount;
+        });
+    if (request == qp->m_requests.end() || !request->readRequestSent)
+    {
+        return false;
+    }
+    const uint32_t segment = (psn - request->firstPsn) & PSN_MASK;
+    const bool first = segment == 0;
+    const bool last = segment + 1 == request->segmentCount;
+    const uint8_t expected = request->segmentCount == 1 ? RoceBthHeader::RC_RDMA_READ_RESPONSE_ONLY
+                             : first                    ? RoceBthHeader::RC_RDMA_READ_RESPONSE_FIRST
+                             : last                     ? RoceBthHeader::RC_RDMA_READ_RESPONSE_LAST
+                                    : RoceBthHeader::RC_RDMA_READ_RESPONSE_MIDDLE;
+    if (bth.GetOpcode() != expected)
+    {
+        return false;
+    }
+    uint32_t msn = 0;
+    if (first || last)
+    {
+        if (packet->GetSize() < 4)
+        {
+            return false;
+        }
+        RoceAethHeader aeth;
+        packet->RemoveHeader(aeth);
+        if ((aeth.GetSyndrome() & 0xe0) != 0 || Is24BitSequenceBefore(aeth.GetMsn(), request->ssn))
+        {
+            return false;
+        }
+        msn = aeth.GetMsn();
+    }
+    const uint32_t length =
+        request->bytes == 0 ? 0 : std::min(m_pmtu, request->bytes - segment * m_pmtu);
+    if (packet->GetSize() != length || segment > request->readNextSegment)
+    {
+        return false;
+    }
+    if (segment < request->readNextSegment)
+    {
+        return true;
+    }
+    if (first)
+    {
+        request->readAckMsn = msn;
+    }
+    request->readData->AddAtEnd(packet);
+    ++request->readNextSegment;
+    request->retryEvent.Cancel();
+    const uint32_t firstPsn = request->firstPsn;
+    const uint64_t id = request->workRequestId;
+    if (!last)
+    {
+        request->retryEvent = Simulator::Schedule(m_retryTimeout,
+                                                  &RoceTransportService::RetryRequest,
+                                                  this,
+                                                  qp->GetQpn(),
+                                                  id,
+                                                  firstPsn);
+    }
+    if (first)
+    {
+        AcknowledgeDataBefore(qp, firstPsn, msn);
+    }
+    if (!*m_alive || qp->m_error)
+    {
+        return true;
+    }
+    CompleteReadyReads(qp);
+    return true;
+}
+
+void
+RoceTransportService::CompleteReadyReads(Ptr<RoceQueuePair> qp)
+{
+    // A later ordinary ACK must never stand in for missing Read response bytes.
+    // Complete only the contiguous ready operation prefix, in submission order.
+    while (*m_alive && !qp->m_error && !qp->m_requests.empty())
+    {
+        const auto& front = qp->m_requests.front();
+        if (front.operation != RoceOperation::READ)
+        {
+            auto read =
+                std::find_if(qp->m_requests.begin(), qp->m_requests.end(), [](const auto& r) {
+                    return r.operation == RoceOperation::READ;
+                });
+            if (read == qp->m_requests.end() || !read->readAckMsn)
+            {
+                break;
+            }
+            const uint32_t psn = read->firstPsn;
+            const uint32_t msn = *read->readAckMsn;
+            if (!AcknowledgeDataBefore(qp, psn, msn))
+            {
+                break;
+            }
+            continue;
+        }
+        if (front.readNextSegment != front.segmentCount)
+        {
+            break;
+        }
+        const uint32_t lastPsn = front.lastPsn;
+        if (front.readAckMsn && !Is24BitSequenceBefore(*front.readAckMsn, qp->m_lastObservedMsn))
+        {
+            qp->m_lastObservedMsn = *front.readAckMsn;
+        }
+        m_transportAcknowledged(qp->GetQpn(), lastPsn);
+        if (!*m_alive || qp->m_error)
+        {
+            break;
+        }
+        CompleteRequest(qp, RoceCompletionStatus::SUCCESS, lastPsn);
+        if (!*m_alive || qp->m_error)
+        {
+            break;
+        }
+    }
+}
+
 void
 RoceTransportService::StartNextExecution(Ptr<RoceQueuePair> qp)
 {
-    if (qp->m_error || qp->m_executionPending || qp->m_incomingQueue.empty())
+    if (qp->m_error || qp->m_executionPending || qp->m_incomingQueue.empty() || HasReadResponse(qp))
     {
         return;
     }
@@ -848,21 +1346,50 @@ RoceTransportService::CompleteExecution(uint32_t qpn,
         return;
     }
     qp->m_executionPending = false;
-    const uint8_t syndrome = result.success ? 0x1f : 0x63;
-    const uint32_t msn = result.success ? ((qp->m_msn + 1) & PSN_MASK) : qp->m_msn;
-    if (result.success)
+    const bool read = qp->m_execution.operation == RoceOperation::READ;
+    const bool success = result.success && (!read || !result.data ||
+                                            result.data->GetSize() == qp->m_execution.totalBytes);
+    const uint8_t syndrome = success ? 0x1f : 0x63;
+    const uint32_t msn = success ? ((qp->m_msn + 1) & PSN_MASK) : qp->m_msn;
+    if (success)
     {
         qp->m_msn = msn;
     }
-    RoceQueuePair::ResponseReplayRecord response{psn, msn, syndrome, result.success};
+    if (read && success)
+    {
+        auto response = std::find_if(qp->m_readReplay.rbegin(),
+                                     qp->m_readReplay.rend(),
+                                     [first = qp->m_execution.firstPsn](const auto& record) {
+                                         return record.firstPsn == first;
+                                     });
+        NS_ASSERT(response != qp->m_readReplay.rend());
+        response->data = result.data ? result.data->Copy() : Create<Packet>(response->bytes);
+        response->msn = msn;
+        response->nextSegment = 0;
+        qp->m_execution = {};
+        m_executionCompleted(qpn, psn);
+        if (!*m_alive || qp->m_error)
+        {
+            return;
+        }
+        EnqueueReadyQp(qpn);
+        ScheduleDataPump();
+        return;
+    }
+    const uint32_t responsePsn = read ? qp->m_execution.firstPsn : psn;
+    RoceQueuePair::ResponseReplayRecord response{responsePsn,
+                                                 msn,
+                                                 syndrome,
+                                                 success,
+                                                 qp->m_execution.operation};
     response.replayExpiryEvent =
         Simulator::Schedule(m_ackReplayTimeout,
                             &RoceTransportService::ExpireResponseReplayRecord,
                             this,
                             qpn,
-                            psn);
+                            responsePsn);
     qp->m_responseReplayRecords.push_back(response);
-    if (result.success)
+    if (success)
     {
         m_executionCompleted(qpn, psn);
         if (!*m_alive || qp->m_error)
@@ -878,9 +1405,13 @@ RoceTransportService::CompleteExecution(uint32_t qpn,
             }
         }
     }
-    SendAckOrNak(qp, psn, msn, syndrome);
+    SendAckOrNak(qp, responsePsn, msn, syndrome);
+    if (!*m_alive || qp->m_error)
+    {
+        return;
+    }
     qp->m_execution = {};
-    if (result.success)
+    if (success)
     {
         StartNextExecution(qp);
     }
@@ -907,17 +1438,33 @@ RoceTransportService::ExpireResponseReplayRecord(uint32_t qpn, uint32_t psn)
                             });
     if (ack != qp->m_responseReplayRecords.end())
     {
+        if (ack->pending)
+        {
+            ack->replayExpiryEvent = EventId();
+            return;
+        }
         qp->m_responseReplayRecords.erase(ack);
         MaybeReleaseQueuePair(qpn, qp);
     }
 }
 
-void
+bool
 RoceTransportService::SendAckOrNak(Ptr<RoceQueuePair> qp,
                                    uint32_t psn,
                                    uint32_t msn,
                                    uint8_t syndrome)
 {
+    if ((syndrome & 0xe0) == 0 && HasReadResponse(qp))
+    {
+        auto response = std::find_if(qp->m_responseReplayRecords.begin(),
+                                     qp->m_responseReplayRecords.end(),
+                                     [psn](const auto& candidate) { return candidate.psn == psn; });
+        NS_ASSERT(response != qp->m_responseReplayRecords.end());
+        response->pending = true;
+        EnqueueReadyQp(qp->GetQpn());
+        ScheduleDataPump();
+        return true;
+    }
     RoceAethHeader aeth;
     aeth.SetMsn(msn);
     aeth.SetSyndrome(syndrome); // ACK/invalid credit or remote operation error NAK.
@@ -930,9 +1477,9 @@ RoceTransportService::SendAckOrNak(Ptr<RoceQueuePair> qp,
     if (m_dropAckPackets != 0)
     {
         --m_dropAckPackets;
-        return;
+        return true;
     }
-    SendTransport(qp, bth, body);
+    return SendTransport(qp, bth, body);
 }
 
 void
@@ -954,11 +1501,19 @@ RoceTransportService::CompleteRequest(Ptr<RoceQueuePair> qp,
                               request->operation,
                               status,
                               request->bytes,
-                              nullptr};
+                              request->operation == RoceOperation::READ &&
+                                      status == RoceCompletionStatus::SUCCESS
+                                  ? request->readData
+                                  : nullptr};
     qp->m_requests.erase(request);
     if (!m_completion.IsNull())
     {
-        m_completion(completion);
+        auto complete = m_completion;
+        complete(completion);
+    }
+    if (!*m_alive || qp->m_error)
+    {
+        return;
     }
     EnqueueReadyQp(qp->GetQpn());
     ScheduleDataPump();
@@ -969,12 +1524,29 @@ void
 RoceTransportService::FailQueuePair(Ptr<RoceQueuePair> qp, RoceCompletionStatus status)
 {
     qp->m_error = true;
+    for (auto& response : qp->m_responseReplayRecords)
+    {
+        if (response.pending)
+        {
+            response.pending = false;
+            if (!response.replayExpiryEvent.IsPending())
+            {
+                response.replayExpiryEvent =
+                    Simulator::Schedule(m_ackReplayTimeout,
+                                        &RoceTransportService::ExpireResponseReplayRecord,
+                                        this,
+                                        qp->GetQpn(),
+                                        response.psn);
+            }
+        }
+    }
     qp->m_executionEvent.Cancel();
     qp->m_executionPending = false;
     qp->m_execution = {};
     qp->m_incoming.active = false;
     qp->m_incoming = {};
     qp->m_incomingQueue.clear();
+    qp->m_readReplay.clear();
     while (!qp->m_requests.empty())
     {
         auto request = qp->m_requests.begin();
@@ -1004,6 +1576,7 @@ RoceTransportService::MaybeReleaseQueuePair(uint32_t qpn, Ptr<RoceQueuePair> qp)
     auto found = m_queuePairs.find(qpn);
     if (found != m_queuePairs.end() && found->second == qp)
     {
+        qp->m_readReplay.clear();
         m_queuePairs.erase(found);
     }
 }

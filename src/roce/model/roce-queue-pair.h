@@ -7,8 +7,10 @@
 #include "ns3/object.h"
 #include "ns3/packet.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <deque>
+#include <optional>
 
 namespace ns3
 {
@@ -17,10 +19,11 @@ class RoceTransportService;
 enum class RoceOperation : uint8_t
 {
     WRITE,
-    SEND
+    SEND,
+    READ
 };
 
-/** Local preconfigured RC connection state and Write/Send replay records. */
+/** Local preconfigured RC connection state, operation progress and response replay records. */
 class RoceQueuePair : public Object
 {
   public:
@@ -39,7 +42,10 @@ class RoceQueuePair : public Object
     bool IsIdle() const
     {
         return m_requests.empty() && !m_executionPending && !m_incoming.active &&
-               m_incomingQueue.empty() && m_responseReplayRecords.empty();
+               m_incomingQueue.empty() && m_responseReplayRecords.empty() &&
+               std::none_of(m_readReplay.begin(), m_readReplay.end(), [](const auto& record) {
+                   return !record.data || record.nextSegment < record.segmentCount;
+               });
     }
 
     bool IsClosed() const
@@ -74,6 +80,10 @@ class RoceQueuePair : public Object
         uint32_t retries{0};
         bool replayInProgress{false};
         Ptr<Packet> payload;
+        Ptr<Packet> readData;
+        uint32_t readNextSegment{0};
+        bool readRequestSent{false};
+        std::optional<uint32_t> readAckMsn;
         EventId retryEvent;
     };
 
@@ -99,9 +109,25 @@ class RoceQueuePair : public Object
         uint32_t msn{0};
         uint8_t syndrome{0};
         bool success{false};
+        RoceOperation operation{RoceOperation::WRITE};
+        bool pending{false};
         EventId replayExpiryEvent;
     };
 
+    /** Bounded original Read result, retained until the next negotiated FIFO turn. */
+    struct ReadReplayRecord
+    {
+        uint32_t firstPsn{0};
+        uint32_t segmentCount{0};
+        uint64_t address{0};
+        uint32_t rkey{0};
+        uint32_t bytes{0};
+        uint32_t nextSegment{0};
+        uint32_t msn{0};
+        Ptr<Packet> data;
+    };
+
+    std::deque<ReadReplayRecord> m_readReplay;
     std::deque<DataRequest> m_requests;
     IncomingData m_incoming;
     std::deque<IncomingData> m_incomingQueue;

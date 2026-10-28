@@ -19,5 +19,6 @@ build_lib(
     test/roce-switch-fabric-test.cc
     test/roce-single-write-test.cc
     test/roce-write-recovery-test.cc
+    test/roce-read-recovery-test.cc
     test/roce-send-receive-test.cc
 )

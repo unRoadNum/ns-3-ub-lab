@@ -5,10 +5,11 @@ RoCE module model
 
 ``src/roce/`` is an independent ns-3 module with a one-way dependency on
 ``unified-bus``.  The current implementation sends a preconfigured Reliable
-Connection (RC) QP's Write or Send through Ethernet ports, an IPv4 switch, and a
-target executor.  Data operations larger than the configured path MTU use First,
-Middle, and Last packets; the requester completes after receiving the final
-wire RC ACK or an executor-error NAK.
+Connection (RC) QP's Write, Send or Read through Ethernet ports, an IPv4 switch,
+and a target executor. Write/Send data and Read responses larger than the
+configured path MTU use First, Middle and Last packets. Write/Send complete
+after a valid RC ACK; Read completes after all response data arrives. An
+executor error produces a remote operation error NAK.
 
 Code organization
 -----------------
@@ -23,7 +24,7 @@ The layout follows the responsibilities in ``src/unified-bus/``:
 * ``model/roce-queue-pair.*`` stores node-local RC connection and outstanding
   operation state.
 * ``model/protocol/roce-header.*`` defines BTH, RETH, and AETH wire fields.
-* ``model/protocol/roce-transport.*`` implements RC Write/Send/ACK processing and
+* ``model/protocol/roce-transport.*`` implements RC Write/Send/Read/ACK processing and
   execution/completion interfaces.
 * ``helper/roce-network-helper.*`` installs ports, switches, and transport
   services.
@@ -38,6 +39,8 @@ The layout follows the responsibilities in ``src/unified-bus/``:
   multi-Write send window.
 * ``test/roce-send-receive-test.cc`` covers Send wire encoding, abstract receive
   allocation/completion, recovery, mixed-operation ordering, and lifecycle.
+* ``test/roce-read-recovery-test.cc`` covers Read result assembly, suffix retry,
+  replay retirement, mixed confirmation order and callback lifecycle.
 * ``examples/`` contains the runnable configuration and workload entry.
 
 Public headers retain their ``roce-`` filename when exported as
@@ -157,6 +160,71 @@ For a configured Send case, copy ``scratch/roce-single-write/roce.conf`` and add
 ``RetryTimeoutNs 100000`` for three packets with a timeout longer than the network
 round trip, then run the same example with that case directory.
 
+Reliable Read
+-------------
+
+``Read(qpn, workRequestId, address, rkey, bytes)`` submits one Read through the
+same QP request deque, transmitter, retry timer and completion callback as
+Write/Send. The initial packet is one Read Request (``0x0c``) containing RETH
+and no payload. It reserves ``max(1, ceil(bytes / PathMtu))`` PSNs for the
+responses. A 1 MiB Read with PMTU 4096 therefore emits one initial request and
+256 responses. Zero bytes still reserves one PSN and returns one empty Only
+response. Reserved PSNs count toward the outstanding packet window. When a
+posted queue contains Read, this model conservatively limits its aggregate
+posted PSN range to less than half the 24-bit sequence space; Write/Send-only
+posting keeps its existing admission behavior.
+
+Responses use First/Middle/Last/Only (``0x0d/0x0e/0x0f/0x10``). First, Last and
+Only carry AETH; Middle does not. First/Middle contain one PMTU of payload.
+The requester accepts a contiguous prefix, ignores duplicates and retries from
+the first missing response. For original request ``(P, A, B)`` and missing
+segment ``k``, the retry uses PSN ``(P+k) mod 2^24``, address ``A+k*PMTU`` and
+length ``B-k*PMTU``. The responder validates this exact suffix mapping and
+retains the original response opcode, payload and AETH. Retrying only a missing
+Last produces Last, never Only.
+
+The existing asynchronous executor receives ``RoceOperation::READ``, address,
+key and original byte count. A successful result may supply a packet of exactly
+that size; an empty result selects zero-filled placeholder bytes. Successful
+``completion.data`` contains the assembled data reference. An execution error
+or incorrect result length produces a remote operation error NAK. That error
+uses the existing bounded ACK/NAK replay lifetime; it does not create a
+successful Read result. Duplicate Read classification uses current ePSN before
+looking up retained data, so a new request after PSN wrap cannot use an old result.
+
+``MaxReadOutstanding`` defaults to one and controls Read admission independently
+of the Write/Send ``SendWindow``. Configure identical PMTU and outstanding
+depth at both peers before traffic. Each responder keeps a FIFO of that depth.
+A duplicate reuses its record; a valid new Read at capacity retires the oldest
+record after its response has been submitted. Write/Send and local transmit
+completion do not retire Read results, and Read results have no millisecond
+TTL. A pending or unsent result participates in QP drain. Closing an idle QP
+releases its dormant cache; error and service disposal clear it.
+
+This model caches the asynchronous Read result and invokes the executor once
+per accepted original Read. That is a deterministic modeling policy, not the
+Atomic exactly-once guarantee: the RC specification also permits regeneration
+of Read data on retry. Atomic and its shared replay FIFO are subsequent work.
+
+Mixed operations enter one FIFO executor. Earlier Write/Send execution finishes
+before Read First/Only can implicitly acknowledge it. Later Write/Send ACKs,
+including cached duplicate ACKs during a Read replay, follow all preceding
+Read response submissions. A deferred ACK remains in its existing replay
+record while device backpressure blocks it. The requester retains implicit
+confirmation from a later Read until its preceding operation prefix can
+complete. It completes in
+submission order and requires every Read response byte; an ordinary ACK cannot
+complete Read or skip a missing response. The FIFO execution policy is stronger
+than the minimum ordering permitted by RC.
+
+For a configured Read, set ``Operation READ``, ``ReadBytes 1048576``,
+``PathMtu 4096`` and ``RetryTimeoutNs 10000000`` in ``roce.conf``. ``ReadBytes``
+defaults to ``PayloadBytes`` when omitted and is valid only for READ. The
+example's default executor returns placeholder data. ``roce-read-recovery``
+tests returned bytes, loss and suffix replay, PSN wrap, window limits, mixed
+ordering, FIFO retirement, independent/bidirectional QPs and owner shutdown
+through actual devices, switch fabric and links.
+
 Wire format and byte accounting
 -------------------------------
 
@@ -218,10 +286,19 @@ queued packets and resume service when the output becomes available.
 The shared fabric exposes per-priority headroom, occupancy and PFC threshold
 decisions for all eight Ethernet priorities.  Ethernet PFC MAC Control frame
 encoding, pause quanta, refresh and timer expiry remain in ticket 08.  ECN,
-CNP and DCQCN adaptation remain in ticket 07.  Read, Atomic, and full MR/RQ/CQ/RNR semantics are later work.
+CNP and DCQCN adaptation remain in ticket 07. Atomic and full MR/RQ/CQ/RNR
+semantics are later work.
 
 Specification sources
 ---------------------
+
+Read behavior is checked against IBTA Volume 1 Release 2.1 (July 31, 2026):
+section 9.4.4, p.295 (C9-24/24.1, response layout and replay opcode);
+section 9.4.5.2, pp.300--301 (Read/Atomic FIFO retention);
+section 9.7.1, p.324 (C9-61, reserved PSN window);
+sections 9.7.3.1 and 9.7.4.1.2, pp.329--330/339 (C9-66/C9-75, PSN reservation);
+sections 9.7.5.1.2--1.4, pp.349--358 (implicit ACK, dependencies and suffix retry);
+and section 9.7.7.1, p.385 (C9-148, MSN). Page numbers are printed page numbers.
 
 Wire rules were checked against IBTA Architecture Specification Volume 1
 Release 2.1:

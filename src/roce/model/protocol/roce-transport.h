@@ -79,7 +79,7 @@ struct RoceCompletion
     Ptr<Packet> data;
 };
 
-/** Node-local RC service for segmented Write/Send, replay and completion. */
+/** Node-local RC service for segmented Write/Send/Read, replay and completion. */
 class RoceTransportService : public Object
 {
   public:
@@ -142,6 +142,13 @@ class RoceTransportService : public Object
     /** Admit an ordinary RC Send, sharing the QP's Write send window. */
     bool Send(uint32_t qpn, uint64_t workRequestId, Ptr<Packet> payload);
 
+    /** Read reserves response PSNs; completion.data contains the received payload. */
+    bool Read(uint32_t qpn,
+              uint64_t workRequestId,
+              uint64_t address,
+              uint32_t rkey,
+              uint32_t bytes);
+
   protected:
     void DoDispose() override;
 
@@ -151,7 +158,14 @@ class RoceTransportService : public Object
                     uint64_t workRequestId,
                     uint64_t address,
                     uint32_t rkey,
-                    Ptr<Packet> payload);
+                    Ptr<Packet> payload,
+                    uint32_t readBytes = 0);
+    bool ReceiveReadRequest(Ptr<RoceQueuePair> qp, uint32_t psn, Ptr<Packet> packet);
+    bool ReceiveReadResponse(Ptr<RoceQueuePair> qp, const RoceBthHeader& bth, Ptr<Packet> packet);
+    bool SendReadResponse(Ptr<RoceQueuePair> qp, const RoceQueuePair::ReadReplayRecord& response);
+    bool HasReadResponse(Ptr<RoceQueuePair> qp) const;
+    bool AcknowledgeDataBefore(Ptr<RoceQueuePair> qp, uint32_t psn, uint32_t msn);
+    void CompleteReadyReads(Ptr<RoceQueuePair> qp);
     bool Receive(Ptr<NetDevice> device,
                  Ptr<const Packet> packet,
                  uint16_t protocol,
@@ -165,7 +179,7 @@ class RoceTransportService : public Object
     void CompleteExecution(uint32_t qpn, uint32_t psn, const RoceExecutionResult& result);
     void CompleteRequest(Ptr<RoceQueuePair> qp, RoceCompletionStatus status, uint32_t psn);
     void FailQueuePair(Ptr<RoceQueuePair> qp, RoceCompletionStatus status);
-    void SendAckOrNak(Ptr<RoceQueuePair> qp, uint32_t psn, uint32_t msn, uint8_t syndrome);
+    bool SendAckOrNak(Ptr<RoceQueuePair> qp, uint32_t psn, uint32_t msn, uint8_t syndrome);
     void StartNextExecution(Ptr<RoceQueuePair> qp);
     void RetryRequest(uint32_t qpn, uint64_t workRequestId, uint32_t firstPsn);
     void ExpireResponseReplayRecord(uint32_t qpn, uint32_t psn);
@@ -186,6 +200,7 @@ class RoceTransportService : public Object
     Time m_ackReplayTimeout{MilliSeconds(1)};
     uint32_t m_maxRetries{3};
     uint32_t m_sendWindow{16};
+    uint32_t m_maxReadOutstanding{1};
     uint32_t m_nextQpn{3};
     bool m_qpnExhausted{false};
     uint32_t m_dropDataPackets{0};
@@ -198,6 +213,7 @@ class RoceTransportService : public Object
     std::deque<uint32_t> m_readyQps;
     std::unordered_set<uint32_t> m_readyQpSet;
     EventId m_dataPumpEvent;
+    bool m_pumpingData{false};
     std::shared_ptr<bool> m_alive{std::make_shared<bool>(true)};
     TracedCallback<uint32_t, uint32_t> m_executionCompleted;
     TracedCallback<uint32_t, uint32_t> m_transportAcknowledged;

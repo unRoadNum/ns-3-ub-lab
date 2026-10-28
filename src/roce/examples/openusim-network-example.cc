@@ -8,6 +8,7 @@
 
 #include <fstream>
 #include <iostream>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -44,9 +45,10 @@ main(int argc, char* argv[])
     std::string casePath;
     CommandLine cmd(__FILE__);
     cmd.AddValue("NetworkProtocol", "Whole-network protocol: UB (default) or ROCE_V2", protocol);
-    cmd.AddValue("case-path", "RoCE Write/Send case directory containing roce.conf", casePath);
+    cmd.AddValue("case-path", "RoCE Write/Send/Read case directory containing roce.conf", casePath);
     cmd.Parse(argc, argv);
     uint32_t payloadBytes = 5, psn = 0x040506, pathMtu = 4096;
+    std::optional<uint32_t> readBytes;
     std::string operation = "WRITE";
     uint32_t executionDelayNs = 50, linkDelayNs = 7, switchDelayNs = 11, retryTimeoutNs = 1000;
     std::string rate = "8Gbps";
@@ -96,6 +98,10 @@ main(int argc, char* argv[])
         {
             payloadBytes = parsed;
         }
+        else if (key == "ReadBytes")
+        {
+            readBytes = parsed;
+        }
         else if (key == "PathMtu")
         {
             pathMtu = parsed;
@@ -126,11 +132,12 @@ main(int argc, char* argv[])
             return 1;
         }
     }
-    if ((operation != "WRITE" && operation != "SEND") || pathMtu == 0 || pathMtu > 4096 ||
-        psn > 0xffffff)
+    if ((operation != "WRITE" && operation != "SEND" && operation != "READ") || pathMtu == 0 ||
+        pathMtu > 4096 || psn > 0xffffff || (readBytes && operation != "READ"))
     {
-        std::cerr
-            << "RoCE case requires Operation WRITE/SEND, PathMtu 1..4096 and 24-bit InitialPsn\n";
+        std::cerr << "RoCE case requires Operation WRITE/SEND/READ, PathMtu 1..4096 and 24-bit "
+                     "InitialPsn; "
+                     "ReadBytes is valid only for READ\n";
         return 1;
     }
     RoceNetworkHelper helper;
@@ -174,7 +181,9 @@ main(int argc, char* argv[])
         }));
     Simulator::ScheduleWithContext(source->GetId(), NanoSeconds(100), [=]() {
         bool accepted =
-            operation == "SEND"
+            operation == "READ"
+                ? requester->Read(qp->GetQpn(), 1, 0x1000, 0, readBytes.value_or(payloadBytes))
+            : operation == "SEND"
                 ? requester->Send(qp->GetQpn(), 1, Create<Packet>(payloadBytes))
                 : requester->Write(qp->GetQpn(), 1, 0x1000, 0, Create<Packet>(payloadBytes));
         NS_ABORT_MSG_IF(!accepted, "RoCE submission rejected");

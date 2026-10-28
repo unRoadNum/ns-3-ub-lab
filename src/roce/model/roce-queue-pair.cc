@@ -29,7 +29,7 @@ RoceQueuePair::DoDispose()
     {
         request.retryEvent.Cancel();
     }
-    m_readReplay.clear();
+    m_resultReplay.clear();
     m_requests.clear();
     m_incoming = {};
     m_incomingQueue.clear();

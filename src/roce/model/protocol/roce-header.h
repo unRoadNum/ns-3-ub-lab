@@ -9,7 +9,7 @@
 namespace ns3
 {
 
-/** Base transport header for the RoCE RC Write, Send and ACK messages. */
+/** Base transport header for the RoCE RC operations and responses. */
 class RoceBthHeader : public Header
 {
   public:
@@ -27,6 +27,9 @@ class RoceBthHeader : public Header
     static constexpr uint8_t RC_RDMA_READ_RESPONSE_LAST = 0x0f;
     static constexpr uint8_t RC_RDMA_READ_RESPONSE_ONLY = 0x10;
     static constexpr uint8_t RC_ACK = 0x11;
+    static constexpr uint8_t RC_ATOMIC_ACK = 0x12;
+    static constexpr uint8_t RC_COMPARE_SWAP = 0x13;
+    static constexpr uint8_t RC_FETCH_ADD = 0x14;
 
     void SetOpcode(uint8_t opcode)
     {
@@ -146,6 +149,97 @@ class RoceRethHeader : public Header
     uint64_t m_virtualAddress{0};
     uint32_t m_rkey{0};
     uint32_t m_dmaLength{0};
+};
+
+/** AtomicETH: 64-bit VA, R_Key, Swap/Add and Compare, in network byte order. */
+class RoceAtomicEthHeader : public Header
+{
+  public:
+    void SetVirtualAddress(uint64_t value)
+    {
+        m_address = value;
+    }
+
+    uint64_t GetVirtualAddress() const
+    {
+        return m_address;
+    }
+
+    void SetRkey(uint32_t value)
+    {
+        m_rkey = value;
+    }
+
+    uint32_t GetRkey() const
+    {
+        return m_rkey;
+    }
+
+    void SetSwapAdd(uint64_t value)
+    {
+        m_swapAdd = value;
+    }
+
+    uint64_t GetSwapAdd() const
+    {
+        return m_swapAdd;
+    }
+
+    void SetCompare(uint64_t value)
+    {
+        m_compare = value;
+    }
+
+    uint64_t GetCompare() const
+    {
+        return m_compare;
+    }
+
+    uint32_t GetSerializedSize() const override
+    {
+        return 28;
+    }
+
+    void Serialize(Buffer::Iterator start) const override;
+    uint32_t Deserialize(Buffer::Iterator start) override;
+    void Print(std::ostream& os) const override;
+    static TypeId GetTypeId();
+    TypeId GetInstanceTypeId() const override;
+
+  private:
+    uint64_t m_address{0};
+    uint32_t m_rkey{0};
+    uint64_t m_swapAdd{0};
+    uint64_t m_compare{0};
+};
+
+/** AtomicAckETH carries the original remote 64-bit value, in network byte order. */
+class RoceAtomicAckEthHeader : public Header
+{
+  public:
+    void SetOriginalValue(uint64_t value)
+    {
+        m_originalValue = value;
+    }
+
+    uint64_t GetOriginalValue() const
+    {
+        return m_originalValue;
+    }
+
+    uint32_t GetSerializedSize() const override
+    {
+        return 8;
+    }
+
+    void Serialize(Buffer::Iterator start) const override;
+    uint32_t Deserialize(Buffer::Iterator start) override;
+    void Print(std::ostream& os) const override;
+    static TypeId GetTypeId();
+    TypeId GetInstanceTypeId() const override;
+
+  private:
+    uint64_t m_originalValue{0};
 };
 
 /** AETH-shaped ACK extension. Ticket 02 emits the RC ACK syndrome and MSN fields. */

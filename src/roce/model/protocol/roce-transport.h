@@ -60,6 +60,8 @@ struct RoceExecutionRequest
     uint32_t bytes{0};
     Ptr<Packet> data;
     Ptr<Packet> receiveBuffer; // Send-only abstract target resource, not a wire field.
+    uint64_t swapAdd{0};       // CAS replacement or FAA addend.
+    uint64_t compare{0};       // CAS comparison; zero for FAA.
 };
 
 struct RoceExecutionResult
@@ -79,7 +81,7 @@ struct RoceCompletion
     Ptr<Packet> data;
 };
 
-/** Node-local RC service for segmented Write/Send/Read, replay and completion. */
+/** Node-local RC Write/Send/Read/Atomic service, replay and completion. */
 class RoceTransportService : public Object
 {
   public:
@@ -103,8 +105,15 @@ class RoceTransportService : public Object
                                        uint32_t nextPsn = 0,
                                        uint32_t expectedPsn = 0);
 
-    /** Stop new admission and release the QP after accepted work drains. */
+    /** Stop admission and drain accepted work. Atomic results await explicit release. */
     bool CloseQueuePair(uint32_t qpn);
+
+    /**
+     * Release a locally closed, idle QP, including retained Atomic results.
+     * The connection manager must first stop paired admission and establish
+     * that accepted peer work has reached its terminal state and drained.
+     */
+    bool ReleaseClosedQueuePair(uint32_t qpn);
 
     void SetDropNextDataPackets(uint32_t count)
     {
@@ -142,6 +151,19 @@ class RoceTransportService : public Object
     /** Admit an ordinary RC Send, sharing the QP's Write send window. */
     bool Send(uint32_t qpn, uint64_t workRequestId, Ptr<Packet> payload);
 
+    /** 64-bit Atomic; result data is the original value in eight network-order bytes. */
+    bool CompareSwap(uint32_t qpn,
+                     uint64_t workRequestId,
+                     uint64_t address,
+                     uint32_t rkey,
+                     uint64_t compare,
+                     uint64_t swap);
+    bool FetchAdd(uint32_t qpn,
+                  uint64_t workRequestId,
+                  uint64_t address,
+                  uint32_t rkey,
+                  uint64_t add);
+
     /** Read reserves response PSNs; completion.data contains the received payload. */
     bool Read(uint32_t qpn,
               uint64_t workRequestId,
@@ -159,13 +181,19 @@ class RoceTransportService : public Object
                     uint64_t address,
                     uint32_t rkey,
                     Ptr<Packet> payload,
-                    uint32_t readBytes = 0);
-    bool ReceiveReadRequest(Ptr<RoceQueuePair> qp, uint32_t psn, Ptr<Packet> packet);
-    bool ReceiveReadResponse(Ptr<RoceQueuePair> qp, const RoceBthHeader& bth, Ptr<Packet> packet);
-    bool SendReadResponse(Ptr<RoceQueuePair> qp, const RoceQueuePair::ReadReplayRecord& response);
-    bool HasReadResponse(Ptr<RoceQueuePair> qp) const;
+                    uint32_t resultBytes = 0,
+                    uint64_t swapAdd = 0,
+                    uint64_t compare = 0);
+    bool ReceiveResultRequest(Ptr<RoceQueuePair> qp,
+                              uint32_t psn,
+                              RoceOperation operation,
+                              Ptr<Packet> packet);
+    bool ReceiveResultResponse(Ptr<RoceQueuePair> qp, const RoceBthHeader& bth, Ptr<Packet> packet);
+    bool SendResultResponse(Ptr<RoceQueuePair> qp,
+                            const RoceQueuePair::ResultReplayRecord& response);
+    bool HasResultResponse(Ptr<RoceQueuePair> qp) const;
     bool AcknowledgeDataBefore(Ptr<RoceQueuePair> qp, uint32_t psn, uint32_t msn);
-    void CompleteReadyReads(Ptr<RoceQueuePair> qp);
+    void CompleteReadyResults(Ptr<RoceQueuePair> qp);
     bool Receive(Ptr<NetDevice> device,
                  Ptr<const Packet> packet,
                  uint16_t protocol,

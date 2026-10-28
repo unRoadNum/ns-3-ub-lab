@@ -5,10 +5,10 @@ RoCE module model
 
 ``src/roce/`` is an independent ns-3 module with a one-way dependency on
 ``unified-bus``.  The current implementation sends a preconfigured Reliable
-Connection (RC) QP's Write, Send or Read through Ethernet ports, an IPv4 switch,
+Connection (RC) QP's Write, Send, Read, CAS or Fetch-and-Add through Ethernet ports, an IPv4 switch,
 and a target executor. Write/Send data and Read responses larger than the
 configured path MTU use First, Middle and Last packets. Write/Send complete
-after a valid RC ACK; Read completes after all response data arrives. An
+after a valid RC ACK; Read and Atomic complete after their explicit response data arrives. An
 executor error produces a remote operation error NAK.
 
 Code organization
@@ -23,8 +23,8 @@ The layout follows the responsibilities in ``src/unified-bus/``:
   next-hop Ethernet addresses.
 * ``model/roce-queue-pair.*`` stores node-local RC connection and outstanding
   operation state.
-* ``model/protocol/roce-header.*`` defines BTH, RETH, and AETH wire fields.
-* ``model/protocol/roce-transport.*`` implements RC Write/Send/Read/ACK processing and
+* ``model/protocol/roce-header.*`` defines BTH, RETH, AETH, AtomicETH and AtomicAckETH wire fields.
+* ``model/protocol/roce-transport.*`` implements RC Write/Send/Read/Atomic processing and
   execution/completion interfaces.
 * ``helper/roce-network-helper.*`` installs ports, switches, and transport
   services.
@@ -41,6 +41,8 @@ The layout follows the responsibilities in ``src/unified-bus/``:
   allocation/completion, recovery, mixed-operation ordering, and lifecycle.
 * ``test/roce-read-recovery-test.cc`` covers Read result assembly, suffix retry,
   replay retirement, mixed confirmation order and callback lifecycle.
+* ``test/roce-atomic-replay-test.cc`` covers CAS/FAA original values, pending and
+  completed duplicates, shared Read/Atomic FIFO retirement and lifecycle.
 * ``examples/`` contains the runnable configuration and workload entry.
 
 Public headers retain their ``roce-`` filename when exported as
@@ -62,7 +64,7 @@ Running the configured case
 example defaults to ``UB`` and invokes the existing UB case runner when the
 option is omitted or explicitly set to ``UB``.
 
-The RoCE case configures ``Operation WRITE`` (default) or ``Operation SEND``,
+The RoCE case configures ``Operation WRITE`` (default), ``SEND``, ``READ``, ``CAS`` or ``FAA``,
 ``PathMtu`` (1..4096, default 4096), ``RetryTimeoutNs`` (default 1000),
 payload bytes, initial send/receive PSN,
 link bit rate, propagation delay, switch processing delay, and fixed execution
@@ -88,8 +90,9 @@ already sent prefix.
 An executor receives a ``RoceExecutionRequest`` and an asynchronous callback
 accepting ``RoceExecutionResult``.  The service applies its fixed execution
 delay before calling the executor.  A default executor reports abstract
-success.  A successful execution emits ``ExecutionCompleted`` and an RC ACK
-with AETH syndrome ``0x1f``.  An executor failure emits an RC ACK/NAK with
+success. A successful execution emits ``ExecutionCompleted``. Write/Send
+return an RC ACK with AETH syndrome ``0x1f``; Read/Atomic return their explicit
+data responses with successful AETH where applicable.  An executor failure emits an RC ACK/NAK with
 AETH syndrome ``0x63``; the requester turns that response into exactly one
 ``RoceCompletionStatus::EXECUTION_ERROR`` completion.  A repeated executor
 callback is ignored after the operation reaches its terminal state.
@@ -99,7 +102,7 @@ status, payload length, and an optional returned data reference.  A workload
 callback consumes this record; a later CQ can use the same boundary.  Disposing
 the service cancels scheduled execution and reports ``ABORTED`` for accepted
 pending requests.  A late external executor callback becomes inert.  Closing
-a QP rejects new Writes and Sends and Sends while accepted operations are allowed to drain.
+a QP rejects new operations while accepted operations are allowed to drain.
 
 When a retry timeout expires, the service replays the complete data operation up to
 ``MaxRetries`` times.  If egress backpressure interrupts the initial
@@ -192,19 +195,20 @@ uses the existing bounded ACK/NAK replay lifetime; it does not create a
 successful Read result. Duplicate Read classification uses current ePSN before
 looking up retained data, so a new request after PSN wrap cannot use an old result.
 
-``MaxReadOutstanding`` defaults to one and controls Read admission independently
+``MaxReadOutstanding`` defaults to one and controls total Read plus Atomic admission independently
 of the Write/Send ``SendWindow``. Configure identical PMTU and outstanding
 depth at both peers before traffic. Each responder keeps a FIFO of that depth.
-A duplicate reuses its record; a valid new Read at capacity retires the oldest
+A duplicate reuses its record; a valid new Read or Atomic at capacity retires the oldest
 record after its response has been submitted. Write/Send and local transmit
-completion do not retire Read results, and Read results have no millisecond
-TTL. A pending or unsent result participates in QP drain. Closing an idle QP
-releases its dormant cache; error and service disposal clear it.
+completion do not retire results, and Read/Atomic results have no millisecond
+TTL. A pending or unsent result participates in QP drain. Closing an idle
+Read-only QP releases its dormant cache. Atomic results require the explicit
+management release described below; error and service disposal clear them.
 
 This model caches the asynchronous Read result and invokes the executor once
 per accepted original Read. That is a deterministic modeling policy, not the
 Atomic exactly-once guarantee: the RC specification also permits regeneration
-of Read data on retry. Atomic and its shared replay FIFO are subsequent work.
+of Read data on retry. Atomic uses the same FIFO and requires at-most-once execution.
 
 Mixed operations enter one FIFO executor. Earlier Write/Send execution finishes
 before Read First/Only can implicitly acknowledge it. Later Write/Send ACKs,
@@ -224,6 +228,72 @@ example's default executor returns placeholder data. ``roce-read-recovery``
 tests returned bytes, loss and suffix replay, PSN wrap, window limits, mixed
 ordering, FIFO retirement, independent/bidirectional QPs and owner shutdown
 through actual devices, switch fabric and links.
+
+Reliable 64-bit Atomic
+-----------------------
+
+``CompareSwap(qpn, workRequestId, address, rkey, compare, swap)`` and
+``FetchAdd(qpn, workRequestId, address, rkey, add)`` submit one Atomic through
+the existing operation deque, executor, packet pump and retry timer. Addresses
+must be eight-byte aligned. Every Atomic consumes one PSN, regardless of PMTU.
+CAS uses opcode ``0x13``; FAA uses ``0x14``. The 28-byte AtomicETH contains
+64-bit VA, 32-bit R_Key, 64-bit Swap/Add and 64-bit Compare, in that order.
+FAA emits zero in Compare. All multibyte fields are in network byte order.
+A successful response uses opcode ``0x12`` with a 4-byte AETH and an 8-byte
+AtomicAckETH containing the original remote value. An ordinary ACK cannot
+complete an Atomic or skip its missing explicit response.
+
+``RoceExecutionRequest`` passes ``swapAdd`` and ``compare`` as host-order
+operands. The executor returns the original value in exactly eight
+network-order bytes in ``RoceExecutionResult::data``. Empty data selects eight
+zero placeholder bytes. The requester exposes the same eight bytes through
+``completion.data``. A failed execution or result of any other length uses the
+existing remote operation error NAK and completion path. A failed Atomic
+duplicate is silently discarded rather than receiving another NAK; if the
+original error NAK was lost, the requester can reach retry exhaustion.
+The default executor
+models successful abstract execution; it does not maintain memory, compare
+values, or perform addition. Real MR checks and numerical memory operations
+require an injected backend and are not validated by these network tests.
+
+A valid new Read or Atomic reserves one slot in the shared FIFO before
+asynchronous execution. Pending duplicates wait for the original callback;
+completed duplicates return the saved original value. A duplicate matches the
+connection's current duplicate PSN region, saved PSN and Atomic opcode. It
+never revalidates the address, key or operands and never invokes the executor.
+An opcode mismatch or retired Atomic is silently discarded. A later target
+operation cannot change a retained original value. The duplicate Atomic AETH
+uses the current MSN; the duplicate itself does not increment MSN. Read replay
+continues to preserve its original opcode, bytes and AETH.
+
+The FIFO depth is the shared ``MaxReadOutstanding`` limit (default one), with
+the same value configured at both peers. Only valid new Read/Atomic admission
+advances retirement; duplicates, Write/Send, transmit completion and elapsed
+time do not. The Nth subsequent valid new Read/Atomic retires the original
+record at depth N. Pending execution and unsent results remain part of QP
+drain. QP close drains accepted work and continues serving retained Atomic
+retries, including after the first response has been submitted or lost.
+``IsIdle()`` means no active work; it does not authorize deletion of a dormant
+Atomic result. A connection manager must close paired admission, establish
+that all accepted operations have reached their terminal state and both peers
+have drained, then call ``ReleaseClosedQueuePair(qpn)`` on a retained closed
+QP. That call rejects an open or locally active QP and uses the original
+cache/connection removal path. It returns false for an absent QP. The service
+does not inspect another node's private connection state; establishing peer
+drain is the manager's responsibility. Existing Write/Send/Read-only automatic
+release remains available. Service disposal forcibly clears all records and
+makes late callbacks inert. All operations use the model's conservative FIFO executor and ordered
+completion policy. Full fence semantics and Operation In Progress NAK are
+outside this implementation. Retry exhaustion reports failure but does not
+prove that the remote Atomic was never executed.
+
+The example accepts ``Operation CAS`` or ``Operation FAA``. ``SwapAddData``
+is a decimal unsigned 64-bit operand (default one); ``CompareData`` is valid
+only for CAS (default zero). Atomic length is always eight bytes. These
+configuration examples use abstract zero original values, whereas
+``roce-atomic-replay`` injects recognizable original values and observes actual
+requests, responses, retries, shared FIFO retirement and mixed-operation gaps
+through endpoints, switch fabric and links.
 
 Wire format and byte accounting
 -------------------------------
@@ -286,15 +356,15 @@ queued packets and resume service when the output becomes available.
 The shared fabric exposes per-priority headroom, occupancy and PFC threshold
 decisions for all eight Ethernet priorities.  Ethernet PFC MAC Control frame
 encoding, pause quanta, refresh and timer expiry remain in ticket 08.  ECN,
-CNP and DCQCN adaptation remain in ticket 07. Atomic and full MR/RQ/CQ/RNR
-semantics are later work.
+CNP and DCQCN adaptation remain in ticket 07. Full MR/RQ/CQ/RNR
+semantics and numerical memory execution are later work.
 
 Specification sources
 ---------------------
 
 Read behavior is checked against IBTA Volume 1 Release 2.1 (July 31, 2026):
 section 9.4.4, p.295 (C9-24/24.1, response layout and replay opcode);
-section 9.4.5.2, pp.300--301 (Read/Atomic FIFO retention);
+section 9.4.5.3, pp.300--301 (Read/Atomic FIFO retention);
 section 9.7.1, p.324 (C9-61, reserved PSN window);
 sections 9.7.3.1 and 9.7.4.1.2, pp.329--330/339 (C9-66/C9-75, PSN reservation);
 sections 9.7.5.1.2--1.4, pp.349--358 (implicit ACK, dependencies and suffix retry);
@@ -305,6 +375,9 @@ Release 2.1:
 
 * BTH: Fig. 67 p.266, opcode Table 38 p.268, fields pp.272--274.
 * RETH: Fig. 70 p.275 and DMA length p.276.
+* AtomicETH and AtomicAckETH: Figs. 71/73, pp.276--278;
+  Atomic retry FIFO and duplicate validation: section 9.4.5.3, pp.300--303;
+  duplicate results: o9-66--68, pp.359--360; current MSN: C9-149, p.388.
 * AETH: Fig. 72 p.277, ACK/credit Table 48 pp.365--366, MSN C9-148
   pp.384--385.
 * RoCEv2 IPv4/UDP: Annex 17, CA17-6 p.2116 and CA17-21 p.2119 include ICRC

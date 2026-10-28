@@ -9,6 +9,8 @@ NS_LOG_COMPONENT_DEFINE("RoceHeaders");
 NS_OBJECT_ENSURE_REGISTERED(RoceBthHeader);
 NS_OBJECT_ENSURE_REGISTERED(RoceRethHeader);
 NS_OBJECT_ENSURE_REGISTERED(RoceAethHeader);
+NS_OBJECT_ENSURE_REGISTERED(RoceAtomicEthHeader);
+NS_OBJECT_ENSURE_REGISTERED(RoceAtomicAckEthHeader);
 
 TypeId
 RoceBthHeader::GetTypeId()
@@ -129,5 +131,82 @@ void
 RoceAethHeader::Print(std::ostream& os) const
 {
     os << "ack";
+}
+
+TypeId
+RoceAtomicEthHeader::GetTypeId()
+{
+    static TypeId tid = TypeId("ns3::RoceAtomicEthHeader")
+                            .SetParent<Header>()
+                            .SetGroupName("Roce")
+                            .AddConstructor<RoceAtomicEthHeader>();
+    return tid;
+}
+
+TypeId
+RoceAtomicEthHeader::GetInstanceTypeId() const
+{
+    return GetTypeId();
+}
+
+void
+RoceAtomicEthHeader::Serialize(Buffer::Iterator i) const
+{
+    i.WriteHtonU64(m_address);
+    i.WriteHtonU32(m_rkey);
+    i.WriteHtonU64(m_swapAdd);
+    i.WriteHtonU64(m_compare);
+}
+
+uint32_t
+RoceAtomicEthHeader::Deserialize(Buffer::Iterator i)
+{
+    m_address = i.ReadNtohU64();
+    m_rkey = i.ReadNtohU32();
+    m_swapAdd = i.ReadNtohU64();
+    m_compare = i.ReadNtohU64();
+    return GetSerializedSize();
+}
+
+void
+RoceAtomicEthHeader::Print(std::ostream& os) const
+{
+    os << "va=" << m_address << " rkey=" << m_rkey << " swapAdd=" << m_swapAdd
+       << " compare=" << m_compare;
+}
+
+TypeId
+RoceAtomicAckEthHeader::GetTypeId()
+{
+    static TypeId tid = TypeId("ns3::RoceAtomicAckEthHeader")
+                            .SetParent<Header>()
+                            .SetGroupName("Roce")
+                            .AddConstructor<RoceAtomicAckEthHeader>();
+    return tid;
+}
+
+TypeId
+RoceAtomicAckEthHeader::GetInstanceTypeId() const
+{
+    return GetTypeId();
+}
+
+void
+RoceAtomicAckEthHeader::Serialize(Buffer::Iterator i) const
+{
+    i.WriteHtonU64(m_originalValue);
+}
+
+uint32_t
+RoceAtomicAckEthHeader::Deserialize(Buffer::Iterator i)
+{
+    m_originalValue = i.ReadNtohU64();
+    return GetSerializedSize();
+}
+
+void
+RoceAtomicAckEthHeader::Print(std::ostream& os) const
+{
+    os << "originalValue=" << m_originalValue;
 }
 } // namespace ns3

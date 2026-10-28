@@ -45,10 +45,11 @@ main(int argc, char* argv[])
     std::string casePath;
     CommandLine cmd(__FILE__);
     cmd.AddValue("NetworkProtocol", "Whole-network protocol: UB (default) or ROCE_V2", protocol);
-    cmd.AddValue("case-path", "RoCE Write/Send/Read case directory containing roce.conf", casePath);
+    cmd.AddValue("case-path", "RoCE operation case directory containing roce.conf", casePath);
     cmd.Parse(argc, argv);
     uint32_t payloadBytes = 5, psn = 0x040506, pathMtu = 4096;
     std::optional<uint32_t> readBytes;
+    std::optional<uint64_t> compareData, swapAddData;
     std::string operation = "WRITE";
     uint32_t executionDelayNs = 50, linkDelayNs = 7, switchDelayNs = 11, retryTimeoutNs = 1000;
     std::string rate = "8Gbps";
@@ -89,9 +90,19 @@ main(int argc, char* argv[])
         }
         std::istringstream number(value);
         uint64_t parsed;
-        if (!(number >> parsed) || parsed > UINT32_MAX || number.peek() != EOF)
+        if (value[0] == '-' || !(number >> parsed) || number.peek() != EOF)
         {
             std::cerr << "invalid numeric value for " << key << '\n';
+            return 1;
+        }
+        if (key == "CompareData" || key == "SwapAddData")
+        {
+            (key == "CompareData" ? compareData : swapAddData) = parsed;
+            continue;
+        }
+        if (parsed > UINT32_MAX)
+        {
+            std::cerr << "numeric value exceeds 32 bits for " << key << '\n';
             return 1;
         }
         if (key == "PayloadBytes")
@@ -132,12 +143,17 @@ main(int argc, char* argv[])
             return 1;
         }
     }
-    if ((operation != "WRITE" && operation != "SEND" && operation != "READ") || pathMtu == 0 ||
-        pathMtu > 4096 || psn > 0xffffff || (readBytes && operation != "READ"))
+    if ((operation != "WRITE" && operation != "SEND" && operation != "READ" && operation != "CAS" &&
+         operation != "FAA") ||
+        pathMtu == 0 || pathMtu > 4096 || psn > 0xffffff || (readBytes && operation != "READ") ||
+        (compareData && operation != "CAS") ||
+        (swapAddData && operation != "CAS" && operation != "FAA"))
     {
-        std::cerr << "RoCE case requires Operation WRITE/SEND/READ, PathMtu 1..4096 and 24-bit "
-                     "InitialPsn; "
-                     "ReadBytes is valid only for READ\n";
+        std::cerr
+            << "RoCE case requires Operation WRITE/SEND/READ/CAS/FAA, PathMtu 1..4096 and 24-bit "
+               "InitialPsn; "
+               "ReadBytes is valid only for READ, CompareData only for CAS, "
+               "and SwapAddData only for CAS/FAA\n";
         return 1;
     }
     RoceNetworkHelper helper;
@@ -181,7 +197,15 @@ main(int argc, char* argv[])
         }));
     Simulator::ScheduleWithContext(source->GetId(), NanoSeconds(100), [=]() {
         bool accepted =
-            operation == "READ"
+            operation == "CAS" ? requester->CompareSwap(qp->GetQpn(),
+                                                        1,
+                                                        0x1000,
+                                                        0,
+                                                        compareData.value_or(0),
+                                                        swapAddData.value_or(1))
+            : operation == "FAA"
+                ? requester->FetchAdd(qp->GetQpn(), 1, 0x1000, 0, swapAddData.value_or(1))
+            : operation == "READ"
                 ? requester->Read(qp->GetQpn(), 1, 0x1000, 0, readBytes.value_or(payloadBytes))
             : operation == "SEND"
                 ? requester->Send(qp->GetQpn(), 1, Create<Packet>(payloadBytes))

@@ -20,7 +20,9 @@ enum class RoceOperation : uint8_t
 {
     WRITE,
     SEND,
-    READ
+    READ,
+    COMPARE_SWAP,
+    FETCH_ADD
 };
 
 /** Local preconfigured RC connection state, operation progress and response replay records. */
@@ -43,7 +45,7 @@ class RoceQueuePair : public Object
     {
         return m_requests.empty() && !m_executionPending && !m_incoming.active &&
                m_incomingQueue.empty() && m_responseReplayRecords.empty() &&
-               std::none_of(m_readReplay.begin(), m_readReplay.end(), [](const auto& record) {
+               std::none_of(m_resultReplay.begin(), m_resultReplay.end(), [](const auto& record) {
                    return !record.data || record.nextSegment < record.segmentCount;
                });
     }
@@ -72,6 +74,8 @@ class RoceQueuePair : public Object
         uint32_t ssn{0};
         uint64_t address{0};
         uint32_t rkey{0};
+        uint64_t swapAdd{0};
+        uint64_t compare{0};
         uint32_t bytes{0};
         uint32_t firstPsn{0};
         uint32_t lastPsn{0};
@@ -80,10 +84,10 @@ class RoceQueuePair : public Object
         uint32_t retries{0};
         bool replayInProgress{false};
         Ptr<Packet> payload;
-        Ptr<Packet> readData;
-        uint32_t readNextSegment{0};
-        bool readRequestSent{false};
-        std::optional<uint32_t> readAckMsn;
+        Ptr<Packet> resultData;
+        uint32_t resultNextSegment{0};
+        bool resultRequestSent{false};
+        std::optional<uint32_t> resultAckMsn;
         EventId retryEvent;
     };
 
@@ -98,6 +102,8 @@ class RoceQueuePair : public Object
         uint64_t address{0};
         uint32_t rkey{0};
         Ptr<Packet> data;
+        uint64_t swapAdd{0};
+        uint64_t compare{0};
         Ptr<Packet> receiveBuffer;
         uint32_t receiveCapacity{0};
     };
@@ -114,9 +120,10 @@ class RoceQueuePair : public Object
         EventId replayExpiryEvent;
     };
 
-    /** Bounded original Read result, retained until the next negotiated FIFO turn. */
-    struct ReadReplayRecord
+    /** Bounded Read/Atomic result, retained until the next negotiated FIFO turn. */
+    struct ResultReplayRecord
     {
+        RoceOperation operation{RoceOperation::READ};
         uint32_t firstPsn{0};
         uint32_t segmentCount{0};
         uint64_t address{0};
@@ -127,7 +134,7 @@ class RoceQueuePair : public Object
         Ptr<Packet> data;
     };
 
-    std::deque<ReadReplayRecord> m_readReplay;
+    std::deque<ResultReplayRecord> m_resultReplay;
     std::deque<DataRequest> m_requests;
     IncomingData m_incoming;
     std::deque<IncomingData> m_incomingQueue;

@@ -41,6 +41,8 @@ build_lib(
 	model/ub-port.cc
 	model/ub-tag.cc
 	model/ub-switch.cc
+	model/ub-switch-fabric.cc
+	model/ub-switch-output.cc
 	model/protocol/ub-transaction.cc
 	model/protocol/ub-transaction-rules.cc
 	model/protocol/ub-ta-codec.cc
@@ -91,6 +93,8 @@ build_lib(
 	model/ub-small-fifo-queue.h
 	model/ub-sliding-bitmap-window.h
 	model/ub-switch.h
+	model/ub-switch-fabric.h
+	model/ub-switch-output.h
 	model/protocol/ub-transaction.h
 	model/protocol/ub-transaction-rules.h
 	model/protocol/ub-ta-codec.h

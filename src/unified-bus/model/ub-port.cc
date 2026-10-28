@@ -56,7 +56,7 @@ UbEgressQueue::UbEgressQueue()
 {
 }
 
-bool UbEgressQueue::DoEnqueue(PacketEntry packetEntry)
+bool UbEgressQueue::DoEnqueue(PacketEntry packetEntry, bool notify)
 {
     NS_LOG_FUNCTION (this);
     
@@ -75,7 +75,7 @@ bool UbEgressQueue::DoEnqueue(PacketEntry packetEntry)
     
     m_egressQ.push(packetEntry);
     m_currentBytes += pktSize;  // 更新字节统计
-    m_traceUbEnqueue(pkt, static_cast<uint32_t>(m_currentBytes));
+    if (notify) m_traceUbEnqueue(pkt, static_cast<uint32_t>(m_currentBytes));
 
     NS_LOG_LOGIC ("[UbEgressQueue DoEnqueue] Egress Queue size: " << m_egressQ.size () 
                   << " bytes: " << m_currentBytes << " (+" << pktSize << ")");
@@ -96,13 +96,22 @@ UbPort::EnqueueToEgress(PacketEntry packetEntry)
     (void)priority;
     const uint32_t pktSize = packet->GetSize();
 
-    const bool enqueueOk = m_ubEQ->DoEnqueue(packetEntry);
+    // UbEnqueue is synchronous and may dispose the port and its switch.
+    Ptr<UbPort> self = this;
+    Ptr<UbEgressQueue> egressQueue = m_ubEQ;
+    Ptr<UbSwitch> ubSwitch = GetNode()->GetObject<UbSwitch>();
+    const bool enqueueOk = egressQueue->DoEnqueue(packetEntry);
     if (!enqueueOk)
     {
         return false;
     }
 
-    Ptr<UbSwitch> ubSwitch = GetNode()->GetObject<UbSwitch>();
+    // The queue already accepted the packet. Closure ends the remaining work,
+    // rather than turning that acceptance into a capacity rejection.
+    if (m_ubEQ == nullptr || (ubSwitch != nullptr && ubSwitch->GetQueueManager() == nullptr))
+    {
+        return true;
+    }
     if (ubSwitch != nullptr)
     {
         ubSwitch->GetQueueManager()->AddEgressBufferedBytes(pktSize);
@@ -125,7 +134,7 @@ PacketEntry UbEgressQueue::Peekqueue()
     return std::make_tuple(inPortId, priority, pkt);
 }
 
-PacketEntry UbEgressQueue::DoDequeue()
+PacketEntry UbEgressQueue::DoDequeue(bool notify)
 {
     NS_LOG_FUNCTION (this);
 
@@ -140,7 +149,7 @@ PacketEntry UbEgressQueue::DoDequeue()
     auto [inPortId, priority, pkt] = packetEntry;
     uint32_t pktSize = pkt->GetSize();
     m_currentBytes -= pktSize;  // 更新字节统计
-    m_traceUbDequeue(pkt, static_cast<uint32_t>(m_currentBytes));
+    if (notify) m_traceUbDequeue(pkt, static_cast<uint32_t>(m_currentBytes));
 
     NS_LOG_LOGIC ("[UbEgressQueue DoDequeue] Egress Queue size: " << m_egressQ.size ()
                   << " bytes: " << m_currentBytes << " (-" << pktSize << ")");

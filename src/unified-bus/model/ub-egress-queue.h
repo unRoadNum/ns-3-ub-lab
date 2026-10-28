@@ -40,10 +40,10 @@ class UbEgressQueue : public Object
         m_ownerNodeId = nodeId;
     }
 
-    bool DoEnqueue(PacketEntry packetEntry); // 向端口eq塞入包
+    bool DoEnqueue(PacketEntry packetEntry, bool notify = true); // 向端口eq塞入包
     bool CanEnqueue(uint32_t packetBytes) const;
     PacketEntry Peekqueue(void);
-    PacketEntry DoDequeue(void);
+    PacketEntry DoDequeue(bool notify = true);
     // 为报文添加UDP、IPV4、DL packet头
     void AddPacketHeader(Ptr<UbTransportChannel> tp, Ptr<Packet> p, bool credit, bool ack);
 

@@ -208,6 +208,7 @@ void UbSwitch::ApplyLocalPortFlowControlConfig(Ptr<UbPort> port)
 
 void UbSwitch::InitAllocator(Ptr<Node> node)
 {
+    VoqInit();
     switch (m_vlScheduler) {
         case DWRR:
             m_allocator = CreateObject<UbDwrrAllocator>();
@@ -219,7 +220,7 @@ void UbSwitch::InitAllocator(Ptr<Node> node)
     }
     m_allocator->SetNodeId(node->GetId());
     m_allocator->Init();
-    VoqInit();
+    m_fabric->SetAllocator(m_allocator);
 }
 
 void UbSwitch::InitQueueManager(Ptr<Node> node)
@@ -231,6 +232,7 @@ void UbSwitch::InitQueueManager(Ptr<Node> node)
     m_queueManager->SetPaperDynamicAdmissionEnabled(m_flowControlType == FcType::PFC_DYNAMIC_PAPER);
     ApplyLocalQueueManagerConfig();
     m_queueManager->Init();
+    m_fabric->SetQueueManager(m_queueManager);
 }
 
 void UbSwitch::InitRoutingProcess(Ptr<Node> node)
@@ -286,10 +288,12 @@ void UbSwitch::DoDispose()
     }
     m_inPortProcessingEvents.clear();
     m_forcedVoqPacketResidue = 0;
-    for (const auto& group : m_voq.groups) {
-        for (const auto& entry : group) {
-            if (entry.queue != nullptr) {
-                m_forcedVoqPacketResidue += entry.queue->GetPacketCount();
+    if (m_fabric != nullptr) {
+        for (const auto& group : m_fabric->GetVoqGroups()) {
+            for (const auto& entry : group) {
+                if (entry.queue != nullptr) {
+                    m_forcedVoqPacketResidue += entry.queue->GetPacketCount();
+                }
             }
         }
     }
@@ -299,10 +303,14 @@ void UbSwitch::DoDispose()
     if (m_allocator != nullptr) {
         m_allocator->Dispose();
     }
+    if (m_fabric != nullptr)
+    {
+        m_fabric->Shutdown();
+    }
     m_queueManager = nullptr;
     m_congestionCtrl = nullptr;
     m_allocator = nullptr;
-    m_voq.groups.clear();
+    m_fabric = nullptr;
     m_pendingRecovery.clear();
     m_routingProcess = nullptr;
     Object::DoDispose();
@@ -366,11 +374,8 @@ Ptr<UbSwitchAllocator> UbSwitch::GetAllocator()
  */
 void UbSwitch::VoqInit()
 {
-    const auto groupCount =
-        static_cast<VirtualOutputQueueGroupKey>(m_portsNum) * m_vlNum;
-    NS_ASSERT_MSG(groupCount <= std::numeric_limits<size_t>::max(), "VOQ group count too large");
-    m_voq.groups.clear();
-    m_voq.groups.resize(static_cast<size_t>(groupCount));
+    m_fabric = CreateObject<UbSwitchFabric>();
+    m_fabric->ConfigureVoqs(m_portsNum, m_vlNum);
 }
 
 /**
@@ -386,57 +391,19 @@ Ptr<UbPacketQueue> UbSwitch::GetOrCreateVoq(uint32_t outPort, uint32_t priority,
     if (!IsValidVoqIndices(outPort, priority, inPort, m_portsNum, m_vlNum)) {
         NS_ASSERT_MSG(0, "Invalid VOQ indices (outPort, priority, inPort)!");
     }
-    const auto groupKey = BuildVoqGroupKey(outPort, priority);
-    Ptr<UbPacketQueue>* slot = GetOrCreateVoqSlot(groupKey, inPort);
-    if (*slot != nullptr) {
-        return *slot;
-    }
-
-    Ptr<UbPacketQueue> voq = CreateObject<UbPacketQueue>();
-    voq->SetOutPortId(outPort);
-    voq->SetIngressPriority(priority);
-    voq->SetInPortId(inPort);
-    m_allocator->RegisterUbIngressQueue(voq, outPort, priority);
-    *slot = voq;
-    return voq;
+    return m_fabric->GetOrCreateVoq(outPort, priority, inPort, m_allocator);
 }
 
 UbSwitch::VirtualOutputQueueGroupKey
 UbSwitch::BuildVoqGroupKey(uint32_t outPort, uint32_t priority) const
 {
-    return static_cast<VirtualOutputQueueGroupKey>(outPort) * m_vlNum + priority;
+    return m_fabric->BuildVoqGroupKey(outPort, priority);
 }
 
 const Ptr<UbPacketQueue>*
 UbSwitch::FindVoqSlot(UbSwitch::VirtualOutputQueueGroupKey groupKey, uint32_t inPort) const
 {
-    if (groupKey >= m_voq.groups.size()) {
-        return nullptr;
-    }
-
-    const auto& group = m_voq.groups[static_cast<size_t>(groupKey)];
-    for (const auto& entry : group) {
-        if (entry.inPort == inPort) {
-            return &entry.queue;
-        }
-    }
-    return nullptr;
-}
-
-Ptr<UbPacketQueue>*
-UbSwitch::GetOrCreateVoqSlot(UbSwitch::VirtualOutputQueueGroupKey groupKey, uint32_t inPort)
-{
-    NS_ASSERT_MSG(groupKey < m_voq.groups.size(), "VOQ group key is out of range");
-
-    auto& group = m_voq.groups[static_cast<size_t>(groupKey)];
-    for (auto& entry : group) {
-        if (entry.inPort == inPort) {
-            return &entry.queue;
-        }
-    }
-
-    group.push_back({inPort, nullptr});
-    return &group.back().queue;
+    return m_fabric->FindVoq(groupKey, inPort);
 }
 
 void
@@ -453,8 +420,10 @@ UbSwitch::ForwardDataPacketAfterAdmission(Ptr<Packet> packet,
     m_queueManager->PushToInPortProcessing(inPort, outPort, priority, packet->GetSize());
 
     if (m_inPortProcessingDelay <= NanoSeconds(0)) {
-        MoveInPortProcessingToVoq(packet, inPort, outPort, priority);
-        FinalizeForwardedPacketEnqueue(packet, inPort, outPort, priority);
+        if (MoveInPortProcessingToVoq(packet, inPort, outPort, priority))
+        {
+            FinalizeForwardedPacketEnqueue(packet, inPort, outPort, priority);
+        }
         return;
     }
 
@@ -472,20 +441,19 @@ UbSwitch::ForwardDataPacketAfterAdmission(Ptr<Packet> packet,
          packet->GetSize()});
 }
 
-void
+bool
 UbSwitch::MoveInPortProcessingToVoq(Ptr<Packet> packet,
                                     uint32_t inPort,
                                     uint32_t outPort,
                                     uint32_t priority)
 {
     if (packet == nullptr || m_queueManager == nullptr) {
-        return;
+        return false;
     }
 
     NS_ASSERT_MSG(IsValidVoqIndices(outPort, priority, inPort, m_portsNum, m_vlNum),
                   "MoveInPortProcessingToVoq invalid VOQ indices");
-    m_queueManager->MoveInPortProcessingToVoq(inPort, outPort, priority, packet->GetSize());
-    GetOrCreateVoq(outPort, priority, inPort)->Push(packet);
+    return m_fabric->CompleteIngressProcessing(packet, inPort, outPort, priority);
 }
 
 void
@@ -549,8 +517,10 @@ UbSwitch::CompleteInPortProcessing(Ptr<Packet> packet,
         return;
     }
 
-    MoveInPortProcessingToVoq(packet, inPort, outPort, priority);
-    FinalizeForwardedPacketEnqueue(packet, inPort, outPort, priority);
+    if (MoveInPortProcessingToVoq(packet, inPort, outPort, priority))
+    {
+        FinalizeForwardedPacketEnqueue(packet, inPort, outPort, priority);
+    }
 }
 
 void
@@ -614,15 +584,7 @@ UbSwitch::TryDestroyEmptyVoq(uint32_t outPort, uint32_t priority, uint32_t inPor
         m_allocator->RegisterUbIngressQueue(queue, outPort, priority);
         return false;
     }
-    auto& group = m_voq.groups[static_cast<size_t>(groupKey)];
-    const auto oldSize = group.size();
-    group.erase(std::remove_if(group.begin(),
-                               group.end(),
-                               [inPort, queue](const VirtualOutputQueueEntry& entry) {
-                                   return entry.inPort == inPort && entry.queue == queue;
-                               }),
-                group.end());
-    return group.size() + 1 == oldSize;
+    return m_fabric->RemoveVoq(groupKey, inPort, queue);
 }
 
 bool UbSwitch::IsValidVoqIndices(uint32_t outPort, uint32_t priority, uint32_t inPort, uint32_t portsNum, uint32_t vlNum)
@@ -633,7 +595,7 @@ bool UbSwitch::IsValidVoqIndices(uint32_t outPort, uint32_t priority, uint32_t i
 uint64_t UbSwitch::GetAllocatedVoqCountForTest() const
 {
     uint64_t count = 0;
-    for (const auto& group : m_voq.groups) {
+    for (const auto& group : m_fabric->GetVoqGroups()) {
         for (const auto& entry : group) {
             if (entry.queue != nullptr) {
                 ++count;
@@ -1507,14 +1469,14 @@ UbSwitch::StartOutputRecovery(uint32_t outPort)
     for (uint32_t priority = 0; priority < m_vlNum; ++priority)
     {
         const auto groupKey = BuildVoqGroupKey(outPort, priority);
-        if (groupKey >= m_voq.groups.size())
+        if (groupKey >= m_fabric->GetVoqGroups().size())
         {
             continue;
         }
-        auto& group = m_voq.groups[static_cast<size_t>(groupKey)];
-        for (auto& voqEntry : group)
+        const auto& group = m_fabric->GetVoqGroup(groupKey);
+        for (const auto& voqEntry : group)
         {
-            Ptr<UbPacketQueue>& queue = voqEntry.queue;
+            const Ptr<UbPacketQueue>& queue = voqEntry.queue;
             if (queue == nullptr)
             {
                 continue;
@@ -1878,9 +1840,16 @@ UbSwitch::FailedOutputRerouting()
 
 void UbSwitch::NotifySwitchDequeue(uint16_t inPortId, uint32_t outPort, uint32_t priority, Ptr<Packet> packet)
 {
+    Ptr<UbSwitch> self = this;
+    Ptr<UbQueueManager> queueManager = m_queueManager;
     UbRecoveredCreditTag recoveryTag;
     const bool recovery = packet->RemovePacketTag(recoveryTag);
-    m_queueManager->PopFromVoq(inPortId, outPort, priority, packet->GetSize(), recovery);
+    queueManager->PopFromVoq(inPortId, outPort, priority, packet->GetSize(), recovery);
+    // Occupancy traces may close the switch while the queue manager is running.
+    if (m_queueManager == nullptr)
+    {
+        return;
+    }
     if (recovery)
     {
         auto origin = DynamicCast<UbPort>(GetObject<Node>()->GetDevice(recoveryTag.failedOutput));

@@ -37,6 +37,7 @@ public:
     virtual bool IsEmpty();
     virtual bool IsLimited() { return false; }
     virtual Ptr<Packet> GetNextPacket();
+    virtual Ptr<Packet> PeekFrontPacket();
     virtual uint32_t GetNextPacketSize();
 
     void SetInPortId(uint32_t inPortId)
@@ -96,16 +97,25 @@ public:
 
     bool IsEmpty() override;
     Ptr<Packet> GetNextPacket() override;
+    Ptr<Packet> PeekFrontPacket() override;
     Ptr<Packet> Front();
     void Pop();
     void Push(Ptr<Packet> p);
+    void Push(Ptr<Packet> p, uint32_t accountingBytes);
     IngressQueueType GetIngressQueueType() override;
     uint32_t GetNextPacketSize() override;
     size_t GetPacketCount() const { return m_packetCount; }
 
 private:
-    Ptr<Packet> m_frontPacket;
-    UbSmallFifoQueue<Ptr<Packet>, 1> m_overflowQueue;
+    struct Entry
+    {
+        Entry() : accountingBytes(0) {}
+        Entry(Ptr<Packet> value, uint32_t bytes) : packet(value), accountingBytes(bytes) {}
+        Ptr<Packet> packet;
+        uint32_t accountingBytes; // Zero uses the original UB packet/control length.
+    };
+    Entry m_front;
+    UbSmallFifoQueue<Entry, 1> m_overflowQueue;
     size_t m_packetCount = 0;
     IngressQueueType m_ingressQueueType = IngressQueueType::VOQ;
 };

@@ -2,6 +2,7 @@
 #ifndef ROCE_NET_DEVICE_H
 #define ROCE_NET_DEVICE_H
 
+#include <array>
 #include "ns3/data-rate.h"
 #include "ns3/event-id.h"
 #include "ns3/mac48-address.h"
@@ -9,6 +10,7 @@
 #include "ns3/traced-callback.h"
 #include "ns3/ub-egress-queue.h"
 #include "ns3/ub-link.h"
+#include "ns3/ub-switch-output.h"
 
 namespace ns3
 {
@@ -18,6 +20,7 @@ class RoceNetDevice : public NetDevice
 {
   public:
     using TxReadyCallback = Callback<void>;
+    using EgressDequeuedCallback = Callback<void, uint32_t>;
 
     static TypeId GetTypeId();
     RoceNetDevice();
@@ -26,6 +29,14 @@ class RoceNetDevice : public NetDevice
     void Attach(Ptr<UbLink> link);
     /** Enqueue a complete Ethernet frame; returns false when the byte limit rejects it. */
     bool EnqueueFrame(Ptr<Packet> frame, uint32_t priority = 1);
+    bool SendWithPriority(Ptr<Packet> packet,
+                          const Address& destination,
+                          uint16_t protocol,
+                          uint32_t priority);
+
+    static uint32_t GetFrameBytes(uint32_t datagramBytes);
+    void StartQueuedFrames();
+    void NotifyFrameEnqueued();
 
     /** Return the byte-limited FIFO used by this port. */
     Ptr<UbEgressQueue> GetEgressQueue() const
@@ -147,6 +158,14 @@ class RoceNetDevice : public NetDevice
     {
         m_txReady = callback;
     }
+    uint64_t GetEgressPriorityBytes(uint8_t priority) const { return m_priorityBytes.at(priority); }
+    void SetEgressDequeuedCallback(EgressDequeuedCallback callback)
+    {
+        m_egressDequeued = callback;
+    }
+    void SetSwitchOutput(Ptr<UbSwitchOutput> output) { m_switchOutput = output; }
+    Ptr<UbSwitchOutput> GetSwitchOutput() const { return m_switchOutput; }
+    void NotifyTxReady() { if (!m_txReady.IsNull()) m_txReady(); }
 
     void SetPromiscReceiveCallback(PromiscReceiveCallback callback) override
     {
@@ -169,9 +188,12 @@ class RoceNetDevice : public NetDevice
     Ptr<Node> m_node;
     Ptr<UbLink> m_link;
     Ptr<UbEgressQueue> m_egress;
+    Ptr<UbSwitchOutput> m_switchOutput;
+    Ptr<Packet> m_pendingEnqueueTrace;
     ReceiveCallback m_receive;
     PromiscReceiveCallback m_promisc;
     TxReadyCallback m_txReady;
+    EgressDequeuedCallback m_egressDequeued;
     Mac48Address m_address;
     uint32_t m_index{0};
     uint16_t m_mtu{9000};
@@ -179,6 +201,7 @@ class RoceNetDevice : public NetDevice
     EventId m_completion;
     bool m_busy{false};
     bool m_disposed{false};
+    std::array<uint64_t, 8> m_priorityBytes{};
     TracedCallback<> m_linkChange;
     TracedCallback<Ptr<const Packet>> m_tx;
     TracedCallback<Ptr<const Packet>> m_rx;

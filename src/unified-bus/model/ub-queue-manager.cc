@@ -437,6 +437,10 @@ void UbQueueManager::SetReservePerQueueBytes(uint32_t size)
 uint64_t
 UbQueueManager::GetOutPortEgressBytes(uint32_t outPort) const
 {
+    if (!m_egressQueueBytesQuery.IsNull())
+    {
+        return m_egressQueueBytesQuery(outPort);
+    }
     // Standalone QueueManager fixtures have no owning port or egress queue.
     if (m_ownerNode == nullptr) {
         return 0;

@@ -9,6 +9,7 @@
 #include "ns3/nstime.h"
 #include "ns3/ub-routing-process.h"
 #include "ns3/ub-queue-manager.h"
+#include "ns3/ub-switch-fabric.h"
 #include "ns3/node.h"
 #include "ns3/traced-callback.h"
 #include "ns3/ub-header.h"
@@ -224,18 +225,7 @@ private:
 
     TracedCallback<uint32_t, UbTransportHeader> m_traceLastPacketTraversesNotify;
 
-    using VirtualOutputQueueGroupKey = uint64_t;
-
-    struct VirtualOutputQueueEntry
-    {
-        uint32_t inPort;
-        Ptr<UbPacketQueue> queue;
-    };
-
-    struct VirtualOutputQueueStorage
-    {
-        std::vector<std::vector<VirtualOutputQueueEntry>> groups;
-    };
+    using VirtualOutputQueueGroupKey = UbSwitchFabric::VoqGroupKey;
 
     struct InPortProcessingEvent
     {
@@ -265,8 +255,6 @@ private:
     VirtualOutputQueueGroupKey BuildVoqGroupKey(uint32_t outPort, uint32_t priority) const;
     const Ptr<UbPacketQueue>* FindVoqSlot(VirtualOutputQueueGroupKey groupKey,
                                           uint32_t inPort) const;
-    Ptr<UbPacketQueue>* GetOrCreateVoqSlot(VirtualOutputQueueGroupKey groupKey,
-                                           uint32_t inPort);
     bool TryDestroyEmptyVoq(uint32_t outPort, uint32_t priority, uint32_t inPort);
     bool HasPendingInPortWork(uint32_t outPort, uint32_t priority, uint32_t inPort) const;
     void PruneResolvedInPortEvents();
@@ -296,7 +284,7 @@ private:
                                   uint32_t inPort,
                                   uint32_t outPort,
                                   uint32_t priority);
-    void MoveInPortProcessingToVoq(Ptr<Packet> packet,
+    bool MoveInPortProcessingToVoq(Ptr<Packet> packet,
                                    uint32_t inPort,
                                    uint32_t outPort,
                                    uint32_t priority);
@@ -357,7 +345,7 @@ private:
     uint64_t m_forcedInPortByteResidue = 0;
     uint64_t m_forcedVoqPacketResidue = 0;
     uint64_t m_forcedBufferedByteResidue = 0;
-    VirtualOutputQueueStorage m_voq; // on-demand VOQ groups keyed by outPort/priority
+    Ptr<UbSwitchFabric> m_fabric;
     Ptr<UbRoutingProcess> m_routingProcess;   // Router Model
 
     uint32_t m_detectedFailedOutput{UINT32_MAX};

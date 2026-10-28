@@ -38,6 +38,10 @@ Ptr<Packet> UbIngressQueue::GetNextPacket()
 {
     return nullptr;
 }
+Ptr<Packet> UbIngressQueue::PeekFrontPacket()
+{
+    return nullptr;
+}
 uint32_t UbIngressQueue::GetNextPacketSize()
 {
     return 0;
@@ -126,7 +130,13 @@ Ptr<Packet>
 UbPacketQueue::Front()
 {
     NS_ASSERT_MSG(m_packetCount > 0, "Cannot read the front of an empty UbPacketQueue");
-    return m_frontPacket;
+    return m_front.packet;
+}
+
+Ptr<Packet>
+UbPacketQueue::PeekFrontPacket()
+{
+    return Front();
 }
 
 TypeId UbPacketQueue::GetTypeId(void)
@@ -146,15 +156,21 @@ IngressQueueType UbPacketQueue::GetIngressQueueType()
 void
 UbPacketQueue::Push(Ptr<Packet> p)
 {
+    Push(p, 0);
+}
+
+void
+UbPacketQueue::Push(Ptr<Packet> p, uint32_t accountingBytes)
+{
     const bool wasEmpty = m_packetCount == 0;
     if (wasEmpty)
     {
         m_headArrivalTime = Simulator::Now();
-        m_frontPacket = p;
+        m_front = {p, accountingBytes};
     }
     else
     {
-        m_overflowQueue.push(p);
+        m_overflowQueue.push({p, accountingBytes});
     }
     ++m_packetCount;
     if (wasEmpty)
@@ -169,13 +185,13 @@ UbPacketQueue::Pop()
     NS_ASSERT_MSG(m_packetCount > 0, "Cannot pop from an empty UbPacketQueue");
 
     if (m_packetCount == 1) {
-        m_frontPacket = nullptr;
+        m_front = {};
         m_packetCount = 0;
         RefreshAllocatorSummary();
         return;
     }
 
-    m_frontPacket = m_overflowQueue.front();
+    m_front = m_overflowQueue.front();
     m_overflowQueue.pop();
     --m_packetCount;
     m_headArrivalTime = Simulator::Now();
@@ -183,6 +199,10 @@ UbPacketQueue::Pop()
 
 uint32_t UbPacketQueue::GetNextPacketSize()
 {
+    if (m_front.accountingBytes != 0)
+    {
+        return m_front.accountingBytes;
+    }
     if (IsControlFrame()) { // crd报文等控制报文
         NS_LOG_DEBUG("[UbPacketQueue GetNextPacketSize] is ctrl pkt");
         UbDatalinkControlCreditHeader  DatalinkControlCreditHeader;

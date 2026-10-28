@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ns3/ethernet-header.h"
 #include "ns3/ethernet-trailer.h"
+#include "ns3/ipv4-header.h"
 #include "ns3/node.h"
 #include "ns3/packet.h"
 #include "ns3/roce-header.h"
@@ -43,6 +44,72 @@ class RoceWireHeaderTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(packet->GetSize(), 28, "IBTA BTH 12 + RETH 16");
         packet->CopyData(actual.data(), actual.size());
         NS_TEST_ASSERT_MSG_EQ((actual == expected), true, "IBTA BTH/RETH field layout");
+    }
+};
+
+class RoceSharedFabricBackpressureTest : public TestCase
+{
+  public:
+    RoceSharedFabricBackpressureTest()
+        : TestCase("RoCE switch shares VOQ scheduling and preserves its head under egress backpressure")
+    {
+    }
+
+  private:
+    void DoRun() override
+    {
+        NS_TEST_ASSERT_MSG_EQ(RoceSwitch::MapPriorityToTrafficClass(0), 1u, "priority zero mapping");
+        NS_TEST_ASSERT_MSG_EQ(RoceSwitch::MapPriorityToTrafficClass(7), 8u, "priority seven mapping");
+        Ptr<Node> sourceNode = CreateObject<Node>();
+        Ptr<Node> switchNode = CreateObject<Node>();
+        Ptr<Node> targetNode = CreateObject<Node>();
+        RoceNetworkHelper helper;
+        const DataRate rate("8Gbps");
+        auto source = helper.AddPort(sourceNode, Mac48Address("00:00:00:00:01:01"), rate);
+        auto input = helper.AddPort(switchNode, Mac48Address("00:00:00:00:01:02"), rate);
+        auto output = helper.AddPort(switchNode, Mac48Address("00:00:00:00:01:03"), rate);
+        auto target = helper.AddPort(targetNode, Mac48Address("00:00:00:00:01:04"), rate);
+        helper.Connect(source, input, NanoSeconds(1));
+        helper.Connect(output, target, NanoSeconds(1));
+        auto sw = helper.InstallSwitch(switchNode);
+        sw->AddRoute(Ipv4Address("10.0.0.2"), output,
+                     Mac48Address::ConvertFrom(target->GetAddress()));
+        output->GetEgressQueue()->SetAttribute("MaxEgressBytes", UintegerValue(64));
+
+        Ptr<Packet> datagram = Create<Packet>(100);
+        Ipv4Header ipv4;
+        ipv4.SetSource(Ipv4Address("10.0.0.1"));
+        ipv4.SetDestination(Ipv4Address("10.0.0.2"));
+        ipv4.SetProtocol(17);
+        ipv4.SetTtl(64);
+        ipv4.SetPayloadSize(datagram->GetSize());
+        ipv4.EnableChecksum();
+        datagram->AddHeader(ipv4);
+        NS_TEST_ASSERT_MSG_EQ(source->Send(datagram,
+                                           Mac48Address::ConvertFrom(input->GetAddress()),
+                                           0x0800),
+                              true,
+                              "source sends IPv4 datagram to switch ingress");
+        Simulator::Schedule(NanoSeconds(200), [this, sw, output]() {
+            const auto group = sw->GetFabric()->BuildVoqGroupKey(output->GetIfIndex(), 1);
+            const auto* queue = sw->GetFabric()->FindVoq(group, 0);
+            NS_TEST_ASSERT_MSG_NE(queue, nullptr, "shared fabric creates output VOQ");
+            Ptr<UbIngressQueue> ingress = *queue;
+            NS_TEST_ASSERT_MSG_EQ(ingress->GetNextPacketSize(), 138u,
+                                  "backpressure retains Ethernet frame accounting at VOQ head");
+            output->GetEgressQueue()->SetAttribute("MaxEgressBytes", UintegerValue(4096));
+            output->GetSwitchOutput()->TriggerAllocator();
+        });
+        Simulator::Schedule(NanoSeconds(500), [this, sw, output]() {
+            const auto group = sw->GetFabric()->BuildVoqGroupKey(output->GetIfIndex(), 1);
+            const auto* queue = sw->GetFabric()->FindVoq(group, 0);
+            NS_TEST_ASSERT_MSG_NE(queue, nullptr, "shared VOQ remains registered after service");
+            NS_TEST_ASSERT_MSG_EQ((*queue)->IsEmpty(), true,
+                                  "allocator drains the VOQ after output capacity returns");
+        });
+        Simulator::Stop(NanoSeconds(600));
+        Simulator::Run();
+        Simulator::Destroy();
     }
 };
 
@@ -102,8 +169,8 @@ class RoceWritePathTest : public TestCase
     {
         ++m_acks;
         NS_TEST_ASSERT_MSG_EQ(Simulator::Now(),
-                              m_executed + NanoSeconds(173),
-                              "ACK traverses two serialized links and one switch");
+                              m_executed + NanoSeconds(178),
+                              "ACK traverses two serialized links and one switch allocation");
     }
 
     void SourceFrame(Ptr<const Packet> frame)
@@ -220,10 +287,11 @@ class RoceWritePathTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(m_acks, 1, "one accepted ACK");
         NS_TEST_ASSERT_MSG_EQ(m_writeFrames, 1, "one Write packet");
         NS_TEST_ASSERT_MSG_EQ(m_ackFrames, 1, "one RC ACK packet");
-        NS_TEST_ASSERT_MSG_EQ(m_executionStart, NanoSeconds(363), "one fixed execution delay");
+        NS_TEST_ASSERT_MSG_EQ(m_executionStart, NanoSeconds(368),
+                              "one fixed execution delay plus switch allocation");
         NS_TEST_ASSERT_MSG_EQ(m_completed,
-                              NanoSeconds(536 + m_executorDelay),
-                              "100 + 2*101 + 11 + 50 + executor + 2*81 + 11 ns");
+                              NanoSeconds(546 + m_executorDelay),
+                              "round trip wire time, executor time, and two switch allocations");
         Simulator::Destroy();
     }
 
@@ -591,6 +659,7 @@ class RoceTestSuite : public TestSuite
         : TestSuite("roce-single-write", Type::UNIT)
     {
         AddTestCase(new RoceWireHeaderTest, TestCase::Duration::QUICK);
+        AddTestCase(new RoceSharedFabricBackpressureTest, TestCase::Duration::QUICK);
         AddTestCase(new RoceWritePathTest(0), TestCase::Duration::QUICK);
         AddTestCase(new RoceWritePathTest(30), TestCase::Duration::QUICK);
         AddTestCase(new RocePortQueueTest, TestCase::Duration::QUICK);

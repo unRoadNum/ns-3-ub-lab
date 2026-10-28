@@ -3,6 +3,7 @@
 #define UB_UBSWITCH_ALLOCATOR_H
 
 #include <optional>
+#include <functional>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -16,6 +17,7 @@ namespace ns3 {
 class UbSwitch;
 class UbIngressQueue;
 class UbPort;
+class UbSwitchOutput;
 
 // outport, priority, voq/TpChannel/ctrlq
 typedef std::vector<std::vector<std::vector<Ptr<UbIngressQueue> > > > IngressSource_t;
@@ -33,8 +35,13 @@ class UbSwitchAllocator : public Object {
     static TypeId GetTypeId (void);
     void TriggerAllocator(Ptr<UbPort> outPort);
     void ScheduleTriggerAllocator(Ptr<UbPort> outPort);
+    void RegisterOutput(Ptr<UbSwitchOutput> output);
+    void TriggerOutputAllocator(Ptr<UbSwitchOutput> output);
+    void ScheduleTriggerOutputAllocator(Ptr<UbSwitchOutput> output);
     virtual void AllocateNextPacket(Ptr<UbPort> outPort);
     virtual void Init();
+    /** Initialize shared allocator state for a protocol-neutral switch fabric. */
+    virtual void InitForFabric(uint32_t outputCount, uint32_t trafficClassCount);
     void SetNodeId(uint32_t nodeId) {m_nodeId = nodeId;}
     void RegisterUbIngressQueue(Ptr<UbIngressQueue> ingressQueue, uint32_t outPort, uint32_t priority);
     void UnregisterUbIngressQueue(Ptr<UbIngressQueue> ingressQueue, uint32_t outPort, uint32_t priority);
@@ -64,13 +71,21 @@ protected:
         uint32_t ingressQueueSlot;
     };
 
-    struct PortEventState
+    struct OutputEventState
     {
+        Ptr<UbSwitchOutput> output;
         EventId allocation;
         bool allocationPending{false};
+        bool callbackRunning{false};
+        bool callbackRunAgain{false};
+        // A UB grant spans preselection, AllocationTime and packet commit.
+        bool grantActive{false};
+        bool grantRunAgain{false};
         std::unordered_map<uint64_t, EventId> notifications;
         uint32_t schedulingWorkCount{0};
         Ptr<UbIngressQueue> activeIngressQueue;
+
+        void CancelPendingEvents();
     };
 
     uint32_t GetIngressQueueSlotCount(uint32_t outPort, uint32_t priority) const;
@@ -78,15 +93,26 @@ protected:
                                                                  uint32_t priority,
                                                                  uint32_t startIngressQueueSlot,
                                                                  Ptr<UbPort> egressPort) const;
-    void InitializePortEventState(uint32_t portsNum);
+    std::optional<IngressCandidate> FindNextEligibleIngressQueue(uint32_t outputId,
+                                                                 uint32_t priority,
+                                                                 uint32_t startIngressQueueSlot,
+                                                                 Ptr<UbSwitchOutput> output) const;
+    void InitializeOutputEventState(uint32_t portsNum);
     void ScheduleAllocation(Ptr<UbPort> outPort);
     void SchedulePortNotification(Ptr<UbPort> outPort);
     void ScheduleDeadlockCheck();
     void RunAllocation(Ptr<UbPort> outPort);
+    void RunOutputAllocation(uint32_t outputId);
+    void ScheduleOutputNotification(Ptr<UbSwitchOutput> output);
+    void NotifyOutputAllocationFinish(Ptr<UbSwitchOutput> output);
+    void RunOutputNotification(uint32_t outputId, uint64_t token);
     void RunPortNotification(uint32_t outPortId, uint64_t token, Ptr<UbPort> outPort);
     void RunDeadlockCheck();
     void FinalizeDisposeStorage();
     void NotifyAllocationFinish(Ptr<UbPort> outPort);
+    /** Complete an already capacity-checked UB transfer and its protocol notifications. */
+    bool TransferToUbPort(Ptr<UbPort> outPort, Ptr<UbIngressQueue> ingressQueue);
+    void FinishPortAllocation(Ptr<UbPort> outPort, bool allocatorOwnedEpisode);
     void SetActiveIngressQueue(Ptr<UbIngressQueue> ingressQueue);
     Ptr<UbIngressQueue> GetActiveIngressQueue(uint32_t outPortId) const;
     void ClearActiveIngressQueue(uint32_t outPortId);
@@ -95,17 +121,17 @@ protected:
     void BindIngressSummary(Ptr<UbIngressQueue> ingressQueue);
     void UnbindIngressSummary(Ptr<UbIngressQueue> ingressQueue);
     virtual Ptr<UbIngressQueue> PickNextIngressQueue(Ptr<UbPort> outPort);
+    virtual void AllocateNextOutput(Ptr<UbSwitchOutput> output);
+    virtual Ptr<UbIngressQueue> PickNextIngressQueue(Ptr<UbSwitchOutput> output);
 
     Time m_allocationTime;
     uint32_t m_nodeId;
     IngressSource_t m_ingressSources;
     EgressStatus_t m_egressStatus;
-    std::vector<bool> m_running;
-    std::vector<bool> m_runAgain;
     std::vector<uint32_t> m_nonEmptyIngressCount;
     uint32_t m_voqIngressSlotCount = 0;
     bool m_enableDirectAllocationCompletion = true;
-    std::vector<PortEventState> m_portEventState;
+    std::vector<OutputEventState> m_outputEventState;
     EventId m_deadlockEvent;
     bool m_deadlockPending{false};
     uint64_t m_nextEventToken{0};
@@ -113,6 +139,19 @@ protected:
     uint32_t m_runningAllocationCallbacks{0};
     bool m_disposed{false};
     bool m_deferredDisposeCleanup{false};
+
+  private:
+    enum class IngressEligibility
+    {
+        Eligible,
+        Limited,
+        Cancelled
+    };
+    template <typename EligibilityQuery>
+    std::optional<IngressCandidate> FindNextEligibleIngressQueueCore(uint32_t outPort,
+                                                                     uint32_t priority,
+                                                                     uint32_t startIngressQueueSlot,
+                                                                     EligibilityQuery query) const;
 };
 
 
@@ -126,11 +165,19 @@ public:
     static TypeId GetTypeId(void);
 
     virtual void Init() override;
+    void InitForFabric(uint32_t outputCount, uint32_t trafficClassCount) override;
     Ptr<UbIngressQueue> SelectNextIngressQueue(Ptr<UbPort> outPort);
+    Ptr<UbIngressQueue> SelectNextIngressQueue(Ptr<UbSwitchOutput> output);
     virtual void AllocateNextPacket(Ptr<UbPort> outPort) override;
+    void AllocateNextOutput(Ptr<UbSwitchOutput> output) override;
+    Ptr<UbIngressQueue> PickNextIngressQueue(Ptr<UbSwitchOutput> output) override;
 
 private:
     Ptr<UbIngressQueue> PickNextIngressQueue(Ptr<UbPort> outPort) override;
+    Ptr<UbIngressQueue> SelectNextIngressQueueCore(
+        uint32_t outputId,
+        uint32_t trafficClassCount,
+        const std::function<std::optional<IngressCandidate>(uint32_t, uint32_t, uint32_t)>& findCandidate);
     std::vector<std::vector<uint32_t> > m_rrIdx;
     std::vector<std::vector<bool> > m_rrPhaseSeeded;
     std::vector<uint32_t> m_selectedIngressQueueSlot;
@@ -153,19 +200,29 @@ public:
     static TypeId GetTypeId(void);
 
     virtual void Init() override;
+    void InitForFabric(uint32_t outputCount, uint32_t trafficClassCount) override;
     Ptr<UbIngressQueue> SelectNextIngressQueue(Ptr<UbPort> outPort);
+    Ptr<UbIngressQueue> SelectNextIngressQueue(Ptr<UbSwitchOutput> output);
     virtual void AllocateNextPacket(Ptr<UbPort> outPort) override;
+    void AllocateNextOutput(Ptr<UbSwitchOutput> output) override;
+    Ptr<UbIngressQueue> PickNextIngressQueue(Ptr<UbSwitchOutput> output) override;
 
     void SetQuantum(uint32_t priority, uint32_t quantum);
     void SetQuantum(uint32_t outPort, uint32_t priority, uint32_t quantum);
 
 private:
     Ptr<UbIngressQueue> PickNextIngressQueue(Ptr<UbPort> outPort) override;
+    Ptr<UbIngressQueue> SelectNextIngressQueueCore(
+        uint32_t outputId,
+        uint32_t trafficClassCount,
+        const std::function<std::optional<IngressCandidate>(uint32_t, uint32_t, uint32_t)>& findCandidate);
     std::vector<std::vector<uint32_t> > m_rrIdx;
     std::vector<std::vector<bool> > m_rrPhaseSeeded;
     std::vector<std::vector<uint32_t> > m_quantum;
     std::vector<std::vector<uint32_t> > m_deficit;
     std::vector<uint32_t> m_currVlIdx;
+    // A partially served class resumes its existing quantum after an output pause.
+    std::vector<uint32_t> m_resumeGrantClass;
 
     // 记录最近一次在某个 VLAN 下选中的 ingress queue slot，用于额度不足时回滚 m_rrIdx
     std::vector<std::vector<uint32_t> > m_lastSelectedIngressQueueSlot;

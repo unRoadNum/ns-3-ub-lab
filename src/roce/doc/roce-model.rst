@@ -30,6 +30,9 @@ The layout follows the responsibilities in ``src/unified-bus/``:
 * ``test/roce-single-write-test.cc`` covers the single-packet compatibility
   path, network delivery, wire format, queue behavior, lifecycle, dispatch,
   and executor failure.
+* ``test/roce-switch-fabric-test.cc`` covers shared VOQs, SP/DWRR and ingress
+  RR, output backpressure and recovery, frame-byte accounting, PFC threshold
+  queries, eight priorities, routing, and callback disposal.
 * ``test/roce-write-recovery-test.cc`` covers segmentation, PSN wraparound,
   duplicate suppression, data/ACK loss recovery, retry exhaustion, and a
   multi-Write send window.
@@ -139,14 +142,36 @@ transport Write keeps its replay record and waits for later retry opportunities.
 The switch decrements TTL and rewrites Ethernet next-hop addresses while RC
 fields remain opaque in transit.
 Forwarding drops expose malformed input, missing route, TTL expiry, and egress
-rejection.
+rejection and output MTU rejection.
 
-The RoCE port reuses the existing byte-limited FIFO egress queue.  The
-transport send window provides per-QP admission and preserves PSN order while
-the queue serializes frames.  Traffic-class SP/DWRR arbitration and shared
-buffer/headroom policies remain outside this ticket.  The existing UB runner
-and UB protocol algorithms keep their current code paths.  Send, Read, Atomic,
-full MR/RQ/CQ, ECN/CNP, and Ethernet PFC are later tickets.
+RoCE and ``UbSwitch`` use the same ``UbSwitchFabric`` VOQ owner, buffer and
+headroom accounting, ``UbQueueManager`` occupancy queries, and SP/DWRR
+allocator.  The adapter submits the routed datagram with an explicit full
+Ethernet-frame accounting length.  The allocator commits the egress enqueue
+before removing the VOQ head or advancing a service grant; rejected output
+submissions retain FIFO order and scheduler state.  This path does not parse
+UB or RoCE wire fields inside the shared fabric.
+
+The fabric completes processing-to-VOQ transfers through one operation:
+it updates the existing queue manager before inserting the packet, preserving
+trace order and the protocol's accounting convention.  Its queue container
+views are read-only; queue membership is changed through fabric operations.
+Each allocator output owns one event record for its pending grant,
+notifications and active source.  Closing a switch calls the fabric's local
+``Shutdown`` operation; ns-3 aggregate disposal remains with the outer owner.
+
+IPv4 DSCP maps to Ethernet priority 0 by default.  A switch can configure each
+DSCP to priority 0..7; the adapter maps those priorities to internal traffic
+classes 1..8, leaving class 0 for UB's existing control traffic.  SP/DWRR
+selects classes and round-robin arbitration selects eligible ingress VOQs
+within a class.  Output suspension and queue-capacity backpressure retain
+queued packets and resume service when the output becomes available.
+
+The shared fabric exposes per-priority headroom, occupancy and PFC threshold
+decisions for all eight Ethernet priorities.  Ethernet PFC MAC Control frame
+encoding, pause quanta, refresh and timer expiry remain in ticket 08.  ECN,
+CNP and DCQCN adaptation remain in ticket 07.  Send, Read, Atomic, and full
+MR/RQ/CQ semantics are also later work.
 
 Specification sources
 ---------------------

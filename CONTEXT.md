@@ -536,6 +536,44 @@ _Avoid_: DCQCN
 An RDMA congestion-control algorithm implemented by the simulator for comparison and reproduction work.
 _Avoid_: UB default unless the case explicitly enables it
 
+### RoCE Comparison And Modeling
+
+The following terms come from InfiniBand/RoCE terminology. They describe the RoCE model's domain,
+not additional UB protocol entities. Their presence here does not claim an implemented feature.
+
+**RDMA over Converged Ethernet version 2 (RoCEv2)**:
+The UDP/IP/Ethernet encapsulation of InfiniBand transport packets.
+_Avoid_: UB over IP, generic RDMA behavior
+
+**Reliable Connection (RC)**:
+An InfiniBand transport service connecting a pair of queue pairs, with reliable ordered transport
+and operation-specific request and response behavior.
+_Avoid_: UB RTP, UB transaction service mode
+
+**RoCE queue pair (QP)**:
+The local communication context associated with send and receive work queues and connected to a
+peer QP when using RC. A QP may carry multiple work requests over its lifetime.
+_Avoid_: Jetty, TP channel, one flow by definition
+
+**Requester / Responder**:
+The roles that initiate and service an RDMA operation. A Read responder transmits the data response,
+so these roles are distinct from the current packet's sender and receiver.
+_Avoid_: Initiator/Target as an implied mapping to UB transaction state
+
+**RoCE work request**:
+A submitted operation such as RDMA Write, Send, RDMA Read, Compare-and-Swap, or Fetch-and-Add.
+_Avoid_: UB TA segment, individual network packet
+
+**RC packet sequence number (PSN)**:
+The 24-bit transport sequence value whose assignment and interpretation depend on RC request and
+response rules, including the response sequence range reserved by an RDMA Read request.
+_Avoid_: byte offset, TASSN, always one increment per submitted request
+
+**RC response replay**:
+Responder handling that returns the required response for a retried request without repeating an
+already completed non-idempotent operation.
+_Avoid_: running Atomic again, completion-callback deduplication alone
+
 ### Simulator Domain
 
 **OpenUSim**:

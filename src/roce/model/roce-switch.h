@@ -5,6 +5,13 @@
 #include "ns3/ipv4-address.h"
 #include "ns3/object.h"
 #include "ns3/roce-net-device.h"
+#include "ns3/ub-switch-fabric.h"
+#include "ns3/ub-switch-allocator.h"
+#include "ns3/ub-queue-manager.h"
+#include "ns3/ub-routing-process.h"
+#include "ns3/ub-pfc.h"
+#include <array>
+#include <string>
 
 #include <unordered_map>
 #include <vector>
@@ -18,6 +25,26 @@ class RoceSwitch : public Object
     static TypeId GetTypeId();
     void AddRoute(Ipv4Address destination, Ptr<RoceNetDevice> output, Mac48Address nextHop);
     void AttachPort(Ptr<RoceNetDevice> port);
+    static uint32_t MapPriorityToTrafficClass(uint8_t priority);
+    void SetDscpPriority(uint8_t dscp, uint8_t priority);
+    uint8_t GetDscpPriority(uint8_t dscp) const;
+    void SetPfcDecisionHook(Ptr<UbPfcDecisionHook> hook);
+    UbPfcDecision EvaluatePfc(uint32_t input, uint8_t priority) const;
+    uint64_t GetOutputPriorityBytes(uint32_t output, uint8_t priority) const;
+    Ptr<UbSwitchFabric> GetFabric() const { return m_fabric; }
+    Ptr<UbQueueManager> GetQueueManager() const { return m_queueManager; }
+    uint64_t GetIngressHeadroomBytes(uint32_t input, uint8_t priority) const;
+    bool CanAdmitIngress(uint32_t input, uint8_t priority, uint32_t bytes) const;
+    bool CanAcceptOutput(uint32_t output, uint32_t bytes) const;
+    bool IsSourceLimited(Ptr<UbIngressQueue> source) const;
+    bool EnqueueOutput(uint32_t output, uint32_t input, uint32_t trafficClass, Ptr<Packet> packet);
+    void CommitOutput(Ptr<UbIngressQueue> source, uint32_t input,
+                      uint32_t trafficClass, Ptr<Packet> packet, uint32_t accountingBytes);
+    bool HasQueuedPackets(uint32_t output) const;
+    void NotifyAllocationFinish(uint32_t output);
+    void TxReady(uint32_t output);
+    uint64_t GetOutputEgressBytes(uint32_t output) const;
+    void NotifyEgressDequeued(uint32_t bytes);
 
   protected:
     void DoDispose() override;
@@ -27,7 +54,8 @@ class RoceSwitch : public Object
                  Ptr<const Packet> packet,
                  uint16_t protocol,
                  const Address& source);
-    void Forward(Ptr<RoceNetDevice> output, Mac48Address nextHop, Ptr<Packet> datagram);
+    void InitializeFabric();
+    void AdmitPacket(uint32_t input, uint32_t output, uint32_t trafficClass, Ptr<Packet> datagram, uint32_t accountingBytes);
 
     struct Route
     {
@@ -37,6 +65,14 @@ class RoceSwitch : public Object
 
     std::unordered_map<uint32_t, Route> m_routes;
     std::vector<Ptr<RoceNetDevice>> m_ports;
+    Ptr<UbRoutingProcess> m_routingProcess;
+    Ptr<UbSwitchAllocator> m_allocator;
+    Ptr<UbQueueManager> m_queueManager;
+    Ptr<UbSwitchFabric> m_fabric;
+    uint32_t m_trafficClassCount{9};
+    std::string m_scheduler{"SP"};
+    std::array<uint8_t, 64> m_dscpPriority{};
+    Ptr<UbPfcDecisionHook> m_pfcDecisionHook;
     std::vector<EventId> m_processing;
     Time m_processingDelay{NanoSeconds(0)};
     TracedCallback<Ptr<const Packet>, uint32_t> m_drop;

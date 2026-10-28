@@ -42,6 +42,7 @@
 #include "ns3/ub-sliding-bitmap-window.h"
 #include "ns3/ub-small-fifo-queue.h"
 #include "ns3/ub-switch-allocator.h"
+#include "ns3/ub-switch-output.h"
 #include "ns3/ub-switch.h"
 #include "ns3/ub-tag.h"
 #include "ns3/ub-traffic-gen.h"
@@ -96,6 +97,13 @@ using namespace ns3;
 NS_LOG_COMPONENT_DEFINE("UbTest");
 
 namespace {
+
+bool GenericOutputAccept(uint32_t) { return true; }
+bool GenericOutputSourceEligible(Ptr<UbIngressQueue>) { return false; }
+bool GenericOutputEnqueue(uint32_t, uint32_t, Ptr<Packet>) { return true; }
+void GenericOutputCommit(Ptr<UbIngressQueue>, uint32_t, uint32_t, Ptr<Packet>, uint32_t) {}
+bool GenericOutputHasQueued() { return false; }
+void GenericOutputFinish() {}
 
 constexpr uint32_t kUrmaWriteRegressionJettyNum = 0;
 constexpr uint32_t kUrmaWriteRegressionTaskId = 9001;
@@ -27386,6 +27394,178 @@ class UbAllocatorEgressCommitReentrantStopTest : public TestCase
     uint32_t m_expectedForcedResidue;
 };
 
+class UbSwitchOwnerDisposeDuringEgressCommitTest : public TestCase
+{
+  public:
+    enum class CloseStage
+    {
+        ENQUEUE,
+        EGRESS_NOTIFICATION,
+        VOQ_RELEASE
+    };
+
+    UbSwitchOwnerDisposeDuringEgressCommitTest(const std::string& scheduler,
+                                               CloseStage closeStage,
+                                               bool direct,
+                                               bool retainResources = true)
+        : TestCase("UnifiedBus - " + scheduler + (direct ? " direct" : " scheduled") +
+                   " owner disposal during " + CloseStageName(closeStage) +
+                   (retainResources ? "" : " without external resource references")),
+          m_scheduler(scheduler),
+          m_closeStage(closeStage),
+          m_direct(direct),
+          m_retainResources(retainResources)
+    {
+    }
+
+  private:
+    class EgressFlowControl : public UbAllocatorMutableGateFlowControl
+    {
+      public:
+        void OnEgressEnqueued(const UbFlowControlEventContext& context) override
+        {
+            UbAllocatorMutableGateFlowControl::OnEgressEnqueued(context);
+            if (ownerToClose != nullptr)
+            {
+                ownerToClose->Dispose();
+            }
+        }
+
+        Ptr<UbSwitch> ownerToClose;
+    };
+
+    static std::string CloseStageName(CloseStage stage)
+    {
+        switch (stage)
+        {
+        case CloseStage::ENQUEUE:
+            return "egress enqueue";
+        case CloseStage::EGRESS_NOTIFICATION:
+            return "egress notification";
+        case CloseStage::VOQ_RELEASE:
+            return "VOQ release";
+        }
+        NS_ABORT_MSG("Unknown owner-close test stage");
+        return "";
+    }
+
+    void OnEnqueue(Ptr<const Packet>, uint32_t bytes)
+    {
+        ++m_enqueueTraces;
+        m_acceptedBytes = bytes;
+        if (m_closeStage == CloseStage::ENQUEUE)
+        {
+            m_owner->Dispose();
+        }
+    }
+
+    void OnVoqRelease(uint32_t, uint32_t, uint64_t)
+    {
+        ++m_releaseTraces;
+        m_owner->Dispose();
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        Config::SetDefault("ns3::UbSwitch::VlScheduler", StringValue(m_scheduler));
+        auto fixture = CreateMultiPortSwitchFixture(FcType::NONE, 2, 256, 0, 0, 16, 0, {});
+        m_owner = fixture.sw;
+        auto allocator = fixture.sw->GetAllocator();
+        auto egress = fixture.ports[1]->GetUbQueue();
+        auto egressCounter = CreateObject<EgressFlowControl>();
+        if (m_closeStage == CloseStage::EGRESS_NOTIFICATION)
+        {
+            egressCounter->ownerToClose = fixture.sw;
+        }
+        fixture.ports[1]->m_flowControl = egressCounter;
+        auto releaseCounter = CreateObject<UbAllocatorIngressReleaseCounter>();
+        releaseCounter->Configure(fixture.queueManager, 0, 1);
+        fixture.ports[0]->m_flowControl = releaseCounter;
+        fixture.ports[1]->SetSendState(SendState::BUSY);
+        fixture.sw->SendPacket(Create<Packet>(64), 0, 1, 1);
+        fixture.sw->SendPacket(Create<Packet>(64), 0, 1, 1);
+        egress->TraceConnectWithoutContext(
+            "UbEnqueue",
+            MakeCallback(&UbSwitchOwnerDisposeDuringEgressCommitTest::OnEnqueue, this));
+        if (m_closeStage == CloseStage::VOQ_RELEASE)
+        {
+            fixture.queueManager->TraceConnectWithoutContext(
+                "IngressQueueOccupancyBytes",
+                MakeCallback(&UbSwitchOwnerDisposeDuringEgressCommitTest::OnVoqRelease, this));
+        }
+        if (!m_retainResources)
+        {
+            egress = nullptr;
+            allocator = nullptr;
+        }
+
+        if (m_direct)
+        {
+            fixture.sw->GetAllocator()->AllocateNextPacket(fixture.ports[1]);
+            // A closed public entry is also safe to call after disposal.
+            if (allocator != nullptr)
+            {
+                allocator->AllocateNextPacket(fixture.ports[1]);
+            }
+        }
+        else
+        {
+            fixture.sw->GetAllocator()->TriggerAllocator(fixture.ports[1]);
+        }
+        Simulator::Stop(NanoSeconds(30));
+        Simulator::Run();
+
+        NS_TEST_ASSERT_MSG_EQ(m_enqueueTraces, 1u, "only the first packet is accepted");
+        NS_TEST_ASSERT_MSG_EQ(m_acceptedBytes, 64u, "the accepted packet reaches the queue trace");
+        NS_TEST_ASSERT_MSG_EQ(fixture.sw->GetQueueManager(), nullptr, "owner is closed");
+        NS_TEST_ASSERT_MSG_EQ(fixture.sw->GetAllocator(), nullptr, "owner releases the allocator");
+        NS_TEST_ASSERT_MSG_EQ(fixture.ports[1]->GetUbQueue(), nullptr, "owner closes the port");
+        const uint32_t expectedEgressNotifications = m_closeStage == CloseStage::ENQUEUE ? 0 : 1;
+        NS_TEST_ASSERT_MSG_EQ(egressCounter->egressEnqueueCount,
+                              expectedEgressNotifications,
+                              "owner closure stops subsequent egress protocol notification");
+        NS_TEST_ASSERT_MSG_EQ(releaseCounter->releaseCount,
+                              0u,
+                              "owner closure stops ingress protocol notification");
+        const bool voqReleased = m_closeStage == CloseStage::VOQ_RELEASE;
+        NS_TEST_ASSERT_MSG_EQ(m_releaseTraces,
+                              (voqReleased ? 1u : 0u),
+                              "VOQ release reaches its synchronous trace before closure");
+        NS_TEST_ASSERT_MSG_EQ(fixture.queueManager->GetQueueIngressTotalBytes(0, 1),
+                              (voqReleased ? 64u : 128u),
+                              "accounting stops at the stage that closed the owner");
+        if (m_retainResources)
+        {
+            NS_TEST_ASSERT_MSG_EQ(egress->GetCurrentBytes(), 64u, "no second packet is committed");
+            NS_TEST_ASSERT_MSG_EQ(allocator->GetPendingEventCountForTest(),
+                                  0u,
+                                  "owner closure cancels all allocator events");
+            egress->TraceDisconnectWithoutContext(
+                "UbEnqueue",
+                MakeCallback(&UbSwitchOwnerDisposeDuringEgressCommitTest::OnEnqueue, this));
+        }
+        if (voqReleased)
+        {
+            fixture.queueManager->TraceDisconnectWithoutContext(
+                "IngressQueueOccupancyBytes",
+                MakeCallback(&UbSwitchOwnerDisposeDuringEgressCommitTest::OnVoqRelease, this));
+        }
+        m_owner = nullptr;
+        Simulator::Destroy();
+        Config::Reset();
+    }
+
+    std::string m_scheduler;
+    CloseStage m_closeStage;
+    bool m_direct;
+    bool m_retainResources;
+    Ptr<UbSwitch> m_owner;
+    uint32_t m_enqueueTraces{0};
+    uint32_t m_acceptedBytes{0};
+    uint32_t m_releaseTraces{0};
+};
+
 class UbAllocatorSamePortWakeupsUseSingleFlightTest : public TestCase
 {
   public:
@@ -28226,6 +28406,22 @@ class UbVoqAllocatorPreservesIngressQueueSlotPhaseTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(selected->GetInPortId(),
                               3u,
                               "RR phase should be computed over ingress queue slots");
+
+        Ptr<UbSwitchOutput> output = CreateObject<UbSwitchOutput>();
+        output->Configure(kOutPort,
+                          sw->GetVLNum(),
+                          MakeCallback(&GenericOutputAccept),
+                          MakeCallback(&GenericOutputSourceEligible),
+                          MakeCallback(&GenericOutputEnqueue),
+                          MakeCallback(&GenericOutputCommit),
+                          MakeCallback(&GenericOutputHasQueued),
+                          MakeCallback(&GenericOutputFinish));
+        Ptr<UbIngressQueue> genericSelected = allocator->SelectNextIngressQueue(output);
+        NS_TEST_ASSERT_MSG_NE(genericSelected, nullptr,
+                              "Generic output selection should use the shared registered VOQs");
+        NS_TEST_ASSERT_MSG_EQ(genericSelected->GetInPortId(),
+                              1u,
+                              "Generic output selection should advance the same RR phase");
 
         Simulator::Destroy();
         Config::Reset();
@@ -35470,6 +35666,23 @@ static UbRuntimeToolsTestSuite g_ubRuntimeToolsTestSuite;
 UbSwitchVoqTestSuite::UbSwitchVoqTestSuite()
     : TestSuite("unified-bus-switch-voq", Type::UNIT)
 {
+    using OwnerCloseStage = UbSwitchOwnerDisposeDuringEgressCommitTest::CloseStage;
+    for (const auto& scheduler : {"SP", "DWRR"})
+    {
+        for (const auto stage : {OwnerCloseStage::ENQUEUE,
+                                 OwnerCloseStage::EGRESS_NOTIFICATION,
+                                 OwnerCloseStage::VOQ_RELEASE})
+        {
+            for (const bool direct : {false, true})
+            {
+                AddTestCase(new UbSwitchOwnerDisposeDuringEgressCommitTest(scheduler, stage, direct),
+                            TestCase::Duration::QUICK);
+            }
+        }
+        AddTestCase(new UbSwitchOwnerDisposeDuringEgressCommitTest(
+                        scheduler, OwnerCloseStage::ENQUEUE, false, false),
+                    TestCase::Duration::QUICK);
+    }
     AddTestCase(new UbRoundRobinAllocatorSeedsDifferentInitialPhasesPerOutPortTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbSwitchCreatesVoqsOnDemandTest(), TestCase::Duration::QUICK);

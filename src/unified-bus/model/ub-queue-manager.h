@@ -72,6 +72,10 @@ public:
     {
         m_ownerNode = node;
     }
+    void SetEgressQueueBytesQuery(Callback<uint64_t, uint32_t> query)
+    {
+        m_egressQueueBytesQuery = query;
+    }
 
     // Init
     void SetVLNum(uint32_t vlNum)
@@ -211,6 +215,10 @@ public:
     uint64_t GetOutPortControlBytes(uint32_t outPort, uint32_t priority) const;
     void AddEgressBufferedBytes(uint32_t bytes);
     void RemoveEgressBufferedBytes(uint32_t bytes);
+    uint64_t GetDynamicPauseThresholdBytes() const;
+    uint64_t GetDynamicResumeThresholdBytes() const;
+    uint64_t GetPaperPauseThresholdBytes(uint64_t totalBufferedBytes) const;
+    uint64_t GetPaperResumeThresholdBytes(uint64_t totalBufferedBytes) const;
 
 private:
     using DarrayU64 = std::vector<std::vector<uint64_t>>;
@@ -219,11 +227,7 @@ private:
     friend class UbPfcPaperDynamicDecisionHook;
     bool IsLocallyGeneratedControlFrame(uint32_t inPort, uint32_t outPort, uint32_t priority) const;
     uint64_t GetIngressAdmissionThresholdBytes(uint32_t inPort, uint32_t priority) const;
-    uint64_t GetDynamicPauseThresholdBytes() const;
-    uint64_t GetDynamicResumeThresholdBytes() const;
     uint64_t GetPaperBufferedBytes() const;
-    uint64_t GetPaperPauseThresholdBytes(uint64_t totalBufferedBytes) const;
-    uint64_t GetPaperResumeThresholdBytes(uint64_t totalBufferedBytes) const;
     uint64_t GetSwitchTotalBufferedBytes() const;
     uint64_t GetOutPortEgressBytes(uint32_t outPort) const;
     void UpdateIngressAdmission(uint32_t inPort, uint32_t priority, uint32_t pSize);
@@ -262,6 +266,7 @@ private:
     DarrayU64 m_ingressControlBytes; // [inPort][priority] control-frame occupancy outside data-plane admission
     DarrayU64 m_outPortControlBytes; // [outPort][priority] control-frame occupancy outside data-plane admission
     Ptr<Node> m_ownerNode;
+    Callback<uint64_t, uint32_t> m_egressQueueBytesQuery;
     TracedCallback<uint32_t, uint64_t> m_traceOutPortBufferBytes;
     TracedCallback<uint32_t, uint32_t, uint64_t> m_traceIngressQueueOccupancyBytes;
 };

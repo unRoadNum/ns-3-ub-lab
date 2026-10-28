@@ -25,6 +25,16 @@ RoceQueuePair::DoDispose()
     {
         response.replayExpiryEvent.Cancel();
     }
+    for (auto& request : m_requests)
+    {
+        request.retryEvent.Cancel();
+    }
+    m_requests.clear();
+    m_incoming = {};
+    m_incomingQueue.clear();
+    m_execution = {};
+    m_executionPending = false;
+    m_responseReplayRecords.clear();
     Object::DoDispose();
 }
 } // namespace ns3

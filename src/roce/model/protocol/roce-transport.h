@@ -10,23 +10,44 @@
 
 #include <cstdint>
 #include <deque>
+#include <limits>
 #include <memory>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 
 namespace ns3
 {
 
-enum class RoceOperation : uint8_t
-{
-    WRITE
-};
 enum class RoceCompletionStatus : uint8_t
 {
     SUCCESS,
     EXECUTION_ERROR,
     RETRY_EXHAUSTED,
     ABORTED
+};
+
+/** Receiver-local identity and bytes available at Send First/Only. */
+struct RoceReceiveContext
+{
+    uint32_t qpn{0};
+    uint32_t firstPsn{0};
+    uint32_t arrivedBytes{0};
+    // Ordinary SEND First has no total-length field.
+    std::optional<uint32_t> totalBytes;
+};
+
+enum class RoceReceiveAcceptance : uint8_t
+{
+    ACCEPTED
+};
+
+/** Abstract receive reference; resource shortage/RNR is not modeled. */
+struct RoceReceiveResource
+{
+    Ptr<Packet> buffer;
+    uint32_t capacity{std::numeric_limits<uint32_t>::max()};
+    RoceReceiveAcceptance acceptance{RoceReceiveAcceptance::ACCEPTED};
 };
 
 /** Semantic memory request; the executor need not inspect network headers. */
@@ -38,6 +59,7 @@ struct RoceExecutionRequest
     uint32_t rkey{0};
     uint32_t bytes{0};
     Ptr<Packet> data;
+    Ptr<Packet> receiveBuffer; // Send-only abstract target resource, not a wire field.
 };
 
 struct RoceExecutionResult
@@ -57,12 +79,13 @@ struct RoceCompletion
     Ptr<Packet> data;
 };
 
-/** Node-local RC service for segmented Write, replay and completion. */
+/** Node-local RC service for segmented Write/Send, replay and completion. */
 class RoceTransportService : public Object
 {
   public:
     using CompletionCallback = Callback<void, const RoceCompletion&>;
     using ExecutionDone = Callback<void, const RoceExecutionResult&>;
+    using ReceiveResourceDecision = Callback<RoceReceiveResource, const RoceReceiveContext&>;
     using Executor = Callback<void, const RoceExecutionRequest&, ExecutionDone>;
     static TypeId GetTypeId();
     ~RoceTransportService() override;
@@ -98,6 +121,12 @@ class RoceTransportService : public Object
         m_executor = executor;
     }
 
+    /** Called once at Send First/Only. Empty selects an always-available resource. */
+    void SetReceiveResourceDecision(ReceiveResourceDecision decision)
+    {
+        m_receiveResourceDecision = decision;
+    }
+
     void SetCompletionCallback(CompletionCallback callback)
     {
         m_completion = callback;
@@ -110,17 +139,26 @@ class RoceTransportService : public Object
                uint32_t rkey,
                Ptr<Packet> payload);
 
+    /** Admit an ordinary RC Send, sharing the QP's Write send window. */
+    bool Send(uint32_t qpn, uint64_t workRequestId, Ptr<Packet> payload);
+
   protected:
     void DoDispose() override;
 
   private:
+    bool SubmitData(RoceOperation operation,
+                    uint32_t qpn,
+                    uint64_t workRequestId,
+                    uint64_t address,
+                    uint32_t rkey,
+                    Ptr<Packet> payload);
     bool Receive(Ptr<NetDevice> device,
                  Ptr<const Packet> packet,
                  uint16_t protocol,
                  const Address& source);
     void OnDeviceTxReady();
-    void ScheduleWritePump(Time delay = Seconds(0));
-    void PumpReadyWrites();
+    void ScheduleDataPump(Time delay = Seconds(0));
+    void PumpReadyData();
     void EnqueueReadyQp(uint32_t qpn);
     bool SendTransport(Ptr<RoceQueuePair> qp, RoceBthHeader bth, Ptr<Packet> body);
     void BeginExecution(uint32_t qpn, uint32_t psn, RoceExecutionRequest request);
@@ -132,12 +170,12 @@ class RoceTransportService : public Object
     void RetryRequest(uint32_t qpn, uint64_t workRequestId, uint32_t firstPsn);
     void ExpireResponseReplayRecord(uint32_t qpn, uint32_t psn);
     void MaybeReleaseQueuePair(uint32_t qpn, Ptr<RoceQueuePair> qp);
-    bool SendWriteSegment(Ptr<RoceQueuePair> qp,
-                          const RoceQueuePair::WriteRequest& request,
-                          uint32_t segment);
-    RoceQueuePair::WriteRequest* FindRequest(Ptr<RoceQueuePair> qp,
-                                             uint64_t workRequestId,
-                                             uint32_t firstPsn);
+    bool SendDataSegment(Ptr<RoceQueuePair> qp,
+                         const RoceQueuePair::DataRequest& request,
+                         uint32_t segment);
+    RoceQueuePair::DataRequest* FindRequest(Ptr<RoceQueuePair> qp,
+                                            uint64_t workRequestId,
+                                            uint32_t firstPsn);
 
     Ptr<RoceNetDevice> m_device;
     Ipv4Address m_address;
@@ -152,16 +190,19 @@ class RoceTransportService : public Object
     bool m_qpnExhausted{false};
     uint32_t m_dropDataPackets{0};
     uint32_t m_dropAckPackets{0};
+    ReceiveResourceDecision m_receiveResourceDecision;
     Executor m_executor;
     CompletionCallback m_completion;
     std::unordered_map<uint32_t, Ptr<RoceQueuePair>> m_queuePairs;
     std::unordered_set<uint32_t> m_usedQpns;
     std::deque<uint32_t> m_readyQps;
     std::unordered_set<uint32_t> m_readyQpSet;
-    EventId m_writePumpEvent;
+    EventId m_dataPumpEvent;
     std::shared_ptr<bool> m_alive{std::make_shared<bool>(true)};
     TracedCallback<uint32_t, uint32_t> m_executionCompleted;
     TracedCallback<uint32_t, uint32_t> m_transportAcknowledged;
+    TracedCallback<uint32_t, uint32_t, uint32_t> m_abstractReceiveAllocated;
+    TracedCallback<uint32_t, uint32_t, uint32_t> m_abstractReceiveCompleted;
     TracedCallback<Ptr<const Packet>> m_drop;
 };
 

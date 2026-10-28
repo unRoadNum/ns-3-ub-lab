@@ -4,6 +4,7 @@
 #include "ns3/command-line.h"
 #include "ns3/node.h"
 #include "ns3/roce-network-helper.h"
+#include "ns3/uinteger.h"
 
 #include <fstream>
 #include <iostream>
@@ -43,10 +44,11 @@ main(int argc, char* argv[])
     std::string casePath;
     CommandLine cmd(__FILE__);
     cmd.AddValue("NetworkProtocol", "Whole-network protocol: UB (default) or ROCE_V2", protocol);
-    cmd.AddValue("case-path", "RoCE single-Write case directory containing roce.conf", casePath);
+    cmd.AddValue("case-path", "RoCE Write/Send case directory containing roce.conf", casePath);
     cmd.Parse(argc, argv);
-    uint32_t payloadBytes = 5, psn = 0x040506;
-    uint32_t executionDelayNs = 50, linkDelayNs = 7, switchDelayNs = 11;
+    uint32_t payloadBytes = 5, psn = 0x040506, pathMtu = 4096;
+    std::string operation = "WRITE";
+    uint32_t executionDelayNs = 50, linkDelayNs = 7, switchDelayNs = 11, retryTimeoutNs = 1000;
     std::string rate = "8Gbps";
     if (casePath.empty())
     {
@@ -73,6 +75,11 @@ main(int argc, char* argv[])
             std::cerr << "invalid config line\n";
             return 1;
         }
+        if (key == "Operation")
+        {
+            operation = value;
+            continue;
+        }
         if (key == "DataRate")
         {
             rate = value;
@@ -88,6 +95,14 @@ main(int argc, char* argv[])
         if (key == "PayloadBytes")
         {
             payloadBytes = parsed;
+        }
+        else if (key == "PathMtu")
+        {
+            pathMtu = parsed;
+        }
+        else if (key == "RetryTimeoutNs")
+        {
+            retryTimeoutNs = parsed;
         }
         else if (key == "InitialPsn")
         {
@@ -111,9 +126,11 @@ main(int argc, char* argv[])
             return 1;
         }
     }
-    if (payloadBytes > 4096 || psn > 0xffffff)
+    if ((operation != "WRITE" && operation != "SEND") || pathMtu == 0 || pathMtu > 4096 ||
+        psn > 0xffffff)
     {
-        std::cerr << "single-Write case requires PayloadBytes <= 4096 and 24-bit InitialPsn\n";
+        std::cerr
+            << "RoCE case requires Operation WRITE/SEND, PathMtu 1..4096 and 24-bit InitialPsn\n";
         return 1;
     }
     RoceNetworkHelper helper;
@@ -138,23 +155,29 @@ main(int argc, char* argv[])
                                             right,
                                             Ipv4Address("10.0.0.2"),
                                             Mac48Address::ConvertFrom(swRight->GetAddress()));
+    requester->SetAttribute("RetryTimeout", TimeValue(NanoSeconds(retryTimeoutNs)));
+    requester->SetAttribute("PathMtu", UintegerValue(pathMtu));
+    responder->SetAttribute("PathMtu", UintegerValue(pathMtu));
     auto qp = requester->CreateQueuePair(3, Ipv4Address("10.0.0.2"), psn);
     responder->CreateQueuePair(qp->GetQpn(), Ipv4Address("10.0.0.1"), 0, psn);
     responder->SetAttribute("ExecutionDelay", TimeValue(NanoSeconds(executionDelayNs)));
     uint32_t completed = 0;
-    requester->SetCompletionCallback(
-        RoceTransportService::CompletionCallback([&completed](const RoceCompletion& completion) {
+    requester->SetCompletionCallback(RoceTransportService::CompletionCallback(
+        [&completed, &operation](const RoceCompletion& completion) {
             if (completion.status == RoceCompletionStatus::SUCCESS)
             {
                 ++completed;
-                std::cout << "WRITE completed qpn=" << completion.qpn
+                std::cout << operation << " completed qpn=" << completion.qpn
                           << " wr=" << completion.workRequestId << " bytes=" << completion.bytes
                           << " time_ns=" << Simulator::Now().GetNanoSeconds() << '\n';
             }
         }));
     Simulator::ScheduleWithContext(source->GetId(), NanoSeconds(100), [=]() {
-        bool accepted = requester->Write(qp->GetQpn(), 1, 0x1000, 0, Create<Packet>(payloadBytes));
-        NS_ABORT_MSG_IF(!accepted, "Write submission rejected");
+        bool accepted =
+            operation == "SEND"
+                ? requester->Send(qp->GetQpn(), 1, Create<Packet>(payloadBytes))
+                : requester->Write(qp->GetQpn(), 1, 0x1000, 0, Create<Packet>(payloadBytes));
+        NS_ABORT_MSG_IF(!accepted, "RoCE submission rejected");
     });
     Simulator::Run();
     bool success = completed == 1;

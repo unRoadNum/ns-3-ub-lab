@@ -14,7 +14,13 @@ namespace ns3
 {
 class RoceTransportService;
 
-/** Local preconfigured RC connection state and Write replay records. */
+enum class RoceOperation : uint8_t
+{
+    WRITE,
+    SEND
+};
+
+/** Local preconfigured RC connection state and Write/Send replay records. */
 class RoceQueuePair : public Object
 {
   public:
@@ -53,8 +59,9 @@ class RoceQueuePair : public Object
   private:
     friend class RoceTransportService;
 
-    struct WriteRequest
+    struct DataRequest
     {
+        RoceOperation operation{RoceOperation::WRITE};
         uint64_t workRequestId{0};
         uint32_t ssn{0};
         uint64_t address{0};
@@ -70,8 +77,9 @@ class RoceQueuePair : public Object
         EventId retryEvent;
     };
 
-    struct IncomingWrite
+    struct IncomingData
     {
+        RoceOperation operation{RoceOperation::WRITE};
         bool active{false};
         uint32_t firstPsn{0};
         uint32_t lastPsn{0};
@@ -80,6 +88,8 @@ class RoceQueuePair : public Object
         uint64_t address{0};
         uint32_t rkey{0};
         Ptr<Packet> data;
+        Ptr<Packet> receiveBuffer;
+        uint32_t receiveCapacity{0};
     };
 
     /** Retained terminal ACK/NAK response for RC duplicate replay. */
@@ -92,22 +102,22 @@ class RoceQueuePair : public Object
         EventId replayExpiryEvent;
     };
 
-    std::deque<WriteRequest> m_requests;
-    IncomingWrite m_incoming;
-    std::deque<IncomingWrite> m_incomingQueue;
-    IncomingWrite m_execution;
+    std::deque<DataRequest> m_requests;
+    IncomingData m_incoming;
+    std::deque<IncomingData> m_incomingQueue;
+    IncomingData m_execution;
     std::deque<ResponseReplayRecord> m_responseReplayRecords;
     bool m_closed{false};
     bool m_error{false};
     uint32_t m_localQpn{0};
     uint32_t m_peerQpn{0};
     Ipv4Address m_peerAddress;
-    // Requester Next PSN allocation cursor; it advances when a Write is posted.
+    // Requester Next PSN allocation cursor; it advances when a data operation is posted.
     uint32_t m_nextPsn{0};
     uint32_t m_nextPsnToTransmit{0};
     // Responder Expected PSN (ePSN), the next packet accepted in sequence.
     uint32_t m_expectedPsn{0};
-    // Responder MSN: the most recently completed Write message.
+    // Responder MSN: the most recently completed data message.
     uint32_t m_msn{0};
     uint32_t m_lastObservedMsn{0};
     uint32_t m_nextSsn{1};

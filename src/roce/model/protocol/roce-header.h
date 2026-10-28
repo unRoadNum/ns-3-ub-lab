@@ -9,10 +9,14 @@
 namespace ns3
 {
 
-/** Base transport header for the RoCE RC Write and ACK messages. */
+/** Base transport header for the RoCE RC Write, Send and ACK messages. */
 class RoceBthHeader : public Header
 {
   public:
+    static constexpr uint8_t RC_SEND_FIRST = 0x00;
+    static constexpr uint8_t RC_SEND_MIDDLE = 0x01;
+    static constexpr uint8_t RC_SEND_LAST = 0x02;
+    static constexpr uint8_t RC_SEND_ONLY = 0x04;
     static constexpr uint8_t RC_RDMA_WRITE_FIRST = 0x06;
     static constexpr uint8_t RC_RDMA_WRITE_MIDDLE = 0x07;
     static constexpr uint8_t RC_RDMA_WRITE_LAST = 0x08;

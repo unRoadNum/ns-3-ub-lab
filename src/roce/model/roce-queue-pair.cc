@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "roce-queue-pair.h"
 
+#include "ns3/integer.h"
 #include "ns3/log.h"
+#include "ns3/uinteger.h"
 
 namespace ns3
 {
@@ -13,13 +15,35 @@ RoceQueuePair::GetTypeId()
     static TypeId tid = TypeId("ns3::RoceQueuePair")
                             .SetParent<Object>()
                             .SetGroupName("Roce")
-                            .AddConstructor<RoceQueuePair>();
+                            .AddConstructor<RoceQueuePair>()
+                            .AddAttribute("Dscp",
+                                          "DSCP for local data and protocol requests.",
+                                          UintegerValue(0),
+                                          MakeUintegerAccessor(&RoceQueuePair::m_dscp),
+                                          MakeUintegerChecker<uint8_t>(0, 63))
+                            .AddAttribute("AckDscp",
+                                          "ACK/NAK DSCP; -1 follows the received data.",
+                                          IntegerValue(-1),
+                                          MakeIntegerAccessor(&RoceQueuePair::m_ackDscp),
+                                          MakeIntegerChecker<int32_t>(-1, 63))
+                            .AddAttribute("CnpDscp",
+                                          "CNP DSCP; -1 follows the marked packet.",
+                                          IntegerValue(-1),
+                                          MakeIntegerAccessor(&RoceQueuePair::m_cnpDscp),
+                                          MakeIntegerChecker<int32_t>(-1, 63));
     return tid;
 }
 
 void
 RoceQueuePair::DoDispose()
 {
+    // All transport continuations use this terminal flag after synchronous traces.
+    m_error = true;
+    m_pacingEvent.Cancel();
+    m_rateIncreaseEvent.Cancel();
+    m_alphaEvent.Cancel();
+    m_cnpEvent.Cancel();
+    m_cnpPending = false;
     m_executionEvent.Cancel();
     for (auto& response : m_responseReplayRecords)
     {

@@ -16,6 +16,7 @@ build_lib(
     helper/roce-network-helper.h
   LIBRARIES_TO_LINK ${libunified-bus} ${libinternet} ${libpoint-to-point}
   TEST_SOURCES
+    test/roce-dcqcn-test.cc
     test/roce-atomic-replay-test.cc
     test/roce-switch-fabric-test.cc
     test/roce-single-write-test.cc

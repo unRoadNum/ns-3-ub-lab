@@ -141,6 +141,9 @@ class RoceTransportService : public Object
         m_completion = callback;
     }
 
+    void SetDscpPriority(uint8_t dscp, uint8_t priority);
+    uint8_t GetDscpPriority(uint8_t dscp) const;
+
     /** Admit one RC Write; returns false for closed, failed, or full QPs. */
     bool Write(uint32_t qpn,
                uint64_t workRequestId,
@@ -187,8 +190,12 @@ class RoceTransportService : public Object
     bool ReceiveResultRequest(Ptr<RoceQueuePair> qp,
                               uint32_t psn,
                               RoceOperation operation,
-                              Ptr<Packet> packet);
-    bool ReceiveResultResponse(Ptr<RoceQueuePair> qp, const RoceBthHeader& bth, Ptr<Packet> packet);
+                              Ptr<Packet> packet,
+                              bool& feedbackEligible);
+    bool ReceiveResultResponse(Ptr<RoceQueuePair> qp,
+                               const RoceBthHeader& bth,
+                               Ptr<Packet> packet,
+                               bool& feedbackEligible);
     bool SendResultResponse(Ptr<RoceQueuePair> qp,
                             const RoceQueuePair::ResultReplayRecord& response);
     bool HasResultResponse(Ptr<RoceQueuePair> qp) const;
@@ -202,7 +209,20 @@ class RoceTransportService : public Object
     void ScheduleDataPump(Time delay = Seconds(0));
     void PumpReadyData();
     void EnqueueReadyQp(uint32_t qpn);
-    bool SendTransport(Ptr<RoceQueuePair> qp, RoceBthHeader bth, Ptr<Packet> body);
+    bool SendTransport(Ptr<RoceQueuePair> qp,
+                       RoceBthHeader bth,
+                       Ptr<Packet> body,
+                       int32_t dscp = -1);
+    bool IsCurrentQueuePair(Ptr<RoceQueuePair> qp) const;
+    void ArmPacing(Ptr<RoceQueuePair> qp);
+    void WakeQueuePair(uint32_t qpn);
+    void QueueCnp(Ptr<RoceQueuePair> qp, uint8_t dscp, uint16_t pkey);
+    bool SendCnp(Ptr<RoceQueuePair> qp);
+    void ReceiveCnp(Ptr<RoceQueuePair> qp);
+    void ArmRateTimers(Ptr<RoceQueuePair> qp);
+    void RateTimer(uint32_t qpn, bool alpha);
+    void TraceRate(Ptr<RoceQueuePair> qp);
+    void CancelCongestionEvents(Ptr<RoceQueuePair> qp);
     void BeginExecution(uint32_t qpn, uint32_t psn, RoceExecutionRequest request);
     void CompleteExecution(uint32_t qpn, uint32_t psn, const RoceExecutionResult& result);
     void CompleteRequest(Ptr<RoceQueuePair> qp, RoceCompletionStatus status, uint32_t psn);
@@ -219,6 +239,17 @@ class RoceTransportService : public Object
                                             uint64_t workRequestId,
                                             uint32_t firstPsn);
 
+    bool m_dcqcnEnabled{false};
+    DataRate m_initialRate{0}, m_rateAi{40000000}, m_rateHai{100000000};
+    Time m_cnpInterval{MicroSeconds(50)}, m_rateIncreaseTimer{MicroSeconds(55)},
+        m_alphaUpdateInterval{MicroSeconds(55)};
+    double m_alphaGain{1.0 / 256.0};
+    uint64_t m_byteCounterThreshold{10 * 1024 * 1024};
+    uint32_t m_fastRecoveryLimit{5};
+    std::array<uint8_t, 64> m_dscpPriority{};
+    TracedCallback<uint32_t, double, uint64_t, uint64_t> m_dcqcnRate;
+    TracedCallback<uint32_t, uint32_t, uint64_t, Time> m_pacedCommit;
+    TracedCallback<uint32_t, bool> m_cnp;
     Ptr<RoceNetDevice> m_device;
     Ipv4Address m_address;
     Mac48Address m_nextHop;

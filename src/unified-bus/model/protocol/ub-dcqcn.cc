@@ -1,30 +1,26 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ns3/ub-dcqcn.h"
 
+#include "ns3/data-rate.h"
 #include "ns3/double.h"
 #include "ns3/log.h"
+#include "ns3/node-list.h"
 #include "ns3/random-variable-stream.h"
 #include "ns3/simulator.h"
-#include "ns3/uinteger.h"
-#include "ns3/data-rate.h"
-#include "ns3/node-list.h"
-#include "ns3/ub-port.h"
 #include "ns3/ub-controller.h"
+#include "ns3/ub-port.h"
 #include "ns3/ub-switch.h"
 #include "ns3/ub-transport.h"
 #include "ns3/ub-utils.h"
+#include "ns3/uinteger.h"
 
-namespace ns3 {
+namespace ns3
+{
 
-namespace {
+namespace
+{
 constexpr uint8_t DCQCN_FECN_MODE = 0b100;
 constexpr uint8_t DCQCN_FECN_LEVEL_MARKED = 0x1;
-
-DataRate
-AverageRate(const DataRate& lhs, const DataRate& rhs)
-{
-    return DataRate((lhs.GetBitRate() + rhs.GetBitRate()) / 2);
-}
 
 } // namespace
 
@@ -52,60 +48,62 @@ UbDcqcn::UbDcqcn()
 TypeId
 UbHostDcqcn::GetTypeId(void)
 {
-    static TypeId tid = TypeId("ns3::UbHostDcqcn")
-                            .SetParent<UbDcqcn>()
-                            .SetGroupName("UnifiedBus")
-                            .AddAttribute("CnpInterval",
-                                          "Minimum interval between DCQCN CNP packets for one TP flow.",
-                                          TimeValue(MicroSeconds(50)),
-                                          MakeTimeAccessor(&UbHostDcqcn::m_cnpInterval),
-                                          MakeTimeChecker())
-                            .AddAttribute("LineRate",
-                                          "Sender line rate used as the initial DCQCN pacing rate.",
-                                          DataRateValue(DataRate("100Gbps")),
-                                          MakeDataRateAccessor(&UbHostDcqcn::m_lineRate),
-                                          MakeDataRateChecker())
-                            .AddAttribute("InitialRate",
-                                          "Sender initial rate when local host policy denies line-rate start.",
-                                          DataRateValue(DataRate("50Gbps")),
-                                          MakeDataRateAccessor(&UbHostDcqcn::m_initialRate),
-                                          MakeDataRateChecker())
-                            .AddAttribute("RateIncreaseTimer",
-                                          "DCQCN rate increase timer.",
-                                          TimeValue(MicroSeconds(55)),
-                                          MakeTimeAccessor(&UbHostDcqcn::m_rateIncreaseTimer),
-                                          MakeTimeChecker())
-                            .AddAttribute("AlphaUpdateInterval",
-                                          "DCQCN alpha decay timer interval.",
-                                          TimeValue(MicroSeconds(55)),
-                                          MakeTimeAccessor(&UbHostDcqcn::m_alphaUpdateInterval),
-                                          MakeTimeChecker())
-                            .AddAttribute("ByteCounterThreshold",
-                                          "Byte threshold before additive target-rate increase.",
-                                          UintegerValue(10 * 1024 * 1024),
-                                          MakeUintegerAccessor(&UbHostDcqcn::m_byteCounterThreshold),
-                                          MakeUintegerChecker<uint64_t>())
-                            .AddAttribute("RateAi",
-                                          "Additive target-rate increase applied after fast recovery.",
-                                          DataRateValue(DataRate("40Mbps")),
-                                          MakeDataRateAccessor(&UbHostDcqcn::m_rateAi),
-                                          MakeDataRateChecker())
-                            .AddAttribute("HyperAiRate",
-                                          "Hyper increase target-rate increase applied after both timer and byte counters exceed F.",
-                                          DataRateValue(DataRate("100Mbps")),
-                                          MakeDataRateAccessor(&UbHostDcqcn::m_rateHai),
-                                          MakeDataRateChecker())
-                            .AddAttribute("FastRecoveryLimit",
-                                          "Recovery threshold F used by the timer/byte-counter state machine.",
-                                          UintegerValue(5),
-                                          MakeUintegerAccessor(&UbHostDcqcn::m_fastRecoveryLimit),
-                                          MakeUintegerChecker<uint32_t>())
-                            .AddAttribute("AlphaGain",
-                                          "DCQCN alpha EWMA gain g.",
-                                          DoubleValue(1.0 / 256.0),
-                                          MakeDoubleAccessor(&UbHostDcqcn::m_g),
-                                          MakeDoubleChecker<double>(0.0, 1.0))
-                            .AddConstructor<UbHostDcqcn>();
+    static TypeId tid =
+        TypeId("ns3::UbHostDcqcn")
+            .SetParent<UbDcqcn>()
+            .SetGroupName("UnifiedBus")
+            .AddAttribute("CnpInterval",
+                          "Minimum interval between DCQCN CNP packets for one TP flow.",
+                          TimeValue(MicroSeconds(50)),
+                          MakeTimeAccessor(&UbHostDcqcn::m_cnpInterval),
+                          MakeTimeChecker())
+            .AddAttribute("LineRate",
+                          "Sender line rate used as the initial DCQCN pacing rate.",
+                          DataRateValue(DataRate("100Gbps")),
+                          MakeDataRateAccessor(&UbHostDcqcn::m_lineRate),
+                          MakeDataRateChecker())
+            .AddAttribute("InitialRate",
+                          "Sender initial rate when local host policy denies line-rate start.",
+                          DataRateValue(DataRate("50Gbps")),
+                          MakeDataRateAccessor(&UbHostDcqcn::m_initialRate),
+                          MakeDataRateChecker())
+            .AddAttribute("RateIncreaseTimer",
+                          "DCQCN rate increase timer.",
+                          TimeValue(MicroSeconds(55)),
+                          MakeTimeAccessor(&UbHostDcqcn::m_rateIncreaseTimer),
+                          MakeTimeChecker())
+            .AddAttribute("AlphaUpdateInterval",
+                          "DCQCN alpha decay timer interval.",
+                          TimeValue(MicroSeconds(55)),
+                          MakeTimeAccessor(&UbHostDcqcn::m_alphaUpdateInterval),
+                          MakeTimeChecker())
+            .AddAttribute("ByteCounterThreshold",
+                          "Byte threshold before additive target-rate increase.",
+                          UintegerValue(10 * 1024 * 1024),
+                          MakeUintegerAccessor(&UbHostDcqcn::m_byteCounterThreshold),
+                          MakeUintegerChecker<uint64_t>())
+            .AddAttribute("RateAi",
+                          "Additive target-rate increase applied after fast recovery.",
+                          DataRateValue(DataRate("40Mbps")),
+                          MakeDataRateAccessor(&UbHostDcqcn::m_rateAi),
+                          MakeDataRateChecker())
+            .AddAttribute("HyperAiRate",
+                          "Hyper increase target-rate increase applied after both timer and byte "
+                          "counters exceed F.",
+                          DataRateValue(DataRate("100Mbps")),
+                          MakeDataRateAccessor(&UbHostDcqcn::m_rateHai),
+                          MakeDataRateChecker())
+            .AddAttribute("FastRecoveryLimit",
+                          "Recovery threshold F used by the timer/byte-counter state machine.",
+                          UintegerValue(5),
+                          MakeUintegerAccessor(&UbHostDcqcn::m_fastRecoveryLimit),
+                          MakeUintegerChecker<uint32_t>())
+            .AddAttribute("AlphaGain",
+                          "DCQCN alpha EWMA gain g.",
+                          DoubleValue(1.0 / 256.0),
+                          MakeDoubleAccessor(&UbHostDcqcn::m_g),
+                          MakeDoubleChecker<double>(0.0, 1.0))
+            .AddConstructor<UbHostDcqcn>();
     return tid;
 }
 
@@ -114,9 +112,6 @@ UbHostDcqcn::UbHostDcqcn()
       m_lastCnpSent(Time(0)),
       m_lineRate(DataRate("100Gbps")),
       m_initialRate(DataRate("50Gbps")),
-      m_currentRate(DataRate("100Gbps")),
-      m_targetRate(DataRate("100Gbps")),
-      m_nextAvailableSendTime(Time(0)),
       m_rateIncreaseTimer(MicroSeconds(55)),
       m_alphaUpdateInterval(MicroSeconds(55)),
       m_rateAi(DataRate("40Mbps")),
@@ -132,9 +127,9 @@ UbHostDcqcn::OnTpAttached(Ptr<UbTransportChannel> tp)
     m_port = (tp != nullptr && m_hostNodeId != UINT32_MAX)
                  ? DynamicCast<UbPort>(NodeList::GetNode(m_hostNodeId)->GetDevice(tp->GetSport()))
                  : nullptr;
-    m_currentRate = m_initialRate;
-    m_targetRate = m_initialRate;
-    m_nextAvailableSendTime = Simulator::Now();
+    m_rate.currentRate = m_initialRate;
+    m_rate.targetRate = m_initialRate;
+    m_rate.nextAvailableSendTime = Simulator::Now();
     InitTrackedEvents();
 }
 
@@ -271,7 +266,7 @@ UbHostDcqcn::IsCcLimited(uint32_t bytes)
         return false;
     }
 
-    const bool limited = Simulator::Now() < m_nextAvailableSendTime;
+    const bool limited = Simulator::Now() < m_rate.nextAvailableSendTime;
     if (limited)
     {
         SchedulePacingWakeup();
@@ -310,12 +305,13 @@ UbHostDcqcn::EnsureSenderStartState()
         controller = node != nullptr ? node->GetObject<UbController>() : nullptr;
         activeFlows = controller != nullptr ? controller->GetActiveSenderFlowCount() : 0u;
     }
-    const uint64_t startRate = activeFlows == 0 ? m_lineRate.GetBitRate() : m_initialRate.GetBitRate();
+    const uint64_t startRate =
+        activeFlows == 0 ? m_lineRate.GetBitRate() : m_initialRate.GetBitRate();
     const uint64_t clampedStartRate = ClampBitRate(startRate);
 
-    m_currentRate = DataRate(clampedStartRate);
-    m_targetRate = DataRate(clampedStartRate);
-    m_nextAvailableSendTime = Simulator::Now();
+    m_rate.currentRate = DataRate(clampedStartRate);
+    m_rate.targetRate = DataRate(clampedStartRate);
+    m_rate.nextAvailableSendTime = Simulator::Now();
     m_senderStarted = true;
     TraceSenderState("START");
 
@@ -329,7 +325,8 @@ UbHostDcqcn::EnsureSenderStartState()
 void
 UbHostDcqcn::TraceSenderState(const char* reason) const
 {
-    if (!m_congestionCtrlEnabled || !m_senderStarted || m_hostNodeId == UINT32_MAX || m_tp == nullptr)
+    if (!m_congestionCtrlEnabled || !m_senderStarted || m_hostNodeId == UINT32_MAX ||
+        m_tp == nullptr)
     {
         return;
     }
@@ -337,49 +334,24 @@ UbHostDcqcn::TraceSenderState(const char* reason) const
     utils::UbUtils::DcqcnSenderStateNotify(m_hostNodeId,
                                            m_tp->GetTpn(),
                                            reason,
-                                           m_alpha,
-                                           m_currentRate.GetBitRate(),
-                                           m_targetRate.GetBitRate(),
-                                           m_bytesSinceLastIncrease,
-                                           m_timeRecoveryEvents,
-                                           m_byteRecoveryEvents);
+                                           m_rate.alpha,
+                                           m_rate.currentRate.GetBitRate(),
+                                           m_rate.targetRate.GetBitRate(),
+                                           m_rate.bytesSinceLastIncrease,
+                                           m_rate.timeRecoveryEvents,
+                                           m_rate.byteRecoveryEvents);
 }
 
 uint64_t
 UbHostDcqcn::ClampBitRate(uint64_t bitRate) const
 {
-    return std::max<uint64_t>(1u, std::min<uint64_t>(bitRate, m_lineRate.GetBitRate()));
+    return DcqcnRateState::ClampBitRate(bitRate, m_lineRate);
 }
 
 void
 UbHostDcqcn::ApplyRecoveryIncrease(bool byteDriven)
 {
-    if (byteDriven)
-    {
-        ++m_byteRecoveryEvents;
-    }
-    else
-    {
-        ++m_timeRecoveryEvents;
-    }
-
-    if (std::max(m_timeRecoveryEvents, m_byteRecoveryEvents) < m_fastRecoveryLimit)
-    {
-        m_currentRate = DataRate(ClampBitRate(AverageRate(m_currentRate, m_targetRate).GetBitRate()));
-        TraceSenderState(byteDriven ? "BYTE_RECOVERY" : "TIMER_RECOVERY");
-        return;
-    }
-
-    if (std::min(m_timeRecoveryEvents, m_byteRecoveryEvents) > m_fastRecoveryLimit)
-    {
-        m_targetRate = DataRate(ClampBitRate(m_targetRate.GetBitRate() + m_rateHai.GetBitRate()));
-    }
-    else
-    {
-        m_targetRate = DataRate(ClampBitRate(m_targetRate.GetBitRate() + m_rateAi.GetBitRate()));
-    }
-
-    m_currentRate = DataRate(ClampBitRate(AverageRate(m_currentRate, m_targetRate).GetBitRate()));
+    m_rate.Recover(byteDriven, m_lineRate, m_fastRecoveryLimit, m_rateAi, m_rateHai);
     TraceSenderState(byteDriven ? "BYTE_RECOVERY" : "TIMER_RECOVERY");
 }
 
@@ -392,7 +364,11 @@ UbHostDcqcn::EmitPendingCnp()
     }
 
     m_tp->EnqueueDcqcnCnp(m_pendingEcn, m_pendingLocation);
-    utils::UbUtils::DcqcnCnpNotify(m_hostNodeId, m_tp->GetTpn(), "TX", m_pendingEcn, m_pendingLocation);
+    utils::UbUtils::DcqcnCnpNotify(m_hostNodeId,
+                                   m_tp->GetTpn(),
+                                   "TX",
+                                   m_pendingEcn,
+                                   m_pendingLocation);
     m_lastCnpSent = Simulator::Now();
     m_hasSentCnp = true;
     m_pendingMarked = false;
@@ -403,9 +379,9 @@ UbHostDcqcn::EmitPendingCnp()
 void
 UbHostDcqcn::ResetRecoveryState()
 {
-    m_timeRecoveryEvents = 0;
-    m_byteRecoveryEvents = 0;
-    m_bytesSinceLastIncrease = 0;
+    m_rate.timeRecoveryEvents = 0;
+    m_rate.byteRecoveryEvents = 0;
+    m_rate.bytesSinceLastIncrease = 0;
     CancelTrackedEvent(m_rateIncreaseEvent, m_rateIncreaseTrackedEvents);
     CancelTrackedEvent(m_alphaEvent, m_alphaTrackedEvents);
     m_rateIncreaseEvent = ScheduleRateIncrease();
@@ -447,7 +423,7 @@ UbHostDcqcn::HandleAlphaTimer()
         return;
     }
 
-    m_alpha = (1.0 - m_g) * m_alpha;
+    m_rate.DecayAlpha(m_g);
     TraceSenderState("ALPHA_DECAY");
     m_alphaEvent = ScheduleAlphaUpdate();
 }
@@ -483,7 +459,8 @@ UbHostDcqcn::SchedulePacingWakeup()
     }
 
     const Time now = Simulator::Now();
-    const Time delay = m_nextAvailableSendTime > now ? (m_nextAvailableSendTime - now) : Time(0);
+    const Time delay =
+        m_rate.nextAvailableSendTime > now ? (m_rate.nextAvailableSendTime - now) : Time(0);
     m_pacingWakeupEvent = SchedulePacing(delay);
 }
 
@@ -511,13 +488,13 @@ UbHostDcqcn::OnSenderTransportIdle()
     CancelTrackedEvent(m_alphaEvent, m_alphaTrackedEvents);
     CancelTrackedEvent(m_pacingWakeupEvent, m_pacingTrackedEvents);
     m_senderStarted = false;
-    m_alpha = 1.0;
-    m_currentRate = m_initialRate;
-    m_targetRate = m_initialRate;
-    m_timeRecoveryEvents = 0;
-    m_byteRecoveryEvents = 0;
-    m_bytesSinceLastIncrease = 0;
-    m_nextAvailableSendTime = Simulator::Now();
+    m_rate.alpha = 1.0;
+    m_rate.currentRate = m_initialRate;
+    m_rate.targetRate = m_initialRate;
+    m_rate.timeRecoveryEvents = 0;
+    m_rate.byteRecoveryEvents = 0;
+    m_rate.bytesSinceLastIncrease = 0;
+    m_rate.nextAvailableSendTime = Simulator::Now();
 }
 
 void
@@ -597,25 +574,16 @@ UbHostDcqcn::OnSenderDataPacketSent(uint32_t psn, uint32_t size)
 
     EnsureSenderStartState();
 
-    if (!m_congestionCtrlEnabled || m_currentRate.GetBitRate() == 0)
+    if (!m_congestionCtrlEnabled || m_rate.currentRate.GetBitRate() == 0)
     {
         return;
     }
 
-    if (m_nextAvailableSendTime < Simulator::Now())
-    {
-        m_nextAvailableSendTime = Simulator::Now();
-    }
+    m_rate.PacketSent(size, Simulator::Now());
 
-    const uint64_t bits = static_cast<uint64_t>(size) * 8u;
-    const double seconds =
-        static_cast<double>(bits) / static_cast<double>(m_currentRate.GetBitRate());
-    m_nextAvailableSendTime += Seconds(seconds);
-    m_bytesSinceLastIncrease += size;
-
-    while (m_byteCounterThreshold > 0 && m_bytesSinceLastIncrease >= m_byteCounterThreshold)
+    while (m_byteCounterThreshold > 0 && m_rate.bytesSinceLastIncrease >= m_byteCounterThreshold)
     {
-        m_bytesSinceLastIncrease -= m_byteCounterThreshold;
+        m_rate.bytesSinceLastIncrease -= m_byteCounterThreshold;
         HandleByteCounterEvent();
     }
 }
@@ -650,27 +618,16 @@ UbHostDcqcn::OnSenderCongestionNotification(TpOpcode opcode,
 
     utils::UbUtils::DcqcnCnpNotify(m_hostNodeId, m_tp->GetTpn(), "RX", ecn, location);
 
-    m_targetRate = m_currentRate;
-
-    const double cutFactor = 1.0 - m_alpha / 2.0;
-    const double cutBitRate = static_cast<double>(m_currentRate.GetBitRate()) * cutFactor;
-    const uint64_t nextBitRate = ClampBitRate(static_cast<uint64_t>(cutBitRate));
-    const uint64_t previousBitRate = m_currentRate.GetBitRate();
-    m_currentRate = DataRate(nextBitRate);
-    const Time now = Simulator::Now();
-    if (previousBitRate > 0 && m_nextAvailableSendTime > now && nextBitRate > 0)
+    const bool hasDebt = m_rate.nextAvailableSendTime > Simulator::Now();
+    m_rate.Congestion(m_lineRate, m_g, Simulator::Now());
+    if (hasDebt)
     {
-        const Time outstandingDebt = m_nextAvailableSendTime - now;
-        const double rescale =
-            static_cast<double>(previousBitRate) / static_cast<double>(nextBitRate);
-        m_nextAvailableSendTime = now + Seconds(outstandingDebt.GetSeconds() * rescale);
         if (m_pacingWakeupEvent.IsPending())
         {
             CancelTrackedEvent(m_pacingWakeupEvent, m_pacingTrackedEvents);
         }
         SchedulePacingWakeup();
     }
-    m_alpha = (1.0 - m_g) * m_alpha + m_g;
     TraceSenderState("CNP_RATE_CUT");
     ResetRecoveryState();
 }
@@ -698,11 +655,12 @@ UbSwitchDcqcn::GetTypeId(void)
                           UintegerValue(5 * 1024),
                           MakeUintegerAccessor(&UbSwitchDcqcn::m_kminBytes),
                           MakeUintegerChecker<uint32_t>())
-            .AddAttribute("KmaxBytes",
-                          "DCQCN queue occupancy in bytes at which the marking probability reaches Pmax.",
-                          UintegerValue(200 * 1024),
-                          MakeUintegerAccessor(&UbSwitchDcqcn::m_kmaxBytes),
-                          MakeUintegerChecker<uint32_t>())
+            .AddAttribute(
+                "KmaxBytes",
+                "DCQCN queue occupancy in bytes at which the marking probability reaches Pmax.",
+                UintegerValue(200 * 1024),
+                MakeUintegerAccessor(&UbSwitchDcqcn::m_kmaxBytes),
+                MakeUintegerChecker<uint32_t>())
             .AddAttribute("Pmax",
                           "DCQCN marking probability at KmaxBytes in the RED-ECN linear region.",
                           DoubleValue(0.01),
@@ -726,7 +684,8 @@ UbSwitchDcqcn::OnSwitchAttached(Ptr<UbSwitch> sw)
 uint64_t
 UbSwitchDcqcn::GetOutPortBacklogBytes(uint32_t outPort) const
 {
-    NS_ASSERT_MSG(m_switch != nullptr, "UbSwitchDcqcn must bind to a switch before queue inspection");
+    NS_ASSERT_MSG(m_switch != nullptr,
+                  "UbSwitchDcqcn must bind to a switch before queue inspection");
 
     return m_switch->GetQueueManager()->GetOutPortQueueBacklogBytes(outPort);
 }
@@ -769,13 +728,8 @@ UbSwitchDcqcn::MaybeMarkPacket(uint32_t outPort, Ptr<Packet> p)
         return;
     }
 
-    double markProbability = 1.0;
-    if (m_kmaxBytes > m_kminBytes && totalQueueOccupancy <= m_kmaxBytes)
-    {
-        const double occupancySpan = static_cast<double>(m_kmaxBytes - m_kminBytes);
-        markProbability =
-            m_pmax * (static_cast<double>(totalQueueOccupancy - m_kminBytes) / occupancySpan);
-    }
+    const double markProbability =
+        DcqcnMarkProbability(totalQueueOccupancy, m_kminBytes, m_kmaxBytes, m_pmax);
 
     if (m_random->GetValue() > markProbability)
     {
@@ -795,10 +749,8 @@ UbSwitchDcqcn::MaybeMarkPacket(uint32_t outPort, Ptr<Packet> p)
                                     markProbability);
 
     NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
-                     << " outPort=" << outPort
-                     << " totalQueueOccupancy=" << totalQueueOccupancy
-                     << " markProbability=" << markProbability
-                     << " set FECN");
+                     << " outPort=" << outPort << " totalQueueOccupancy=" << totalQueueOccupancy
+                     << " markProbability=" << markProbability << " set FECN");
 }
 
 void

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+#include "ns3/boolean.h"
 #include "ns3/ethernet-header.h"
 #include "ns3/ethernet-trailer.h"
 #include "ns3/node.h"
@@ -97,11 +98,12 @@ class ReadFaultLink : public UbLink
 class RoceReadTest : public TestCase
 {
   public:
-    explicit RoceReadTest(uint32_t bytes, ReadMode mode = ReadMode::BASIC)
+    explicit RoceReadTest(uint32_t bytes, ReadMode mode = ReadMode::BASIC, bool dcqcn = false)
         : TestCase("Read bytes=" + std::to_string(bytes) +
-                   " mode=" + std::to_string(static_cast<int>(mode))),
+                   " mode=" + std::to_string(static_cast<int>(mode)) + (dcqcn ? " DCQCN" : "")),
           m_bytes(bytes),
-          m_mode(mode)
+          m_mode(mode),
+          m_dcqcn(dcqcn)
     {
     }
 
@@ -227,6 +229,10 @@ class RoceReadTest : public TestCase
         ip.SetDestination(Ipv4Address("10.5.0.2"));
         ip.SetProtocol(17);
         ip.SetTtl(64);
+        if (m_dcqcn && m_mode == ReadMode::INVALID_RETRY)
+        {
+            ip.SetTos(3);
+        }
         ip.SetPayloadSize(packet->GetSize());
         ip.EnableChecksum();
         packet->AddHeader(ip);
@@ -337,6 +343,10 @@ class RoceReadTest : public TestCase
         RoceBthHeader bth;
         packet->RemoveHeader(bth);
         packet->RemoveAtEnd(4 + bth.GetPadCount());
+        if (bth.GetOpcode() == RoceBthHeader::CNP)
+        {
+            ++m_cnpFrames;
+        }
         if (m_mode == ReadMode::PIPELINE_GAP && bth.GetOpcode() == 0x11 && bth.GetPsn() == 4 &&
             m_completions.size() == 1)
         {
@@ -474,6 +484,11 @@ class RoceReadTest : public TestCase
                                                 Mac48Address::ConvertFrom(right->GetAddress()));
         m_requester = requester;
         m_responder = responder;
+        if (m_dcqcn)
+        {
+            responder->SetAttribute("DcqcnEnabled", BooleanValue(true));
+            responder->SetAttribute("InitialRate", DataRateValue(DataRate("4Gbps")));
+        }
         m_source = source;
         m_left = left;
         m_mtu = m_mode == ReadMode::BASIC ? 4096 : 4;
@@ -741,6 +756,7 @@ class RoceReadTest : public TestCase
         if (m_mode == ReadMode::INVALID_RETRY)
         {
             NS_TEST_ASSERT_MSG_GT_OR_EQ(m_invalidRequests, 3u, "address/key/length each validated");
+            NS_TEST_ASSERT_MSG_EQ(m_cnpFrames, 0u, "invalid Read suffixes cannot generate CNP");
         }
         if (m_mode == ReadMode::INVALID_RETIRE)
         {
@@ -803,6 +819,7 @@ class RoceReadTest : public TestCase
 
     uint32_t m_bytes;
     ReadMode m_mode;
+    bool m_dcqcn;
     uint32_t m_firstPsn{0}, m_mtu{4096}, m_invalidRequests{0};
     Ptr<RoceTransportService> m_requester, m_responder;
     Ptr<RoceNetDevice> m_source, m_left;
@@ -811,7 +828,7 @@ class RoceReadTest : public TestCase
     std::vector<uint32_t> m_requestPsns;
     bool m_firstResponseAfterPriorExecution{false};
     bool m_laterAckBeforeRead{false}, m_implicitAckDuringReplay{false};
-    uint32_t m_writeFrames{0}, m_ackFrames{0};
+    uint32_t m_writeFrames{0}, m_ackFrames{0}, m_cnpFrames{0};
     bool m_reverseSubmitted{false};
     uint32_t m_executions{0}, m_requests{0}, m_responses{0};
     std::vector<uint8_t> m_payload;
@@ -870,6 +887,9 @@ class RoceReadSuite : public TestSuite
         AddTestCase(new RoceReadTest(10, ReadMode::MULTI_GAP), TestCase::Duration::QUICK);
         AddTestCase(new RoceReadTest(10, ReadMode::REENTRANT_SUBMIT), TestCase::Duration::QUICK);
         AddTestCase(new RoceReadTest(40, ReadMode::ACK_REPLAY_ORDER), TestCase::Duration::QUICK);
+        AddTestCase(new RoceReadTest(40, ReadMode::ACK_REPLAY_ORDER, true),
+                    TestCase::Duration::QUICK);
+        AddTestCase(new RoceReadTest(10, ReadMode::INVALID_RETRY, true), TestCase::Duration::QUICK);
         AddTestCase(new RoceReadTest(10, ReadMode::FUTURE_REPLAY), TestCase::Duration::QUICK);
         AddTestCase(new RoceReadTest(10, ReadMode::MULTI_GAP_COMPLETION),
                     TestCase::Duration::QUICK);

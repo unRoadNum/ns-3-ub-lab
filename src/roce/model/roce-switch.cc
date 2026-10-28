@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "roce-switch.h"
 
+#include "ns3/boolean.h"
+#include "ns3/dcqcn-rate.h"
+#include "ns3/double.h"
 #include "ns3/ipv4-header.h"
 #include "ns3/log.h"
 #include "ns3/node.h"
+#include "ns3/random-variable-stream.h"
 #include "ns3/tag.h"
-#include "ns3/ub-switch-output.h"
 #include "ns3/ub-ingress-queue.h"
+#include "ns3/ub-switch-output.h"
+#include "ns3/uinteger.h"
 
 #include <algorithm>
 #include <array>
@@ -24,29 +29,43 @@ class RoceNextHopTag : public Tag
   public:
     static TypeId GetTypeId()
     {
-        static TypeId tid = TypeId("ns3::RoceNextHopTag").SetParent<Tag>()
-                                .AddConstructor<RoceNextHopTag>();
+        static TypeId tid =
+            TypeId("ns3::RoceNextHopTag").SetParent<Tag>().AddConstructor<RoceNextHopTag>();
         return tid;
     }
-    TypeId GetInstanceTypeId() const override { return GetTypeId(); }
-    uint32_t GetSerializedSize() const override { return 6; }
+
+    TypeId GetInstanceTypeId() const override
+    {
+        return GetTypeId();
+    }
+
+    uint32_t GetSerializedSize() const override
+    {
+        return 6;
+    }
+
     void Serialize(TagBuffer buffer) const override
     {
         uint8_t bytes[6];
         address.CopyTo(bytes);
         buffer.Write(bytes, 6);
     }
+
     void Deserialize(TagBuffer buffer) override
     {
         uint8_t bytes[6];
         buffer.Read(bytes, 6);
         address.CopyFrom(bytes);
     }
-    void Print(std::ostream& os) const override { os << address; }
+
+    void Print(std::ostream& os) const override
+    {
+        os << address;
+    }
+
     Mac48Address address;
 };
-}
-
+} // namespace
 
 TypeId
 RoceSwitch::GetTypeId()
@@ -56,6 +75,30 @@ RoceSwitch::GetTypeId()
             .SetParent<Object>()
             .SetGroupName("Roce")
             .AddConstructor<RoceSwitch>()
+            .AddAttribute("EcnEnabled",
+                          "Mark ECT IPv4 packets using the selected class backlog.",
+                          BooleanValue(false),
+                          MakeBooleanAccessor(&RoceSwitch::m_ecnEnabled),
+                          MakeBooleanChecker())
+            .AddAttribute("KminBytes",
+                          "DCQCN marking lower queue threshold in frame bytes.",
+                          UintegerValue(5 * 1024),
+                          MakeUintegerAccessor(&RoceSwitch::m_kminBytes),
+                          MakeUintegerChecker<uint32_t>())
+            .AddAttribute("KmaxBytes",
+                          "DCQCN marking upper queue threshold in frame bytes.",
+                          UintegerValue(200 * 1024),
+                          MakeUintegerAccessor(&RoceSwitch::m_kmaxBytes),
+                          MakeUintegerChecker<uint32_t>())
+            .AddAttribute("Pmax",
+                          "DCQCN linear marking probability at KmaxBytes.",
+                          DoubleValue(.01),
+                          MakeDoubleAccessor(&RoceSwitch::m_pmax),
+                          MakeDoubleChecker<double>(0., 1.))
+            .AddTraceSource("EcnMarked",
+                            "IP CE marking: output, traffic class, backlog, probability.",
+                            MakeTraceSourceAccessor(&RoceSwitch::m_ecnMarked),
+                            "ns3::RoceSwitch::EcnMarkedCallback")
             .AddAttribute("InPortProcessingDelay",
                           "Latency before an admitted frame reaches its output.",
                           TimeValue(NanoSeconds(0)),
@@ -66,10 +109,11 @@ RoceSwitch::GetTypeId()
                           StringValue("SP"),
                           MakeStringAccessor(&RoceSwitch::m_scheduler),
                           MakeStringChecker())
-            .AddTraceSource("Drop",
-                            "Forwarding drop reason: 1 malformed, 2 no route, 3 TTL, 4 buffer, 5 output MTU.",
-                            MakeTraceSourceAccessor(&RoceSwitch::m_drop),
-                            "ns3::RoceSwitch::DropCallback");
+            .AddTraceSource(
+                "Drop",
+                "Forwarding drop reason: 1 malformed, 2 no route, 3 TTL, 4 buffer, 5 output MTU.",
+                MakeTraceSourceAccessor(&RoceSwitch::m_drop),
+                "ns3::RoceSwitch::DropCallback");
     return tid;
 }
 
@@ -139,7 +183,7 @@ RoceSwitch::GetOutputPriorityBytes(uint32_t output, uint8_t priority) const
 {
     const uint32_t trafficClass = MapPriorityToTrafficClass(priority);
     NS_ABORT_MSG_IF(!m_queueManager, "RoCE switch fabric is not initialized");
-    return m_queueManager->GetOutPortBufferUsed(output, trafficClass) +
+    return m_queueManager->GetOutPortVoqBytes(output, trafficClass) +
            m_ports.at(output)->GetEgressPriorityBytes(priority);
 }
 
@@ -161,7 +205,10 @@ void
 RoceSwitch::InitializeFabric()
 {
     Ptr<Node> node = GetObject<Node>();
-    if (m_fabric != nullptr || m_ports.size() != node->GetNDevices()) return;
+    if (m_fabric != nullptr || m_ports.size() != node->GetNDevices())
+    {
+        return;
+    }
     const uint32_t portCount = static_cast<uint32_t>(m_ports.size());
     m_fabric = CreateObject<UbSwitchFabric>();
     m_fabric->ConfigureVoqs(portCount, m_trafficClassCount);
@@ -178,8 +225,7 @@ RoceSwitch::InitializeFabric()
     m_allocator->InitForFabric(portCount, m_trafficClassCount);
     m_queueManager = CreateObject<UbQueueManager>();
     m_queueManager->SetOwnerNode(node);
-    m_queueManager->SetEgressQueueBytesQuery(
-        MakeCallback(&RoceSwitch::GetOutputEgressBytes, this));
+    m_queueManager->SetEgressQueueBytesQuery(MakeCallback(&RoceSwitch::GetOutputEgressBytes, this));
     m_queueManager->SetVLNum(m_trafficClassCount);
     m_queueManager->SetPortsNum(portCount);
     m_queueManager->Init();
@@ -229,15 +275,19 @@ RoceSwitch::IsSourceLimited(Ptr<UbIngressQueue>) const
 bool
 RoceSwitch::EnqueueOutput(uint32_t output, uint32_t, uint32_t trafficClass, Ptr<Packet> packet)
 {
-    if (packet == nullptr || trafficClass == 0 || trafficClass >= m_trafficClassCount) return false;
+    if (packet == nullptr || trafficClass == 0 || trafficClass >= m_trafficClassCount)
+    {
+        return false;
+    }
     RoceNextHopTag nextHop;
-    if (!packet->PeekPacketTag(nextHop)) return false;
+    if (!packet->PeekPacketTag(nextHop))
+    {
+        return false;
+    }
     const uint32_t frameBytes = RoceNetDevice::GetFrameBytes(packet->GetSize());
     m_queueManager->AddEgressBufferedBytes(frameBytes);
-    const bool accepted = m_ports[output]->SendWithPriority(packet,
-                                                             nextHop.address,
-                                                             0x0800,
-                                                             trafficClass - 1);
+    const bool accepted =
+        m_ports[output]->SendWithPriority(packet, nextHop.address, 0x0800, trafficClass - 1);
     if (!accepted)
     {
         m_queueManager->RemoveEgressBufferedBytes(frameBytes);
@@ -249,7 +299,8 @@ void
 RoceSwitch::CommitOutput(Ptr<UbIngressQueue> source,
                          uint32_t input,
                          uint32_t trafficClass,
-                         Ptr<Packet>, uint32_t accountingBytes)
+                         Ptr<Packet>,
+                         uint32_t accountingBytes)
 {
     auto port = m_ports.at(source->GetOutPortId());
     m_queueManager->PopFromVoq(input, source->GetOutPortId(), trafficClass, accountingBytes);
@@ -274,7 +325,10 @@ void
 RoceSwitch::TxReady(uint32_t output)
 {
     Ptr<UbSwitchOutput> adapter = m_ports.at(output)->GetSwitchOutput();
-    if (adapter != nullptr) adapter->TriggerAllocator();
+    if (adapter != nullptr)
+    {
+        adapter->TriggerAllocator();
+    }
 }
 
 uint64_t
@@ -293,7 +347,10 @@ RoceSwitch::NotifyEgressDequeued(uint32_t bytes)
 }
 
 bool
-RoceSwitch::Receive(Ptr<NetDevice> inputDevice, Ptr<const Packet> input, uint16_t protocol, const Address&)
+RoceSwitch::Receive(Ptr<NetDevice> inputDevice,
+                    Ptr<const Packet> input,
+                    uint16_t protocol,
+                    const Address&)
 {
     // Forward IPv4 by its own header fields. RC opcode/QPN remain opaque in transit.
     if (protocol != 0x0800 || input->GetSize() < 20)
@@ -323,8 +380,10 @@ RoceSwitch::Receive(Ptr<NetDevice> inputDevice, Ptr<const Packet> input, uint16_
     key.priority = GetDscpPriority(ipv4.GetTos() >> 2);
     key.routingType = RoutingType::PER_FLOW_SHORTEST_PATHS;
     bool shortest = false;
-    const int outputId = m_routingProcess->GetOutPortForEndpoint(
-        key, shortest, static_cast<uint16_t>(inputDevice->GetIfIndex()));
+    const int outputId =
+        m_routingProcess->GetOutPortForEndpoint(key,
+                                                shortest,
+                                                static_cast<uint16_t>(inputDevice->GetIfIndex()));
     if (outputId < 0 || static_cast<size_t>(outputId) >= m_ports.size())
     {
         m_drop(input, 2);
@@ -371,7 +430,8 @@ RoceSwitch::Receive(Ptr<NetDevice> inputDevice, Ptr<const Packet> input, uint16_
                                                inPort,
                                                static_cast<uint32_t>(outputId),
                                                trafficClass,
-                                               packet, accountingBytes));
+                                               packet,
+                                               accountingBytes));
     return true;
 }
 
@@ -379,13 +439,56 @@ void
 RoceSwitch::AdmitPacket(uint32_t input,
                         uint32_t output,
                         uint32_t trafficClass,
-                        Ptr<Packet> datagram, uint32_t accountingBytes)
+                        Ptr<Packet> datagram,
+                        uint32_t accountingBytes)
 {
-    if (!datagram || m_fabric == nullptr) return;
+    if (!datagram || m_fabric == nullptr)
+    {
+        return;
+    }
     if (m_fabric->CompleteIngressProcessing(datagram, input, output, trafficClass, accountingBytes))
     {
-        m_ports.at(output)->GetSwitchOutput()->TriggerAllocator();
+        MaybeMarkPacket(output, trafficClass, datagram);
+        if (m_fabric != nullptr)
+        {
+            m_ports.at(output)->GetSwitchOutput()->TriggerAllocator();
+        }
     }
+}
+
+void
+RoceSwitch::MaybeMarkPacket(uint32_t output, uint32_t trafficClass, Ptr<Packet> packet)
+{
+    if (!m_ecnEnabled)
+    {
+        return;
+    }
+    Ipv4Header ip;
+    packet->PeekHeader(ip);
+    const uint8_t ecn = ip.GetTos() & 3;
+    if (ecn == 0 || ecn == 3)
+    {
+        return;
+    }
+    const uint64_t backlog = GetOutputPriorityBytes(output, trafficClass - 1);
+    const double probability = DcqcnMarkProbability(backlog, m_kminBytes, m_kmaxBytes, m_pmax);
+    if (backlog <= m_kminBytes)
+    {
+        return;
+    }
+    if (m_ecnRandom == nullptr)
+    {
+        m_ecnRandom = CreateObject<UniformRandomVariable>();
+    }
+    if (m_ecnRandom->GetValue() > probability)
+    {
+        return;
+    }
+    packet->RemoveHeader(ip);
+    ip.SetTos((ip.GetTos() & 0xfc) | 3);
+    ip.EnableChecksum();
+    packet->AddHeader(ip);
+    m_ecnMarked(output, trafficClass, backlog, probability);
 }
 
 void
@@ -395,7 +498,10 @@ RoceSwitch::DoDispose()
     {
         event.Cancel();
     }
-    if (m_allocator) m_allocator->DoDispose();
+    if (m_allocator)
+    {
+        m_allocator->DoDispose();
+    }
     if (m_fabric)
     {
         m_fabric->Shutdown();
@@ -405,7 +511,10 @@ RoceSwitch::DoDispose()
         port->SetReceiveCallback(NetDevice::ReceiveCallback());
         port->SetTxReadyCallback(RoceNetDevice::TxReadyCallback());
         port->SetEgressDequeuedCallback(RoceNetDevice::EgressDequeuedCallback());
-        if (auto adapter = port->GetSwitchOutput()) adapter->Dispose();
+        if (auto adapter = port->GetSwitchOutput())
+        {
+            adapter->Dispose();
+        }
         port->SetSwitchOutput(nullptr);
     }
     m_processing.clear();

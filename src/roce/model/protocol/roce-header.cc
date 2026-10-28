@@ -33,7 +33,7 @@ RoceBthHeader::Serialize(Buffer::Iterator i) const
 {
     i.WriteU8(m_opcode);
     i.WriteU8(m_padCount << 4); // SE=0, migration=0, transport version=0
-    i.WriteHtonU16(0xffff);
+    i.WriteHtonU16(m_pkey);
     i.WriteHtonU32(m_destinationQp & 0x00ffffff); // FECN/BECN/reserved + 24-bit destination QPN
     i.WriteHtonU32((m_ackRequest ? 0x80000000u : 0) | m_psn); // ACK request/reserved + 24-bit PSN
 }
@@ -43,7 +43,7 @@ RoceBthHeader::Deserialize(Buffer::Iterator i)
 {
     m_opcode = i.ReadU8();
     m_padCount = (i.ReadU8() >> 4) & 3;
-    i.ReadU16();
+    m_pkey = i.ReadNtohU16();
     m_destinationQp = i.ReadNtohU32() & 0x00ffffff;
     uint32_t psn = i.ReadNtohU32();
     m_ackRequest = (psn & 0x80000000u) != 0;

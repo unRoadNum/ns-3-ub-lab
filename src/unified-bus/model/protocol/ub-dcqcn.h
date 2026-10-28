@@ -2,15 +2,18 @@
 #ifndef UB_DCQCN_H
 #define UB_DCQCN_H
 
+#include "ns3/data-rate.h"
+#include "ns3/dcqcn-rate.h"
 #include "ns3/event-id.h"
 #include "ns3/nstime.h"
 #include "ns3/ptr.h"
-#include "ns3/data-rate.h"
 #include "ns3/ub-congestion-control.h"
 #include "ns3/ub-lifecycle.h"
+
 #include <cstdint>
 
-namespace ns3 {
+namespace ns3
+{
 
 class Packet;
 class UbSwitch;
@@ -20,7 +23,7 @@ class UniformRandomVariable;
 
 class UbDcqcn : public UbCongestionControl
 {
-public:
+  public:
     static TypeId GetTypeId(void);
 
     UbDcqcn();
@@ -29,7 +32,7 @@ public:
 
 class UbHostDcqcn : public UbDcqcn
 {
-public:
+  public:
     static TypeId GetTypeId(void);
 
     UbHostDcqcn();
@@ -52,9 +55,21 @@ public:
     void OnSenderTransportIdle() override;
     void OnTpDestroyRequested() override;
 
-    DataRate GetCurrentRateForTest() const { return m_currentRate; }
-    DataRate GetTargetRateForTest() const { return m_targetRate; }
-    Time GetNextAvailableSendTimeForTest() const { return m_nextAvailableSendTime; }
+    DataRate GetCurrentRateForTest() const
+    {
+        return m_rate.currentRate;
+    }
+
+    DataRate GetTargetRateForTest() const
+    {
+        return m_rate.targetRate;
+    }
+
+    Time GetNextAvailableSendTimeForTest() const
+    {
+        return m_rate.nextAvailableSendTime;
+    }
+
     void ApplySyntheticCnpForTest();
 
   private:
@@ -92,21 +107,15 @@ public:
     bool m_pendingMarked{false};
     uint8_t m_pendingEcn{0};
     bool m_pendingLocation{false};
-    double m_alpha{1.0};
+    DcqcnRateState m_rate;
     double m_g{1.0 / 256.0};
     DataRate m_lineRate;
     DataRate m_initialRate;
-    DataRate m_currentRate;
-    DataRate m_targetRate;
-    Time m_nextAvailableSendTime;
     Time m_rateIncreaseTimer;
     Time m_alphaUpdateInterval;
     uint64_t m_byteCounterThreshold{10 * 1024 * 1024};
-    uint64_t m_bytesSinceLastIncrease{0};
     DataRate m_rateAi;
     DataRate m_rateHai;
-    uint32_t m_timeRecoveryEvents{0};
-    uint32_t m_byteRecoveryEvents{0};
     uint32_t m_fastRecoveryLimit{5};
     EventId m_rateIncreaseEvent;
     EventId m_alphaEvent;
@@ -122,7 +131,7 @@ public:
 
 class UbSwitchDcqcn : public UbDcqcn
 {
-public:
+  public:
     static TypeId GetTypeId(void);
 
     UbSwitchDcqcn();
@@ -132,7 +141,7 @@ public:
     void OnSwitchPostEnqueue(uint32_t inPort, uint32_t outPort, Ptr<Packet> p) override;
     void OnSwitchPostDequeue(uint32_t inPort, uint32_t outPort, Ptr<Packet> p) override;
 
-private:
+  private:
     uint64_t GetOutPortBacklogBytes(uint32_t outPort) const;
     void MaybeMarkPacket(uint32_t outPort, Ptr<Packet> p);
 

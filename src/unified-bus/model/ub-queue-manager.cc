@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ub-queue-manager.h"
+
 #include "ub-port.h"
+
 #include "ns3/node.h"
 #include "ns3/uinteger.h"
+
 #include <algorithm>
 
-namespace ns3 {
+namespace ns3
+{
 
 NS_OBJECT_ENSURE_REGISTERED(UbQueueManager);
 NS_LOG_COMPONENT_DEFINE("UbQueueManager");
@@ -15,59 +19,69 @@ UbQueueManager::UbQueueManager()
 {
 }
 
-TypeId UbQueueManager::GetTypeId(void)
+TypeId
+UbQueueManager::GetTypeId(void)
 {
-    static TypeId tid = TypeId("ns3::UbQueueManager")
-        .SetParent<Object>()
-        .SetGroupName("UnifiedBus")
-        .AddConstructor<UbQueueManager>()
-        .AddTraceSource("OutPortBufferBytes",
-        "Current total out-port VOQ occupancy in bytes after an update.",
-        MakeTraceSourceAccessor(&UbQueueManager::m_traceOutPortBufferBytes),
-        "ns3::UbQueueManager::OutPortBufferBytes")
-        .AddTraceSource("IngressQueueOccupancyBytes",
-        "Current ingress queue occupancy in bytes after an update.",
-        MakeTraceSourceAccessor(&UbQueueManager::m_traceIngressQueueOccupancyBytes),
-        "ns3::TracedCallback::Uint32Uint32Uint64")
-        .AddAttribute("ReservePerQueueBytes",
-        "Per-queue reserve in bytes. Queue means one ingress (port, VL) queue.",
-        UintegerValue(DEFAULT_RESERVE_PER_QUEUE_BYTES),
-        MakeUintegerAccessor(&UbQueueManager::m_reservePerQueueBytes),
-        MakeUintegerChecker<uint32_t>())
-        .AddAttribute("SharedPoolBytes",
-        "Global shared ingress pool in bytes. Bytes beyond reserve consume this pool before headroom.",
-        UintegerValue(DEFAULT_SHARED_POOL_BYTES),
-        MakeUintegerAccessor(&UbQueueManager::m_sharedPoolBytes),
-        MakeUintegerChecker<uint64_t>())
-        .AddAttribute("AlphaShift",
-        "Dynamic threshold shift for the global shared pool. "
-        "xoff = (SharedPoolBytes - GlobalSharedUsedBytes) >> alpha. 0 = no per-queue fairness limit.",
-        UintegerValue(DEFAULT_ALPHA_SHIFT),
-        MakeUintegerAccessor(&UbQueueManager::m_alphaShift),
-        MakeUintegerChecker<uint32_t>())
-        .AddAttribute("HeadroomPerPortBytes",
-        "Per-port headroom in bytes for absorbing in-flight packets during PFC pause.",
-        UintegerValue(DEFAULT_HEADROOM_PER_PORT_BYTES),
-        MakeUintegerAccessor(&UbQueueManager::m_headroomPerPortBytes),
-        MakeUintegerChecker<uint32_t>())
-        // TODO: expose dynamic-PFC config from UbPfc (or another flow-control config owner)
-        // instead of QueueManager. QueueManager keeps these knobs for now because it owns the
-        // shared-pool/headroom accounting and computes dynamic xon/xoff thresholds.
-        .AddAttribute("DynamicPfcResumeGapBytes",
-        "Dynamic PFC resume gap in bytes. xon = max(xoff - gap, 0). Larger gaps delay resume and reduce pause/resume oscillation.",
-        UintegerValue(DEFAULT_DYNAMIC_PFC_RESUME_GAP_BYTES),
-        MakeUintegerAccessor(&UbQueueManager::m_dynamicPfcResumeGapBytes),
-        MakeUintegerChecker<uint32_t>())
-        .AddAttribute("PaperDynamicPfcBeta",
-        "Paper-style dynamic PFC beta for the DCQCN paper \"Congestion Control for Large-Scale RDMA Deployments\". "
-        "Threshold = beta * max(SharedPoolBytes - globalOccupancy, 0) / priorities.",
-        UintegerValue(DEFAULT_PAPER_DYNAMIC_PFC_BETA),
-        MakeUintegerAccessor(&UbQueueManager::m_paperDynamicPfcBeta),
-        MakeUintegerChecker<uint32_t>());
+    static TypeId tid =
+        TypeId("ns3::UbQueueManager")
+            .SetParent<Object>()
+            .SetGroupName("UnifiedBus")
+            .AddConstructor<UbQueueManager>()
+            .AddTraceSource("OutPortBufferBytes",
+                            "Current total out-port VOQ occupancy in bytes after an update.",
+                            MakeTraceSourceAccessor(&UbQueueManager::m_traceOutPortBufferBytes),
+                            "ns3::UbQueueManager::OutPortBufferBytes")
+            .AddTraceSource(
+                "IngressQueueOccupancyBytes",
+                "Current ingress queue occupancy in bytes after an update.",
+                MakeTraceSourceAccessor(&UbQueueManager::m_traceIngressQueueOccupancyBytes),
+                "ns3::TracedCallback::Uint32Uint32Uint64")
+            .AddAttribute("ReservePerQueueBytes",
+                          "Per-queue reserve in bytes. Queue means one ingress (port, VL) queue.",
+                          UintegerValue(DEFAULT_RESERVE_PER_QUEUE_BYTES),
+                          MakeUintegerAccessor(&UbQueueManager::m_reservePerQueueBytes),
+                          MakeUintegerChecker<uint32_t>())
+            .AddAttribute("SharedPoolBytes",
+                          "Global shared ingress pool in bytes. Bytes beyond reserve consume this "
+                          "pool before headroom.",
+                          UintegerValue(DEFAULT_SHARED_POOL_BYTES),
+                          MakeUintegerAccessor(&UbQueueManager::m_sharedPoolBytes),
+                          MakeUintegerChecker<uint64_t>())
+            .AddAttribute("AlphaShift",
+                          "Dynamic threshold shift for the global shared pool. "
+                          "xoff = (SharedPoolBytes - GlobalSharedUsedBytes) >> alpha. 0 = no "
+                          "per-queue fairness limit.",
+                          UintegerValue(DEFAULT_ALPHA_SHIFT),
+                          MakeUintegerAccessor(&UbQueueManager::m_alphaShift),
+                          MakeUintegerChecker<uint32_t>())
+            .AddAttribute(
+                "HeadroomPerPortBytes",
+                "Per-port headroom in bytes for absorbing in-flight packets during PFC pause.",
+                UintegerValue(DEFAULT_HEADROOM_PER_PORT_BYTES),
+                MakeUintegerAccessor(&UbQueueManager::m_headroomPerPortBytes),
+                MakeUintegerChecker<uint32_t>())
+            // TODO: expose dynamic-PFC config from UbPfc (or another flow-control config owner)
+            // instead of QueueManager. QueueManager keeps these knobs for now because it owns the
+            // shared-pool/headroom accounting and computes dynamic xon/xoff thresholds.
+            .AddAttribute("DynamicPfcResumeGapBytes",
+                          "Dynamic PFC resume gap in bytes. xon = max(xoff - gap, 0). Larger gaps "
+                          "delay resume and reduce pause/resume oscillation.",
+                          UintegerValue(DEFAULT_DYNAMIC_PFC_RESUME_GAP_BYTES),
+                          MakeUintegerAccessor(&UbQueueManager::m_dynamicPfcResumeGapBytes),
+                          MakeUintegerChecker<uint32_t>())
+            .AddAttribute(
+                "PaperDynamicPfcBeta",
+                "Paper-style dynamic PFC beta for the DCQCN paper \"Congestion Control for "
+                "Large-Scale RDMA Deployments\". "
+                "Threshold = beta * max(SharedPoolBytes - globalOccupancy, 0) / priorities.",
+                UintegerValue(DEFAULT_PAPER_DYNAMIC_PFC_BETA),
+                MakeUintegerAccessor(&UbQueueManager::m_paperDynamicPfcBeta),
+                MakeUintegerChecker<uint32_t>());
     return tid;
 }
 
-void UbQueueManager::Init()
+void
+UbQueueManager::Init()
 {
     NS_ABORT_MSG_IF(m_alphaShift >= 64, "UbQueueManager AlphaShift must be < 64");
 
@@ -91,39 +105,46 @@ void UbQueueManager::Init()
     m_totalHeadroomBytes = static_cast<uint64_t>(m_headroomPerPortBytes) * m_portsNum;
     m_totalReservedBytes = static_cast<uint64_t>(m_reservePerQueueBytes) * m_vlNum * m_portsNum;
 
-    if (m_sharedPoolBytes == 0) {
-        NS_LOG_DEBUG("SharedPoolBytes is 0; ingress admission degenerates to reserve + optional headroom");
+    if (m_sharedPoolBytes == 0)
+    {
+        NS_LOG_DEBUG(
+            "SharedPoolBytes is 0; ingress admission degenerates to reserve + optional headroom");
     }
 
-    if (m_headroomPerPortBytes == 0) {
-        NS_LOG_DEBUG("HeadroomPerPortBytes is 0; packets beyond reserve/shared limits will be dropped immediately");
+    if (m_headroomPerPortBytes == 0)
+    {
+        NS_LOG_DEBUG("HeadroomPerPortBytes is 0; packets beyond reserve/shared limits will be "
+                     "dropped immediately");
     }
 
     uint64_t maxXoffThresh = GetDynamicPauseThresholdBytes();
 
-    if (m_sharedPoolBytes > 0 && m_dynamicPfcResumeGapBytes > maxXoffThresh) {
-        NS_LOG_WARN("DynamicPfcResumeGapBytes (" << m_dynamicPfcResumeGapBytes
-                    << ") > max xoff threshold (" << maxXoffThresh
-                    << " = sharedPool " << m_sharedPoolBytes << " >> " << m_alphaShift
-                    << "), PFC xon watermark is below zero — PFC will only resume when "
-                    "sharedUsed drops to 0. Consider reducing DynamicPfcResumeGapBytes or AlphaShift.");
+    if (m_sharedPoolBytes > 0 && m_dynamicPfcResumeGapBytes > maxXoffThresh)
+    {
+        NS_LOG_WARN(
+            "DynamicPfcResumeGapBytes ("
+            << m_dynamicPfcResumeGapBytes << ") > max xoff threshold (" << maxXoffThresh
+            << " = sharedPool " << m_sharedPoolBytes << " >> " << m_alphaShift
+            << "), PFC xon watermark is below zero — PFC will only resume when "
+               "sharedUsed drops to 0. Consider reducing DynamicPfcResumeGapBytes or AlphaShift.");
     }
 
-    NS_LOG_DEBUG("UbQueueManager Init: reservePerQueue=" << m_reservePerQueueBytes
-                 << " sharedPoolGlobal=" << m_sharedPoolBytes
+    NS_LOG_DEBUG("UbQueueManager Init: reservePerQueue="
+                 << m_reservePerQueueBytes << " sharedPoolGlobal=" << m_sharedPoolBytes
                  << " headroomPerPort=" << m_headroomPerPortBytes
                  << " totalReserved=" << m_totalReservedBytes
-                 << " totalHeadroom=" << m_totalHeadroomBytes
-                 << " totalIngressBudget=" << (m_totalReservedBytes + m_totalHeadroomBytes + m_sharedPoolBytes)
+                 << " totalHeadroom=" << m_totalHeadroomBytes << " totalIngressBudget="
+                 << (m_totalReservedBytes + m_totalHeadroomBytes + m_sharedPoolBytes)
                  << " alphaShift=" << m_alphaShift
                  << " dynamicPfcResumeGapBytes=" << m_dynamicPfcResumeGapBytes);
 }
 
 // ========== VOQ Dual-View Operations ==========
 
-bool UbQueueManager::IsLocallyGeneratedControlFrame(uint32_t inPort,
-                                                    uint32_t outPort,
-                                                    uint32_t priority) const
+bool
+UbQueueManager::IsLocallyGeneratedControlFrame(uint32_t inPort,
+                                               uint32_t outPort,
+                                               uint32_t priority) const
 {
     // Unified-bus reserves (inPort == outPort, priority == 0) for locally generated control
     // frames. This is a simulator tradeoff, not a UB protocol rule: it lets the switch/VOQ hot
@@ -131,10 +152,11 @@ bool UbQueueManager::IsLocallyGeneratedControlFrame(uint32_t inPort,
     return priority == 0 && inPort == outPort;
 }
 
-bool UbQueueManager::CheckVoqSpace(uint32_t inPort, uint32_t outPort, 
-                                    uint32_t priority, uint32_t pSize)
+bool
+UbQueueManager::CheckVoqSpace(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize)
 {
-    if (IsLocallyGeneratedControlFrame(inPort, outPort, priority)) {
+    if (IsLocallyGeneratedControlFrame(inPort, outPort, priority))
+    {
         return true;
     }
 
@@ -143,24 +165,30 @@ bool UbQueueManager::CheckVoqSpace(uint32_t inPort, uint32_t outPort,
     return inPortOk && outPortOk;
 }
 
-bool UbQueueManager::CheckInPortSpace(uint32_t inPort, uint32_t priority, uint32_t pSize)
+bool
+UbQueueManager::CheckInPortSpace(uint32_t inPort, uint32_t priority, uint32_t pSize)
 {
     return CheckIngressAdmission(inPort, priority, pSize);
 }
 
-bool UbQueueManager::CheckOutPortSpace(uint32_t outPort, uint32_t priority, uint32_t pSize)
+bool
+UbQueueManager::CheckOutPortSpace(uint32_t outPort, uint32_t priority, uint32_t pSize)
 {
-    NS_LOG_DEBUG("CheckOutPortSpace: outPort=" << outPort 
-                 << " pri=" << priority
-                 << " currentUsed=" << m_outPortBuffer[outPort][priority]
-                 << " newUsage=" << m_outPortBuffer[outPort][priority] + pSize);
-    return true;  // OutPort视图无物理限制，不用于丢包决策
+    NS_LOG_DEBUG("CheckOutPortSpace: outPort=" << outPort << " pri=" << priority << " currentUsed="
+                                               << m_outPortBuffer[outPort][priority] << " newUsage="
+                                               << m_outPortBuffer[outPort][priority] + pSize);
+    return true; // OutPort视图无物理限制，不用于丢包决策
 }
 
-void UbQueueManager::PushToVoq(uint32_t inPort, uint32_t outPort,
-                                uint32_t priority, uint32_t pSize, bool recovery)
+void
+UbQueueManager::PushToVoq(uint32_t inPort,
+                          uint32_t outPort,
+                          uint32_t priority,
+                          uint32_t pSize,
+                          bool recovery)
 {
-    if (IsLocallyGeneratedControlFrame(inPort, outPort, priority)) {
+    if (IsLocallyGeneratedControlFrame(inPort, outPort, priority))
+    {
         m_ingressControlBytes[inPort][priority] += pSize;
         m_outPortControlBytes[outPort][priority] += pSize;
         m_totalVoqBufferedBytes += pSize;
@@ -182,19 +210,26 @@ void UbQueueManager::PushToVoq(uint32_t inPort, uint32_t outPort,
     m_outPortBuffer[outPort][priority] += pSize;
     m_totalVoqBufferedBytes += pSize;
     m_totalOutPortVoqBufferedBytes[outPort] += pSize;
-    m_traceIngressQueueOccupancyBytes(inPort, priority, GetQueueIngressTotalBytes(inPort, priority));
+    m_traceIngressQueueOccupancyBytes(inPort,
+                                      priority,
+                                      GetQueueIngressTotalBytes(inPort, priority));
     m_traceOutPortBufferBytes(outPort, GetTotalOutPortBufferUsed(outPort));
 
-    NS_LOG_DEBUG("PushToVoq: inPort=" << inPort << " outPort=" << outPort
-                 << " pri=" << priority << " size=" << pSize
-                 << " | inPortBuf=" << m_inPortBuffer[inPort][priority]
-                 << " outPortBuf=" << m_outPortBuffer[outPort][priority]);
+    NS_LOG_DEBUG("PushToVoq: inPort=" << inPort << " outPort=" << outPort << " pri=" << priority
+                                      << " size=" << pSize
+                                      << " | inPortBuf=" << m_inPortBuffer[inPort][priority]
+                                      << " outPortBuf=" << m_outPortBuffer[outPort][priority]);
 }
 
-void UbQueueManager::PopFromVoq(uint32_t inPort, uint32_t outPort,
-                                 uint32_t priority, uint32_t pSize, bool recovery)
+void
+UbQueueManager::PopFromVoq(uint32_t inPort,
+                           uint32_t outPort,
+                           uint32_t priority,
+                           uint32_t pSize,
+                           bool recovery)
 {
-    if (IsLocallyGeneratedControlFrame(inPort, outPort, priority)) {
+    if (IsLocallyGeneratedControlFrame(inPort, outPort, priority))
+    {
         NS_ASSERT_MSG(m_ingressControlBytes[inPort][priority] >= pSize,
                       "Ingress control accounting underflow");
         NS_ASSERT_MSG(m_outPortControlBytes[outPort][priority] >= pSize,
@@ -227,13 +262,15 @@ void UbQueueManager::PopFromVoq(uint32_t inPort, uint32_t outPort,
                   "Out-port VOQ total accounting underflow");
     m_totalOutPortVoqBufferedBytes[outPort] -= pSize;
     m_outPortBuffer[outPort][priority] -= pSize;
-    m_traceIngressQueueOccupancyBytes(inPort, priority, GetQueueIngressTotalBytes(inPort, priority));
+    m_traceIngressQueueOccupancyBytes(inPort,
+                                      priority,
+                                      GetQueueIngressTotalBytes(inPort, priority));
     m_traceOutPortBufferBytes(outPort, GetTotalOutPortBufferUsed(outPort));
 
-    NS_LOG_DEBUG("PopFromVoq: inPort=" << inPort << " outPort=" << outPort
-                 << " pri=" << priority << " size=" << pSize
-                 << " | inPortBuf=" << m_inPortBuffer[inPort][priority]
-                 << " outPortBuf=" << m_outPortBuffer[outPort][priority]);
+    NS_LOG_DEBUG("PopFromVoq: inPort=" << inPort << " outPort=" << outPort << " pri=" << priority
+                                       << " size=" << pSize
+                                       << " | inPortBuf=" << m_inPortBuffer[inPort][priority]
+                                       << " outPortBuf=" << m_outPortBuffer[outPort][priority]);
 }
 
 void
@@ -249,7 +286,9 @@ UbQueueManager::PushToInPortProcessing(uint32_t inPort,
     m_inPortProcessingBytes[inPort][priority] += pSize;
     m_outPortProcessingBytes[outPort][priority] += pSize;
     m_totalProcessingBytes += pSize;
-    m_traceIngressQueueOccupancyBytes(inPort, priority, GetQueueIngressTotalBytes(inPort, priority));
+    m_traceIngressQueueOccupancyBytes(inPort,
+                                      priority,
+                                      GetQueueIngressTotalBytes(inPort, priority));
     m_traceOutPortBufferBytes(outPort, GetTotalOutPortBufferUsed(outPort));
 }
 
@@ -265,8 +304,7 @@ UbQueueManager::MoveInPortProcessingToVoq(uint32_t inPort,
                   "In-port processing accounting underflow");
     NS_ASSERT_MSG(m_outPortProcessingBytes[outPort][priority] >= pSize,
                   "Out-port processing accounting underflow");
-    NS_ASSERT_MSG(m_totalProcessingBytes >= pSize,
-                  "Total processing accounting underflow");
+    NS_ASSERT_MSG(m_totalProcessingBytes >= pSize, "Total processing accounting underflow");
 
     m_inPortProcessingBytes[inPort][priority] -= pSize;
     m_outPortProcessingBytes[outPort][priority] -= pSize;
@@ -274,7 +312,9 @@ UbQueueManager::MoveInPortProcessingToVoq(uint32_t inPort,
     m_outPortBuffer[outPort][priority] += pSize;
     m_totalVoqBufferedBytes += pSize;
     m_totalOutPortVoqBufferedBytes[outPort] += pSize;
-    m_traceIngressQueueOccupancyBytes(inPort, priority, GetQueueIngressTotalBytes(inPort, priority));
+    m_traceIngressQueueOccupancyBytes(inPort,
+                                      priority,
+                                      GetQueueIngressTotalBytes(inPort, priority));
     m_traceOutPortBufferBytes(outPort, GetTotalOutPortBufferUsed(outPort));
 }
 
@@ -300,8 +340,8 @@ UbQueueManager::MoveVoqOutputAssociation(uint32_t inPort,
     m_traceOutPortBufferBytes(oldOutPort, GetTotalOutPortBufferUsed(oldOutPort));
     m_traceOutPortBufferBytes(newOutPort, GetTotalOutPortBufferUsed(newOutPort));
     NS_LOG_DEBUG("MoveVoqOutputAssociation: inPort=" << inPort << " oldOutPort=" << oldOutPort
-                                                    << " newOutPort=" << newOutPort
-                                                    << " pri=" << priority << " size=" << pSize);
+                                                     << " newOutPort=" << newOutPort
+                                                     << " pri=" << priority << " size=" << pSize);
 }
 
 void
@@ -374,9 +414,9 @@ UbQueueManager::AdmitPendingRecoveryToVoq(uint32_t inPort,
 
 void
 UbQueueManager::RemovePendingRecoveryBytes(uint32_t inPort,
-                                            uint32_t priority,
-                                            uint32_t pSize,
-                                            bool ingressHeld)
+                                           uint32_t priority,
+                                           uint32_t pSize,
+                                           bool ingressHeld)
 {
     NS_ASSERT_MSG(m_pendingRecoveryBytes[inPort][priority] >= pSize,
                   "Pending recovery accounting underflow");
@@ -399,15 +439,18 @@ UbQueueManager::GetQueuePendingRecoveryBytes(uint32_t inPort, uint32_t priority)
 
 // ========== 查询接口：InPort视图 ==========
 
-uint64_t UbQueueManager::GetQueueIngressNonHeadroomBytes(uint32_t inPort, uint32_t priority) const
+uint64_t
+UbQueueManager::GetQueueIngressNonHeadroomBytes(uint32_t inPort, uint32_t priority) const
 {
     return m_inPortBuffer[inPort][priority];
 }
 
-uint64_t UbQueueManager::GetPortIngressNonHeadroomBytes(uint32_t inPort) const
+uint64_t
+UbQueueManager::GetPortIngressNonHeadroomBytes(uint32_t inPort) const
 {
     uint64_t sum = 0;
-    for (uint32_t i = 0; i < m_vlNum; i++) {
+    for (uint32_t i = 0; i < m_vlNum; i++)
+    {
         sum += m_inPortBuffer[inPort][i];
     }
     return sum;
@@ -415,21 +458,31 @@ uint64_t UbQueueManager::GetPortIngressNonHeadroomBytes(uint32_t inPort) const
 
 // ========== 查询接口：OutPort视图 ==========
 
-uint64_t UbQueueManager::GetOutPortBufferUsed(uint32_t outPort, uint32_t priority)
+uint64_t
+UbQueueManager::GetOutPortBufferUsed(uint32_t outPort, uint32_t priority)
 {
     return m_outPortBuffer[outPort][priority] + m_outPortProcessingBytes[outPort][priority];
 }
 
-uint64_t UbQueueManager::GetTotalOutPortBufferUsed(uint32_t outPort) const
+uint64_t
+UbQueueManager::GetOutPortVoqBytes(uint32_t outPort, uint32_t priority) const
+{
+    return m_outPortBuffer[outPort][priority] + m_outPortControlBytes[outPort][priority];
+}
+
+uint64_t
+UbQueueManager::GetTotalOutPortBufferUsed(uint32_t outPort) const
 {
     uint64_t processingBytes = 0;
-    for (uint32_t priority = 0; priority < m_vlNum; ++priority) {
+    for (uint32_t priority = 0; priority < m_vlNum; ++priority)
+    {
         processingBytes += m_outPortProcessingBytes[outPort][priority];
     }
     return m_totalOutPortVoqBufferedBytes[outPort] + processingBytes;
 }
 
-void UbQueueManager::SetReservePerQueueBytes(uint32_t size)
+void
+UbQueueManager::SetReservePerQueueBytes(uint32_t size)
 {
     m_reservePerQueueBytes = size;
 }
@@ -442,7 +495,8 @@ UbQueueManager::GetOutPortEgressBytes(uint32_t outPort) const
         return m_egressQueueBytesQuery(outPort);
     }
     // Standalone QueueManager fixtures have no owning port or egress queue.
-    if (m_ownerNode == nullptr) {
+    if (m_ownerNode == nullptr)
+    {
         return 0;
     }
     Ptr<UbPort> port = DynamicCast<UbPort>(m_ownerNode->GetDevice(outPort));
@@ -463,16 +517,18 @@ UbQueueManager::GetOutPortQueueBacklogBytes(uint32_t outPort) const
 
 // ========== Three-Tier Buffer ==========
 
-bool UbQueueManager::CheckIngressAdmission(uint32_t inPort, uint32_t priority, uint32_t pSize)
+bool
+UbQueueManager::CheckIngressAdmission(uint32_t inPort, uint32_t priority, uint32_t pSize)
 {
     const auto portOcc = GetIngressPortOccupancy(inPort);
     const uint64_t portHdrmUsed = portOcc.headroom_bytes;
 
-    if (m_hdrmBytes[inPort][priority] > 0) {
-        if (portHdrmUsed + pSize > m_headroomPerPortBytes) {
-            NS_LOG_DEBUG("CheckIngressAdmission DROP (sticky hdrm full): inPort=" << inPort
-                         << " pri=" << priority
-                         << " portHdrmUsed=" << portHdrmUsed
+    if (m_hdrmBytes[inPort][priority] > 0)
+    {
+        if (portHdrmUsed + pSize > m_headroomPerPortBytes)
+        {
+            NS_LOG_DEBUG("CheckIngressAdmission DROP (sticky hdrm full): inPort="
+                         << inPort << " pri=" << priority << " portHdrmUsed=" << portHdrmUsed
                          << " hdrmLimit=" << m_headroomPerPortBytes);
             return false;
         }
@@ -480,7 +536,8 @@ bool UbQueueManager::CheckIngressAdmission(uint32_t inPort, uint32_t priority, u
     }
 
     uint64_t newBytes = m_inPortBuffer[inPort][priority] + pSize;
-    if (newBytes <= m_reservePerQueueBytes) {
+    if (newBytes <= m_reservePerQueueBytes)
+    {
         return true;
     }
 
@@ -489,37 +546,45 @@ bool UbQueueManager::CheckIngressAdmission(uint32_t inPort, uint32_t priority, u
     bool hdrmFull = (portHdrmUsed + pSize > m_headroomPerPortBytes);
     bool willUseHdrm = (sharedAfter > xoffThresh);
 
-    if (hdrmFull && willUseHdrm) {
-        NS_LOG_DEBUG("CheckIngressAdmission DROP: inPort=" << inPort
-                     << " pri=" << priority
-                     << " portHdrmUsed=" << portHdrmUsed
-                     << " hdrmLimit=" << m_headroomPerPortBytes
-                     << " sharedAfter=" << sharedAfter
+    if (hdrmFull && willUseHdrm)
+    {
+        NS_LOG_DEBUG("CheckIngressAdmission DROP: inPort="
+                     << inPort << " pri=" << priority << " portHdrmUsed=" << portHdrmUsed
+                     << " hdrmLimit=" << m_headroomPerPortBytes << " sharedAfter=" << sharedAfter
                      << " xoffThresh=" << xoffThresh);
         return false;
     }
     return true;
 }
 
-void UbQueueManager::UpdateIngressAdmission(uint32_t inPort, uint32_t priority, uint32_t pSize)
+void
+UbQueueManager::UpdateIngressAdmission(uint32_t inPort, uint32_t priority, uint32_t pSize)
 {
-    if (m_hdrmBytes[inPort][priority] > 0) {
+    if (m_hdrmBytes[inPort][priority] > 0)
+    {
         m_hdrmBytes[inPort][priority] += pSize;
         return;
     }
 
     uint64_t newBytes = m_inPortBuffer[inPort][priority] + pSize;
 
-    if (newBytes <= m_reservePerQueueBytes) {
+    if (newBytes <= m_reservePerQueueBytes)
+    {
         m_inPortBuffer[inPort][priority] += pSize;
-    } else {
+    }
+    else
+    {
         uint64_t thresh = GetIngressAdmissionThresholdBytes(inPort, priority);
         uint64_t sharedAfter = newBytes - m_reservePerQueueBytes;
-        if (sharedAfter > thresh) {
-            NS_ASSERT_MSG(m_headroomPerPortBytes > 0,
-                          "Headroom admission should only trigger when HeadroomPerPortBytes is positive");
+        if (sharedAfter > thresh)
+        {
+            NS_ASSERT_MSG(
+                m_headroomPerPortBytes > 0,
+                "Headroom admission should only trigger when HeadroomPerPortBytes is positive");
             m_hdrmBytes[inPort][priority] += pSize;
-        } else {
+        }
+        else
+        {
             uint64_t prevShared = GetQueueIngressSharedBytes(inPort, priority);
             m_inPortBuffer[inPort][priority] = newBytes;
             m_sharedUsedBytes += (sharedAfter - prevShared);
@@ -527,7 +592,8 @@ void UbQueueManager::UpdateIngressAdmission(uint32_t inPort, uint32_t priority, 
     }
 }
 
-void UbQueueManager::RemoveFromIngressAdmission(uint32_t inPort, uint32_t priority, uint32_t pSize)
+void
+UbQueueManager::RemoveFromIngressAdmission(uint32_t inPort, uint32_t priority, uint32_t pSize)
 {
     uint64_t fromHdrm = std::min(m_hdrmBytes[inPort][priority], static_cast<uint64_t>(pSize));
     uint64_t fromIngress = pSize - fromHdrm;
@@ -540,73 +606,85 @@ void UbQueueManager::RemoveFromIngressAdmission(uint32_t inPort, uint32_t priori
     uint64_t curShared = GetQueueIngressSharedBytes(inPort, priority);
     uint64_t freedShared = prevShared > curShared ? prevShared - curShared : 0;
     m_sharedUsedBytes -= std::min(freedShared, m_sharedUsedBytes);
-
-
 }
 
-
-uint64_t UbQueueManager::GetDynamicPauseThresholdBytes() const
+uint64_t
+UbQueueManager::GetDynamicPauseThresholdBytes() const
 {
-    uint64_t remaining = m_sharedPoolBytes > m_sharedUsedBytes ? m_sharedPoolBytes - m_sharedUsedBytes : 0;
+    uint64_t remaining =
+        m_sharedPoolBytes > m_sharedUsedBytes ? m_sharedPoolBytes - m_sharedUsedBytes : 0;
     return remaining >> m_alphaShift;
 }
 
-uint64_t UbQueueManager::GetDynamicResumeThresholdBytes() const
+uint64_t
+UbQueueManager::GetDynamicResumeThresholdBytes() const
 {
     uint64_t xoff = GetDynamicPauseThresholdBytes();
     return xoff > m_dynamicPfcResumeGapBytes ? xoff - m_dynamicPfcResumeGapBytes : 0;
 }
 
-uint64_t UbQueueManager::GetPaperBufferedBytes() const
+uint64_t
+UbQueueManager::GetPaperBufferedBytes() const
 {
     // Independent recovery VOQs do not own ingress; held pending entries still do.
     return GetSwitchTotalBufferedBytes() - m_recoveryVoqBytes + m_pendingRecoveryIngressBytes;
 }
 
-uint64_t UbQueueManager::GetPaperPauseThresholdBytes(uint64_t totalBufferedBytes) const
+uint64_t
+UbQueueManager::GetPaperPauseThresholdBytes(uint64_t totalBufferedBytes) const
 {
-    uint64_t remaining = m_sharedPoolBytes > totalBufferedBytes ? m_sharedPoolBytes - totalBufferedBytes : 0;
+    uint64_t remaining =
+        m_sharedPoolBytes > totalBufferedBytes ? m_sharedPoolBytes - totalBufferedBytes : 0;
     uint32_t priorities = DEFAULT_PAPER_DYNAMIC_PFC_PRIORITY_COUNT;
     return (static_cast<uint64_t>(m_paperDynamicPfcBeta) * remaining) / priorities;
 }
 
-uint64_t UbQueueManager::GetPaperResumeThresholdBytes(uint64_t totalBufferedBytes) const
+uint64_t
+UbQueueManager::GetPaperResumeThresholdBytes(uint64_t totalBufferedBytes) const
 {
     uint64_t xoff = GetPaperPauseThresholdBytes(totalBufferedBytes);
     constexpr uint64_t kPaperResumeGapBytes = 2ull * UB_MTU_BYTE;
     return xoff > kPaperResumeGapBytes ? xoff - kPaperResumeGapBytes : 0;
 }
 
-uint64_t UbQueueManager::GetSwitchTotalBufferedBytes() const
+uint64_t
+UbQueueManager::GetSwitchTotalBufferedBytes() const
 {
     return m_totalVoqBufferedBytes + m_totalProcessingBytes + m_totalEgressBufferedBytes;
 }
 
-uint64_t UbQueueManager::GetIngressAdmissionThresholdBytes(uint32_t, uint32_t) const
+uint64_t
+UbQueueManager::GetIngressAdmissionThresholdBytes(uint32_t, uint32_t) const
 {
-    if (m_paperDynamicAdmissionEnabled) {
+    if (m_paperDynamicAdmissionEnabled)
+    {
         return GetPaperPauseThresholdBytes(GetPaperBufferedBytes());
     }
     return GetDynamicPauseThresholdBytes();
 }
 
-uint64_t UbQueueManager::GetQueueIngressSharedBytes(uint32_t inPort, uint32_t priority) const
+uint64_t
+UbQueueManager::GetQueueIngressSharedBytes(uint32_t inPort, uint32_t priority) const
 {
     uint64_t used = m_inPortBuffer[inPort][priority];
     return used > m_reservePerQueueBytes ? used - m_reservePerQueueBytes : 0;
 }
 
-uint64_t UbQueueManager::GetQueueIngressHeadroomBytes(uint32_t inPort, uint32_t priority) const
+uint64_t
+UbQueueManager::GetQueueIngressHeadroomBytes(uint32_t inPort, uint32_t priority) const
 {
     return m_hdrmBytes[inPort][priority];
 }
 
-uint64_t UbQueueManager::GetQueueIngressTotalBytes(uint32_t inPort, uint32_t priority) const
+uint64_t
+UbQueueManager::GetQueueIngressTotalBytes(uint32_t inPort, uint32_t priority) const
 {
-    return GetQueueIngressNonHeadroomBytes(inPort, priority) + GetQueueIngressHeadroomBytes(inPort, priority);
+    return GetQueueIngressNonHeadroomBytes(inPort, priority) +
+           GetQueueIngressHeadroomBytes(inPort, priority);
 }
 
-UbIngressQueueOccupancy UbQueueManager::GetIngressQueueOccupancy(uint32_t inPort, uint32_t priority) const
+UbIngressQueueOccupancy
+UbQueueManager::GetIngressQueueOccupancy(uint32_t inPort, uint32_t priority) const
 {
     return {
         .total_bytes = GetQueueIngressTotalBytes(inPort, priority),
@@ -615,11 +693,13 @@ UbIngressQueueOccupancy UbQueueManager::GetIngressQueueOccupancy(uint32_t inPort
     };
 }
 
-UbIngressPortOccupancy UbQueueManager::GetIngressPortOccupancy(uint32_t inPort) const
+UbIngressPortOccupancy
+UbQueueManager::GetIngressPortOccupancy(uint32_t inPort) const
 {
     uint64_t nonHeadroomBytes = GetPortIngressNonHeadroomBytes(inPort);
     uint64_t headroomBytes = 0;
-    for (uint32_t priority = 0; priority < m_vlNum; ++priority) {
+    for (uint32_t priority = 0; priority < m_vlNum; ++priority)
+    {
         headroomBytes += m_hdrmBytes[inPort][priority];
     }
     return {
@@ -629,7 +709,8 @@ UbIngressPortOccupancy UbQueueManager::GetIngressPortOccupancy(uint32_t inPort) 
     };
 }
 
-UbSwitchBufferOccupancy UbQueueManager::GetSwitchBufferOccupancy() const
+UbSwitchBufferOccupancy
+UbQueueManager::GetSwitchBufferOccupancy() const
 {
     return {
         .shared_pool_used_bytes = m_sharedUsedBytes,
@@ -638,7 +719,8 @@ UbSwitchBufferOccupancy UbQueueManager::GetSwitchBufferOccupancy() const
     };
 }
 
-UbBufferProfileView UbQueueManager::GetBufferProfileView() const
+UbBufferProfileView
+UbQueueManager::GetBufferProfileView() const
 {
     return {
         .reserve_per_queue_bytes = m_reservePerQueueBytes,
@@ -647,22 +729,26 @@ UbBufferProfileView UbQueueManager::GetBufferProfileView() const
     };
 }
 
-uint64_t UbQueueManager::GetIngressControlBytes(uint32_t inPort, uint32_t priority) const
+uint64_t
+UbQueueManager::GetIngressControlBytes(uint32_t inPort, uint32_t priority) const
 {
     return m_ingressControlBytes[inPort][priority];
 }
 
-uint64_t UbQueueManager::GetOutPortControlBytes(uint32_t outPort, uint32_t priority) const
+uint64_t
+UbQueueManager::GetOutPortControlBytes(uint32_t outPort, uint32_t priority) const
 {
     return m_outPortControlBytes[outPort][priority];
 }
 
-void UbQueueManager::AddEgressBufferedBytes(uint32_t bytes)
+void
+UbQueueManager::AddEgressBufferedBytes(uint32_t bytes)
 {
     m_totalEgressBufferedBytes += bytes;
 }
 
-void UbQueueManager::RemoveEgressBufferedBytes(uint32_t bytes)
+void
+UbQueueManager::RemoveEgressBufferedBytes(uint32_t bytes)
 {
     NS_ASSERT_MSG(m_totalEgressBufferedBytes >= bytes, "Egress total accounting underflow");
     m_totalEgressBufferedBytes -= bytes;

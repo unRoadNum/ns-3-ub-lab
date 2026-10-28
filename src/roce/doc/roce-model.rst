@@ -43,6 +43,8 @@ The layout follows the responsibilities in ``src/unified-bus/``:
   replay retirement, mixed confirmation order and callback lifecycle.
 * ``test/roce-atomic-replay-test.cc`` covers CAS/FAA original values, pending and
   completed duplicates, shared Read/Atomic FIFO retirement and lifecycle.
+* ``test/roce-dcqcn-test.cc`` covers per-QP ECN/CNP, shared rate calculations,
+  wire pacing, traffic-class isolation, incast, recovery and owner shutdown.
 * ``examples/`` contains the runnable configuration and workload entry.
 
 Public headers retain their ``roce-`` filename when exported as
@@ -295,6 +297,55 @@ configuration examples use abstract zero original values, whereas
 requests, responses, retries, shared FIFO retirement and mixed-operation gaps
 through endpoints, switch fabric and links.
 
+ECN, CNP and DCQCN
+-----------------
+
+Set ``DcqcnEnabled 1`` and ``EcnEnabled 1`` in ``roce.conf`` to enable endpoint
+rate control and switch marking. Both default to zero. The switch samples the
+selected output traffic class's VOQ plus queued egress frame bytes after ingress
+processing. Processing reservations and other classes are excluded. ECT IPv4
+packets use the shared UB RED marking probability: zero through ``KminBytes``,
+linear to ``Pmax`` at ``KmaxBytes``, and one above that threshold. Non-ECT and
+already-CE packets retain their ECN bits; marking preserves DSCP.
+
+Valid CE packets generate an independent CNP for the configured peer QPN,
+including valid packets that expose an RC sequence gap. Malformed packets do
+not generate feedback. CNP uses opcode ``0x81``, 16 reserved zero bytes and
+the triggering packet's P_Key. It traverses actual queues and links, so loss,
+backpressure, serialization and propagation affect feedback. ``CnpIntervalNs``
+(default 50000) limits successful CNP submissions per receiving QP; feedback
+waits through temporary port rejection. Received CNP changes only its local
+destination QP's rate state.
+
+Each local QP's Write/Send data and Read responses share one outbound rate.
+The paired QP independently controls the reverse direction. Read requests,
+Atomic requests/responses, ACK/NAK and CNP use control qualification independent
+of the Write/Send window and DCQCN pacing. They still use the real priority
+queue and physical link. ``MaxReadOutstanding`` independently limits admitted
+Read/Atomic work. This exemption is the model's control-traffic policy.
+ACKs still follow preceding Read response submissions, including paced replays.
+
+The shared ``DcqcnRateState`` implements the existing UB alpha, rate-cut,
+recovery and pacing calculations. Each protocol owns its feedback codec and
+events. RoCE configuration accepts ``InitialRate`` (zero selects line rate),
+``AlphaGain`` (default 1/256), ``AlphaUpdateIntervalNs`` and
+``RateIncreaseTimerNs`` (both default 55000), ``ByteCounterThreshold`` (default
+10 MiB), ``FastRecoveryLimit`` (default five), ``RateAi`` (default 40 Mbps) and
+``HyperAiRate`` (default 100 Mbps). Rates clamp to the local line rate. Timers
+stop while idle and resume on the next controlled submission. The idle QP
+retains its rate and alpha; its next packet uses that saved rate without
+credit for elapsed idle time. Close drains accepted work; release, error,
+QP disposal and service disposal cancel congestion events. A disposed QP is
+terminal and reports ``IsError()`` true. A closed Write/Send/Read-only QP is
+automatically released after its final pending CNP and replay records drain.
+
+``Dscp`` selects data DSCP in 0..63. ``DscpPriority<N>`` maps DSCP N to Ethernet
+priority 0..7 on endpoints and switches; the default map is priority zero.
+``AckDscp`` and ``CnpDscp`` default to -1, which follows the related data class,
+and accept an explicit DSCP override. Configure consistent mappings along the
+path. ``DcqcnRate``, ``PacedCommit``, ``Cnp`` and switch ``EcnMarked`` traces
+expose rate changes, successful pacing charges and feedback/marking events.
+
 Wire format and byte accounting
 -------------------------------
 
@@ -311,6 +362,14 @@ IB payload padding aligns to four bytes and is followed by a four-byte ICRC
 placeholder.  IPv4 and UDP lengths include ICRC.  Ethernet adds a 14-byte
 header, minimum-frame padding if needed, and a four-byte FCS placeholder.
 Numeric ICRC/FCS validation is outside this stage.
+
+Let F include the Ethernet header, minimum-frame padding and FCS. Buffer and
+DWRR accounting use F. Wire-rate pacing uses F+20 bytes, including eight
+preamble/SFD bytes and twelve IFG bytes. At controlled rate R, each successful
+device submission sets ``nextEligible = max(now, nextEligible) + 8*(F+20)/R``.
+Retransmissions are charged again; rejected submissions do not consume pacing
+credit. The device serializes at line rate and accounts IFG once; pacing is
+the next submission's eligibility time, not another link serialization delay.
 
 For a five-byte Write, three bytes of IB padding produce a 48-byte UDP
 datagram, a 68-byte IPv4 datagram, and an 86-byte Ethernet frame.  The ACK
@@ -355,8 +414,7 @@ queued packets and resume service when the output becomes available.
 
 The shared fabric exposes per-priority headroom, occupancy and PFC threshold
 decisions for all eight Ethernet priorities.  Ethernet PFC MAC Control frame
-encoding, pause quanta, refresh and timer expiry remain in ticket 08.  ECN,
-CNP and DCQCN adaptation remain in ticket 07. Full MR/RQ/CQ/RNR
+encoding, pause quanta, refresh and timer expiry remain in ticket 08. Full MR/RQ/CQ/RNR
 semantics and numerical memory execution are later work.
 
 Specification sources
@@ -382,6 +440,9 @@ Release 2.1:
   pp.384--385.
 * RoCEv2 IPv4/UDP: Annex 17, CA17-6 p.2116 and CA17-21 p.2119 include ICRC
   in lengths.
+* RoCEv2 congestion management: Fig. 361 pp.2131--2132 (CNP layout),
+  CA17-44--46 pp.2131--2132 (valid CE feedback, per-QP rate cut and recovery),
+  and CA17-29 p.2124 (ignore BTH FECN/BECN).
 * Send/Write ACK acceptance versus target execution: section 9.7.5.1.6
   pp.361--362.
 

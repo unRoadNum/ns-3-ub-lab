@@ -30,6 +30,17 @@ class RoceBthHeader : public Header
     static constexpr uint8_t RC_ATOMIC_ACK = 0x12;
     static constexpr uint8_t RC_COMPARE_SWAP = 0x13;
     static constexpr uint8_t RC_FETCH_ADD = 0x14;
+    static constexpr uint8_t CNP = 0x81;
+
+    void SetPkey(uint16_t pkey)
+    {
+        m_pkey = pkey;
+    }
+
+    uint16_t GetPkey() const
+    {
+        return m_pkey;
+    }
 
     void SetOpcode(uint8_t opcode)
     {
@@ -93,6 +104,7 @@ class RoceBthHeader : public Header
     TypeId GetInstanceTypeId() const override;
 
   private:
+    uint16_t m_pkey{0xffff};
     uint8_t m_opcode{0};
     uint8_t m_padCount{0};
     bool m_ackRequest{false};

@@ -2,6 +2,7 @@
 #ifndef ROCE_QUEUE_PAIR_H
 #define ROCE_QUEUE_PAIR_H
 
+#include "ns3/dcqcn-rate.h"
 #include "ns3/event-id.h"
 #include "ns3/ipv4-address.h"
 #include "ns3/object.h"
@@ -43,11 +44,21 @@ class RoceQueuePair : public Object
 
     bool IsIdle() const
     {
-        return m_requests.empty() && !m_executionPending && !m_incoming.active &&
+        return !m_cnpPending && m_requests.empty() && !m_executionPending && !m_incoming.active &&
                m_incomingQueue.empty() && m_responseReplayRecords.empty() &&
                std::none_of(m_resultReplay.begin(), m_resultReplay.end(), [](const auto& record) {
                    return !record.data || record.nextSegment < record.segmentCount;
                });
+    }
+
+    DataRate GetSendRate() const
+    {
+        return m_rate.currentRate;
+    }
+
+    Time GetNextEligibleTime() const
+    {
+        return m_rate.nextAvailableSendTime;
     }
 
     bool IsClosed() const
@@ -104,6 +115,7 @@ class RoceQueuePair : public Object
         Ptr<Packet> data;
         uint64_t swapAdd{0};
         uint64_t compare{0};
+        uint8_t dscp{0};
         Ptr<Packet> receiveBuffer;
         uint32_t receiveCapacity{0};
     };
@@ -118,6 +130,7 @@ class RoceQueuePair : public Object
         RoceOperation operation{RoceOperation::WRITE};
         bool pending{false};
         EventId replayExpiryEvent;
+        uint8_t dscp{0};
     };
 
     /** Bounded Read/Atomic result, retained until the next negotiated FIFO turn. */
@@ -140,6 +153,15 @@ class RoceQueuePair : public Object
     std::deque<IncomingData> m_incomingQueue;
     IncomingData m_execution;
     std::deque<ResponseReplayRecord> m_responseReplayRecords;
+    DcqcnRateState m_rate;
+    EventId m_pacingEvent, m_rateIncreaseEvent, m_alphaEvent, m_cnpEvent;
+    bool m_rateRecoveryStarted{false};
+    bool m_pacingBlocked{false};
+    bool m_cnpPending{false}, m_hasSentCnp{false};
+    Time m_lastCnpSent{0};
+    uint16_t m_cnpPkey{0xffff};
+    uint8_t m_dscp{0}, m_receivedDscp{0}, m_cnpDataDscp{0};
+    int32_t m_ackDscp{-1}, m_cnpDscp{-1};
     bool m_closed{false};
     bool m_error{false};
     uint32_t m_localQpn{0};

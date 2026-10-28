@@ -2,59 +2,66 @@
 #ifndef UB_QUEUE_MANAGER_H
 #define UB_QUEUE_MANAGER_H
 
-#include <cstddef>
-#include "ns3/object.h"
-#include "ns3/packet.h"
-#include "ns3/simulator.h"
-#include "ns3/callback.h"
-#include "ns3/ub-ingress-queue.h"
-#include "ns3/ub-small-fifo-queue.h"
-#include "ns3/nstime.h"
 #include "ub-datatype.h"
 #include "ub-network-address.h"
 
-namespace ns3 {
+#include "ns3/callback.h"
+#include "ns3/nstime.h"
+#include "ns3/object.h"
+#include "ns3/packet.h"
+#include "ns3/simulator.h"
+#include "ns3/ub-ingress-queue.h"
+#include "ns3/ub-small-fifo-queue.h"
+
+#include <cstddef>
+
+namespace ns3
+{
 
 class Node;
 class UbPfcFixedDecisionHook;
 class UbPfcDynamicDecisionHook;
 class UbPfcPaperDynamicDecisionHook;
 
-constexpr uint32_t DEFAULT_RESERVE_PER_QUEUE_BYTES = 1048576;  // 1MB
-constexpr uint64_t DEFAULT_SHARED_POOL_BYTES       = 0;        // disabled
-constexpr uint32_t DEFAULT_HEADROOM_PER_PORT_BYTES = 0;        // disabled
-constexpr uint32_t DEFAULT_ALPHA_SHIFT             = 1;        // shared / 2
+constexpr uint32_t DEFAULT_RESERVE_PER_QUEUE_BYTES = 1048576; // 1MB
+constexpr uint64_t DEFAULT_SHARED_POOL_BYTES = 0;             // disabled
+constexpr uint32_t DEFAULT_HEADROOM_PER_PORT_BYTES = 0;       // disabled
+constexpr uint32_t DEFAULT_ALPHA_SHIFT = 1;                   // shared / 2
 constexpr uint32_t DEFAULT_DYNAMIC_PFC_RESUME_GAP_BYTES = 4 * 1024;
 constexpr uint32_t DEFAULT_PAPER_DYNAMIC_PFC_BETA = 8;
 constexpr uint32_t DEFAULT_PAPER_DYNAMIC_PFC_PRIORITY_COUNT = 8;
 
-struct UbIngressQueueOccupancy {
-    uint64_t total_bytes {0};
-    uint64_t shared_bytes {0};
-    uint64_t headroom_bytes {0};
+struct UbIngressQueueOccupancy
+{
+    uint64_t total_bytes{0};
+    uint64_t shared_bytes{0};
+    uint64_t headroom_bytes{0};
 };
 
-struct UbIngressPortOccupancy {
-    uint64_t non_headroom_bytes {0};
-    uint64_t headroom_bytes {0};
-    uint64_t total_bytes {0};
+struct UbIngressPortOccupancy
+{
+    uint64_t non_headroom_bytes{0};
+    uint64_t headroom_bytes{0};
+    uint64_t total_bytes{0};
 };
 
-struct UbSwitchBufferOccupancy {
-    uint64_t shared_pool_used_bytes {0};
-    uint64_t total_buffered_bytes {0};
-    uint64_t recovery_voq_bytes {0};
+struct UbSwitchBufferOccupancy
+{
+    uint64_t shared_pool_used_bytes{0};
+    uint64_t total_buffered_bytes{0};
+    uint64_t recovery_voq_bytes{0};
 };
 
-struct UbBufferProfileView {
-    uint64_t reserve_per_queue_bytes {0};
-    uint64_t shared_pool_bytes {0};
-    uint64_t headroom_per_port_bytes {0};
+struct UbBufferProfileView
+{
+    uint64_t reserve_per_queue_bytes{0};
+    uint64_t shared_pool_bytes{0};
+    uint64_t headroom_per_port_bytes{0};
 };
 
 /**
  * @brief VOQ Buffer统计管理模块（双视图：InPort + OutPort）
- * 
+ *
  * 架构说明：
  * - VOQ是Input-side的虚拟输出队列，按[outPort][priority][inPort]组织
  * - 本类提供两个统计视图：
@@ -62,16 +69,23 @@ struct UbBufferProfileView {
  *   2. OutPort视图：用于路由负载均衡和拥塞控制（检查出端口负载）
  * - 物理上只有一个包，但在两个视图中都有记录
  */
-class UbQueueManager : public Object {
-public:
+class UbQueueManager : public Object
+{
+  public:
     UbQueueManager();
-    ~UbQueueManager() {}
+
+    ~UbQueueManager()
+    {
+    }
+
     void Init();
     static TypeId GetTypeId(void);
+
     void SetOwnerNode(Ptr<Node> node)
     {
         m_ownerNode = node;
     }
+
     void SetEgressQueueBytesQuery(Callback<uint64_t, uint32_t> query)
     {
         m_egressQueueBytesQuery = query;
@@ -82,13 +96,14 @@ public:
     {
         m_vlNum = vlNum;
     }
+
     void SetPortsNum(uint32_t portsNum)
     {
         m_portsNum = portsNum;
     }
 
     // ========== VOQ Dual-View Operations ==========
-    
+
     /**
      * @brief 检查VOQ是否有空间容纳新包（检查双视图）
      * @param inPort 入端口
@@ -98,7 +113,7 @@ public:
      * @return true if both views have space
      */
     bool CheckVoqSpace(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize);
-    
+
     /**
      * @brief 检查InPort视图是否有空间（用于丢包判断）
      * @param inPort 入端口
@@ -107,7 +122,7 @@ public:
      * @return true if InPort buffer has space
      */
     bool CheckInPortSpace(uint32_t inPort, uint32_t priority, uint32_t pSize);
-    
+
     /**
      * @brief 查询OutPort视图的缓冲区占用（纯监控功能，不用于丢包决策）
      * @param outPort 出端口
@@ -116,20 +131,32 @@ public:
      * @return 统计信息，始终返回true（OutPort视图无物理缓冲区限制）
      */
     bool CheckOutPortSpace(uint32_t outPort, uint32_t priority, uint32_t pSize);
-    
+
     /**
      * @brief 包进入VOQ时调用（同时更新双视图）
      */
-    void PushToVoq(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize,
-                     bool recovery = false);
-    
+    void PushToVoq(uint32_t inPort,
+                   uint32_t outPort,
+                   uint32_t priority,
+                   uint32_t pSize,
+                   bool recovery = false);
+
     /**
      * @brief 包离开VOQ时调用（同时更新双视图）
      */
-    void PopFromVoq(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize,
-                     bool recovery = false);
-    void PushToInPortProcessing(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize);
-    void MoveInPortProcessingToVoq(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize);
+    void PopFromVoq(uint32_t inPort,
+                    uint32_t outPort,
+                    uint32_t priority,
+                    uint32_t pSize,
+                    bool recovery = false);
+    void PushToInPortProcessing(uint32_t inPort,
+                                uint32_t outPort,
+                                uint32_t priority,
+                                uint32_t pSize);
+    void MoveInPortProcessingToVoq(uint32_t inPort,
+                                   uint32_t outPort,
+                                   uint32_t priority,
+                                   uint32_t pSize);
 
     // ========== Detected-failure recovery transfer ==========
 
@@ -160,7 +187,8 @@ public:
     /** Record one egress/retry packet that is retained without ingress admission. */
     void AddPendingRecoveryBytes(uint32_t inPort, uint32_t priority, uint32_t pSize);
 
-    /** Admit a retained packet into a healthy VOQ, preserving ingress or using independent recovery storage. */
+    /** Admit a retained packet into a healthy VOQ, preserving ingress or using independent recovery
+     * storage. */
     void AdmitPendingRecoveryToVoq(uint32_t inPort,
                                    uint32_t newOutPort,
                                    uint32_t priority,
@@ -168,25 +196,34 @@ public:
                                    bool ingressHeld);
 
     /** Release retained recovery storage for a packet that is disposed instead of rerouted. */
-    void RemovePendingRecoveryBytes(uint32_t inPort, uint32_t priority, uint32_t pSize,
+    void RemovePendingRecoveryBytes(uint32_t inPort,
+                                    uint32_t priority,
+                                    uint32_t pSize,
                                     bool ingressHeld);
 
-    uint64_t GetPendingRecoveryBytes() const { return m_totalPendingRecoveryBytes; }
+    uint64_t GetPendingRecoveryBytes() const
+    {
+        return m_totalPendingRecoveryBytes;
+    }
+
     uint64_t GetQueuePendingRecoveryBytes(uint32_t inPort, uint32_t priority) const;
 
     // ========== 查询接口：InPort视图（用于流控） ==========
-    
+
     /** InPort视图：某(inPort, priority)的 reserve+shared 占用（不含headroom） */
     uint64_t GetQueueIngressNonHeadroomBytes(uint32_t inPort, uint32_t priority) const;
-    
+
     /** InPort视图：某inPort所有优先级的总 reserve+shared 占用 */
     uint64_t GetPortIngressNonHeadroomBytes(uint32_t inPort) const;
-    
+
     // ========== 查询接口：OutPort视图（用于路由和拥塞控制） ==========
-    
+
     /** OutPort视图：某(outPort, priority)的buffer占用 */
     uint64_t GetOutPortBufferUsed(uint32_t outPort, uint32_t priority);
-    
+
+    /** Queued VOQ bytes for one output/class, excluding processing and egress. */
+    uint64_t GetOutPortVoqBytes(uint32_t outPort, uint32_t priority) const;
+
     /** Legacy out-port view: processing + VOQ bytes, excluding egress. */
     uint64_t GetTotalOutPortBufferUsed(uint32_t outPort) const;
 
@@ -195,11 +232,23 @@ public:
 
     /** Queue Backlog: VOQ + egress queued bytes, excluding fixed processing latency. */
     uint64_t GetOutPortQueueBacklogBytes(uint32_t outPort) const;
-    
-    uint32_t GetReservePerQueueBytes() const { return m_reservePerQueueBytes; }
+
+    uint32_t GetReservePerQueueBytes() const
+    {
+        return m_reservePerQueueBytes;
+    }
+
     void SetReservePerQueueBytes(uint32_t size);
-    void SetPaperDynamicAdmissionEnabled(bool enabled) { m_paperDynamicAdmissionEnabled = enabled; }
-    bool IsPaperDynamicAdmissionEnabled() const { return m_paperDynamicAdmissionEnabled; }
+
+    void SetPaperDynamicAdmissionEnabled(bool enabled)
+    {
+        m_paperDynamicAdmissionEnabled = enabled;
+    }
+
+    bool IsPaperDynamicAdmissionEnabled() const
+    {
+        return m_paperDynamicAdmissionEnabled;
+    }
 
     // ========== Three-Tier Buffer (reserve → shared → headroom) ==========
 
@@ -220,7 +269,7 @@ public:
     uint64_t GetPaperPauseThresholdBytes(uint64_t totalBufferedBytes) const;
     uint64_t GetPaperResumeThresholdBytes(uint64_t totalBufferedBytes) const;
 
-private:
+  private:
     using DarrayU64 = std::vector<std::vector<uint64_t>>;
     friend class UbPfcFixedDecisionHook;
     friend class UbPfcDynamicDecisionHook;
@@ -235,36 +284,38 @@ private:
 
     uint32_t m_vlNum = 0;
     uint32_t m_portsNum = 0;
-    uint32_t m_reservePerQueueBytes {DEFAULT_RESERVE_PER_QUEUE_BYTES};
+    uint32_t m_reservePerQueueBytes{DEFAULT_RESERVE_PER_QUEUE_BYTES};
 
     // 双视图统计（同一个包在VOQ中，但从两个维度统计）
-    DarrayU64 m_inPortBuffer;   // [inPort][priority] - 用于流控
-    DarrayU64 m_outPortBuffer;  // [outPort][priority] - 用于路由和拥塞控制
-    DarrayU64 m_inPortProcessingBytes;   // [inPort][priority]
-    DarrayU64 m_outPortProcessingBytes;  // [outPort][priority]
-    uint64_t m_totalProcessingBytes {0};
-    DarrayU64 m_pendingRecoveryBytes;    // [inPort][priority]
-    uint64_t m_totalPendingRecoveryBytes {0};
+    DarrayU64 m_inPortBuffer;           // [inPort][priority] - 用于流控
+    DarrayU64 m_outPortBuffer;          // [outPort][priority] - 用于路由和拥塞控制
+    DarrayU64 m_inPortProcessingBytes;  // [inPort][priority]
+    DarrayU64 m_outPortProcessingBytes; // [outPort][priority]
+    uint64_t m_totalProcessingBytes{0};
+    DarrayU64 m_pendingRecoveryBytes; // [inPort][priority]
+    uint64_t m_totalPendingRecoveryBytes{0};
     // Pending subset that still owns its original ingress reservation.
-    uint64_t m_pendingRecoveryIngressBytes {0};
+    uint64_t m_pendingRecoveryIngressBytes{0};
 
     // 三层 buffer 状态
-    uint64_t m_sharedPoolBytes {DEFAULT_SHARED_POOL_BYTES};
-    uint32_t m_alphaShift {DEFAULT_ALPHA_SHIFT};
-    uint32_t m_headroomPerPortBytes {DEFAULT_HEADROOM_PER_PORT_BYTES};
-    uint32_t m_dynamicPfcResumeGapBytes {DEFAULT_DYNAMIC_PFC_RESUME_GAP_BYTES};
-    uint32_t m_paperDynamicPfcBeta {DEFAULT_PAPER_DYNAMIC_PFC_BETA};
-    bool m_paperDynamicAdmissionEnabled {false};
-    uint64_t m_totalHeadroomBytes {0};
-    uint64_t m_totalReservedBytes {0};
-    uint64_t m_sharedUsedBytes {0};
-    uint64_t m_totalVoqBufferedBytes {0};
-    uint64_t m_recoveryVoqBytes {0};
-    uint64_t m_totalEgressBufferedBytes {0};
+    uint64_t m_sharedPoolBytes{DEFAULT_SHARED_POOL_BYTES};
+    uint32_t m_alphaShift{DEFAULT_ALPHA_SHIFT};
+    uint32_t m_headroomPerPortBytes{DEFAULT_HEADROOM_PER_PORT_BYTES};
+    uint32_t m_dynamicPfcResumeGapBytes{DEFAULT_DYNAMIC_PFC_RESUME_GAP_BYTES};
+    uint32_t m_paperDynamicPfcBeta{DEFAULT_PAPER_DYNAMIC_PFC_BETA};
+    bool m_paperDynamicAdmissionEnabled{false};
+    uint64_t m_totalHeadroomBytes{0};
+    uint64_t m_totalReservedBytes{0};
+    uint64_t m_sharedUsedBytes{0};
+    uint64_t m_totalVoqBufferedBytes{0};
+    uint64_t m_recoveryVoqBytes{0};
+    uint64_t m_totalEgressBufferedBytes{0};
     std::vector<uint64_t> m_totalOutPortVoqBufferedBytes;
-    DarrayU64 m_hdrmBytes;    // [inPort][priority] headroom usage
-    DarrayU64 m_ingressControlBytes; // [inPort][priority] control-frame occupancy outside data-plane admission
-    DarrayU64 m_outPortControlBytes; // [outPort][priority] control-frame occupancy outside data-plane admission
+    DarrayU64 m_hdrmBytes;           // [inPort][priority] headroom usage
+    DarrayU64 m_ingressControlBytes; // [inPort][priority] control-frame occupancy outside
+                                     // data-plane admission
+    DarrayU64 m_outPortControlBytes; // [outPort][priority] control-frame occupancy outside
+                                     // data-plane admission
     Ptr<Node> m_ownerNode;
     Callback<uint64_t, uint32_t> m_egressQueueBytesQuery;
     TracedCallback<uint32_t, uint64_t> m_traceOutPortBufferBytes;

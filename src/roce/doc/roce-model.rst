@@ -70,9 +70,132 @@ The RoCE case configures ``Operation WRITE`` (default), ``SEND``, ``READ``, ``CA
 ``PathMtu`` (1..4096, default 4096), ``RetryTimeoutNs`` (default 1000),
 payload bytes, initial send/receive PSN,
 link bit rate, propagation delay, switch processing delay, and fixed execution
-delay.  It uses two endpoints, one switch, static IPv4/MAC addresses, and a
-QP pair allocated before traffic.  QPNs are node-local and allocated
+delay. By default it uses two endpoints, one switch, static IPv4/MAC addresses,
+and a QP pair allocated before traffic. QPNs are node-local and allocated
 monotonically from 3 through ``0xfffffe``.
+
+Mixed workload and reports
+--------------------------
+
+The formal mixed case uses two 100-Gbps sources and an 8-Gbps target on one
+switch, four paired QPs, three priorities and eight Write/Send/Read/CAS/FAA
+operations. Its small egress queue exercises the existing RC recovery path.
+Run it through the same entry point:
+
+.. code-block:: console
+
+   $ build/src/roce/examples/ns3.44-openusim-network-example-default \
+       --NetworkProtocol=ROCE_V2 --case-path=src/roce/examples/cases/mixed
+
+``SourceCount`` (default one, 1..253) creates that many sources plus one final
+endpoint. All endpoints may submit work, including the final endpoint for
+bidirectional traffic. ``UplinkDataRate`` sets source link rates and defaults
+to ``DataRate``, which sets the final endpoint's link rate. ``Workload`` selects
+a file relative to the case directory, with nine whitespace-separated columns:
+
+.. code-block:: text
+
+   # source peer qpn peerQpn wr operation bytes dscp start_ns
+   0 2 3 13 1 WRITE 32771 0 100
+   0 2 3 13 2 SEND 4099 0 100
+   0 2 4 14 1 READ 4099 8 100
+   0 2 4 14 2 CAS 8 8 500000
+
+Endpoint indices start at zero. Each local QPN has one consistent peer, peer
+QPN and data DSCP. Work-request IDs are unique per local QPN. Atomic lengths
+must be eight bytes. ``Operation``, ``PayloadBytes`` and ``ReadBytes`` configure
+the original single-operation case when no workload file is supplied.
+
+``PortMtu`` (default 9000) limits the complete IPv4 datagram; ``PathMtu`` is
+the maximum transport payload segment. Before installing the topology, the
+driver checks the largest datagram in both directions, including IB padding,
+headers and ICRC. This is a check of a known static path, not dynamic PMTU
+discovery. ``EgressQueueBytes`` optionally overrides each switch port's byte
+capacity. ``StopTimeNs`` (default 2000000) bounds observation; the mixed case
+uses 5000000 to include the existing one-millisecond ACK replay retention.
+
+Each ``RESULT`` identifies endpoint/QPN/work-request/operation, terminal status,
+submission/completion time, FCT, completed bytes and requested payload bytes.
+``STALLED`` means admitted work remained incomplete when observation ended;
+``REJECTED`` means synchronous admission failed. These are distinct from RC
+retry exhaustion or executor failure. FCT is completion minus submission time;
+unfinished work reports -1. The process exits zero only when every planned
+operation succeeds, all local QPs are removed and owner-context checks pass.
+
+Each ``PORT`` reports actual ``PhyTxBegin`` frames, frame bytes, wire bytes,
+wire time and received nonzero PFC pauses. Index ``2*i`` is endpoint i's port;
+``2*i+1`` is its switch-facing port. Frame bytes include Ethernet header,
+padding and FCS; wire bytes add 20 per frame, and wire time sums the physical
+serialization time at that port's rate. Control packets and retransmissions
+are included on every transmitting hop; these totals are not application
+goodput. ``ENDPOINT`` reports executions, received CNP, below-line-rate updates,
+owner-context errors and released QPs. ``SWITCH`` reports ECN marks and drop
+counts by ``RoceSwitch::DropReason`` (2: no route, 3: TTL expiry).
+
+The driver owns each configured pair. Every terminal operation notifies both
+endpoint owners; only the last planned use closes each local QP. Existing
+replay timers and pending control work drain before explicit release. Atomic
+results are released only after all planned operations of the pair have
+terminated. Incomplete work at the finite observation boundary is reported
+before service disposal. It does not count as a successful managed release.
+
+``Fault`` is an optional deterministic acceptance impairment, default ``NONE``.
+``TTL`` sets selected Write/Send frames to TTL one; ``NO_ROUTE`` omits the final
+endpoint route. ``DROP_DATA`` and ``DUPLICATE_DATA`` affect the first selected
+data frame. ``REORDER_DATA``, ``REORDER_RESPONSE``, ``REORDER_CONTROL`` (ACK/CNP)
+and ``REORDER_CNP`` hold the first matching frame for 2000 ns. Other matching
+frames proceed, and ``FAULT hits/overtook`` reports actual impairment. Link
+faults use endpoint zero's local link and the first workload row's QPN, so
+that row must originate at endpoint zero. The normal codec and transport
+remain in use. The broader operation-specific loss/replay cases are covered
+by the eight RoCE unit suites.
+
+Parallel execution and acceptance
+---------------------------------
+
+Enable the existing parallel runtimes locally:
+
+.. code-block:: console
+
+   $ python3.12 ./ns3 configure --enable-modules=roce --enable-tests --enable-examples \
+       --enable-mpi --enable-mtp --disable-werror --disable-precompiled-headers -d default -G Ninja
+   $ ninja -C cmake-cache -j4
+   $ build/src/roce/examples/ns3.44-openusim-network-example-default \
+       --NetworkProtocol=ROCE_V2 --case-path=src/roce/examples/cases/mixed --execution=MTP --mtp-threads=2
+   $ mpiexec -n 2 build/src/roce/examples/ns3.44-openusim-network-example-default \
+       --NetworkProtocol=ROCE_V2 --case-path=src/roce/examples/cases/mixed --execution=MPI
+   $ mpiexec -n 2 build/src/roce/examples/ns3.44-openusim-network-example-default \
+       --NetworkProtocol=ROCE_V2 --case-path=src/roce/examples/cases/mixed --execution=HYBRID --mtp-threads=2
+   $ build/utils/ns3.44-test-runner-default --suite=roce-network-example --verbose
+
+``SERIAL`` is the default. MPI and HYBRID require exactly two ranks; sources
+and switch belong to rank zero and the final endpoint to rank one. The helper
+uses the existing ``UbRemoteLink`` between different ranks. MTP maps each node
+to its owner logical process; HYBRID combines that mapping with MPI rank
+ownership. Submission, completion, execution, feedback, close and release run
+in the corresponding node context. The driver uses one simulator run; it does
+not repartition nodes or restart parallel simulation to drain resources.
+
+The supported MPI interface is the default granted-time-window interface
+(``DistributedSimulatorImpl``, or ``HybridSimulatorImpl`` with MTP). The driver
+rejects ``NullMessageSimulatorImpl`` because its management notifications need
+the existing causal-control interface. Paired terminal notifications use that
+interface in owner context and are simulation management, outside modeled
+Ethernet traffic. Frame delivery still uses the real serialized packet path.
+The granted-time-window receiver sizes each receive to the serialized MPI
+message, including delivery metadata and packet tags, rather than assuming a
+2000-byte maximum. The switch consumes its private next-hop tag before sending
+the output copy; the original VOQ head retains it on egress rejection.
+
+The system suite invokes ``test/test-network-example.py`` in every compiled
+execution mode. It checks the four DCQCN/PFC combinations, bidirectional QP
+closure, default timing, 4096-byte PMTU delivery, known-MTU boundaries, finite
+stall reports, TTL/no-route retry exhaustion, real loss/duplicate/reordering,
+owner contexts and managed release. MPI/HYBRID use two actual processes.
+Protocol-specific unit suites supply the remaining detailed first-version
+matrix, including Atomic at-most-once execution and PFC pause/refresh cases.
+DCQCN paper-reproduction experiments remain a separate deferred validation
+task; these tests establish implemented behavior rather than paper fidelity.
 
 Execution and completion
 ------------------------

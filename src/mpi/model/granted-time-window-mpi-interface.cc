@@ -35,6 +35,7 @@
 #include <list>
 #include <mpi.h>
 #include <utility>
+#include <vector>
 
 namespace ns3
 {
@@ -80,8 +81,6 @@ uint32_t GrantedTimeWindowMpiInterface::g_rxCount = 0;
 uint32_t GrantedTimeWindowMpiInterface::g_txCount = 0;
 std::list<SentBuffer> GrantedTimeWindowMpiInterface::g_pendingTx;
 
-MPI_Request* GrantedTimeWindowMpiInterface::g_requests = nullptr;
-char** GrantedTimeWindowMpiInterface::g_pRxBuffers = nullptr;
 MPI_Comm GrantedTimeWindowMpiInterface::g_communicator = MPI_COMM_WORLD;
 bool GrantedTimeWindowMpiInterface::g_freeCommunicator = false;
 ParallelCommunicationInterface::TaskCompletionHandler
@@ -105,19 +104,6 @@ void
 GrantedTimeWindowMpiInterface::Destroy()
 {
     NS_LOG_FUNCTION(this);
-
-    if (g_pRxBuffers != nullptr)
-    {
-        for (uint32_t i = 0; i < GetSize(); ++i)
-        {
-            delete[] g_pRxBuffers[i];
-        }
-        delete[] g_pRxBuffers;
-        g_pRxBuffers = nullptr;
-    }
-
-    delete[] g_requests;
-    g_requests = nullptr;
 
     g_pendingTx.clear();
     g_taskCompletionHandler = nullptr;
@@ -202,20 +188,6 @@ GrantedTimeWindowMpiInterface::Enable(MPI_Comm communicator)
     g_size = mpiSize;
 
     g_enabled = true;
-    // Post a non-blocking receive for all peers
-    g_pRxBuffers = new char*[g_size];
-    g_requests = new MPI_Request[g_size];
-    for (uint32_t i = 0; i < GetSize(); ++i)
-    {
-        g_pRxBuffers[i] = new char[MAX_MPI_MSG_SIZE];
-        MPI_Irecv(g_pRxBuffers[i],
-                  MAX_MPI_MSG_SIZE,
-                  MPI_CHAR,
-                  MPI_ANY_SOURCE,
-                  0,
-                  g_communicator,
-                  &g_requests[i]);
-    }
 }
 
 void
@@ -352,24 +324,33 @@ GrantedTimeWindowMpiInterface::ReceiveMessages()
 {
     NS_LOG_FUNCTION_NOARGS();
 
-    // Poll the non-block reads to see if data arrived
+    // Probe the serialized size before receiving: packet metadata and tags,
+    // as well as jumbo frames, are not bounded by an Ethernet payload size.
     while (true)
     {
         int flag = 0;
-        int index = 0;
         MPI_Status status;
 
-        MPI_Testany(MpiInterface::GetSize(), g_requests, &index, &flag, &status);
+        MPI_Iprobe(MPI_ANY_SOURCE, 0, g_communicator, &flag, &status);
         if (!flag)
         {
             break; // No more messages
         }
         int count;
         MPI_Get_count(&status, MPI_CHAR, &count);
+        NS_ABORT_MSG_IF(count < 16, "MPI packet message is shorter than its delivery header");
+        std::vector<uint8_t> buffer(count);
+        MPI_Recv(buffer.data(),
+                 count,
+                 MPI_CHAR,
+                 status.MPI_SOURCE,
+                 0,
+                 g_communicator,
+                 MPI_STATUS_IGNORE);
         g_rxCount++; // Count this receive
 
         // Get the meta data first
-        auto pTime = reinterpret_cast<uint64_t*>(g_pRxBuffers[index]);
+        auto pTime = reinterpret_cast<uint64_t*>(buffer.data());
         uint64_t time = *pTime++;
         auto pData = reinterpret_cast<uint32_t*>(pTime);
         uint32_t node = *pData++;
@@ -419,15 +400,6 @@ GrantedTimeWindowMpiInterface::ReceiveMessages()
                                        pMpiRec,
                                        p);
 #endif
-
-        // Re-queue the next read
-        MPI_Irecv(g_pRxBuffers[index],
-                  MAX_MPI_MSG_SIZE,
-                  MPI_CHAR,
-                  MPI_ANY_SOURCE,
-                  0,
-                  g_communicator,
-                  &g_requests[index]);
     }
 
     ReceiveTaskCompletionMessages();

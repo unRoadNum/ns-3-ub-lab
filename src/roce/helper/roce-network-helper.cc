@@ -2,6 +2,10 @@
 #include "roce-network-helper.h"
 
 #include "ns3/node.h"
+#ifdef NS3_MPI
+#include "ns3/mpi-interface.h"
+#include "ns3/ub-remote-link.h"
+#endif
 #include "ns3/ub-port.h"
 #include "ns3/ub-switch.h"
 
@@ -27,7 +31,18 @@ Ptr<UbLink>
 RoceNetworkHelper::Connect(Ptr<RoceNetDevice> left, Ptr<RoceNetDevice> right, Time delay) const
 {
     NS_ABORT_MSG_IF(delay.IsStrictlyNegative(), "Link propagation delay must be nonnegative");
-    Ptr<UbLink> link = CreateObject<UbLink>();
+    Ptr<UbLink> link;
+#ifdef NS3_MPI
+    if (MpiInterface::IsEnabled() &&
+        left->GetNode()->GetSystemId() != right->GetNode()->GetSystemId())
+    {
+        link = CreateObject<UbRemoteLink>();
+    }
+    else
+#endif
+    {
+        link = CreateObject<UbLink>();
+    }
     link->SetAttribute("Delay", TimeValue(delay));
     left->Attach(link);
     right->Attach(link);

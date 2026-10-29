@@ -327,8 +327,12 @@ RoceSwitch::EnqueueOutput(uint32_t output, uint32_t, uint32_t trafficClass, Ptr<
     }
     const uint32_t frameBytes = RoceNetDevice::GetFrameBytes(packet->GetSize());
     m_queueManager->AddEgressBufferedBytes(frameBytes);
+    // This routing decision belongs only to the local VOQ. Consume it on the
+    // output copy, retaining the queued head intact if the port rejects it.
+    auto outgoing = packet->Copy();
+    outgoing->RemovePacketTag(nextHop);
     const bool accepted =
-        m_ports[output]->SendWithPriority(packet, nextHop.address, 0x0800, trafficClass - 1);
+        m_ports[output]->SendWithPriority(outgoing, nextHop.address, 0x0800, trafficClass - 1);
     if (!accepted)
     {
         m_queueManager->RemoveEgressBufferedBytes(frameBytes);

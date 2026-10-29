@@ -30,12 +30,6 @@ namespace ns3
 {
 
 /**
- * maximum MPI message size for easy
- * buffer creation
- */
-const uint32_t MAX_MPI_MSG_SIZE = 2000;
-
-/**
  * @ingroup mpi
  *
  * @brief Tracks non-blocking sends
@@ -144,10 +138,7 @@ class GrantedTimeWindowMpiInterface : public ParallelCommunicationInterface, Obj
     static void ReceiveCausalControlMessages();
     static void ScheduleCausalControl(CausalControlRecord record);
     static void DispatchCausalControl(CausalControlRecord record);
-    static void SendFixedControl(const void* message,
-                                 std::size_t size,
-                                 uint32_t rank,
-                                 int tag);
+    static void SendFixedControl(const void* message, std::size_t size, uint32_t rank, int tag);
     static void DispatchTaskCompletion(uint32_t taskId);
     static void ScheduleTaskCompletion(uint32_t taskId, Time completionVisibleTs);
 
@@ -170,12 +161,6 @@ class GrantedTimeWindowMpiInterface : public ParallelCommunicationInterface, Obj
      * Alternatively user supplies a communicator.
      */
     static bool g_mpiInitCalled;
-
-    /** Pending non-blocking receives. */
-    static MPI_Request* g_requests;
-
-    /** Data buffers for non-blocking reads. */
-    static char** g_pRxBuffers;
 
     /** List of pending non-blocking sends. */
     static std::list<SentBuffer> g_pendingTx;

@@ -1,3 +1,8 @@
+set(roce_system_tests)
+if(NS3_EXAMPLES)
+  list(APPEND roce_system_tests test/roce-network-example-test.cc)
+endif()
+
 build_lib(
   LIBNAME roce
   SOURCE_FILES
@@ -18,6 +23,7 @@ build_lib(
     helper/roce-network-helper.h
   LIBRARIES_TO_LINK ${libunified-bus} ${libinternet} ${libpoint-to-point}
   TEST_SOURCES
+    ${roce_system_tests}
     test/roce-pfc-test.cc
     test/roce-dcqcn-test.cc
     test/roce-atomic-replay-test.cc
@@ -27,3 +33,10 @@ build_lib(
     test/roce-read-recovery-test.cc
     test/roce-send-receive-test.cc
 )
+
+if(NS3_TESTS AND NS3_EXAMPLES)
+  target_compile_definitions(
+    roce-test PRIVATE ROCE_EXAMPLE_PATH="$<TARGET_FILE:openusim-network-example>"
+  )
+  add_dependencies(roce-test openusim-network-example)
+endif()

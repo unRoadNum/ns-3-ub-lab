@@ -235,9 +235,11 @@ submission, the request retains its next unsent segment and resumes there;
 once all segments have been submitted, a retry starts from the first segment.
 A responder keeps a completed ACK replay record for ``AckReplayTimeout`` (one
 millisecond by default), which must cover the peer's retry window when the two
-endpoints use different retry settings.  A duplicate segment is ignored, and
-a duplicate final segment replays the saved ACK/NAK without invoking the
-executor again.  Execution failure or retry exhaustion completes all affected
+endpoints use different retry settings. A duplicate completed Write/Send produces
+an ACK for the most recently completed new request, with the current MSN,
+without invoking the executor again. Errors while handling duplicates do not
+generate another NAK (C9-115); loss of an original error NAK can therefore end
+in requester retry exhaustion. Execution failure or retry exhaustion completes all affected
 local requests with the corresponding error and puts the QP into error state,
 so subsequent Writes and Sends are rejected.
 
@@ -307,17 +309,20 @@ Only carry AETH; Middle does not. First/Middle contain one PMTU of payload.
 The requester accepts a contiguous prefix, ignores duplicates and retries from
 the first missing response. For original request ``(P, A, B)`` and missing
 segment ``k``, the retry uses PSN ``(P+k) mod 2^24``, address ``A+k*PMTU`` and
-length ``B-k*PMTU``. The responder validates this exact suffix mapping and
-retains the original response opcode, payload and AETH. Retrying only a missing
-Last produces Last, never Only.
+length ``B-k*PMTU``. The responder also accepts shorter subsets made of complete
+original response packets, and stops at the requested end. It retains original
+response PSNs, opcodes and payloads. Overlapping active retry ranges are merged;
+disjoint subsets are sent without adding packets from the intervening gaps.
+Retrying only a missing Last produces Last, never Only. A First may carry the responder's pre-increment MSN; Last/Only must
+carry the incremented MSN and supply the explicit operation confirmation.
 
 The existing asynchronous executor receives ``RoceOperation::READ``, address,
 key and original byte count. A successful result may supply a packet of exactly
 that size; an empty result selects zero-filled placeholder bytes. Successful
 ``completion.data`` contains the assembled data reference. An execution error
 or incorrect result length produces a remote operation error NAK. That error
-uses the existing bounded ACK/NAK replay lifetime; it does not create a
-successful Read result. Duplicate Read classification uses current ePSN before
+does not create a successful Read result; duplicate errors are silently discarded.
+Duplicate Read classification uses current ePSN before
 looking up retained data, so a new request after PSN wrap cannot use an old result.
 
 ``MaxReadOutstanding`` defaults to one and controls total Read plus Atomic admission independently
@@ -389,7 +394,7 @@ never revalidates the address, key or operands and never invokes the executor.
 An opcode mismatch or retired Atomic is silently discarded. A later target
 operation cannot change a retained original value. The duplicate Atomic AETH
 uses the current MSN; the duplicate itself does not increment MSN. Read replay
-continues to preserve its original opcode, bytes and AETH.
+preserves its original opcode and bytes, and also inserts the current MSN into AETH.
 
 The FIFO depth is the shared ``MaxReadOutstanding`` limit (default one), with
 the same value configured at both peers. Only valid new Read/Atomic admission
@@ -551,10 +556,29 @@ The current path emits RC RDMA Write Only (``0x0a``) for a one-packet Write,
 or RC Write First (``0x06``), Middle (``0x07``), and Last (``0x08``) for a
 segmented Write.  RETH is carried by Only and First.  RC ACK (``0x11``) carries
 an AETH.  BTH QPN/PSN are 24-bit network-order fields.  AETH uses syndrome
-``0x1f`` for success and ``0x63`` for remote operation error.
+``0x1f`` for success, ``0x60`` for sequence error, ``0x61`` for invalid request,
+and ``0x63`` for remote operation error. First/Middle payloads must fill PMTU;
+Last payloads must contain 1..PMTU bytes. A zero-byte message uses Only.
+Write, Send and Read admission is bounded by the inclusive 2^31-byte message limit.
+
+A first PSN gap queues one Sequence Error NAK for the missing expected PSN,
+after earlier complete operations finish. Further gaps are suppressed until a
+valid new expected packet is accepted; valid duplicates may still receive their
+normal responses. A corrected packet supersedes an unsent gap NAK. Invalid
+length, opcode sequence or Atomic alignment queues an Invalid Request NAK,
+drains earlier complete operations and results, and enters the QP error state
+after the NAK is submitted. Egress backpressure retains the pending NAK.
+The requester accepts a fatal NAK for an already transmitted packet even when
+later segments of that request are still waiting for egress capacity.
 IPv4 uses DF and UDP destination port 4791, with a stable source port per QP
 and zero UDP checksum.  A request's source IP and destination QPN identify its
 configured peer context; RC BTH contains no source QPN.
+Receivers verify the IPv4 header checksum and require transport version zero.
+The QP ``PKey`` attribute defaults to ``0xffff``. Receive checks require a nonzero
+15-bit partition ID matching the QP and full membership at at least one peer.
+Protocol packets use the local QP P_Key; CNP copies the triggering packet P_Key.
+When congestion management is enabled, a valid CE-marked CNP both reduces the
+local rate and queues CNP feedback under the same per-QP suppression interval.
 
 IB payload padding aligns to four bytes and is followed by a four-byte ICRC
 placeholder.  IPv4 and UDP lengths include ICRC.  Ethernet adds a 14-byte

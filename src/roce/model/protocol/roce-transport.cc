@@ -87,7 +87,12 @@ DecodeRoceDatagram(Ptr<Packet> packet, Ipv4Header& ipv4, UdpHeader& udp)
         return false;
     }
     packet->RemoveAtEnd(packet->GetSize() - ipLength);
+    ipv4.EnableChecksum();
     packet->RemoveHeader(ipv4);
+    if (!ipv4.IsChecksumOk())
+    {
+        return false;
+    }
     packet->RemoveHeader(udp);
     return udp.GetDestinationPort() == 4791;
 }
@@ -424,6 +429,10 @@ RoceTransportService::SubmitData(RoceOperation operation,
         return false;
     }
     const uint32_t bytes = IsResultOperation(operation) ? resultBytes : payload->GetSize();
+    if (bytes > 0x80000000u)
+    {
+        return false;
+    }
     const uint32_t segments = IsAtomic(operation) || bytes == 0 ? 1u : 1u + (bytes - 1) / m_pmtu;
     uint64_t reserved = segments;
     for (const auto& pending : qp->m_requests)
@@ -631,7 +640,7 @@ RoceTransportService::PumpReadyData()
                 std::find_if(qp->m_resultReplay.begin(),
                              qp->m_resultReplay.end(),
                              [](const auto& record) {
-                                 return record.data && record.nextSegment < record.segmentCount;
+                                 return record.data && record.nextSegment < record.endSegment;
                              });
             if (response->operation == RoceOperation::READ)
             {
@@ -645,9 +654,10 @@ RoceTransportService::PumpReadyData()
                 std::find_if(qp->m_resultReplay.begin(),
                              qp->m_resultReplay.end(),
                              [](const auto& record) {
-                                 return record.data && record.nextSegment < record.segmentCount;
+                                 return record.data && record.nextSegment < record.endSegment;
                              });
             const uint32_t firstPsn = response->firstPsn;
+            const uint32_t sentSegment = response->nextSegment;
             const bool sent = SendResultResponse(qp, *response);
             if (!*m_alive || qp->m_error)
             {
@@ -657,22 +667,33 @@ RoceTransportService::PumpReadyData()
                                     qp->m_resultReplay.end(),
                                     [firstPsn](const auto& record) {
                                         return record.firstPsn == firstPsn && record.data &&
-                                               record.nextSegment < record.segmentCount;
+                                               record.nextSegment < record.endSegment;
                                     });
             if (response == qp->m_resultReplay.end())
             {
                 continue;
             }
-            if (sent)
+            if (sent && response->nextSegment == sentSegment)
             {
                 ++response->nextSegment;
-                if (response->nextSegment == response->segmentCount)
+                if (response->nextSegment == response->endSegment)
                 {
-                    StartNextExecution(qp);
+                    if (!response->pendingReadReplays.empty())
+                    {
+                        const auto range = response->pendingReadReplays.front();
+                        response->pendingReadReplays.pop_front();
+                        response->nextSegment = range.first;
+                        response->endSegment = range.second;
+                    }
+                    else
+                    {
+                        StartNextExecution(qp);
+                    }
                 }
             }
             waitingForTxReady = waitingForTxReady || !sent;
-            if (HasResultResponse(qp) || !qp->m_requests.empty() ||
+            if (HasResultResponse(qp) || qp->m_protocolNak || qp->m_duplicateAckPending ||
+                !qp->m_requests.empty() ||
                 std::any_of(qp->m_responseReplayRecords.begin(),
                             qp->m_responseReplayRecords.end(),
                             [](const auto& ack) { return ack.pending; }))
@@ -698,7 +719,7 @@ RoceTransportService::PumpReadyData()
                                         qpn,
                                         response.psn);
             }
-            const bool sent = SendAckOrNak(qp, response.psn, response.msn, response.syndrome);
+            const bool sent = SendAckOrNak(qp, response.psn, qp->m_msn, response.syndrome);
             if (!*m_alive || qp->m_error)
             {
                 return;
@@ -717,6 +738,70 @@ RoceTransportService::PumpReadyData()
             }
             EnqueueReadyQp(qpn);
             continue;
+        }
+        if (!HasResultResponse(qp) && !qp->m_executionPending && qp->m_incomingQueue.empty())
+        {
+            if (qp->m_duplicateAckPending && qp->m_lastCompletedPsn)
+            {
+                qp->m_duplicateAckPending = false;
+                const bool sent = SendAckOrNak(qp, *qp->m_lastCompletedPsn, qp->m_msn, 0x1f);
+                if (!*m_alive)
+                {
+                    return;
+                }
+                if (!IsCurrentQueuePair(qp))
+                {
+                    continue;
+                }
+                qp->m_duplicateAckPending = qp->m_duplicateAckPending || !sent;
+                waitingForTxReady = waitingForTxReady || !sent;
+                EnqueueReadyQp(qpn);
+                MaybeReleaseQueuePair(qpn, qp);
+                continue;
+            }
+            if (qp->m_protocolNak)
+            {
+                const auto nak = *qp->m_protocolNak;
+                const bool sent = SendAckOrNak(qp, nak.psn, qp->m_msn, nak.syndrome, nak.dscp);
+                if (!*m_alive)
+                {
+                    return;
+                }
+                if (!IsCurrentQueuePair(qp))
+                {
+                    continue;
+                }
+                if (sent)
+                {
+                    // Sending invokes synchronous traces. Consume only the NAK
+                    // actually submitted, preserving any callback's replacement.
+                    if (qp->m_protocolNak && qp->m_protocolNak->psn == nak.psn &&
+                        qp->m_protocolNak->syndrome == nak.syndrome &&
+                        qp->m_protocolNak->dscp == nak.dscp)
+                    {
+                        qp->m_protocolNak.reset();
+                    }
+                    if (nak.syndrome == 0x61)
+                    {
+                        FailQueuePair(qp, RoceCompletionStatus::EXECUTION_ERROR);
+                        if (!*m_alive)
+                        {
+                            return;
+                        }
+                    }
+                    if (qp->m_protocolNak)
+                    {
+                        EnqueueReadyQp(qpn);
+                    }
+                    MaybeReleaseQueuePair(qpn, qp);
+                }
+                else
+                {
+                    waitingForTxReady = true;
+                    EnqueueReadyQp(qpn);
+                }
+                continue;
+            }
         }
         if (qp->m_requests.empty())
         {
@@ -770,7 +855,10 @@ RoceTransportService::PumpReadyData()
             else
             {
                 ++request->nextSegment;
-                qp->m_nextPsnToTransmit = (qp->m_nextPsnToTransmit + 1) & PSN_MASK;
+                if (!request->replayInProgress)
+                {
+                    qp->m_nextPsnToTransmit = (qp->m_nextPsnToTransmit + 1) & PSN_MASK;
+                }
             }
         }
         if (request->nextSegment == request->segmentCount)
@@ -841,6 +929,10 @@ RoceTransportService::SendTransport(Ptr<RoceQueuePair> qp,
     }
     uint8_t pad = (4 - body->GetSize() % 4) % 4;
     bth.SetPadCount(pad);
+    if (bth.GetOpcode() != RoceBthHeader::CNP)
+    {
+        bth.SetPkey(qp->m_pkey);
+    }
     body->AddAtEnd(Create<Packet>(pad + 4)); // IB pad followed by four-byte ICRC placeholder
     body->AddHeader(bth);
     UdpHeader udp;
@@ -922,7 +1014,10 @@ RoceTransportService::Receive(Ptr<NetDevice>,
     }
     Ptr<RoceQueuePair> qp = found->second;
     // BTH has no source QPN: use locally configured peer context and wire IPs.
-    if (qp->m_peerAddress != ipv4.GetSource() || packet->GetSize() < 4u + bth.GetPadCount())
+    const uint16_t pkey = bth.GetPkey();
+    if (bth.GetTransportVersion() != 0 || (pkey & 0x7fff) == 0 ||
+        (pkey & 0x7fff) != (qp->m_pkey & 0x7fff) || ((pkey | qp->m_pkey) & 0x8000) == 0 ||
+        qp->m_peerAddress != ipv4.GetSource() || packet->GetSize() < 4u + bth.GetPadCount())
     {
         return reject();
     }
@@ -938,6 +1033,10 @@ RoceTransportService::Receive(Ptr<NetDevice>,
         if (m_dcqcnEnabled && !qp->m_error)
         {
             ReceiveCnp(qp);
+            if (IsCurrentQueuePair(qp) && (ipv4.GetTos() & 3) == 3)
+            {
+                QueueCnp(qp, ipv4.GetTos() >> 2, bth.GetPkey());
+            }
         }
         return true;
     }
@@ -987,6 +1086,10 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                                   opcode == RoceBthHeader::RC_SEND_ONLY ||
                                   opcode == RoceBthHeader::RC_SEND_LAST;
             const auto operation = send ? RoceOperation::SEND : RoceOperation::WRITE;
+            if (qp->m_protocolNak && qp->m_protocolNak->syndrome == 0x61)
+            {
+                return reject();
+            }
             // Parse the same payload once, before RC sequence classification. A valid
             // CE packet can signal congestion even when an earlier PSN was lost.
             RoceRethHeader reth;
@@ -1002,8 +1105,8 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                 }
             }
             validData = validData && packet->GetSize() <= m_pmtu &&
-                        (!send || terminal || packet->GetSize() == m_pmtu) &&
-                        (first || !send || packet->GetSize() > 0);
+                        (terminal || packet->GetSize() == m_pmtu) &&
+                        (first || packet->GetSize() > 0);
             feedbackEligible = validData;
             auto completed =
                 std::find_if(qp->m_responseReplayRecords.begin(),
@@ -1013,14 +1116,31 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                              });
             if (terminal && completed != qp->m_responseReplayRecords.end())
             {
-                SendAckOrNak(qp, psn, completed->msn, completed->syndrome);
+                if (completed->success)
+                {
+                    qp->m_duplicateAckPending = true;
+                    EnqueueReadyQp(qp->GetQpn());
+                    ScheduleDataPump();
+                }
                 return true;
             }
             if (psn != qp->m_expectedPsn)
             {
                 // A replay of an already accepted segment is harmless. A future
                 // PSN is a gap and must not advance the receive window.
-                return IsPsnBefore(psn, qp->m_expectedPsn) ? true : reject();
+                if (IsPsnBefore(psn, qp->m_expectedPsn))
+                {
+                    if (validData && qp->m_lastCompletedPsn &&
+                        !IsPsnBefore(*qp->m_lastCompletedPsn, psn))
+                    {
+                        qp->m_duplicateAckPending = true;
+                        EnqueueReadyQp(qp->GetQpn());
+                        ScheduleDataPump();
+                    }
+                    return true;
+                }
+                QueueProtocolNak(qp, 0x60);
+                return reject();
             }
             if (qp->m_error)
             {
@@ -1037,10 +1157,12 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                 if (qp->m_incoming.active)
                 {
                     feedbackEligible = false;
+                    QueueProtocolNak(qp, 0x61);
                     return reject();
                 }
                 if (!validData)
                 {
+                    QueueProtocolNak(qp, 0x61);
                     return reject();
                 }
                 qp->m_incoming = {};
@@ -1054,6 +1176,7 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                 qp->m_incoming.address = reth.GetVirtualAddress();
                 qp->m_incoming.rkey = reth.GetRkey();
                 qp->m_incoming.data = packet->Copy();
+                AcceptExpectedRequest(qp);
                 qp->m_expectedPsn = qp->m_incoming.nextPsn;
                 if (send)
                 {
@@ -1086,11 +1209,10 @@ RoceTransportService::Receive(Ptr<NetDevice>,
             else
             {
                 if (!qp->m_incoming.active || qp->m_incoming.operation != operation ||
-                    psn != qp->m_incoming.nextPsn || packet->GetSize() > m_pmtu ||
-                    (send &&
-                     (packet->GetSize() == 0 || (!terminal && packet->GetSize() != m_pmtu))))
+                    psn != qp->m_incoming.nextPsn || !validData)
                 {
                     feedbackEligible = false;
+                    QueueProtocolNak(qp, 0x61);
                     return reject();
                 }
                 const uint64_t assembledBytes =
@@ -1106,11 +1228,13 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                          (terminal && assembledBytes != qp->m_incoming.totalBytes))
                 {
                     feedbackEligible = false;
+                    QueueProtocolNak(qp, 0x61);
                     return reject();
                 }
                 qp->m_incoming.data->AddAtEnd(packet);
                 qp->m_incoming.lastPsn = psn;
                 qp->m_incoming.nextPsn = (psn + 1) & PSN_MASK;
+                AcceptExpectedRequest(qp);
                 qp->m_expectedPsn = qp->m_incoming.nextPsn;
             }
             if (terminal)
@@ -1185,19 +1309,39 @@ RoceTransportService::Receive(Ptr<NetDevice>,
                 CompleteReadyResults(qp);
                 return true;
             }
-            if (aeth.GetSyndrome() == 0x63)
+            if (aeth.GetSyndrome() == 0x60)
             {
+                if (qp->m_requests.empty() || !IsPsnInWindow(bth.GetPsn(),
+                                                             qp->m_requests.front().firstPsn,
+                                                             qp->m_nextPsnToTransmit))
+                {
+                    return reject();
+                }
+                AcknowledgeDataBefore(qp, bth.GetPsn(), aeth.GetMsn());
+                if (!IsCurrentQueuePair(qp) || qp->m_requests.empty())
+                {
+                    return true;
+                }
+                const auto request = qp->m_requests.front();
+                qp->m_requests.front().retryEvent.Cancel();
+                RetryRequest(qp->GetQpn(), request.workRequestId, request.firstPsn);
+                return true;
+            }
+            if (aeth.GetSyndrome() == 0x63 || aeth.GetSyndrome() == 0x61)
+            {
+                if (qp->m_requests.empty() || !IsPsnInWindow(bth.GetPsn(),
+                                                             qp->m_requests.front().firstPsn,
+                                                             qp->m_nextPsnToTransmit))
+                {
+                    return reject();
+                }
                 auto request =
                     std::find_if(qp->m_requests.begin(),
                                  qp->m_requests.end(),
                                  [psn = bth.GetPsn()](const RoceQueuePair::DataRequest& candidate) {
-                                     return (candidate.lastPsn == psn ||
-                                             (candidate.operation == RoceOperation::READ &&
-                                              IsPsnInWindow(psn,
-                                                            candidate.firstPsn,
-                                                            (candidate.lastPsn + 1) & PSN_MASK))) &&
-                                            candidate.nextSegment == candidate.segmentCount &&
-                                            !candidate.replayInProgress;
+                                     return IsPsnInWindow(psn,
+                                                          candidate.firstPsn,
+                                                          (candidate.lastPsn + 1) & PSN_MASK);
                                  });
                 if (request == qp->m_requests.end())
                 {
@@ -1227,7 +1371,36 @@ RoceTransportService::HasResultResponse(Ptr<RoceQueuePair> qp) const
     return std::any_of(
         qp->m_resultReplay.begin(),
         qp->m_resultReplay.end(),
-        [](const auto& record) { return record.data && record.nextSegment < record.segmentCount; });
+        [](const auto& record) { return record.data && record.nextSegment < record.endSegment; });
+}
+
+void
+RoceTransportService::QueueProtocolNak(Ptr<RoceQueuePair> qp, uint8_t syndrome)
+{
+    if (qp->m_error || (qp->m_protocolNak && qp->m_protocolNak->syndrome == 0x61) ||
+        (syndrome == 0x60 && qp->m_sequenceNakSuppressed))
+    {
+        return;
+    }
+    qp->m_protocolNak = RoceQueuePair::ProtocolNak{qp->m_expectedPsn, syndrome, qp->m_receivedDscp};
+    if (syndrome == 0x60)
+    {
+        qp->m_sequenceNakSuppressed = true;
+    }
+    EnqueueReadyQp(qp->GetQpn());
+    ScheduleDataPump();
+}
+
+void
+RoceTransportService::AcceptExpectedRequest(Ptr<RoceQueuePair> qp)
+{
+    qp->m_sequenceNakSuppressed = false;
+    // A corrected packet can arrive while a gap NAK waits for earlier execution.
+    // Its acceptance supersedes that unsent NAK; never send an obsolete ePSN.
+    if (qp->m_protocolNak && qp->m_protocolNak->syndrome == 0x60)
+    {
+        qp->m_protocolNak.reset();
+    }
 }
 
 bool
@@ -1246,8 +1419,8 @@ RoceTransportService::SendResultResponse(Ptr<RoceQueuePair> qp,
     if (first || last)
     {
         RoceAethHeader aeth;
-        // Read replays are identical; Atomic duplicates carry the current MSN (C9-149).
-        aeth.SetMsn(atomic ? qp->m_msn : response.msn);
+        // Every AETH, including a duplicate Read response, uses the current MSN (C9-149).
+        aeth.SetMsn(qp->m_msn);
         aeth.SetSyndrome(0x1f);
         body->AddHeader(aeth);
     }
@@ -1270,6 +1443,10 @@ RoceTransportService::ReceiveResultRequest(Ptr<RoceQueuePair> qp,
                                            bool& feedbackEligible)
 {
     const bool atomic = IsAtomic(operation);
+    if (qp->m_protocolNak && qp->m_protocolNak->syndrome == 0x61)
+    {
+        return false;
+    }
     if (packet->GetSize() != (atomic ? 28u : 16u))
     {
         return false;
@@ -1298,11 +1475,9 @@ RoceTransportService::ReceiveResultRequest(Ptr<RoceQueuePair> qp,
                                    return response.psn == psn && !response.success &&
                                           response.operation == operation;
                                });
-    // A failed Atomic duplicate must not generate another NAK (C9-115).
-    // Preserve the existing Write/Send/Read error replay policy.
-    if (!atomic && failed != qp->m_responseReplayRecords.end())
+    // Errors detected while handling duplicates must never generate another NAK (C9-115).
+    if (failed != qp->m_responseReplayRecords.end())
     {
-        SendAckOrNak(qp, psn, failed->msn, failed->syndrome);
         return true;
     }
     if (qp->m_error)
@@ -1314,9 +1489,10 @@ RoceTransportService::ReceiveResultRequest(Ptr<RoceQueuePair> qp,
     {
         if (!IsPsnBefore(psn, qp->m_expectedPsn))
         {
+            QueueProtocolNak(qp, 0x60);
             return false;
         }
-        // A repeated Read must be an exact PMTU-aligned suffix of its retained original.
+        // A repeated Read may request any complete original packet subset (9.4.4).
         for (auto it = qp->m_resultReplay.rbegin(); it != qp->m_resultReplay.rend(); ++it)
         {
             auto& response = *it;
@@ -1335,6 +1511,7 @@ RoceTransportService::ReceiveResultRequest(Ptr<RoceQueuePair> qp,
                 if (response.data)
                 {
                     response.nextSegment = 0;
+                    response.endSegment = response.segmentCount;
                     EnqueueReadyQp(qp->GetQpn());
                     ScheduleDataPump();
                 }
@@ -1346,15 +1523,44 @@ RoceTransportService::ReceiveResultRequest(Ptr<RoceQueuePair> qp,
                 continue;
             }
             const uint64_t offset = uint64_t(segment) * m_pmtu;
+            const uint64_t end = offset + reth.GetDmaLength();
             if (reth.GetVirtualAddress() != response.address + offset ||
-                reth.GetRkey() != response.rkey || reth.GetDmaLength() != response.bytes - offset)
+                reth.GetRkey() != response.rkey || end > response.bytes ||
+                (response.bytes != 0 && reth.GetDmaLength() == 0) ||
+                (end != response.bytes && reth.GetDmaLength() % m_pmtu != 0))
             {
                 feedbackEligible = false;
                 return false;
             }
             if (response.data)
             {
-                response.nextSegment = std::min(response.nextSegment, segment);
+                // Merge overlapping packet ranges; retain disjoint subsets without
+                // emitting packets in the gaps. The number of ranges is bounded by
+                // the original response's packet count, not the duplicate count.
+                auto ranges = std::move(response.pendingReadReplays);
+                if (response.nextSegment < response.endSegment)
+                {
+                    ranges.emplace_back(response.nextSegment, response.endSegment);
+                }
+                ranges.emplace_back(segment, response.bytes == 0 ? 1 : 1 + (end - 1) / m_pmtu);
+                std::sort(ranges.begin(), ranges.end());
+                response.pendingReadReplays.clear();
+                for (const auto& range : ranges)
+                {
+                    auto& pending = response.pendingReadReplays;
+                    if (!pending.empty() && range.first <= pending.back().second)
+                    {
+                        pending.back().second = std::max(pending.back().second, range.second);
+                    }
+                    else
+                    {
+                        pending.push_back(range);
+                    }
+                }
+                const auto range = response.pendingReadReplays.front();
+                response.pendingReadReplays.pop_front();
+                response.nextSegment = range.first;
+                response.endSegment = range.second;
                 EnqueueReadyQp(qp->GetQpn());
                 ScheduleDataPump();
             }
@@ -1364,6 +1570,10 @@ RoceTransportService::ReceiveResultRequest(Ptr<RoceQueuePair> qp,
     }
     if (qp->m_closed || qp->m_incoming.active || (atomic && (reth.GetVirtualAddress() & 7u)))
     {
+        if (!qp->m_closed)
+        {
+            QueueProtocolNak(qp, 0x61);
+        }
         return false;
     }
     const uint32_t bytes = reth.GetDmaLength();
@@ -1375,7 +1585,7 @@ RoceTransportService::ReceiveResultRequest(Ptr<RoceQueuePair> qp,
     if (qp->m_resultReplay.size() >= m_maxReadOutstanding)
     {
         const auto& oldest = qp->m_resultReplay.front();
-        if (!oldest.data || oldest.nextSegment != oldest.segmentCount)
+        if (!oldest.data || oldest.nextSegment != oldest.endSegment)
         {
             return false;
         }
@@ -1389,6 +1599,7 @@ RoceTransportService::ReceiveResultRequest(Ptr<RoceQueuePair> qp,
     response.rkey = reth.GetRkey();
     response.bytes = bytes;
     response.nextSegment = count;
+    response.endSegment = count;
     qp->m_resultReplay.push_back(response);
     RoceQueuePair::IncomingData incoming;
     incoming.dscp = qp->m_receivedDscp;
@@ -1401,6 +1612,7 @@ RoceTransportService::ReceiveResultRequest(Ptr<RoceQueuePair> qp,
     incoming.swapAdd = atomicEth.GetSwapAdd();
     incoming.compare = atomicEth.GetCompare();
     qp->m_expectedPsn = (incoming.lastPsn + 1) & PSN_MASK;
+    AcceptExpectedRequest(qp);
     qp->m_incomingQueue.push_back(incoming);
     StartNextExecution(qp);
     return true;
@@ -1481,7 +1693,10 @@ RoceTransportService::ReceiveResultResponse(Ptr<RoceQueuePair> qp,
         }
         RoceAethHeader aeth;
         packet->RemoveHeader(aeth);
-        if ((aeth.GetSyndrome() & 0xe0) != 0 || Is24BitSequenceBefore(aeth.GetMsn(), request->ssn))
+        // First may carry the pre-increment MSN (C9-148). Only Last/Only,
+        // including Atomic ACK, explicitly acknowledges this operation.
+        if ((aeth.GetSyndrome() & 0xe0) != 0 ||
+            (last && Is24BitSequenceBefore(aeth.GetMsn(), request->ssn)))
         {
             return false;
         }
@@ -1504,7 +1719,7 @@ RoceTransportService::ReceiveResultResponse(Ptr<RoceQueuePair> qp,
     {
         return true;
     }
-    if (first)
+    if (first || last)
     {
         request->resultAckMsn = msn;
     }
@@ -1712,6 +1927,7 @@ RoceTransportService::CompleteExecution(uint32_t qpn,
     if (success)
     {
         qp->m_msn = msn;
+        qp->m_lastCompletedPsn = psn;
     }
     if (returnsData && success)
     {
@@ -1722,7 +1938,6 @@ RoceTransportService::CompleteExecution(uint32_t qpn,
                                      });
         NS_ASSERT(response != qp->m_resultReplay.rend());
         response->data = result.data ? result.data->Copy() : Create<Packet>(response->bytes);
-        response->msn = msn;
         response->nextSegment = 0;
         qp->m_execution = {};
         m_executionCompleted(qpn, psn);
@@ -1779,6 +1994,11 @@ RoceTransportService::CompleteExecution(uint32_t qpn,
         FailQueuePair(qp, RoceCompletionStatus::EXECUTION_ERROR);
     }
     MaybeReleaseQueuePair(qpn, qp);
+    if (qp->m_protocolNak || qp->m_duplicateAckPending)
+    {
+        EnqueueReadyQp(qpn);
+        ScheduleDataPump();
+    }
 }
 
 void
@@ -1811,7 +2031,8 @@ bool
 RoceTransportService::SendAckOrNak(Ptr<RoceQueuePair> qp,
                                    uint32_t psn,
                                    uint32_t msn,
-                                   uint8_t syndrome)
+                                   uint8_t syndrome,
+                                   int32_t dscp)
 {
     if ((syndrome & 0xe0) == 0 && HasResultResponse(qp))
     {
@@ -1841,8 +2062,9 @@ RoceTransportService::SendAckOrNak(Ptr<RoceQueuePair> qp,
     auto response = std::find_if(qp->m_responseReplayRecords.begin(),
                                  qp->m_responseReplayRecords.end(),
                                  [psn](const auto& record) { return record.psn == psn; });
-    const uint8_t dataDscp =
-        response == qp->m_responseReplayRecords.end() ? qp->m_receivedDscp : response->dscp;
+    const uint8_t dataDscp = dscp >= 0 ? static_cast<uint8_t>(dscp)
+                             : response == qp->m_responseReplayRecords.end() ? qp->m_receivedDscp
+                                                                             : response->dscp;
     return SendTransport(qp, bth, body, qp->m_ackDscp < 0 ? dataDscp : qp->m_ackDscp);
 }
 
@@ -1888,6 +2110,8 @@ void
 RoceTransportService::FailQueuePair(Ptr<RoceQueuePair> qp, RoceCompletionStatus status)
 {
     qp->m_error = true;
+    qp->m_protocolNak.reset();
+    qp->m_duplicateAckPending = false;
     CancelCongestionEvents(qp);
     for (auto& response : qp->m_responseReplayRecords)
     {

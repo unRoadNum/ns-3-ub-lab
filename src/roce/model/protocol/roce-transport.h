@@ -199,6 +199,8 @@ class RoceTransportService : public Object
     bool SendResultResponse(Ptr<RoceQueuePair> qp,
                             const RoceQueuePair::ResultReplayRecord& response);
     bool HasResultResponse(Ptr<RoceQueuePair> qp) const;
+    void QueueProtocolNak(Ptr<RoceQueuePair> qp, uint8_t syndrome);
+    void AcceptExpectedRequest(Ptr<RoceQueuePair> qp);
     bool AcknowledgeDataBefore(Ptr<RoceQueuePair> qp, uint32_t psn, uint32_t msn);
     void CompleteReadyResults(Ptr<RoceQueuePair> qp);
     bool Receive(Ptr<NetDevice> device,
@@ -227,7 +229,11 @@ class RoceTransportService : public Object
     void CompleteExecution(uint32_t qpn, uint32_t psn, const RoceExecutionResult& result);
     void CompleteRequest(Ptr<RoceQueuePair> qp, RoceCompletionStatus status, uint32_t psn);
     void FailQueuePair(Ptr<RoceQueuePair> qp, RoceCompletionStatus status);
-    bool SendAckOrNak(Ptr<RoceQueuePair> qp, uint32_t psn, uint32_t msn, uint8_t syndrome);
+    bool SendAckOrNak(Ptr<RoceQueuePair> qp,
+                      uint32_t psn,
+                      uint32_t msn,
+                      uint8_t syndrome,
+                      int32_t dscp = -1);
     void StartNextExecution(Ptr<RoceQueuePair> qp);
     void RetryRequest(uint32_t qpn, uint64_t workRequestId, uint32_t firstPsn);
     void ExpireResponseReplayRecord(uint32_t qpn, uint32_t psn);

@@ -444,6 +444,7 @@ struct DcPair
         ip.SetTtl(64);
         ip.SetProtocol(17);
         ip.SetPayloadSize(packet->GetSize());
+        ip.EnableChecksum();
         packet->AddHeader(ip);
         pb->Send(packet, pa->GetAddress(), 0x0800);
     }
@@ -1282,6 +1283,8 @@ class RoceFeedbackBoundaryTest : public TestCase
         pair.link->duplicateCnp = m_mode == 2;
         pair.link->dropFirst = m_mode >= 4 && m_mode <= 6;
         pair.link->pkey = 0x1234;
+        pair.qa->SetAttribute("PKey", UintegerValue(0x9234));
+        pair.qb->SetAttribute("PKey", UintegerValue(0x9234));
         pair.tx->SetAttribute("CnpInterval", TimeValue(NanoSeconds(1000)));
         pair.rx->SetAttribute("CnpInterval", TimeValue(NanoSeconds(m_mode == 7 ? 10000 : 1000)));
         if (m_mode == 7)

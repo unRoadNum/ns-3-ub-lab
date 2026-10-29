@@ -683,8 +683,8 @@ class RoceRecoveryCombinationTest : public TestCase
             for (const auto& completion : m_completions)
             {
                 NS_TEST_ASSERT_MSG_EQ(static_cast<uint8_t>(completion.status),
-                                      static_cast<uint8_t>(RoceCompletionStatus::EXECUTION_ERROR),
-                                      "QP failure propagates to every local request");
+                                      static_cast<uint8_t>(RoceCompletionStatus::RETRY_EXHAUSTED),
+                                      "lost error NAK ends in retry exhaustion (C9-115)");
             }
             NS_TEST_ASSERT_MSG_EQ(m_postErrorAdmission, false, "error QP rejects new Writes");
             NS_TEST_ASSERT_MSG_EQ(requesterQp->IsError(), true, "requester enters error state");

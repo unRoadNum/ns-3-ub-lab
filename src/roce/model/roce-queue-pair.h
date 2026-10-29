@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <deque>
 #include <optional>
+#include <utility>
 
 namespace ns3
 {
@@ -44,10 +45,11 @@ class RoceQueuePair : public Object
 
     bool IsIdle() const
     {
-        return !m_cnpPending && m_requests.empty() && !m_executionPending && !m_incoming.active &&
-               m_incomingQueue.empty() && m_responseReplayRecords.empty() &&
+        return !m_cnpPending && !m_protocolNak && !m_duplicateAckPending && m_requests.empty() &&
+               !m_executionPending && !m_incoming.active && m_incomingQueue.empty() &&
+               m_responseReplayRecords.empty() &&
                std::none_of(m_resultReplay.begin(), m_resultReplay.end(), [](const auto& record) {
-                   return !record.data || record.nextSegment < record.segmentCount;
+                   return !record.data || record.nextSegment < record.endSegment;
                });
     }
 
@@ -143,11 +145,24 @@ class RoceQueuePair : public Object
         uint32_t rkey{0};
         uint32_t bytes{0};
         uint32_t nextSegment{0};
-        uint32_t msn{0};
+        uint32_t endSegment{0}; // Exclusive end of the active original/subset response.
+        std::deque<std::pair<uint32_t, uint32_t>> pendingReadReplays;
         Ptr<Packet> data;
     };
 
     std::deque<ResultReplayRecord> m_resultReplay;
+
+    struct ProtocolNak
+    {
+        uint32_t psn;
+        uint8_t syndrome;
+        uint8_t dscp;
+    };
+
+    std::optional<ProtocolNak> m_protocolNak;
+    bool m_sequenceNakSuppressed{false};
+    bool m_duplicateAckPending{false};
+    std::optional<uint32_t> m_lastCompletedPsn;
     std::deque<DataRequest> m_requests;
     IncomingData m_incoming;
     std::deque<IncomingData> m_incomingQueue;
@@ -160,6 +175,7 @@ class RoceQueuePair : public Object
     bool m_cnpPending{false}, m_hasSentCnp{false};
     Time m_lastCnpSent{0};
     uint16_t m_cnpPkey{0xffff};
+    uint16_t m_pkey{0xffff};
     uint8_t m_dscp{0}, m_receivedDscp{0}, m_cnpDataDscp{0};
     int32_t m_ackDscp{-1}, m_cnpDscp{-1};
     bool m_closed{false};

@@ -16,6 +16,11 @@ RoceQueuePair::GetTypeId()
                             .SetParent<Object>()
                             .SetGroupName("Roce")
                             .AddConstructor<RoceQueuePair>()
+                            .AddAttribute("PKey",
+                                          "RC partition key, including full-membership bit.",
+                                          UintegerValue(0xffff),
+                                          MakeUintegerAccessor(&RoceQueuePair::m_pkey),
+                                          MakeUintegerChecker<uint16_t>(1, 0xffff))
                             .AddAttribute("Dscp",
                                           "DSCP for local data and protocol requests.",
                                           UintegerValue(0),
@@ -54,6 +59,8 @@ RoceQueuePair::DoDispose()
         request.retryEvent.Cancel();
     }
     m_resultReplay.clear();
+    m_protocolNak.reset();
+    m_duplicateAckPending = false;
     m_requests.clear();
     m_incoming = {};
     m_incomingQueue.clear();

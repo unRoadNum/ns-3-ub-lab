@@ -53,7 +53,10 @@ enum class ReadMode
     ACK_REPLAY_ORDER,
     FUTURE_REPLAY,
     MULTI_GAP_COMPLETION,
-    ACK_REPLAY_TTL
+    ACK_REPLAY_TTL,
+    OLD_FIRST_MSN,
+    MIDDLE_SUBSET,
+    OLD_FIRST_PIPELINE
 };
 
 class ReadFaultLink : public UbLink
@@ -61,6 +64,7 @@ class ReadFaultLink : public UbLink
   public:
     bool dropRequest{false}, dropped{false}, dropAllResponses{false}, duplicate{false};
     int64_t responsePsn{-1};
+    bool oldFirstMsn{false};
 
     bool TransmitPacket(Ptr<Packet> frame, Ptr<NetDevice> source, Time txTime) override
     {
@@ -76,6 +80,21 @@ class ReadFaultLink : public UbLink
             RoceBthHeader bth;
             packet->RemoveHeader(bth);
             const bool response = bth.GetOpcode() >= 0x0d && bth.GetOpcode() <= 0x10;
+            if (oldFirstMsn && bth.GetOpcode() == RoceBthHeader::RC_RDMA_READ_RESPONSE_FIRST)
+            {
+                // C9-148 permits First to precede the MSN increment required in Last.
+                RoceAethHeader aeth;
+                packet->RemoveHeader(aeth);
+                aeth.SetMsn((aeth.GetMsn() - 1) & 0xffffff);
+                packet->AddHeader(aeth);
+                packet->AddHeader(bth);
+                packet->AddHeader(udp);
+                ip.EnableChecksum();
+                packet->AddHeader(ip);
+                packet->AddHeader(eth);
+                packet->AddTrailer(trailer);
+                frame = packet;
+            }
             if (dropAllResponses && response)
             {
                 return true;
@@ -121,7 +140,7 @@ class RoceReadTest : public TestCase
     bool IsPipeline() const
     {
         return m_mode == ReadMode::PIPELINE || m_mode == ReadMode::PIPELINE_GAP ||
-               m_mode == ReadMode::PREFIX_REPLAY;
+               m_mode == ReadMode::PREFIX_REPLAY || m_mode == ReadMode::OLD_FIRST_PIPELINE;
     }
 
     void Execute(const RoceExecutionRequest& request, RoceTransportService::ExecutionDone done)
@@ -325,8 +344,10 @@ class RoceReadTest : public TestCase
                                   uint64_t(0x10000 + segment * m_mtu),
                                   "retry advances original address by missing offset");
             NS_TEST_ASSERT_MSG_EQ(reth.GetDmaLength(),
-                                  m_bytes - segment * m_mtu,
-                                  "retry requests only remaining suffix");
+                                  (m_mode == ReadMode::MIDDLE_SUBSET && m_requests == 1
+                                       ? m_mtu
+                                       : m_bytes - segment * m_mtu),
+                                  "retry requests an original packet range");
         }
         m_requestPsns.push_back(bth.GetPsn());
         ++m_requests;
@@ -383,8 +404,8 @@ class RoceReadTest : public TestCase
             if (m_mode == ReadMode::RETAIN)
             {
                 NS_TEST_ASSERT_MSG_EQ(aeth.GetMsn(),
-                                      1u,
-                                      "replayed AETH preserves original MSN after later Send");
+                                      (m_responses < count ? 1u : 2u),
+                                      "AETH uses current MSN before and after later Send");
             }
         }
         const uint32_t length = m_bytes == 0 ? 0 : std::min(m_mtu, m_bytes - segment * m_mtu);
@@ -460,6 +481,8 @@ class RoceReadTest : public TestCase
                                  : -1;
         fault->dropAllResponses = m_mode == ReadMode::EXHAUST;
         fault->duplicate = m_mode == ReadMode::DUPLICATE;
+        fault->oldFirstMsn =
+            m_mode == ReadMode::OLD_FIRST_MSN || m_mode == ReadMode::OLD_FIRST_PIPELINE;
         auto sw = helper.InstallSwitch(switchNode);
         if (IsAckReplay())
         {
@@ -491,7 +514,11 @@ class RoceReadTest : public TestCase
         }
         m_source = source;
         m_left = left;
-        m_mtu = m_mode == ReadMode::BASIC ? 4096 : 4;
+        m_mtu = m_mode == ReadMode::BASIC ? 4096
+                : m_mode == ReadMode::OLD_FIRST_MSN || m_mode == ReadMode::OLD_FIRST_PIPELINE ||
+                        m_mode == ReadMode::MIDDLE_SUBSET
+                    ? 256
+                    : 4;
         requester->SetAttribute("PathMtu", UintegerValue(m_mtu));
         responder->SetAttribute("PathMtu", UintegerValue(m_mtu));
         requester->SetAttribute(
@@ -640,6 +667,14 @@ class RoceReadTest : public TestCase
         {
             Simulator::Schedule(MicroSeconds(5), [this]() { RawRequest(0, 0x10000, m_bytes); });
         }
+        if (m_mode == ReadMode::MIDDLE_SUBSET)
+        {
+            Simulator::Schedule(MicroSeconds(5), [this]() { RawRequest(1, 0x10100, 256); });
+            Simulator::Schedule(MicroSeconds(8), [this]() {
+                NS_TEST_ASSERT_MSG_EQ(m_responses, 4u, "middle subset returns exactly one packet");
+                RawRequest(1, 0x10100, 512);
+            });
+        }
         if (IsAckReplay())
         {
             Simulator::Schedule(MicroSeconds(m_mode == ReadMode::ACK_REPLAY_TTL ? 1 : 5),
@@ -704,9 +739,9 @@ class RoceReadTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(m_completions.size(),
                               completionCount,
                               "each operation has one terminal completion");
-        const auto status = m_mode == ReadMode::EXHAUST ? RoceCompletionStatus::RETRY_EXHAUSTED
-                            : m_mode == ReadMode::ERROR || m_mode == ReadMode::BAD_RESULT ||
-                                    m_mode == ReadMode::NAK_LOSS
+        const auto status = m_mode == ReadMode::EXHAUST || m_mode == ReadMode::NAK_LOSS
+                                ? RoceCompletionStatus::RETRY_EXHAUSTED
+                            : m_mode == ReadMode::ERROR || m_mode == ReadMode::BAD_RESULT
                                 ? RoceCompletionStatus::EXECUTION_ERROR
                             : m_mode == ReadMode::DISPOSE || m_mode == ReadMode::DISPOSE_TRACE ||
                                     m_mode == ReadMode::REQUEST_TRACE_DISPOSE ||
@@ -763,6 +798,10 @@ class RoceReadTest : public TestCase
             NS_TEST_ASSERT_MSG_EQ(m_responses,
                                   6u,
                                   "invalid new Read cannot retire original result");
+        }
+        if (m_mode == ReadMode::MIDDLE_SUBSET)
+        {
+            NS_TEST_ASSERT_MSG_EQ(m_responses, 6u, "suffix control returns Middle and Last");
         }
         if (m_mode == ReadMode::FUTURE_REPLAY)
         {
@@ -884,6 +923,9 @@ class RoceReadSuite : public TestSuite
             AddTestCase(new RoceReadTest(bytes), TestCase::Duration::QUICK);
         }
         AddTestCase(new RoceReadPsnWindowTest(), TestCase::Duration::QUICK);
+        AddTestCase(new RoceReadTest(768, ReadMode::OLD_FIRST_MSN), TestCase::Duration::QUICK);
+        AddTestCase(new RoceReadTest(768, ReadMode::OLD_FIRST_PIPELINE), TestCase::Duration::QUICK);
+        AddTestCase(new RoceReadTest(768, ReadMode::MIDDLE_SUBSET), TestCase::Duration::QUICK);
         AddTestCase(new RoceReadTest(10, ReadMode::MULTI_GAP), TestCase::Duration::QUICK);
         AddTestCase(new RoceReadTest(10, ReadMode::REENTRANT_SUBMIT), TestCase::Duration::QUICK);
         AddTestCase(new RoceReadTest(40, ReadMode::ACK_REPLAY_ORDER), TestCase::Duration::QUICK);

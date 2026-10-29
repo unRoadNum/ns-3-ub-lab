@@ -92,6 +92,15 @@ class RoceBthHeader : public Header
         return m_ackRequest;
     }
 
+    /**
+     * Get the BTH transport version decoded from the received header.
+     * @return The four-bit transport version; RC supports version zero.
+     */
+    uint8_t GetTransportVersion() const
+    {
+        return m_transportVersion;
+    }
+
     uint32_t GetSerializedSize() const override
     {
         return 12;
@@ -107,6 +116,7 @@ class RoceBthHeader : public Header
     uint16_t m_pkey{0xffff};
     uint8_t m_opcode{0};
     uint8_t m_padCount{0};
+    uint8_t m_transportVersion{0};
     bool m_ackRequest{false};
     uint32_t m_destinationQp{0};
     uint32_t m_psn{0};

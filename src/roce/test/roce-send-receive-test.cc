@@ -355,18 +355,6 @@ class RoceSendTest : public TestCase
                         ip.SetPayloadSize(packet->GetSize());
                         ip.EnableChecksum();
                         packet->AddHeader(ip);
-                        if (segment == 1)
-                        {
-                            auto mismatch = packet->Copy();
-                            mismatch->RemoveHeader(ip);
-                            mismatch->RemoveHeader(udp);
-                            mismatch->RemoveHeader(bth);
-                            bth.SetOpcode(0x07); // Write Middle cannot continue a Send.
-                            mismatch->AddHeader(bth);
-                            mismatch->AddHeader(udp);
-                            mismatch->AddHeader(ip);
-                            source->Send(mismatch, left->GetAddress(), 0x0800);
-                        }
                         NS_TEST_ASSERT_MSG_EQ(source->Send(packet, left->GetAddress(), 0x0800),
                                               true,
                                               "raw SEND frame accepted");
@@ -496,8 +484,8 @@ class RoceSendTest : public TestCase
         if (m_mode == SendMode::RAW)
         {
             NS_TEST_ASSERT_MSG_EQ(m_drops,
-                                  1u,
-                                  "mismatched operation is rejected without corrupting Send");
+                                  0u,
+                                  "legal raw Send without a total-length header completes");
         }
         if (!ownerClosed)
         {

@@ -60,6 +60,12 @@
 >
 > 本项目不包含的功能包括但不限于：硬件内部细节建模、物理层、性能参数、控制面行为（如初始化行为、异常事件处理等）、内存管理、安全策略等。
 
+### RoCEv2 RC 网络仿真
+
+`src/roce/` 提供 RoCEv2 RC 网络模型，支持 Write、Send、Read、CAS 和 Fetch-and-Add、可靠重传、ECN/CNP/DCQCN 及 Ethernet PFC。RoCE 与 UB 共用交换机队列、缓冲和仲裁资源；用例通过 `--NetworkProtocol=ROCE_V2` 选择 RoCE，默认入口使用 UB。
+
+构建命令、混合负载配置、串行/MTP/MPI/HYBRID 运行方式及指标定义见 [RoCE 模型指南](src/roce/doc/roce-model.rst)，交付范围与验证结果见[首版收尾记录](doc/implementation/roce-first-version-closeout.md)。默认执行器模拟抽象执行与完成；完整 MR/RQ/CQ、真实内存值、动态 PMTU/路由及外部 RNIC 互操作属于后续工作。DCQCN 论文复现实验尚未开展。
+
 ### 典型仿真功能
 
 <table>

@@ -157,6 +157,38 @@ PacketEntry UbEgressQueue::DoDequeue(bool notify)
     return packetEntry;
 }
 
+PacketEntry
+UbEgressQueue::DequeueEligible(uint16_t priorities, bool notify)
+{
+    PacketEntry selected{0, 0, nullptr};
+    // Complete the rotation even after selecting an item: all retained entries keep
+    // their original order. The existing byte limit and storage are shared by all classes.
+    const auto count = m_egressQ.size();
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        auto entry = std::move(m_egressQ.front());
+        m_egressQ.pop();
+        const auto priority = std::get<1>(entry);
+        if (!std::get<2>(selected) && priority < 16 && (priorities & (1u << priority)))
+        {
+            selected = std::move(entry);
+        }
+        else
+        {
+            m_egressQ.push(std::move(entry));
+        }
+    }
+    if (auto packet = std::get<2>(selected))
+    {
+        m_currentBytes -= packet->GetSize();
+        if (notify)
+        {
+            m_traceUbDequeue(packet, static_cast<uint32_t>(m_currentBytes));
+        }
+    }
+    return selected;
+}
+
 bool UbEgressQueue::IsEmpty()
 {
     return m_egressQ.empty();

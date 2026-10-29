@@ -75,6 +75,37 @@ RoceSwitch::GetTypeId()
             .SetParent<Object>()
             .SetGroupName("Roce")
             .AddConstructor<RoceSwitch>()
+            .AddAttribute(
+                "PfcEnabled",
+                "Generate Ethernet PFC and enable its receiver on switch ports.",
+                BooleanValue(false),
+                MakeBooleanAccessor(&RoceSwitch::SetPfcEnabled, &RoceSwitch::GetPfcEnabled),
+                MakeBooleanChecker())
+            .AddAttribute("PfcMode",
+                          "Shared PFC decision: FIXED, DYNAMIC or DYNAMIC_PAPER.",
+                          StringValue("FIXED"),
+                          MakeStringAccessor(&RoceSwitch::m_pfcMode),
+                          MakeStringChecker())
+            .AddAttribute("PfcXoffBytes",
+                          "Fixed ingress pause threshold in frame bytes.",
+                          UintegerValue(64 * 1024),
+                          MakeUintegerAccessor(&RoceSwitch::m_pfcXoffBytes),
+                          MakeUintegerChecker<uint32_t>(1))
+            .AddAttribute("PfcXonBytes",
+                          "Fixed ingress resume threshold (strictly below Xoff).",
+                          UintegerValue(32 * 1024),
+                          MakeUintegerAccessor(&RoceSwitch::m_pfcXonBytes),
+                          MakeUintegerChecker<uint32_t>(1))
+            .AddAttribute("PfcQuanta",
+                          "Pause duration in units of 512 bit times.",
+                          UintegerValue(65535),
+                          MakeUintegerAccessor(&RoceSwitch::m_pfcQuanta),
+                          MakeUintegerChecker<uint16_t>(1))
+            .AddAttribute("PfcRefreshInterval",
+                          "Refresh interval, less than the link pause duration.",
+                          TimeValue(MicroSeconds(50)),
+                          MakeTimeAccessor(&RoceSwitch::m_pfcRefreshInterval),
+                          MakeTimeChecker(TimeStep(1)))
             .AddAttribute("EcnEnabled",
                           "Mark ECT IPv4 packets using the selected class backlog.",
                           BooleanValue(false),
@@ -125,6 +156,7 @@ RoceSwitch::AttachPort(Ptr<RoceNetDevice> port)
     port->SetReceiveCallback(MakeCallback(&RoceSwitch::Receive, this));
     const uint32_t output = port->GetIfIndex();
     port->SetTxReadyCallback(MakeCallback(&RoceSwitch::TxReady, this, output));
+    port->SetPfcEnabled(m_pfcEnabled);
     m_ports.push_back(port);
     InitializeFabric();
 }
@@ -210,6 +242,7 @@ RoceSwitch::InitializeFabric()
         return;
     }
     const uint32_t portCount = static_cast<uint32_t>(m_ports.size());
+    m_pfcAdvertised.resize(portCount);
     m_fabric = CreateObject<UbSwitchFabric>();
     m_fabric->ConfigureVoqs(portCount, m_trafficClassCount);
     if (m_scheduler == "DWRR")
@@ -267,9 +300,11 @@ RoceSwitch::CanAcceptOutput(uint32_t output, uint32_t bytes) const
 }
 
 bool
-RoceSwitch::IsSourceLimited(Ptr<UbIngressQueue>) const
+RoceSwitch::IsSourceLimited(Ptr<UbIngressQueue> source) const
 {
-    return false;
+    const auto trafficClass = source->GetIngressPriority();
+    return trafficClass > 0 &&
+           m_ports.at(source->GetOutPortId())->IsPriorityPaused(trafficClass - 1);
 }
 
 bool
@@ -277,6 +312,12 @@ RoceSwitch::EnqueueOutput(uint32_t output, uint32_t, uint32_t trafficClass, Ptr<
 {
     if (packet == nullptr || trafficClass == 0 || trafficClass >= m_trafficClassCount)
     {
+        return false;
+    }
+    // A PFC frame can arrive between source selection and the scheduled grant.
+    if (m_ports.at(output)->IsPriorityPaused(trafficClass - 1))
+    {
+        m_ports[output]->GetSwitchOutput()->TriggerAllocator();
         return false;
     }
     RoceNextHopTag nextHop;
@@ -302,20 +343,31 @@ RoceSwitch::CommitOutput(Ptr<UbIngressQueue> source,
                          Ptr<Packet>,
                          uint32_t accountingBytes)
 {
+    Ptr<RoceSwitch> keepAlive(this);
     auto port = m_ports.at(source->GetOutPortId());
-    m_queueManager->PopFromVoq(input, source->GetOutPortId(), trafficClass, accountingBytes);
+    auto manager = m_queueManager;
+    manager->PopFromVoq(input, source->GetOutPortId(), trafficClass, accountingBytes);
+    if (!m_queueManager)
+    {
+        return;
+    }
     port->NotifyFrameEnqueued();
+    if (m_queueManager)
+    {
+        UpdatePfc();
+    }
 }
 
 bool
 RoceSwitch::HasQueuedPackets(uint32_t output) const
 {
-    return !m_ports.at(output)->GetEgressQueue()->IsEmpty();
+    return m_ports.at(output)->HasEligibleQueuedFrames();
 }
 
 void
 RoceSwitch::NotifyAllocationFinish(uint32_t output)
 {
+    Ptr<RoceSwitch> keepAlive(this);
     auto port = m_ports.at(output);
     port->StartQueuedFrames();
     port->NotifyTxReady();
@@ -324,6 +376,10 @@ RoceSwitch::NotifyAllocationFinish(uint32_t output)
 void
 RoceSwitch::TxReady(uint32_t output)
 {
+    if (!m_fabric)
+    {
+        return;
+    }
     Ptr<UbSwitchOutput> adapter = m_ports.at(output)->GetSwitchOutput();
     if (adapter != nullptr)
     {
@@ -352,6 +408,11 @@ RoceSwitch::Receive(Ptr<NetDevice> inputDevice,
                     uint16_t protocol,
                     const Address&)
 {
+    Ptr<RoceSwitch> keepAlive(this);
+    if (!m_queueManager)
+    {
+        return false;
+    }
     // Forward IPv4 by its own header fields. RC opcode/QPN remain opaque in transit.
     if (protocol != 0x0800 || input->GetSize() < 20)
     {
@@ -416,10 +477,20 @@ RoceSwitch::Receive(Ptr<NetDevice> inputDevice,
         return false;
     }
     const uint32_t inPort = inputDevice->GetIfIndex();
-    m_queueManager->PushToInPortProcessing(inPort,
-                                           static_cast<uint32_t>(outputId),
-                                           trafficClass,
-                                           accountingBytes);
+    auto manager = m_queueManager;
+    manager->PushToInPortProcessing(inPort,
+                                    static_cast<uint32_t>(outputId),
+                                    trafficClass,
+                                    accountingBytes);
+    if (!m_queueManager)
+    {
+        return true;
+    }
+    UpdatePfc();
+    if (!m_queueManager)
+    {
+        return true;
+    }
     m_processing.erase(std::remove_if(m_processing.begin(),
                                       m_processing.end(),
                                       [](const EventId& e) { return !e.IsPending(); }),
@@ -442,12 +513,19 @@ RoceSwitch::AdmitPacket(uint32_t input,
                         Ptr<Packet> datagram,
                         uint32_t accountingBytes)
 {
+    Ptr<RoceSwitch> keepAlive(this);
     if (!datagram || m_fabric == nullptr)
     {
         return;
     }
-    if (m_fabric->CompleteIngressProcessing(datagram, input, output, trafficClass, accountingBytes))
+    auto fabric = m_fabric;
+    if (fabric->CompleteIngressProcessing(datagram, input, output, trafficClass, accountingBytes))
     {
+        UpdatePfc();
+        if (!m_queueManager)
+        {
+            return;
+        }
         MaybeMarkPacket(output, trafficClass, datagram);
         if (m_fabric != nullptr)
         {
@@ -492,8 +570,134 @@ RoceSwitch::MaybeMarkPacket(uint32_t output, uint32_t trafficClass, Ptr<Packet> 
 }
 
 void
+RoceSwitch::SetPfcEnabled(bool enabled)
+{
+    Ptr<RoceSwitch> keepAlive(this);
+    m_pfcEnabled = enabled;
+    m_pfcRefresh.Cancel();
+    const auto ports = m_ports;
+    for (auto port : ports)
+    {
+        port->SetPfcEnabled(enabled);
+        // Disabling a paused port can synchronously transmit and reenter this setter.
+        // A newer request owns the remaining ports; stop the superseded broadcast.
+        if (m_pfcEnabled != enabled || m_ports.empty())
+        {
+            return;
+        }
+    }
+    if (enabled)
+    {
+        UpdatePfc();
+    }
+}
+
+void
+RoceSwitch::UpdatePfc(bool refresh)
+{
+    if (!m_pfcEnabled || !m_queueManager || m_updatingPfc)
+    {
+        return;
+    }
+    Ptr<RoceSwitch> keepAlive(this);
+    NS_ABORT_MSG_IF(m_pfcXonBytes >= m_pfcXoffBytes, "PfcXonBytes must be below PfcXoffBytes");
+    NS_ABORT_MSG_IF(m_pfcMode != "FIXED" && m_pfcMode != "DYNAMIC" && m_pfcMode != "DYNAMIC_PAPER",
+                    "PfcMode must be FIXED, DYNAMIC or DYNAMIC_PAPER");
+    auto hook = m_pfcDecisionHook;
+    if (!hook)
+    {
+        if (m_pfcMode == "FIXED")
+        {
+            auto fixed = CreateObject<UbPfcFixedDecisionHook>();
+            fixed->Init(m_pfcXoffBytes, m_pfcXonBytes);
+            hook = fixed;
+        }
+        else if (m_pfcMode == "DYNAMIC")
+        {
+            hook = CreateObject<UbPfcDynamicDecisionHook>();
+        }
+        else
+        {
+            hook = CreateObject<UbPfcPaperDynamicDecisionHook>();
+        }
+    }
+    m_updatingPfc = true;
+    bool active = false;
+    // Dynamic thresholds depend on global occupancy, so reassess every input, not just
+    // the input whose accounting changed. The shared hook owns all threshold formulas.
+    for (uint32_t input = 0; input < m_ports.size(); ++input)
+    {
+        auto port = m_ports[input];
+        NS_ABORT_MSG_IF(
+            port->GetDataRate().GetBitRate() == 0 ||
+                m_pfcRefreshInterval >=
+                    port->GetDataRate().CalculateBytesTxTime(uint64_t{64} * m_pfcQuanta),
+            "PfcRefreshInterval must be less than the configured pause duration on every link");
+        auto desired = m_pfcAdvertised[input];
+        uint8_t enable = 0;
+        std::array<uint16_t, 8> quanta{};
+        for (uint8_t priority = 0; priority < 8; ++priority)
+        {
+            const auto decision =
+                hook->Evaluate(m_queueManager, input, MapPriorityToTrafficClass(priority));
+            if (!m_queueManager)
+            {
+                return;
+            }
+            if (decision.pause)
+            {
+                desired[priority] = true;
+            }
+            else if (decision.resume)
+            {
+                desired[priority] = false;
+            }
+            active |= desired[priority];
+            if (desired[priority] != m_pfcAdvertised[input][priority] ||
+                (refresh && desired[priority]))
+            {
+                enable |= 1u << priority;
+                quanta[priority] = desired[priority] ? m_pfcQuanta : 0;
+            }
+        }
+        if (enable)
+        {
+            const bool sent = port->SendPfc(enable, quanta);
+            if (!m_queueManager)
+            {
+                return;
+            }
+            if (sent)
+            {
+                m_pfcAdvertised[input] = desired;
+            }
+            else
+            {
+                active = true; // Retry a capacity-blocked pause or resume on the refresh event.
+            }
+        }
+        for (bool paused : m_pfcAdvertised[input])
+        {
+            active |= paused;
+        }
+    }
+    m_updatingPfc = false;
+    if (!active)
+    {
+        m_pfcRefresh.Cancel();
+    }
+    else if (!m_pfcRefresh.IsPending())
+    {
+        m_pfcRefresh =
+            Simulator::Schedule(m_pfcRefreshInterval, &RoceSwitch::UpdatePfc, this, true);
+    }
+}
+
+void
 RoceSwitch::DoDispose()
 {
+    m_pfcRefresh.Cancel();
+    m_pfcAdvertised.clear();
     for (auto& event : m_processing)
     {
         event.Cancel();

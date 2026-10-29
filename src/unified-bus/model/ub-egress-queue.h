@@ -44,6 +44,8 @@ class UbEgressQueue : public Object
     bool CanEnqueue(uint32_t packetBytes) const;
     PacketEntry Peekqueue(void);
     PacketEntry DoDequeue(bool notify = true);
+    /** Remove the first eligible priority, retaining the order of every other item. */
+    PacketEntry DequeueEligible(uint16_t priorities, bool notify = true);
     // 为报文添加UDP、IPV4、DL packet头
     void AddPacketHeader(Ptr<UbTransportChannel> tp, Ptr<Packet> p, bool credit, bool ack);
 

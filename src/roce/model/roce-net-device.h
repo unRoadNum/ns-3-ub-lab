@@ -2,7 +2,6 @@
 #ifndef ROCE_NET_DEVICE_H
 #define ROCE_NET_DEVICE_H
 
-#include <array>
 #include "ns3/data-rate.h"
 #include "ns3/event-id.h"
 #include "ns3/mac48-address.h"
@@ -11,6 +10,8 @@
 #include "ns3/ub-egress-queue.h"
 #include "ns3/ub-link.h"
 #include "ns3/ub-switch-output.h"
+
+#include <array>
 
 namespace ns3
 {
@@ -33,6 +34,16 @@ class RoceNetDevice : public NetDevice
                           const Address& destination,
                           uint16_t protocol,
                           uint32_t priority);
+
+    bool SendPfc(uint8_t enable, const std::array<uint16_t, 8>& quanta);
+    bool IsPriorityPaused(uint8_t priority) const;
+    bool HasEligibleQueuedFrames() const;
+    void SetPfcEnabled(bool enabled);
+
+    bool GetPfcEnabled() const
+    {
+        return m_pfcEnabled;
+    }
 
     static uint32_t GetFrameBytes(uint32_t datagramBytes);
     void StartQueuedFrames();
@@ -158,14 +169,28 @@ class RoceNetDevice : public NetDevice
     {
         m_txReady = callback;
     }
-    uint64_t GetEgressPriorityBytes(uint8_t priority) const { return m_priorityBytes.at(priority); }
+
+    uint64_t GetEgressPriorityBytes(uint8_t priority) const
+    {
+        return m_priorityBytes.at(priority);
+    }
+
     void SetEgressDequeuedCallback(EgressDequeuedCallback callback)
     {
         m_egressDequeued = callback;
     }
-    void SetSwitchOutput(Ptr<UbSwitchOutput> output) { m_switchOutput = output; }
-    Ptr<UbSwitchOutput> GetSwitchOutput() const { return m_switchOutput; }
-    void NotifyTxReady() { if (!m_txReady.IsNull()) m_txReady(); }
+
+    void SetSwitchOutput(Ptr<UbSwitchOutput> output)
+    {
+        m_switchOutput = output;
+    }
+
+    Ptr<UbSwitchOutput> GetSwitchOutput() const
+    {
+        return m_switchOutput;
+    }
+
+    void NotifyTxReady();
 
     void SetPromiscReceiveCallback(PromiscReceiveCallback callback) override
     {
@@ -181,6 +206,10 @@ class RoceNetDevice : public NetDevice
     void DoDispose() override;
 
   private:
+    static constexpr uint32_t MAC_CONTROL_PRIORITY = 8;
+    bool Enqueue(Ptr<Packet> frame, uint32_t priority);
+    void ApplyPfc(uint8_t enable, const std::array<uint16_t, 8>& quanta);
+    void ExpirePause(uint8_t priority);
     void StartNextFrame();
     void CompleteTransmit();
     void ReceiveFrame(Ptr<Packet> packet);
@@ -201,7 +230,11 @@ class RoceNetDevice : public NetDevice
     EventId m_completion;
     bool m_busy{false};
     bool m_disposed{false};
+    bool m_pfcEnabled{false};
     std::array<uint64_t, 8> m_priorityBytes{};
+    std::array<Time, 8> m_pauseDeadline{};
+    std::array<EventId, 8> m_pauseExpiry;
+    TracedCallback<uint8_t, uint16_t, Time> m_pfcState;
     TracedCallback<> m_linkChange;
     TracedCallback<Ptr<const Packet>> m_tx;
     TracedCallback<Ptr<const Packet>> m_rx;

@@ -346,6 +346,81 @@ and accept an explicit DSCP override. Configure consistent mappings along the
 path. ``DcqcnRate``, ``PacedCommit``, ``Cnp`` and switch ``EcnMarked`` traces
 expose rate changes, successful pacing charges and feedback/marking events.
 
+Ethernet priority flow control
+------------------------------
+
+Set ``PfcEnabled 1`` in ``roce.conf`` to enable PFC on the example's endpoint
+ports and switch. The default is zero. Direct users enable each endpoint's
+``RoceNetDevice::PfcEnabled`` and the switch's ``PfcEnabled`` attribute; the
+switch setting also configures its attached ports. ``SendPfc(enable, quanta)``
+sends a real link-local MAC Control frame, consumed by the neighboring port
+rather than forwarded through IP.
+
+The untagged frame has destination ``01:80:c2:00:00:01``, EtherType ``0x8808``,
+opcode ``0x0101``, a reserved zero octet followed by the eight-bit enable mask,
+and eight network-order 16-bit quanta values in priority order 0..7. All eight
+values are present. Padding and the abstract FCS bring the frame to 64 bytes;
+its transmitter is busy for 84 byte times, including preamble/SFD and IFG.
+The existing byte-limited egress queue stores both data and MAC Control.
+Control consumes physical queue capacity and wire time, with independent
+eligibility when data priorities are paused. Port queue occupancy includes MAC
+Control; fabric ingress/shared/headroom counters account for the forwarded
+IPv4 frames committed from VOQs. Capacity rejection is retried by
+the switch's next refresh evaluation.
+
+Each receiving link has eight independent deadlines. An enable bit of zero
+leaves that priority unchanged, including when its quanta field is zero. An
+enabled zero immediately resumes the priority; nonzero quanta sets its deadline
+to reception time plus ``512 * quanta / local_line_rate`` seconds. A refresh
+replaces the previous deadline, so it can shorten or extend the pause. Expiry
+resumes service even if a resume frame was lost. The receiver ignores the
+reserved enable octet. PFC remains effective for priority zero.
+
+A frame already transmitting finishes normally. The single shared egress
+queue then selects the first eligible frame, retaining the order of the
+remaining frames and the FIFO order within each class. A paused submission
+returns device backpressure; an already accepted frame remains queued. The
+shared SP/DWRR fabric skips paused sources and wakes on resume or expiry. A
+pause arriving between source selection and its scheduled grant is checked
+again before output submission. ACK/NAK/CNP and Read/Atomic control packets
+remain subject to their configured Ethernet priority; MAC Control has its
+own qualification.
+
+``PfcMode`` selects the existing UB decision hook: ``FIXED`` (default),
+``DYNAMIC`` or ``DYNAMIC_PAPER``. Fixed thresholds use ``PfcXoffBytes``
+(default 65536) and ``PfcXonBytes`` (32768), measured in full-frame ingress
+bytes, with ``0 < Xon < Xoff``. Dynamic policies use the shared queue manager's
+existing reserve/shared/headroom configuration. ``SetPfcDecisionHook`` can
+supply an existing hook explicitly. Ingress admission/release and periodic refresh reassess all inputs because
+dynamic thresholds depend on global shared-buffer usage. Changes to global
+egress occupancy enter that evaluation at the next active refresh.
+
+``PfcQuanta`` defaults to 65535 and must be 1..65535 for generated pauses;
+resume uses zero. ``PfcRefreshIntervalNs`` defaults to 50000 in ``roce.conf``
+(the switch attribute is ``PfcRefreshInterval``). It must be positive and less
+than the configured pause duration on every switch link. Continued congestion
+refreshes pauses; ingress release crossing Xon sends a resume. Actual control
+queueing and propagation may still cause a pause gap; ``PfcState(priority,
+quanta, deadline)`` and physical packet traces expose the actual timing.
+Device disposal cancels expiry events, and switch disposal cancels refresh.
+
+PFC does not guarantee deadlock freedom or success under persistent packet
+loss. In the tests, permanent insufficient headroom reaches bounded RC retry
+exhaustion, while loss during a bounded output blockage recovers after that
+blockage clears. Bidirectional sustained PFC can stall unsent operations:
+if the first packet has not been submitted, its RTO has not started. Tests use
+a finite observation window and explicitly release the pause before checking
+progress. Thresholds, buffer limits, link rates and timers are configured by
+the test, rather than inferred from a timeout alone.
+
+Codec and timer behavior were checked against final IEEE Std 802.3-2012
+section 31.4.1.3 (p.519), Annex 31A (pp.747--751), normative Annex 31D
+(pp.766--769, Fig.31D-1), and IEEE Std 802.1Qbb-2011 sections 36.1.2--36.1.3.3
+(pp.16--18, Fig.36-2). These references establish the modeled MAC Control
+behavior; the model does not claim all PHY-specific reaction limits, MACsec,
+frame preemption or negotiated DCBX behavior. As with other current frames,
+numeric FCS verification is abstract.
+
 Wire format and byte accounting
 -------------------------------
 
@@ -413,9 +488,9 @@ within a class.  Output suspension and queue-capacity backpressure retain
 queued packets and resume service when the output becomes available.
 
 The shared fabric exposes per-priority headroom, occupancy and PFC threshold
-decisions for all eight Ethernet priorities.  Ethernet PFC MAC Control frame
-encoding, pause quanta, refresh and timer expiry remain in ticket 08. Full MR/RQ/CQ/RNR
-semantics and numerical memory execution are later work.
+decisions for all eight Ethernet priorities. RoCE ports provide the Ethernet
+PFC encoding, pause quanta, refresh and timer expiry described above. Full
+MR/RQ/CQ/RNR semantics and numerical memory execution are later work.
 
 Specification sources
 ---------------------

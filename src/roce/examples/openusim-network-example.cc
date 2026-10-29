@@ -7,6 +7,7 @@
 #include "ns3/integer.h"
 #include "ns3/node.h"
 #include "ns3/roce-network-helper.h"
+#include "ns3/string.h"
 #include "ns3/uinteger.h"
 
 #include <cmath>
@@ -58,7 +59,10 @@ main(int argc, char* argv[])
     std::string operation = "WRITE";
     uint32_t executionDelayNs = 50, linkDelayNs = 7, switchDelayNs = 11, retryTimeoutNs = 1000;
     std::string rate = "8Gbps";
-    bool dcqcnEnabled = false, ecnEnabled = false;
+    bool dcqcnEnabled = false, ecnEnabled = false, pfcEnabled = false;
+    std::string pfcMode = "FIXED";
+    uint32_t pfcQuanta = 65535, pfcRefreshIntervalNs = 50000;
+    uint32_t pfcXoffBytes = 65536, pfcXonBytes = 32768;
     uint32_t cnpIntervalNs = 50000, rateIncreaseTimerNs = 55000, alphaUpdateIntervalNs = 55000;
     uint32_t fastRecoveryLimit = 5, kminBytes = 5120, kmaxBytes = 204800, dscp = 0;
     int32_t ackDscp = -1, cnpDscp = -1;
@@ -94,6 +98,16 @@ main(int argc, char* argv[])
         if (key == "Operation")
         {
             operation = value;
+            continue;
+        }
+        if (key == "PfcMode")
+        {
+            if (value != "FIXED" && value != "DYNAMIC" && value != "DYNAMIC_PAPER")
+            {
+                std::cerr << "PfcMode must be FIXED, DYNAMIC or DYNAMIC_PAPER\n";
+                return 1;
+            }
+            pfcMode = value;
             continue;
         }
         if (key == "DataRate")
@@ -166,14 +180,29 @@ main(int argc, char* argv[])
             std::cerr << "numeric value exceeds 32 bits for " << key << '\n';
             return 1;
         }
-        if (key == "DcqcnEnabled" || key == "EcnEnabled")
+        if (key == "DcqcnEnabled" || key == "EcnEnabled" || key == "PfcEnabled")
         {
             if (parsed > 1)
             {
                 std::cerr << key << " requires 0 or 1\n";
                 return 1;
             }
-            (key == "DcqcnEnabled" ? dcqcnEnabled : ecnEnabled) = parsed;
+            (key == "DcqcnEnabled" ? dcqcnEnabled
+             : key == "EcnEnabled" ? ecnEnabled
+                                   : pfcEnabled) = parsed;
+        }
+        else if (key == "PfcQuanta" || key == "PfcRefreshIntervalNs" || key == "PfcXoffBytes" ||
+                 key == "PfcXonBytes")
+        {
+            if (parsed == 0 || (key == "PfcQuanta" && parsed > 65535))
+            {
+                std::cerr << "positive PFC value required; PfcQuanta is 1..65535\n";
+                return 1;
+            }
+            (key == "PfcQuanta"              ? pfcQuanta
+             : key == "PfcRefreshIntervalNs" ? pfcRefreshIntervalNs
+             : key == "PfcXoffBytes"         ? pfcXoffBytes
+                                             : pfcXonBytes) = parsed;
         }
         else if (key == "Dscp" || key == "AckDscp" || key == "CnpDscp")
         {
@@ -266,6 +295,13 @@ main(int argc, char* argv[])
                "and SwapAddData only for CAS/FAA\n";
         return 1;
     }
+    if (pfcXonBytes >= pfcXoffBytes ||
+        (pfcEnabled && NanoSeconds(pfcRefreshIntervalNs) >=
+                           DataRate(rate).CalculateBytesTxTime(uint64_t{64} * pfcQuanta)))
+    {
+        std::cerr << "PFC requires Xon < Xoff and refresh interval < pause duration\n";
+        return 1;
+    }
     RoceNetworkHelper helper;
     auto source = CreateObject<Node>();
     auto target = CreateObject<Node>();
@@ -277,6 +313,14 @@ main(int argc, char* argv[])
     helper.Connect(left, swLeft, NanoSeconds(linkDelayNs));
     helper.Connect(swRight, right, NanoSeconds(linkDelayNs));
     auto sw = helper.InstallSwitch(swNode);
+    sw->SetAttribute("PfcMode", StringValue(pfcMode));
+    sw->SetAttribute("PfcXoffBytes", UintegerValue(pfcXoffBytes));
+    sw->SetAttribute("PfcXonBytes", UintegerValue(pfcXonBytes));
+    sw->SetAttribute("PfcQuanta", UintegerValue(pfcQuanta));
+    sw->SetAttribute("PfcRefreshInterval", TimeValue(NanoSeconds(pfcRefreshIntervalNs)));
+    sw->SetPfcEnabled(pfcEnabled);
+    left->SetPfcEnabled(pfcEnabled);
+    right->SetPfcEnabled(pfcEnabled);
     sw->SetAttribute("EcnEnabled", BooleanValue(ecnEnabled));
     sw->SetAttribute("KminBytes", UintegerValue(kminBytes));
     sw->SetAttribute("KmaxBytes", UintegerValue(kmaxBytes));

@@ -28,6 +28,13 @@ class RoceSwitch : public Object
     static uint32_t MapPriorityToTrafficClass(uint8_t priority);
     void SetDscpPriority(uint8_t dscp, uint8_t priority);
     uint8_t GetDscpPriority(uint8_t dscp) const;
+    void SetPfcEnabled(bool enabled);
+
+    bool GetPfcEnabled() const
+    {
+        return m_pfcEnabled;
+    }
+
     void SetPfcDecisionHook(Ptr<UbPfcDecisionHook> hook);
     UbPfcDecision EvaluatePfc(uint32_t input, uint8_t priority) const;
     uint64_t GetOutputPriorityBytes(uint32_t output, uint8_t priority) const;
@@ -67,6 +74,7 @@ class RoceSwitch : public Object
                  uint16_t protocol,
                  const Address& source);
     void InitializeFabric();
+    void UpdatePfc(bool refresh = false);
     void MaybeMarkPacket(uint32_t output, uint32_t trafficClass, Ptr<Packet> packet);
     void AdmitPacket(uint32_t input,
                      uint32_t output,
@@ -96,6 +104,15 @@ class RoceSwitch : public Object
     std::string m_scheduler{"SP"};
     std::array<uint8_t, 64> m_dscpPriority{};
     Ptr<UbPfcDecisionHook> m_pfcDecisionHook;
+    bool m_pfcEnabled{false};
+    bool m_updatingPfc{false};
+    std::string m_pfcMode{"FIXED"};
+    uint32_t m_pfcXoffBytes{64 * 1024};
+    uint32_t m_pfcXonBytes{32 * 1024};
+    uint16_t m_pfcQuanta{65535};
+    Time m_pfcRefreshInterval{MicroSeconds(50)};
+    EventId m_pfcRefresh;
+    std::vector<std::array<bool, 8>> m_pfcAdvertised;
     std::vector<EventId> m_processing;
     Time m_processingDelay{NanoSeconds(0)};
     TracedCallback<Ptr<const Packet>, uint32_t> m_drop;

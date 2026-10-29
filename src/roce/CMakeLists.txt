@@ -1,6 +1,7 @@
 build_lib(
   LIBNAME roce
   SOURCE_FILES
+    model/protocol/roce-pfc-header.cc
     model/protocol/roce-header.cc
     model/roce-queue-pair.cc
     model/roce-net-device.cc
@@ -8,6 +9,7 @@ build_lib(
     model/protocol/roce-transport.cc
     helper/roce-network-helper.cc
   HEADER_FILES
+    model/protocol/roce-pfc-header.h
     model/protocol/roce-header.h
     model/roce-queue-pair.h
     model/roce-net-device.h
@@ -16,6 +18,7 @@ build_lib(
     helper/roce-network-helper.h
   LIBRARIES_TO_LINK ${libunified-bus} ${libinternet} ${libpoint-to-point}
   TEST_SOURCES
+    test/roce-pfc-test.cc
     test/roce-dcqcn-test.cc
     test/roce-atomic-replay-test.cc
     test/roce-switch-fabric-test.cc

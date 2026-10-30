@@ -1,0 +1,15 @@
+{
+  "selected_case": "cnp5-timer2-ai40",
+  "candidate_staggered": "long-cnp5-r1",
+  "control_staggered": "long-control-r1",
+  "alternative_case": "cnp10-timer5-ai40",
+  "overrides": {
+    "CnpIntervalNs": "5000",
+    "RateIncreaseTimerNs": "2000",
+    "RateAi": "40Mbps",
+    "AlphaGain": "0.0625",
+    "AlphaUpdateIntervalNs": "5000"
+  },
+  "scope": "long-flow incast; original short demo keeps prior settings because short goodput regresses",
+  "reason": "Both candidates pass all long-flow confirmations; 5us/2us has fewer PFC pauses and higher operation goodput; 10us/5us has fewer CNPs and higher 100us-bin Jain p10. Short 1MiB results are negative and reported separately."
+}

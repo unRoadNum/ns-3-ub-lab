@@ -1,5 +1,7 @@
 # RoCE 专用演示用例
 
+长流incast的反馈与恢复间隔调优见 [联合扫描结果](../20261030-roce-dcqcn-timers/RESULTS.md)。该组提供64/128MiB流和公平份额曲线；本目录 `02-incast` 仍为1MiB短负载。
+
 四个用例均为 **5 个端点、一台交换机、预配置 RC QP**，使用 `RoceNetDevice`、`RoceSwitch` 和实际序列化链路。专用入口 `roce-quick-example` 直接读取 `roce.conf`、`workload.txt`，命令形式与 `ub-quick-example` 相同。
 
 ## 构建和运行

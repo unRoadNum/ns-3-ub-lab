@@ -1,0 +1,5 @@
+# source peer qpn peerQpn wr operation bytes dscp start_ns
+0 4 3 3 1 WRITE 524288 0 1000
+0 4 4 4 1 WRITE 524288 0 1000
+1 2 3 3 1 WRITE 524288 0 1000
+2 3 4 3 1 SEND 131075 0 1000

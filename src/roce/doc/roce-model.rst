@@ -77,6 +77,20 @@ monotonically from 3 through ``0xfffffe``.
 Mixed workload and reports
 --------------------------
 
+The RoCE-only quick entry uses the same driver without a protocol selector:
+
+.. code-block:: console
+
+   $ python3.12 ./ns3 build -j6 roce-quick-example
+   $ python3.12 ./ns3 run --no-build \
+       'scratch/roce-quick-example --case-path=scratch/20261029-roce-demos/01-line-rate'
+
+``scratch/20261029-roce-demos/README.md`` documents four five-endpoint cases:
+16-QP line-rate aggregation, oversubscribed incast with ECN/DCQCN/PFC,
+bidirectional mixed operations, and reliable recovery after a data-frame loss.
+Each case records predictions and has a standard-library runner that saves
+reports and compares observed completion and network metrics with those predictions.
+
 The formal mixed case uses two 100-Gbps sources and an 8-Gbps target on one
 switch, four paired QPs, three priorities and eight Write/Send/Read/CAS/FAA
 operations. Its small egress queue exercises the existing RC recovery path.
@@ -131,6 +145,14 @@ are included on every transmitting hop; these totals are not application
 goodput. ``ENDPOINT`` reports executions, received CNP, below-line-rate updates,
 owner-context errors and released QPs. ``SWITCH`` reports ECN marks and drop
 counts by ``RoceSwitch::DropReason`` (2: no route, 3: TTL expiry).
+
+``PORT`` also reports ``rate_bps``, ``first_tx_ns`` and ``last_tx_end_ns``.
+The latter includes the last frame's full serialization time. A port's busy
+ratio is ``wire_time_ns / (last_tx_end_ns - first_tx_ns)`` for a nonempty
+window; idle ports use -1 for both timestamps. This window excludes resource
+retention after traffic finishes and includes gaps between transmitted frames.
+The quick demo runner separately computes payload goodput over the operation
+submission-to-completion window. It does not divide bytes by ``StopTimeNs``.
 
 The driver owns each configured pair. Every terminal operation notifies both
 endpoint owners; only the last planned use closes each local QP. Existing

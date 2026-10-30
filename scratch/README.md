@@ -2,6 +2,8 @@
 
 # scratch 仿真使用说明
 
+RoCE 用例使用独立的 `roce-quick-example --case-path=...` 入口；四个可运行场景、构建命令、预期及实测结果见 [RoCE 专用 demo](20261029-roce-demos/README.md)。以下工具和 CSV/structured 配置说明面向 UB 用例。
+
 推荐先用 `ns-3-ub-tools` 准备拓扑、路由和流量，再由 scratch runner 读取已经准备好的
 目录启动仿真。tools 不直接启动 ns-3，runner 也不会在运行时导入 Python 或 NetworkX。
 

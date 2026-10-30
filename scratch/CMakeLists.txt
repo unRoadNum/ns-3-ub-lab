@@ -76,6 +76,7 @@ endfunction()
 # Scan *.cc files in ns-3-dev/scratch and build a target for each
 file(GLOB single_source_file_scratches CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/[^.]*.cc)
 list(REMOVE_ITEM single_source_file_scratches ${CMAKE_CURRENT_SOURCE_DIR}/ub-quick-example.cc)
+list(REMOVE_ITEM single_source_file_scratches ${CMAKE_CURRENT_SOURCE_DIR}/roce-quick-example.cc)
 
 set(ub_quick_example_libraries
     ${libunified-bus}
@@ -101,6 +102,18 @@ build_exec(
         LIBRARIES_TO_LINK ${ub_quick_example_libraries}
         EXECUTABLE_DIRECTORY_PATH ${CMAKE_OUTPUT_DIRECTORY}/scratch/
 )
+
+if(TARGET roce)
+  build_exec(
+          EXECNAME roce-quick-example
+          EXECNAME_PREFIX scratch_
+          SOURCE_FILES
+            ${CMAKE_CURRENT_SOURCE_DIR}/roce-quick-example.cc
+            ${PROJECT_SOURCE_DIR}/src/roce/examples/roce-case-runner.cc
+          LIBRARIES_TO_LINK ${libroce} ${ub_quick_example_libraries}
+          EXECUTABLE_DIRECTORY_PATH ${CMAKE_OUTPUT_DIRECTORY}/scratch/
+  )
+endif()
 
 foreach(scratch_src ${single_source_file_scratches})
   create_scratch(${scratch_src})

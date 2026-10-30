@@ -66,6 +66,8 @@
 
 构建命令、混合负载配置、串行/MTP/MPI/HYBRID 运行方式及指标定义见 [RoCE 模型指南](src/roce/doc/roce-model.rst)，交付范围与验证结果见[首版收尾记录](doc/implementation/roce-first-version-closeout.md)。默认执行器模拟抽象执行与完成；完整 MR/RQ/CQ、真实内存值、动态 PMTU/路由及外部 RNIC 互操作属于后续工作。DCQCN 论文复现实验尚未开展。
 
+[RoCE 专用 demo](scratch/20261029-roce-demos/README.md) 提供五端点满带宽汇聚、拥塞控制、双向混合操作和丢包恢复四个场景，包含预期及实测结果。运行形式为 `python3.12 ./ns3 run --no-build 'scratch/roce-quick-example --case-path=...'`。
+
 ### 典型仿真功能
 
 <table>

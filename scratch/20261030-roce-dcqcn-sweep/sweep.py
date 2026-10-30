@@ -94,7 +94,7 @@ def register(stage, items, size_mib=64, chunks=1, start_gap_ns=0, rng_run=1):
         directory = ROOT/'cases'/case_id
         directory.mkdir(parents=True, exist_ok=False)
         (directory/'roce.conf').write_text(''.join(f'{k} {v}\n' for k,v in config.items()))
-        (directory/'workload.txt').write_text('# source peer qpn peerQpn wr operation bytes dscp start_ns\n'+''.join(f'{i} 4 3 {i+3} {wr+1} WRITE {size_mib*1024*1024//chunks} 0 {1000+i*start_gap_ns}\n' for i in range(4) for wr in range(chunks)))
+        (directory/'workload.txt').write_text('# source peer qpn peerQpn wr operation bytes dscp start_ns\n'+''.join(f'{i} 4 3 {i+3} {wr+1} WRITE {int(size_mib*1024*1024)//chunks} 0 {1000+i*start_gap_ns}\n' for i in range(4) for wr in range(chunks)))
         prediction = ('Runtime canary: four operations complete and unique receiver bytes equal requested bytes.' if stage == 'pilot' else
                       'Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.')
         row = dict(case_id=case_id, block_id=stage, role='control' if changed == 'none' else 'treatment',
@@ -125,59 +125,71 @@ def update_ledger(matrix):
     (ROOT/'run-ledger.md').write_text('\n'.join(lines)+'\n')
 
 
-def run(stage):
+def load_demo():
     spec = importlib.util.spec_from_file_location('demo_runner', BASE.parent/'run.py')
     demo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(demo)
+    return demo
+
+
+def run_case(row, demo=None, metric_reader=None):
+    """Run one registered case; write only its own directory, never aggregate files."""
+    demo = demo or load_demo()
+    directory = RESULTS/row['case_id']
+    directory.mkdir(parents=True, exist_ok=False)
+    start = time.monotonic()
+    started = datetime.datetime.now().astimezone().isoformat(timespec='seconds')
+    print('RUN', row['case_id'], flush=True)
+    try:
+        result = subprocess.run(row['command'], cwd=REPO, capture_output=True, text=True, timeout=120)
+        output, code = result.stdout+result.stderr, result.returncode
+    except subprocess.TimeoutExpired as error:
+        output = ''.join(s.decode(errors='replace') if isinstance(s,bytes) else (s or '') for s in (error.stdout,error.stderr)) + '\nTIMEOUT\n'
+        code = -1
+    except OSError as error:
+        output, code = str(error), -1
+    (directory/'console.log').write_text(output)
+    try:
+        result_summary = demo.summarize('02-incast', output, code)
+    except (KeyError, ValueError) as error:
+        result_summary = demo.summarize('02-incast', '', code)
+        result_summary['parse_error'] = f'{type(error).__name__}: {error}'
+    result_summary.pop('ports', None)
+    result_summary.pop('operations', None)
+    result_summary.pop('prediction_matched', None)
+    result_summary['checks'].pop('operations_4', None)
+    operation_count = row.get('operation_count', 4 * row.get('chunks', 1))
+    result_summary['checks']['planned_operations_observed'] = result_summary['planned_operations'] == operation_count
+    r = {**row, **result_summary, 'returncode':code, 'started_at':started,
+         'finished_at':datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
+         'elapsed_seconds':round(time.monotonic()-start,3)}
+    if (directory/'flow.csv').exists():
+        try:
+            r.update((metric_reader or metrics)(directory/'flow.csv'))
+        except (KeyError, ValueError, TypeError, csv.Error, AssertionError) as error:
+            r['measurement_error'] = f'{type(error).__name__}: {error}'
+    r['measurement_valid'] = bool(r.get('measurement_valid') and r.get('unique_bytes') == [row['size_mib']*1024*1024]*4)
+    correct = all(r['checks'][key] for key in ('all_operations_succeed', 'completed_bytes_match', 'owner_contexts_correct'))
+    r['status'] = 'success' if code == 0 and correct and r['successful_operations']==operation_count and r['executions']==operation_count and r['released_local_qps']==8 and r['measurement_valid'] and r['switch_drops']==0 else 'failed'
+    r['tuning_goal_matched'] = r['status']=='success' and (r.get('steady_aggregate_gbps') or 0)>=90 and (r.get('jain') or 0)>=.98 and (r.get('p10_bin_jain') or 0)>=.95
+    r['comparison_status'] = 'matched' if r['tuning_goal_matched'] else ('mismatched' if r['status']=='success' else 'inconclusive')
+    (directory/'summary.json').write_text(json.dumps(r,indent=2)+'\n')
+    print(f"{r['status']}: {row['case_id']} wall={r['elapsed_seconds']}s goodput={r.get('payload_goodput_gbps')} steady={r.get('steady_aggregate_gbps')} Jain={r.get('jain')} goal={r['tuning_goal_matched']}",flush=True)
+    return r
+
+
+def run(stage):
+    demo = load_demo()
     matrix = read_json(ROOT/'matrix.yaml', [])
     summaries = read_json(RESULTS/'summary.json', [])
     completed = {r['case_id'] for r in summaries}
     for row in matrix:
         if row['block_id'] != stage or row['case_id'] in completed or row.get('execution_status') in ('skipped', 'interrupted'):
             continue
-        directory = RESULTS/row['case_id']
-        directory.mkdir(parents=True, exist_ok=False)
-        start = time.monotonic()
-        started = datetime.datetime.now().astimezone().isoformat(timespec='seconds')
-        print('RUN', row['case_id'], flush=True)
-        try:
-            result = subprocess.run(row['command'], cwd=REPO, capture_output=True, text=True, timeout=120)
-            output, code = result.stdout+result.stderr, result.returncode
-        except subprocess.TimeoutExpired as error:
-            output = ''.join(s.decode(errors='replace') if isinstance(s,bytes) else (s or '') for s in (error.stdout,error.stderr)) + '\nTIMEOUT\n'
-            code = -1
-        except OSError as error:
-            output, code = str(error), -1
-        (directory/'console.log').write_text(output)
-        try:
-            result_summary = demo.summarize('02-incast', output, code)
-        except (KeyError, ValueError) as error:
-            result_summary = demo.summarize('02-incast', '', code)
-            result_summary['parse_error'] = f'{type(error).__name__}: {error}'
-        result_summary.pop('ports', None)
-        result_summary.pop('operations', None)
-        result_summary.pop('prediction_matched', None)
-        result_summary['checks'].pop('operations_4', None)
-        operation_count = row.get('operation_count', 4 * row.get('chunks', 1))
-        result_summary['checks']['planned_operations_observed'] = result_summary['planned_operations'] == operation_count
-        r = {**row, **result_summary, 'returncode':code, 'started_at':started,
-             'finished_at':datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
-             'elapsed_seconds':round(time.monotonic()-start,3)}
-        if (directory/'flow.csv').exists():
-            try:
-                r.update(metrics(directory/'flow.csv'))
-            except (KeyError, ValueError, TypeError, csv.Error, AssertionError) as error:
-                r['measurement_error'] = f'{type(error).__name__}: {error}'
-        r['measurement_valid'] = bool(r.get('measurement_valid') and r.get('unique_bytes') == [row['size_mib']*1024*1024]*4)
-        correct = all(r['checks'][key] for key in ('all_operations_succeed', 'completed_bytes_match', 'owner_contexts_correct'))
-        r['status'] = 'success' if code == 0 and correct and r['successful_operations']==operation_count and r['executions']==operation_count and r['released_local_qps']==8 and r['measurement_valid'] and r['switch_drops']==0 else 'failed'
-        r['tuning_goal_matched'] = r['status']=='success' and r.get('steady_aggregate_gbps',0)>=90 and r.get('jain',0)>=.98 and r.get('p10_bin_jain',0)>=.95
-        r['comparison_status'] = 'matched' if r['tuning_goal_matched'] else ('mismatched' if r['status']=='success' else 'inconclusive')
-        (directory/'summary.json').write_text(json.dumps(r,indent=2)+'\n')
+        r = run_case(row, demo)
         summaries.append(r)
         (RESULTS/'summary.json').write_text(json.dumps(summaries,indent=2)+'\n')
         update_ledger(matrix)
-        print(f"{r['status']}: {row['case_id']} wall={r['elapsed_seconds']}s goodput={r.get('payload_goodput_gbps')} steady={r.get('steady_aggregate_gbps')} Jain={r.get('jain')} goal={r['tuning_goal_matched']}",flush=True)
     failures=[r['case_id'] for r in summaries if r['block_id']==stage and r['status']!='success']
     return bool(failures)
 

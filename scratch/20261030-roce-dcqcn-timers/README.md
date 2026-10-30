@@ -1,5 +1,7 @@
 # CNP 与增速间隔联合扫描
 
+后续扩展到256KiB–128MiB和更多增幅组合的结果见 [多流长与Jain确认](../20261030-roce-dcqcn-lengths/RESULTS.md)，并列窗口平均Jain、分箱p10和逐流FCT。
+
 本目录承接 [DCQCN 首轮扫描](../20261030-roce-dcqcn-sweep/README.md)，检验缩短反馈和增速间隔，是否能用较小的增速步长改善 incast。`CnpIntervalNs` 控制每 QP 成功提交 CNP 的最小间隔；`RateIncreaseTimerNs` 控制时间驱动恢复间隔；`AlphaUpdateIntervalNs` 控制 alpha 衰减间隔，三者作用不同。
 
 输入与预测在运行前登记于 [experiment-plan.md](experiment-plan.md)、[matrix.yaml](matrix.yaml) 和 [command-manifest.yaml](command-manifest.yaml)。阶段状态见 [run-ledger.md](run-ledger.md)，实测结论见 [RESULTS.md](RESULTS.md)，全部58例见 [summary-table.md](summary-table.md)。所有输入采用 RoCE native `roce.conf` 和 `workload.txt`。

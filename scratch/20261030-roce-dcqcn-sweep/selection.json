@@ -1,0 +1,13 @@
+{
+  "selected_case": "ai-400-sync",
+  "staggered_case": "late-long-1",
+  "overrides": {
+    "AlphaGain": "0.0625",
+    "AlphaUpdateIntervalNs": "5000",
+    "RateAi": "400Mbps"
+  },
+  "reason": "Low-pause candidate fails staggered fairness. Balanced alpha passes all workloads;400Mbps additive recovery additionally meets the >=90Gbps staggered operation-goodput goal while preserving>=95Gbps common-window aggregate and Jain>=0.98.",
+  "alternative_case": "interact-09",
+  "high_pfc_counterexample": "pipeline-screen-rateincreasetimerns-1",
+  "staggered_64m_case": "ai-400-staggered"
+}

@@ -2,6 +2,7 @@
 #include "roce-case-runner.h"
 
 #include "roce-case-fault-link.h"
+#include "roce-case-flow-stats.h"
 
 #include "ns3/boolean.h"
 #include "ns3/command-line.h"
@@ -241,7 +242,8 @@ RequiredMtu(const Work& work, uint32_t pmtu)
 int
 ns3::RunRoceCaseRunner(int argc, char* argv[])
 {
-    std::string casePath, execution = "SERIAL";
+    std::string casePath, execution = "SERIAL", flowStatsFile;
+    uint64_t flowBinNs = 10000;
     uint32_t mtpThreads = 2;
     CommandLine cmd(__FILE__);
     cmd.AddValue("case-path", "RoCE operation case directory containing roce.conf", casePath);
@@ -249,6 +251,9 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
                  "SERIAL, MTP, MPI (2 ranks), or HYBRID (2 ranks with MTP)",
                  execution);
     cmd.AddValue("mtp-threads", "Worker threads per process for MTP/HYBRID", mtpThreads);
+    cmd.AddValue("flow-stats-file", "Optional sparse unique-arrival WRITE payload CSV (SERIAL)",
+                 flowStatsFile);
+    cmd.AddValue("flow-bin-ns", "Receiver throughput bin width in ns", flowBinNs);
     cmd.Parse(argc, argv);
     uint32_t payloadBytes = 5, psn = 0x040506, pathMtu = 4096;
     std::optional<uint32_t> readBytes;
@@ -563,6 +568,24 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
         return 1;
     }
     using Key = std::pair<uint32_t, uint32_t>;
+    std::ofstream flowOutput;
+    if (!flowStatsFile.empty())
+    {
+        for (const auto& work : works)
+        {
+            if (execution != "SERIAL" || flowBinNs == 0 || work.operation != "WRITE")
+            {
+                std::cerr << "flow stats require SERIAL, positive bin width and WRITE operations\n";
+                return 1;
+            }
+        }
+        flowOutput.open(flowStatsFile);
+        if (!flowOutput)
+        {
+            std::cerr << "cannot open flow stats file\n";
+            return 1;
+        }
+    }
     using Peer = std::tuple<uint32_t, uint32_t, uint32_t>;
     std::map<Key, Peer> connections;
     std::set<std::tuple<uint32_t, uint32_t, uint64_t>> identities;
@@ -853,6 +876,25 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
             delay,
             [&, endpoint = work.peer, qpn = work.peerQpn]() { terminal(endpoint, qpn); });
     };
+    std::vector<RoceCaseFlowStats> flowStats(ports.size());
+    if (!flowStatsFile.empty())
+    {
+        for (const auto& work : works)
+        {
+            auto& observer = flowStats[work.peer];
+            observer.binNs = flowBinNs;
+            auto& flow = observer.flows[{0x0a000001u + work.source, work.peerQpn}];
+            flow.source = work.source;
+            flow.sourceQpn = work.qpn;
+            flow.destination = work.peer;
+            flow.destinationQpn = work.peerQpn;
+        }
+        for (uint32_t i = 0; i < ports.size(); ++i)
+        {
+            ports[i]->TraceConnectWithoutContext(
+                "PhyRxEnd", MakeCallback(&RoceCaseFlowStats::Receive, &flowStats[i]));
+        }
+    }
     std::vector<PortStats> stats(ports.size() * 2);
     bool observing = true;
     SwitchStats switchStats;
@@ -935,6 +977,16 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
     Simulator::Stop(NanoSeconds(stopTimeNs));
     Simulator::Run();
     observing = false;
+    if (!flowStatsFile.empty())
+    {
+        flowOutput << "bin_start_ns,bin_end_ns,source,source_qpn,destination,destination_qpn,"
+                      "unique_payload_bytes,duplicate_payload_bytes\n";
+        for (const auto& observer : flowStats)
+        {
+            observer.Write(flowOutput);
+        }
+        flowOutput.flush();
+    }
     std::ostringstream report;
     bool success = true, drained = true;
     for (const auto& work : works)
@@ -1013,7 +1065,7 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
                    << " overtook=" << faultLink->overtook << '\n';
         }
     }
-    int exitCode = success && drained ? 0 : 1;
+    int exitCode = success && drained && (flowStatsFile.empty() || flowOutput.good()) ? 0 : 1;
 #ifdef NS3_MPI
     if (mpiMode)
     {

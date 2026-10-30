@@ -154,6 +154,16 @@ retention after traffic finishes and includes gaps between transmitted frames.
 The quick demo runner separately computes payload goodput over the operation
 submission-to-completion window. It does not divide bytes by ``StopTimeNs``.
 
+For SERIAL Write-only experiments, ``--flow-stats-file=path.csv`` enables an
+optional receiver observer; ``--flow-bin-ns=10000`` sets its bin width. The sparse
+CSV reports unique and duplicate payload bytes per source/destination QP and
+time bin. Analysis must fill absent bins with zero. It uses the production
+IPv4/UDP decoder and BTH/RETH types, counting first-arrival PSNs at ``PhyRxEnd``
+before RC acceptance, rather than controller rates or operation completions.
+The observer assumes each flow stays within one PSN cycle; the long-flow incast
+experiments use at most 128 MiB per flow. See
+``scratch/20261030-roce-dcqcn-sweep/README.md`` for the sweep and time-series plots.
+
 The driver owns each configured pair. Every terminal operation notifies both
 endpoint owners; only the last planned use closes each local QP. Existing
 replay timers and pending control work drain before explicit release. Atomic

@@ -33,4 +33,4 @@ StopTimeNs用于有限观察和重放资源排空，不作为吞吐分母。QP�
 ## Execution Record
 
 命令：`python3.12 ./ns3 run --no-build 'scratch/roce-quick-example --case-path=scratch/20261029-roce-demos/02-incast'`。
-实际结果将在首次运行后写入根目录 RESULTS.md，原始日志与机器可读汇总在 results/。
+当前配置使用后续参数扫描验证的 `AlphaGain 0.0625`、`AlphaUpdateIntervalNs 5000`、`RateAi 400Mbps`，四次操作成功，聚合payload goodput为97.87 Gbps。预测沿用首次运行前记录的条件；早期与当前实测见根目录 RESULTS.md，原始日志与机器可读汇总在 results/。长流、错峰和随机流复验见 `scratch/20261030-roce-dcqcn-sweep/RESULTS.md`。

@@ -31,6 +31,8 @@ python3.12 ./ns3 build -j 6 roce-quick-example
 
 这些是四个独立功能场景。第二个场景的输入峰值为 400 Gbps，出口最多 100 Gbps；PFC 暂停和 DCQCN 调速会产生空闲，因此它的目标是展示拥塞控制与完成，预期不同于第一个满带宽场景。
 
+`02-incast` 已采用后续 [DCQCN 参数扫描](../20261030-roce-dcqcn-sweep/README.md) 验证的 alpha 与增速配置，当前 1 MiB 短流聚合 goodput 为 97.87 Gbps。扫描目录还提供每流 64 MiB 的长流版本，以及同步和错峰加入时的每流吞吐图。
+
 第三个场景的每个通信方向提交 Write 256 KiB、Send 65539 B、Read 65539 B，随后在 200 µs 和 400 µs 分别提交 CAS/FAA。Read 的负载方向与提交方向相反。第四个场景中，其他 QP 可在丢包 QP 恢复之前完成；不把一次丢包预期为固定增加一个重试超时。
 
 ## 一次运行全部场景并检查预期

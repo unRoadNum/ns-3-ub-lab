@@ -1,0 +1,4849 @@
+[
+  {
+    "case_id": "pilot-8m",
+    "block_id": "pilot",
+    "role": "control",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pilot-8m",
+    "changed_variable": "none",
+    "overrides": {},
+    "size_mib": 8,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Runtime canary: four operations complete and unique receiver bytes equal requested bytes.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pilot"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pilot-8m",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pilot-8m/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "long-control",
+    "block_id": "screen",
+    "role": "control",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/long-control",
+    "changed_variable": "none",
+    "overrides": {},
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/long-control",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/long-control/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-cnpintervalns-1",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-cnpintervalns-1",
+    "changed_variable": "CnpIntervalNs",
+    "overrides": {
+      "CnpIntervalNs": "10000"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-cnpintervalns-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-cnpintervalns-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "interrupted",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-cnpintervalns-2",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-cnpintervalns-2",
+    "changed_variable": "CnpIntervalNs",
+    "overrides": {
+      "CnpIntervalNs": "25000"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-cnpintervalns-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-cnpintervalns-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-cnpintervalns-3",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-cnpintervalns-3",
+    "changed_variable": "CnpIntervalNs",
+    "overrides": {
+      "CnpIntervalNs": "100000"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-cnpintervalns-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-cnpintervalns-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-alphagain-1",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-alphagain-1",
+    "changed_variable": "AlphaGain",
+    "overrides": {
+      "AlphaGain": "0.015625"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-alphagain-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-alphagain-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-alphagain-2",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-alphagain-2",
+    "changed_variable": "AlphaGain",
+    "overrides": {
+      "AlphaGain": "0.0625"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-alphagain-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-alphagain-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-alphagain-3",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-alphagain-3",
+    "changed_variable": "AlphaGain",
+    "overrides": {
+      "AlphaGain": "0.25"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-alphagain-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-alphagain-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-alphaupdateintervalns-1",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-alphaupdateintervalns-1",
+    "changed_variable": "AlphaUpdateIntervalNs",
+    "overrides": {
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-alphaupdateintervalns-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-alphaupdateintervalns-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-alphaupdateintervalns-2",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-alphaupdateintervalns-2",
+    "changed_variable": "AlphaUpdateIntervalNs",
+    "overrides": {
+      "AlphaUpdateIntervalNs": "10000"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-alphaupdateintervalns-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-alphaupdateintervalns-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-alphaupdateintervalns-3",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-alphaupdateintervalns-3",
+    "changed_variable": "AlphaUpdateIntervalNs",
+    "overrides": {
+      "AlphaUpdateIntervalNs": "25000"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-alphaupdateintervalns-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-alphaupdateintervalns-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-rateincreasetimerns-1",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-rateincreasetimerns-1",
+    "changed_variable": "RateIncreaseTimerNs",
+    "overrides": {
+      "RateIncreaseTimerNs": "5000"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-rateincreasetimerns-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-rateincreasetimerns-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-rateincreasetimerns-2",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-rateincreasetimerns-2",
+    "changed_variable": "RateIncreaseTimerNs",
+    "overrides": {
+      "RateIncreaseTimerNs": "10000"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-rateincreasetimerns-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-rateincreasetimerns-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-rateincreasetimerns-3",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-rateincreasetimerns-3",
+    "changed_variable": "RateIncreaseTimerNs",
+    "overrides": {
+      "RateIncreaseTimerNs": "25000"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-rateincreasetimerns-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-rateincreasetimerns-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-bytecounterthreshold-1",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-bytecounterthreshold-1",
+    "changed_variable": "ByteCounterThreshold",
+    "overrides": {
+      "ByteCounterThreshold": "65536"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-bytecounterthreshold-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-bytecounterthreshold-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-bytecounterthreshold-2",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-bytecounterthreshold-2",
+    "changed_variable": "ByteCounterThreshold",
+    "overrides": {
+      "ByteCounterThreshold": "262144"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-bytecounterthreshold-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-bytecounterthreshold-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-bytecounterthreshold-3",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-bytecounterthreshold-3",
+    "changed_variable": "ByteCounterThreshold",
+    "overrides": {
+      "ByteCounterThreshold": "1048576"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-bytecounterthreshold-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-bytecounterthreshold-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-fastrecoverylimit-1",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-fastrecoverylimit-1",
+    "changed_variable": "FastRecoveryLimit",
+    "overrides": {
+      "FastRecoveryLimit": "1"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-fastrecoverylimit-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-fastrecoverylimit-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-fastrecoverylimit-2",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-fastrecoverylimit-2",
+    "changed_variable": "FastRecoveryLimit",
+    "overrides": {
+      "FastRecoveryLimit": "3"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-fastrecoverylimit-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-fastrecoverylimit-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-fastrecoverylimit-3",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-fastrecoverylimit-3",
+    "changed_variable": "FastRecoveryLimit",
+    "overrides": {
+      "FastRecoveryLimit": "10"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-fastrecoverylimit-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-fastrecoverylimit-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-rateai-1",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-rateai-1",
+    "changed_variable": "RateAi",
+    "overrides": {
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-rateai-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-rateai-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-rateai-2",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-rateai-2",
+    "changed_variable": "RateAi",
+    "overrides": {
+      "RateAi": "1Gbps"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-rateai-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-rateai-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-rateai-3",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-rateai-3",
+    "changed_variable": "RateAi",
+    "overrides": {
+      "RateAi": "2Gbps"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-rateai-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-rateai-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-hyperairate-1",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-hyperairate-1",
+    "changed_variable": "HyperAiRate",
+    "overrides": {
+      "HyperAiRate": "400Mbps"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-hyperairate-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-hyperairate-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-hyperairate-2",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-hyperairate-2",
+    "changed_variable": "HyperAiRate",
+    "overrides": {
+      "HyperAiRate": "1Gbps"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-hyperairate-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-hyperairate-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-hyperairate-3",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-hyperairate-3",
+    "changed_variable": "HyperAiRate",
+    "overrides": {
+      "HyperAiRate": "2Gbps"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-hyperairate-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-hyperairate-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-initialrate-1",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-initialrate-1",
+    "changed_variable": "InitialRate",
+    "overrides": {
+      "InitialRate": "25Gbps"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-initialrate-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-initialrate-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "screen-initialrate-2",
+    "block_id": "screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/screen-initialrate-2",
+    "changed_variable": "InitialRate",
+    "overrides": {
+      "InitialRate": "50Gbps"
+    },
+    "size_mib": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/screen-initialrate-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/screen-initialrate-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "execution_status": "skipped",
+    "execution_note": "Batch stopped after expensive single-WR control; use newly registered pipelined workload.",
+    "operation_count": 4,
+    "chunks": 1,
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-pilot-16m",
+    "block_id": "pipeline-pilot",
+    "role": "control",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-pilot-16m",
+    "changed_variable": "none",
+    "overrides": {},
+    "size_mib": 16,
+    "chunks": 4,
+    "operation_count": 16,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "16 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-pilot"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-pilot-16m",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-pilot-16m/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-long-control",
+    "block_id": "pipeline-screen",
+    "role": "control",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-long-control",
+    "changed_variable": "none",
+    "overrides": {},
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-long-control",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-long-control/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-cnpintervalns-1",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-cnpintervalns-1",
+    "changed_variable": "CnpIntervalNs",
+    "overrides": {
+      "CnpIntervalNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-cnpintervalns-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-cnpintervalns-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-cnpintervalns-2",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-cnpintervalns-2",
+    "changed_variable": "CnpIntervalNs",
+    "overrides": {
+      "CnpIntervalNs": "25000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-cnpintervalns-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-cnpintervalns-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-cnpintervalns-3",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-cnpintervalns-3",
+    "changed_variable": "CnpIntervalNs",
+    "overrides": {
+      "CnpIntervalNs": "100000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-cnpintervalns-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-cnpintervalns-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-alphagain-1",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphagain-1",
+    "changed_variable": "AlphaGain",
+    "overrides": {
+      "AlphaGain": "0.015625"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphagain-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-alphagain-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-alphagain-2",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphagain-2",
+    "changed_variable": "AlphaGain",
+    "overrides": {
+      "AlphaGain": "0.0625"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphagain-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-alphagain-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-alphagain-3",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphagain-3",
+    "changed_variable": "AlphaGain",
+    "overrides": {
+      "AlphaGain": "0.25"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphagain-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-alphagain-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-alphaupdateintervalns-1",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphaupdateintervalns-1",
+    "changed_variable": "AlphaUpdateIntervalNs",
+    "overrides": {
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphaupdateintervalns-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-alphaupdateintervalns-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-alphaupdateintervalns-2",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphaupdateintervalns-2",
+    "changed_variable": "AlphaUpdateIntervalNs",
+    "overrides": {
+      "AlphaUpdateIntervalNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphaupdateintervalns-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-alphaupdateintervalns-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-alphaupdateintervalns-3",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphaupdateintervalns-3",
+    "changed_variable": "AlphaUpdateIntervalNs",
+    "overrides": {
+      "AlphaUpdateIntervalNs": "25000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-alphaupdateintervalns-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-alphaupdateintervalns-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-rateincreasetimerns-1",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateincreasetimerns-1",
+    "changed_variable": "RateIncreaseTimerNs",
+    "overrides": {
+      "RateIncreaseTimerNs": "5000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateincreasetimerns-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-rateincreasetimerns-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-rateincreasetimerns-2",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateincreasetimerns-2",
+    "changed_variable": "RateIncreaseTimerNs",
+    "overrides": {
+      "RateIncreaseTimerNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateincreasetimerns-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-rateincreasetimerns-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-rateincreasetimerns-3",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateincreasetimerns-3",
+    "changed_variable": "RateIncreaseTimerNs",
+    "overrides": {
+      "RateIncreaseTimerNs": "25000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateincreasetimerns-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-rateincreasetimerns-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-bytecounterthreshold-1",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-bytecounterthreshold-1",
+    "changed_variable": "ByteCounterThreshold",
+    "overrides": {
+      "ByteCounterThreshold": "65536"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-bytecounterthreshold-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-bytecounterthreshold-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-bytecounterthreshold-2",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-bytecounterthreshold-2",
+    "changed_variable": "ByteCounterThreshold",
+    "overrides": {
+      "ByteCounterThreshold": "262144"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-bytecounterthreshold-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-bytecounterthreshold-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-bytecounterthreshold-3",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-bytecounterthreshold-3",
+    "changed_variable": "ByteCounterThreshold",
+    "overrides": {
+      "ByteCounterThreshold": "1048576"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-bytecounterthreshold-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-bytecounterthreshold-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-fastrecoverylimit-1",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-fastrecoverylimit-1",
+    "changed_variable": "FastRecoveryLimit",
+    "overrides": {
+      "FastRecoveryLimit": "1"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-fastrecoverylimit-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-fastrecoverylimit-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-fastrecoverylimit-2",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-fastrecoverylimit-2",
+    "changed_variable": "FastRecoveryLimit",
+    "overrides": {
+      "FastRecoveryLimit": "3"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-fastrecoverylimit-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-fastrecoverylimit-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-fastrecoverylimit-3",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-fastrecoverylimit-3",
+    "changed_variable": "FastRecoveryLimit",
+    "overrides": {
+      "FastRecoveryLimit": "10"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-fastrecoverylimit-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-fastrecoverylimit-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-rateai-1",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateai-1",
+    "changed_variable": "RateAi",
+    "overrides": {
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateai-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-rateai-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-rateai-2",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateai-2",
+    "changed_variable": "RateAi",
+    "overrides": {
+      "RateAi": "1Gbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateai-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-rateai-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-rateai-3",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateai-3",
+    "changed_variable": "RateAi",
+    "overrides": {
+      "RateAi": "2Gbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-rateai-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-rateai-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-hyperairate-1",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-hyperairate-1",
+    "changed_variable": "HyperAiRate",
+    "overrides": {
+      "HyperAiRate": "400Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-hyperairate-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-hyperairate-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-hyperairate-2",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-hyperairate-2",
+    "changed_variable": "HyperAiRate",
+    "overrides": {
+      "HyperAiRate": "1Gbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-hyperairate-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-hyperairate-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-hyperairate-3",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-hyperairate-3",
+    "changed_variable": "HyperAiRate",
+    "overrides": {
+      "HyperAiRate": "2Gbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-hyperairate-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-hyperairate-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-initialrate-1",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-initialrate-1",
+    "changed_variable": "InitialRate",
+    "overrides": {
+      "InitialRate": "25Gbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-initialrate-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-initialrate-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "pipeline-screen-initialrate-2",
+    "block_id": "pipeline-screen",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-initialrate-2",
+    "changed_variable": "InitialRate",
+    "overrides": {
+      "InitialRate": "50Gbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "pipeline-screen"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/pipeline-screen-initialrate-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/pipeline-screen-initialrate-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-01",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-01",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.015625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateIncreaseTimerNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-01",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-01/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-02",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-02",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.015625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateIncreaseTimerNs": "25000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-02",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-02/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-03",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-03",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.015625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateIncreaseTimerNs": "55000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-03",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-03/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-04",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-04",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.015625",
+      "AlphaUpdateIntervalNs": "10000",
+      "RateIncreaseTimerNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-04",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-04/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-05",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-05",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.015625",
+      "AlphaUpdateIntervalNs": "10000",
+      "RateIncreaseTimerNs": "25000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-05",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-05/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-06",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-06",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.015625",
+      "AlphaUpdateIntervalNs": "10000",
+      "RateIncreaseTimerNs": "55000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-06",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-06/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-07",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-07",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateIncreaseTimerNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-07",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-07/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-08",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-08",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateIncreaseTimerNs": "25000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-08",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-08/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-09",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-09",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateIncreaseTimerNs": "55000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-09",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-09/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-10",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-10",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "10000",
+      "RateIncreaseTimerNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-10",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-10/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-11",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-11",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "10000",
+      "RateIncreaseTimerNs": "25000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-11",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-11/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-12",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-12",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "10000",
+      "RateIncreaseTimerNs": "55000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-12",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-12/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-13",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-13",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.25",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateIncreaseTimerNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-13",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-13/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-14",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-14",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.25",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateIncreaseTimerNs": "25000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-14",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-14/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-15",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-15",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.25",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateIncreaseTimerNs": "55000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-15",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-15/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-16",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-16",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.25",
+      "AlphaUpdateIntervalNs": "10000",
+      "RateIncreaseTimerNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-16",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-16/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-17",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-17",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.25",
+      "AlphaUpdateIntervalNs": "10000",
+      "RateIncreaseTimerNs": "25000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-17",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-17/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-18",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-18",
+    "changed_variable": "interaction-study alpha gain/timer/recovery",
+    "overrides": {
+      "AlphaGain": "0.25",
+      "AlphaUpdateIntervalNs": "10000",
+      "RateIncreaseTimerNs": "55000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-18",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-18/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-19",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-19",
+    "changed_variable": "interaction-study CNP/alpha",
+    "overrides": {
+      "CnpIntervalNs": "100000",
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-19",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-19/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-20",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-20",
+    "changed_variable": "interaction-study CNP/alpha",
+    "overrides": {
+      "CnpIntervalNs": "100000",
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-20",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-20/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-21",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-21",
+    "changed_variable": "interaction-study CNP/alpha",
+    "overrides": {
+      "CnpIntervalNs": "100000",
+      "AlphaGain": "0.25",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-21",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-21/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "interact-22",
+    "block_id": "refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/interact-22",
+    "changed_variable": "interaction-study CNP/alpha",
+    "overrides": {
+      "CnpIntervalNs": "100000",
+      "AlphaGain": "0.25",
+      "AlphaUpdateIntervalNs": "10000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/interact-22",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/interact-22/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "start_gap_ns": 0
+  },
+  {
+    "case_id": "confirm-lowpause-long",
+    "block_id": "confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/confirm-lowpause-long",
+    "changed_variable": "longer flow",
+    "overrides": {
+      "AlphaGain": "0.015625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 128,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/confirm-lowpause-long",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/confirm-lowpause-long/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "confirm-balanced-long",
+    "block_id": "confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/confirm-balanced-long",
+    "changed_variable": "longer flow",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 128,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/confirm-balanced-long",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/confirm-balanced-long/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "confirm-lowpause-staggered",
+    "block_id": "confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/confirm-lowpause-staggered",
+    "changed_variable": "start offsets",
+    "overrides": {
+      "AlphaGain": "0.015625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/confirm-lowpause-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/confirm-lowpause-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "confirm-balanced-staggered",
+    "block_id": "confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/confirm-balanced-staggered",
+    "changed_variable": "start offsets",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/confirm-balanced-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/confirm-balanced-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "confirm-fast-staggered",
+    "block_id": "confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/confirm-fast-staggered",
+    "changed_variable": "start offsets",
+    "overrides": {
+      "RateIncreaseTimerNs": "5000"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/confirm-fast-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/confirm-fast-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "confirm-control-staggered",
+    "block_id": "confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/confirm-control-staggered",
+    "changed_variable": "start offsets",
+    "overrides": {},
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/confirm-control-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/confirm-control-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "confirm-lowpause-short",
+    "block_id": "confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/confirm-lowpause-short",
+    "changed_variable": "original short workload",
+    "overrides": {
+      "AlphaGain": "0.015625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 1,
+    "chunks": 1,
+    "operation_count": 4,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/confirm-lowpause-short",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/confirm-lowpause-short/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "confirm-balanced-short",
+    "block_id": "confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/confirm-balanced-short",
+    "changed_variable": "original short workload",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "size_mib": 1,
+    "chunks": 1,
+    "operation_count": 4,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/confirm-balanced-short",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/confirm-balanced-short/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "ai-100-sync",
+    "block_id": "ai-refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/ai-100-sync",
+    "changed_variable": "RateAi on balanced alpha",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "100Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "ai-refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/ai-100-sync",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/ai-100-sync/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "ai-200-sync",
+    "block_id": "ai-refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/ai-200-sync",
+    "changed_variable": "RateAi on balanced alpha",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "200Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "ai-refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/ai-200-sync",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/ai-200-sync/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "ai-400-sync",
+    "block_id": "ai-refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/ai-400-sync",
+    "changed_variable": "RateAi on balanced alpha",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "ai-refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/ai-400-sync",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/ai-400-sync/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "ai-800-sync",
+    "block_id": "ai-refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/ai-800-sync",
+    "changed_variable": "RateAi on balanced alpha",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "800Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "ai-refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/ai-800-sync",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/ai-800-sync/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "ai-100-staggered",
+    "block_id": "ai-refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/ai-100-staggered",
+    "changed_variable": "RateAi on balanced alpha",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "100Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "ai-refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/ai-100-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/ai-100-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "ai-200-staggered",
+    "block_id": "ai-refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/ai-200-staggered",
+    "changed_variable": "RateAi on balanced alpha",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "200Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "ai-refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/ai-200-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/ai-200-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "ai-400-staggered",
+    "block_id": "ai-refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/ai-400-staggered",
+    "changed_variable": "RateAi on balanced alpha",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "ai-refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/ai-400-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/ai-400-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "ai-800-staggered",
+    "block_id": "ai-refine",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/ai-800-staggered",
+    "changed_variable": "RateAi on balanced alpha",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "800Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "ai-refine"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/ai-800-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/ai-800-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "final-short",
+    "block_id": "final-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/final-short",
+    "changed_variable": "final short workload",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 1,
+    "chunks": 1,
+    "operation_count": 4,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "4 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "final-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/final-short",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/final-short/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "final-long",
+    "block_id": "final-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/final-long",
+    "changed_variable": "final longer workload",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 128,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "final-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/final-long",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/final-long/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "rng-2-control",
+    "block_id": "rng-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/rng-2-control",
+    "changed_variable": "random stream",
+    "overrides": {},
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 2,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run2",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "rng-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/rng-2-control",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/rng-2-control/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ]
+  },
+  {
+    "case_id": "rng-2-sync",
+    "block_id": "rng-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/rng-2-sync",
+    "changed_variable": "random stream",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 2,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run2",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "rng-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/rng-2-sync",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/rng-2-sync/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ]
+  },
+  {
+    "case_id": "rng-2-staggered",
+    "block_id": "rng-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/rng-2-staggered",
+    "changed_variable": "random stream",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 2,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run2",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "rng-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/rng-2-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/rng-2-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ]
+  },
+  {
+    "case_id": "rng-3-control",
+    "block_id": "rng-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/rng-3-control",
+    "changed_variable": "random stream",
+    "overrides": {},
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 3,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run3",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "rng-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/rng-3-control",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/rng-3-control/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ]
+  },
+  {
+    "case_id": "rng-3-sync",
+    "block_id": "rng-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/rng-3-sync",
+    "changed_variable": "random stream",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 0,
+    "seed": 1,
+    "run": 3,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run3",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "rng-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/rng-3-sync",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/rng-3-sync/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ]
+  },
+  {
+    "case_id": "rng-3-staggered",
+    "block_id": "rng-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/rng-3-staggered",
+    "changed_variable": "random stream",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 64,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 3,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run3",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "rng-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/rng-3-staggered",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/rng-3-staggered/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ]
+  },
+  {
+    "case_id": "late-long-1",
+    "block_id": "late-long-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/late-long-1",
+    "changed_variable": "longer staggered observation",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 128,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 1,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run1",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "late-long-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/late-long-1",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/late-long-1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "late-long-2",
+    "block_id": "late-long-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/late-long-2",
+    "changed_variable": "longer staggered observation",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 128,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 2,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run2",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "late-long-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/late-long-2",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/late-long-2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ]
+  },
+  {
+    "case_id": "late-long-3",
+    "block_id": "late-long-confirm",
+    "role": "treatment",
+    "case_dir": "scratch/20261030-roce-dcqcn-sweep/cases/late-long-3",
+    "changed_variable": "longer staggered observation",
+    "overrides": {
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000",
+      "RateAi": "400Mbps"
+    },
+    "size_mib": 128,
+    "chunks": 16,
+    "operation_count": 64,
+    "start_gap_ns": 2000000,
+    "seed": 1,
+    "run": 3,
+    "fixed_controls": "5 endpoints; 4x100G->100G; PMTU4096; original ECN/PFC/queue; SERIAL; same receiver bins; seed1/run3",
+    "prediction": "Exploratory response: changing feedback/recovery balance may increase steady aggregate payload throughput; measure fairness rather than assuming it. A throughput increase with Jain below 0.98 does not meet the tuning goal.",
+    "reason": "Compare feedback and recovery time scales or recovery strength on the same workload.",
+    "falsification_signal": "No improvement, imbalance, failed operation, missing bytes, or drops.",
+    "metric_checks": [
+      "64 successful completions",
+      "8 local QPs released",
+      "exact receiver unique bytes",
+      "steady aggregate",
+      "Jain",
+      "100us bin Jain"
+    ],
+    "expected_artifacts": [
+      "console.log",
+      "flow.csv",
+      "summary.json"
+    ],
+    "parallel_group": "serial",
+    "checkpoint_ids": [
+      "late-long-confirm"
+    ],
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261030-roce-dcqcn-sweep/cases/late-long-3",
+      "--flow-stats-file=scratch/20261030-roce-dcqcn-sweep/results/late-long-3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ]
+  }
+]

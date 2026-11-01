@@ -5,6 +5,7 @@
 #include "ub-tp-connection-manager.h"
 
 #include "ns3/config-store.h"
+#include "ns3/ub-trace-writer.h"
 #include "ns3/core-module.h"
 #include "ns3/enum.h"
 #include "ns3/internet-module.h"
@@ -98,23 +99,6 @@ struct UbStructuredTopologyConfig
     std::string routingFingerprint;
 };
 
-struct UbTraceWriterStorageSnapshot
-{
-    uint64_t ownerCount{0};
-    uint64_t fileCount{0};
-    uint64_t openFileCount{0};
-    uint64_t currentBufferedBytes{0};
-    uint64_t maxOwnerBufferedBytes{0};
-    uint64_t openCount{0};
-    uint64_t writeCount{0};
-    uint64_t flushCount{0};
-    uint64_t closeCount{0};
-    uint64_t lruCloseCount{0};
-    uint64_t pressureFlushCount{0};
-    uint64_t peakOpenFiles{0};
-    uint64_t peakBufferedBytes{0};
-};
-
 struct UbRuntimeStorageSnapshot
 {
     static constexpr uint32_t SCHEMA_VERSION = 1;
@@ -144,18 +128,7 @@ struct UbRuntimeStorageSnapshot
  */
 class UbUtils : public ns3::Singleton<UbUtils> {
 public:
-  struct TraceSinkHandle
-  {
-      bool IsValid() const
-      {
-          return state != nullptr;
-      }
-
-    private:
-      friend class UbUtils;
-      void* state{nullptr};
-      uint64_t epoch{0};
-  };
+    using TraceSinkHandle = UbTraceWriter::TraceSinkHandle;
 
     // Runtime / trace lifecycle helpers used by examples and tests.
     void PrintTimestamp(const std::string &message);
@@ -432,66 +405,8 @@ private:
                                                 uint32_t node2,
                                                 uint32_t port2);
 
-    struct TraceFileState
-    {
-        std::string fileName;
-        std::ofstream stream;
-        std::mutex mutex;
-        uint64_t lastUse{0};
-        uint32_t activeWrites{0};
-        bool headerWritten{false};
-        bool headerCommitted{false};
-        std::string csvHeader;
-        bool open{false};
-    };
-
-    struct TraceOwnerState
-    {
-        std::mutex mutex;
-        std::map<TraceFileState*, std::string> chunks;
-        std::size_t bufferedBytes{0};
-    };
-
-    struct TraceWriterConfig
-    {
-        std::size_t chunkBytes;
-        std::size_t highWaterBytes;
-        std::size_t lowWaterBytes;
-        std::size_t maxOpenFiles;
-        std::size_t effectiveMaxOpenFiles;
-    };
-
-    struct TraceWriterStats
-    {
-        uint64_t openCount;
-        uint64_t writeCount;
-        uint64_t flushCount;
-        uint64_t closeCount;
-        uint64_t lruCloseCount;
-        uint64_t pressureFlushCount;
-        std::size_t peakOpenFiles;
-        std::size_t peakBufferedBytes;
-    };
-
-    // Runtime trace state shared by current process.
     inline static std::string trace_path;
-
-    inline static std::map<std::string, TraceFileState> files;
-    // Open sinks only; filenames retain the full registry's lexical eviction order.
-    // Updated under files_mutex together with stream open/close and trace_open_files.
-    inline static std::map<std::string, TraceFileState*> trace_open_sinks;
-    inline static std::map<uint32_t, TraceOwnerState> trace_owners;
-    inline static std::mutex files_mutex;
-    inline static TraceWriterConfig trace_writer_config{64 * 1024,
-                                                        1024 * 1024,
-                                                        512 * 1024,
-                                                        1024,
-                                                        256};
-    inline static TraceWriterStats trace_writer_stats{};
-    inline static bool trace_writer_configured = false;
-    inline static std::size_t trace_open_files = 0;
-    inline static uint64_t trace_lru_clock = 0;
-    inline static std::atomic<uint64_t> trace_writer_epoch{1};
+    inline static UbTraceWriter trace_writer;
     inline static std::mutex runtime_drop_mutex;
     inline static uint64_t runtime_packet_drop_count = 0;
     inline static std::string runtime_packet_drop_reason;
@@ -741,27 +656,13 @@ private:
 
     static void PrintTraceInfoNoTs(const std::string& fileName, const std::string& info);
 
-    static TraceFileState& GetTraceFile(const std::string& fileName);
-
     static TraceSinkHandle GetCachedTraceSink(const std::string& fileName);
-
-    static TraceOwnerState& GetTraceOwner(uint32_t ownerId);
 
     static void AppendTraceLine(const TraceSinkHandle& sink, std::string line);
 
     static void AppendCsvRow(const std::string& fileName,
                              const std::string& header,
                              const std::string& row);
-
-    static void CommitTraceChunk(TraceFileState& fileState, std::string& chunk);
-
-    static void FlushTraceOwner(TraceOwnerState& owner);
-
-    static void FlushTraceFile(TraceFileState& fileState);
-
-    static void ConfigureTraceWriter();
-
-    static void CloseTraceFile(TraceFileState& fileState, bool lruClose);
 
     static void QueueSampleNotify(uint32_t nodeId, uint32_t portId);
     static void QueueSampleTick(uint32_t nodeId, uint32_t portId, uint32_t intervalNs);

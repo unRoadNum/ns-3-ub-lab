@@ -966,6 +966,10 @@ _Avoid_: free-form log line, lifecycle state, packet header
 A run-level description of a trace schema and its numeric enum mappings, emitted from the same definitions used by the simulator so parsers do not maintain a second semantic table.
 _Avoid_: per-record metadata, parser guess, protocol configuration
 
+**Trace schema snapshot**:
+The fixed description of the OpenUSim event fields, types, enum labels, and schema version used to produce a trace, archived with its output. It preserves the trace's structural interpretation without replacing the historical semantics of analysis metrics.
+_Avoid_: current source schema, analysis result, metric definition
+
 **Diagnostic level**:
 The amount of runtime consistency verification requested for a simulation, independently from trace detail.
 _Avoid_: observability level, logging severity
@@ -973,6 +977,14 @@ _Avoid_: observability level, logging severity
 **Trace output**:
 Raw emitted runtime evidence such as packet, task, port, flow-control, or congestion-control traces.
 _Avoid_: analysis result
+
+**Readable trace view**:
+A human-readable rendering of recorded OpenUSim trace events that preserves their field meanings, event labels, time units, missing values, and existing ordering semantics. It presents the recorded evidence without adding observations or reducing it to aggregate statistics.
+_Avoid_: new trace source, parser summary, additional observation
+
+**Recovered trace view**:
+A readable view of the structurally complete prefix retained from an incompletely written OpenUSim trace. It is explicitly partial evidence for diagnosis, not a guarantee against undetected content corruption, a complete account of the run, or proof that all simulated tasks finished.
+_Avoid_: complete trace, complete parser summary, resumed simulation
 
 **Parser summary**:
 A post-processed table derived from trace output.

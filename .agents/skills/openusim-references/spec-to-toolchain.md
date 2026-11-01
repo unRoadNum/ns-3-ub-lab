@@ -440,6 +440,10 @@ currently no standalone Python lifecycle validator in `scratch/ns-3-ub-tools/`; 
 lifecycle evidence through `ub_tools.py trace parse` outputs and the schema metadata files until a
 dedicated validator is restored.
 
+The task/port parsers share legacy file discovery and CSV decoding through
+`trace_analysis/legacy_reader.py`; direct script entry points and canonical CSV report schemas
+remain unchanged. No Protobuf dependency is needed for this legacy analysis path.
+
 ## Execution
 
 ```bash

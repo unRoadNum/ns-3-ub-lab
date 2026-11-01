@@ -25659,7 +25659,7 @@ class UbTraceWriterBoundedTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(fs::exists(firstFile),
                               false,
                               "Resolving a sink must not allocate a chunk or open a file");
-        NS_TEST_ASSERT_MSG_EQ(UbUtils::trace_owners.empty(),
+        NS_TEST_ASSERT_MSG_EQ(UbUtils::trace_writer.trace_owners.empty(),
                               true,
                               "Owner state should be lazy until the first record");
 
@@ -25679,7 +25679,8 @@ class UbTraceWriterBoundedTest : public TestCase
                               3u,
                               "Writer snapshot should report every resolved trace sink");
         NS_TEST_ASSERT_MSG_EQ(writerSnapshot.currentBufferedBytes,
-                              UbUtils::trace_owners.at(Simulator::GetSystemId()).bufferedBytes,
+                              UbUtils::trace_writer.trace_owners.at(Simulator::GetSystemId())
+                                  .bufferedBytes,
                               "Writer snapshot should report current owner-buffered bytes");
         NS_TEST_ASSERT_MSG_EQ(
             writerSnapshot.maxOwnerBufferedBytes,
@@ -25689,7 +25690,7 @@ class UbTraceWriterBoundedTest : public TestCase
                               1u,
                               "Writer snapshot should preserve cumulative pressure flushes");
 
-        auto& owner = UbUtils::trace_owners.at(Simulator::GetSystemId());
+        auto& owner = UbUtils::trace_writer.trace_owners.at(Simulator::GetSystemId());
         NS_TEST_ASSERT_MSG_EQ(owner.chunks.size(),
                               3u,
                               "Each owner/sink pair should retain one unfinished chunk slot");
@@ -25697,10 +25698,11 @@ class UbTraceWriterBoundedTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(withinLowWater,
                               true,
                               "Pressure flush should return the owner to its low-water mark");
-        NS_TEST_ASSERT_MSG_EQ(UbUtils::trace_writer_stats.pressureFlushCount,
+        NS_TEST_ASSERT_MSG_EQ(UbUtils::trace_writer.trace_writer_stats.pressureFlushCount,
                               1u,
                               "Cross-sink owner pressure should trigger one batched flush");
-        const bool peakWithinHighWater = UbUtils::trace_writer_stats.peakBufferedBytes <= 2048u;
+        const bool peakWithinHighWater =
+            UbUtils::trace_writer.trace_writer_stats.peakBufferedBytes <= 2048u;
         NS_TEST_ASSERT_MSG_EQ(peakWithinHighWater,
                               true,
                               "Owner buffering must never cross the configured hard limit");
@@ -25778,10 +25780,10 @@ class UbTraceWriterDescriptorLruTest : public TestCase
         UbUtils::AppendTraceInfoNoTs(UbUtils::ResolveTraceSink(thirdFile.string()), thirdRecord);
         UbUtils::AppendTraceInfoNoTs(first, reopenedRecord);
 
-        NS_TEST_ASSERT_MSG_EQ(UbUtils::trace_writer_stats.peakOpenFiles,
+        NS_TEST_ASSERT_MSG_EQ(UbUtils::trace_writer.trace_writer_stats.peakOpenFiles,
                               2u,
                               "Configured descriptor maximum must be enforced");
-        NS_TEST_ASSERT_MSG_EQ(UbUtils::trace_writer_stats.lruCloseCount,
+        NS_TEST_ASSERT_MSG_EQ(UbUtils::trace_writer.trace_writer_stats.lruCloseCount,
                               2u,
                               "Third sink and reopen should each evict one flushed LRU stream");
         UbUtils::Get()->Destroy();
@@ -25813,6 +25815,14 @@ class UbTraceWriterDescriptorLruTest : public TestCase
         nextInput.close();
 
 #ifndef _WIN32
+        const int staleStatus = RunInChildProcess([&]() {
+            UbUtils::Get()->Destroy();
+            UbUtils::AppendTraceInfoNoTs(first, "must not enter the next run");
+        });
+        NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(staleStatus),
+                              1,
+                              "A previous run handle must fail before dereferencing its state");
+
         const int openStatus = RunInChildProcess([]() {
             UbUtils::Get()->Destroy();
             GlobalValue::Bind("UB_TRACE_CHUNK_BYTES", UintegerValue(1024));
@@ -25825,11 +25835,11 @@ class UbTraceWriterDescriptorLruTest : public TestCase
 
         const int writeStatus = RunInChildProcess([]() {
             UbUtils::Get()->Destroy();
-            auto& state = UbUtils::GetTraceFile("/dev/null");
+            auto& state = UbUtils::trace_writer.GetTraceFile("/dev/null");
             state.open = true;
-            UbUtils::trace_open_files = 1;
+            UbUtils::trace_writer.trace_open_files = 1;
             std::string chunk = "write failure";
-            UbUtils::CommitTraceChunk(state, chunk);
+            UbUtils::trace_writer.CommitTraceChunk(state, chunk);
         });
         NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(writeStatus),
                               1,
@@ -25851,13 +25861,13 @@ class UbTraceWriterDescriptorLruTest : public TestCase
             } buffer;
 
             UbUtils::Get()->Destroy();
-            auto& state = UbUtils::GetTraceFile("/dev/null");
+            auto& state = UbUtils::trace_writer.GetTraceFile("/dev/null");
             static_cast<std::ostream&>(state.stream).rdbuf(&buffer);
             state.stream.clear();
             state.open = true;
-            UbUtils::trace_open_files = 1;
+            UbUtils::trace_writer.trace_open_files = 1;
             std::string chunk = "flush failure";
-            UbUtils::CommitTraceChunk(state, chunk);
+            UbUtils::trace_writer.CommitTraceChunk(state, chunk);
         });
         NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(flushStatus),
                               1,
@@ -25865,12 +25875,12 @@ class UbTraceWriterDescriptorLruTest : public TestCase
 
         const int closeStatus = RunInChildProcess([]() {
             UbUtils::Get()->Destroy();
-            auto& state = UbUtils::GetTraceFile("/dev/null");
+            auto& state = UbUtils::trace_writer.GetTraceFile("/dev/null");
             state.stream.open("/dev/null", std::ios::out | std::ios::app);
             state.open = true;
-            UbUtils::trace_open_files = 1;
+            UbUtils::trace_writer.trace_open_files = 1;
             state.stream.setstate(std::ios::badbit);
-            UbUtils::CloseTraceFile(state, false);
+            UbUtils::trace_writer.CloseTraceFile(state, false);
         });
         NS_TEST_ASSERT_MSG_EQ(WIFSIGNALED(closeStatus),
                               1,
@@ -25882,6 +25892,10 @@ class UbTraceWriterDescriptorLruTest : public TestCase
         GlobalValue::Bind("UB_TRACE_OWNER_LOW_WATER_BYTES", UintegerValue(512 * 1024));
         GlobalValue::Bind("UB_TRACE_MAX_OPEN_FILES", UintegerValue(1024));
         UbUtils::Get()->Destroy();
+        UbUtils::Get()->Destroy();
+        NS_TEST_ASSERT_MSG_EQ(UbUtils::GetTraceWriterStorageSnapshot().fileCount,
+                              0u,
+                              "Repeated cleanup leaves no active writer files");
         fs::remove_all(caseDir, ec);
     }
 };

@@ -50,3 +50,7 @@ The tools gitlink `0fec3ae` includes the existing canonical CSV/CSV.gz trace par
 legacy traffic node-column compatibility. Task and port parsers prefer CSV over legacy `.tr`
 for the same trace stream, avoiding double counting. Older tools at `2900917` only scanned
 `.tr` and could report zero tasks/directions for valid canonical CSV runlogs.
+
+The shared legacy discovery/CSV reading boundary is `trace_analysis/legacy_reader.py`.
+Metric formulas and report rendering remain in the task/port statistics modules. This extraction
+adds no optional Python dependency and does not change source-selection priority or metric meaning.

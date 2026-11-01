@@ -57,6 +57,7 @@ build_lib(
 	model/protocol/ub-rule-routing.cc
 	model/protocol/ub-routing-table.cc
 	model/ub-switch-allocator.cc
+    model/trace/ub-trace-writer.cc
 	model/ub-utils.cc
 	model/protocol/ub-ldst-packet-utils.cc
 	model/protocol/ub-ldst-api.cc
@@ -107,6 +108,7 @@ build_lib(
 	model/protocol/ub-rule-routing.h
 	model/protocol/ub-routing-table.h
 	model/ub-switch-allocator.h
+    model/trace/ub-trace-writer.h
 	model/ub-utils.h
 	model/ub-network-address.h
 	model/ub-tp-connection-manager.h

@@ -37476,6 +37476,11 @@ class UbQuickExampleConfiguredGbnRetransCanContinueSystemTest : public TestCase
                       "default ns3::UbQueueManager::ReservePerQueueBytes \"1048576\"",
                       "default ns3::UbQueueManager::ReservePerQueueBytes \"512\"");
 
+        // This bounded-stop fixture tests retransmission configuration, not completed-task metrics.
+        std::ofstream analysisConfig(caseDir / "network_attribute.txt", std::ios::app);
+        analysisConfig << "\nglobal UB_PARSE_TRACE_ENABLE \"false\"\n";
+        analysisConfig.close();
+
         auto [status, output] =
             RunQuickExampleAbsoluteCaseCommand(CreateTempDirFilename(GetName() + ".log"),
                                                "--mtp-threads=1 --stop-ms=5",
@@ -37522,6 +37527,8 @@ class UbQuickExampleSelectiveRetransConfigSystemTest : public TestCase
         config << "\ndefault ns3::UbTransportChannel::EnableRetrans \"true\"\n";
         config << "default ns3::UbTransportChannel::RetransmissionMode \"SELECTIVE\"\n";
         config << "default ns3::UbTransportChannel::EnableFastRetrans \"true\"\n";
+        // A stopped, incomplete task cannot supply a completed-task throughput report.
+        config << "global UB_PARSE_TRACE_ENABLE \"false\"\n";
         config.close();
 
         auto [status, output] =

@@ -1,5 +1,9 @@
 # Quick Start
 
+CSV remains the default trace format. See the [optional Protobuf guide](doc/protobuf-trace-guide.md)
+and [format/API contract](doc/trace-runlog-format.md#optional-protobuf-trace-frozen-v1) for binary
+collection, direct analysis, export and recovery. Format selection does not change collection presets.
+
 **Language**: [English](QUICK_START_en.md) | [中文](QUICK_START.md)
 
 > This project is built on ns-3.44 and verified on Linux and Windows WSL. For detailed platform support, installation steps, system requirements, and build options, see [ns-3.44 Documentation](https://www.nsnam.org/releases/ns-3-44/documentation/), [Installation Guide](https://www.nsnam.org/docs/release/3.44/installation/singlehtml/), and [ns-3.44 Source](https://gitlab.com/nsnam/ns-3-dev/-/tree/ns-3.44?ref_type=tags).

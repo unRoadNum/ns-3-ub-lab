@@ -5,10 +5,11 @@
 #include "ns3/command-line.h"
 #include "ns3/node-list.h"
 #include "ns3/ub-app.h"
-#include "ns3/ub-link.h"
 #include "ns3/ub-link-fault-schedule.h"
+#include "ns3/ub-link.h"
 #include "ns3/ub-next-hop-index.h"
 #include "ns3/ub-port.h"
+#include "ns3/ub-trace-protobuf.h"
 #include "ns3/ub-traffic-gen.h"
 #include "ns3/ub-transport.h"
 #include "ns3/ub-utils.h"
@@ -22,6 +23,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <sstream>
 #include <string>
@@ -82,6 +84,7 @@ struct RuntimeSelection
     Mode mode = Mode::LocalSingle;
     bool enableMpi = false;
     uint32_t mpiRank = 0;
+    uint32_t mpiSize = 1;
 };
 
 struct MpiLaunchProbe
@@ -255,6 +258,11 @@ MpiLaunchProbe ProbeMpiWorld(int* argc, char*** argv, uint32_t mtpThreads)
                     "MPI runtime does not provide the requested thread level");
     probe.rank = static_cast<uint32_t>(mpiRank);
     probe.size = static_cast<uint32_t>(mpiSize);
+    if (mpiSize > 1)
+    {
+        std::cout << "[trace runtime] MPI rank=" << mpiRank << " size=" << mpiSize
+                  << " thread_level=" << providedThreadLevel << std::endl;
+    }
 #else
     (void)argc;
     (void)argv;
@@ -470,6 +478,184 @@ ValidateCasePathOrExit(const std::string& configPath, const std::string& structu
     }
 }
 
+#ifdef NS3_MPI
+void
+CheckTraceMpi(int result, const char* operation)
+{
+    if (result != MPI_SUCCESS)
+    {
+        UbUtils::CheckTraceStatus(UbTraceStatus::Error(UbTraceCode::IO,
+                                                       operation,
+                                                       "MPI trace coordination",
+                                                       "MPI operation failed",
+                                                       result));
+    }
+}
+
+std::string
+TraceConfiguration(const QuickExampleOptions& options)
+{
+    // Reuse the same runtime registries as the public parameter catalog.
+    std::map<std::string, std::string> values;
+    for (auto it = GlobalValue::Begin(); it != GlobalValue::End(); ++it)
+    {
+        if ((*it)->GetName().rfind("UB_", 0) == 0)
+        {
+            StringValue value;
+            (*it)->GetValue(value);
+            values[(*it)->GetName()] = value.Get();
+        }
+    }
+    for (uint32_t index = 0; index < TypeId::GetRegisteredN(); ++index)
+    {
+        const auto tid = TypeId::GetRegistered(index);
+        if (tid.GetName().rfind("ns3::Ub", 0) != 0)
+        {
+            continue;
+        }
+        for (uint32_t attribute = 0; attribute < tid.GetAttributeN(); ++attribute)
+        {
+            const auto info = tid.GetAttribute(attribute);
+            values[tid.GetName() + "::" + info.name] =
+                info.initialValue->SerializeToString(info.checker);
+        }
+    }
+    values["case_path"] = options.configPath;
+    values["mtp_threads"] = std::to_string(options.mtpThreads);
+    values["trace_schema_sha256"] = std::string(TraceSchemaHashHex());
+    std::ostringstream result;
+    for (const auto& [name, value] : values)
+    {
+        result << name.size() << ':' << name << value.size() << ':' << value;
+    }
+    return result.str();
+}
+#endif
+
+void
+PrepareScenarioTrace(const QuickExampleOptions& options, const RuntimeSelection& runtime)
+{
+#ifdef NS3_MPI
+    if (runtime.enableMpi)
+    {
+        // Every rank validates before rank zero is allowed to clean previous evidence.
+        UbUtils::PrepareTraceDir(options.configPath + "/network_attribute.txt", false);
+        const auto local = TraceConfiguration(options);
+        const auto communicator = MpiInterface::GetCommunicator();
+        std::string baseline = runtime.mpiRank == 0 ? local : std::string{};
+        UbUtils::CheckTraceStatus(local.size() <= std::numeric_limits<int>::max()
+                                      ? UbTraceStatus{}
+                                      : UbTraceStatus::Error(UbTraceCode::CONFIG,
+                                                             "configure",
+                                                             "",
+                                                             "Trace configuration is too large"));
+        int size = baseline.size();
+        CheckTraceMpi(MPI_Bcast(&size, 1, MPI_INT, 0, communicator), "configuration-size");
+        baseline.resize(size);
+        CheckTraceMpi(MPI_Bcast(baseline.data(), size, MPI_CHAR, 0, communicator), "configuration");
+        int matches = baseline == local;
+        int allMatch = 0;
+        CheckTraceMpi(MPI_Allreduce(&matches, &allMatch, 1, MPI_INT, MPI_MIN, communicator),
+                      "configuration-agreement");
+        if (!allMatch)
+        {
+            UbUtils::CheckTraceStatus(
+                UbTraceStatus::Error(UbTraceCode::CONFIG,
+                                     "configure",
+                                     options.configPath,
+                                     "Trace configuration/schema differs across ranks"));
+        }
+        if (runtime.mpiRank == 0)
+        {
+            UbUtils::Get()->CreateTraceDir(true, 0, runtime.mpiSize);
+        }
+        CheckTraceMpi(MPI_Barrier(communicator), "shared-schema-ready");
+        if (runtime.mpiRank != 0)
+        {
+            UbUtils::Get()->CreateTraceDir(false, runtime.mpiRank, runtime.mpiSize);
+        }
+        CheckTraceMpi(MPI_Barrier(communicator), "rank-trace-ready");
+        return;
+    }
+#else
+    (void)options;
+    (void)runtime;
+#endif
+    UbUtils::Get()->CreateTraceDir();
+}
+
+void
+FinalizeScenarioTrace(const RuntimeSelection& runtime)
+{
+    if (UbUtils::GetTraceFormat() != UbTraceFormat::PROTOBUF)
+    {
+        return;
+    }
+#ifdef NS3_MPI
+    if (runtime.enableMpi)
+    {
+        const auto report = UbUtils::FinalizeTraceRank();
+        const auto communicator = MpiInterface::GetCommunicator();
+        if (report.size() > std::numeric_limits<int>::max())
+        {
+            UbUtils::CheckTraceStatus(
+                UbTraceStatus::Error(UbTraceCode::ENCODING,
+                                     "gather",
+                                     "",
+                                     "Rank inventory exceeds MPI count limit"));
+        }
+        const int length = report.size();
+        std::vector<int> lengths(runtime.mpiSize), offsets(runtime.mpiSize);
+        CheckTraceMpi(MPI_Gather(&length, 1, MPI_INT, lengths.data(), 1, MPI_INT, 0, communicator),
+                      "inventory-sizes");
+        std::string gathered;
+        if (runtime.mpiRank == 0)
+        {
+            uint64_t total = 0;
+            for (uint32_t rank = 0; rank < runtime.mpiSize; ++rank)
+            {
+                offsets[rank] = total;
+                total += lengths[rank];
+                if (total > std::numeric_limits<int>::max())
+                {
+                    UbUtils::CheckTraceStatus(
+                        UbTraceStatus::Error(UbTraceCode::ENCODING,
+                                             "gather",
+                                             "",
+                                             "Combined inventory exceeds MPI count limit"));
+                }
+            }
+            gathered.resize(total);
+        }
+        CheckTraceMpi(MPI_Gatherv(report.data(),
+                                  length,
+                                  MPI_CHAR,
+                                  gathered.data(),
+                                  lengths.data(),
+                                  offsets.data(),
+                                  MPI_CHAR,
+                                  0,
+                                  communicator),
+                      "inventories");
+        if (runtime.mpiRank == 0)
+        {
+            std::vector<std::string> reports;
+            for (uint32_t rank = 0; rank < runtime.mpiSize; ++rank)
+            {
+                reports.push_back(gathered.substr(offsets[rank], lengths[rank]));
+            }
+            UbUtils::PublishTraceManifest(reports);
+        }
+        CheckTraceMpi(MPI_Barrier(communicator), "manifest-published");
+        UbUtils::ReleaseTrace();
+        return;
+    }
+#else
+    (void)runtime;
+#endif
+    UbUtils::FinalizeTrace();
+}
+
 void
 BuildScenarioFromConfig(const QuickExampleOptions& options, const RuntimeSelection& runtime)
 {
@@ -477,7 +663,7 @@ BuildScenarioFromConfig(const QuickExampleOptions& options, const RuntimeSelecti
     const Time linkOffsetWindow =
         ParseOffsetWindow(options.linkDelayOffsetWindow, "--link-delay-offset-window");
     UbUtils::Get()->SetComponentsAttribute(configPath + "/network_attribute.txt");
-    UbUtils::Get()->CreateTraceDir();
+    PrepareScenarioTrace(options, runtime);
     UbUtils::LinkDelayOffsetStats offsetStats;
     if (!options.structuredTopologyFile.empty())
     {
@@ -932,11 +1118,9 @@ uint32_t ActivateTrafficFromConfig(const std::string& configPath,
 
 void ShutdownRuntime(const RuntimeSelection& runtime)
 {
-    Simulator::Destroy();
 #ifdef NS3_MPI
-    // Simulator::Destroy() lets the simulator implementation release MPI receive
-    // buffers. MpiInterface::Disable() owns the duplicated communicator and MPI
-    // finalization state.
+    // Simulator teardown and trace/analysis coordination have completed. Disable now
+    // releases the duplicated communicator; no later trace collective may use it.
     if (runtime.enableMpi && MpiInterface::IsEnabled())
     {
         MpiInterface::Disable();
@@ -1087,6 +1271,7 @@ RuntimeSelection PrepareRuntime(int* argc,
     {
         MpiInterface::Enable(MPI_COMM_WORLD);
         runtime.mpiRank = MpiInterface::GetSystemId();
+        runtime.mpiSize = MpiInterface::GetSize();
         UbTrafficGen::Get()->RegisterMpiTaskCompletionHandler();
     }
     (void)argc;
@@ -1129,6 +1314,11 @@ PhaseTiming RunScenario(const QuickExampleOptions& options,
     PhaseTiming timing;
     timing.programStart = programStart;
 
+    UbUtils::SetTraceFailureHandler([rank = runtime.mpiRank](const utils::UbTraceStatus& status) {
+        std::cerr << "Trace rank=" << rank << " " << status.operation << " failed: " << status.path
+                  << ": " << status.message << " (errno=" << status.systemError << ")" << std::endl;
+        std::_Exit(EXIT_FAILURE); // No rescue drain or MPI call from a producer thread.
+    });
     EnableExampleLogging();
 
     UbUtils::Get()->PrintTimestamp("[case] Run case: " + options.configPath);
@@ -1181,11 +1371,27 @@ PhaseTiming RunScenario(const QuickExampleOptions& options,
 
     UbUtils::Get()->Destroy();
     UbTrafficGen::Get()->WriteCanonicalOutput();
-    ShutdownRuntime(runtime);
-
+    Simulator::Destroy(); // Includes final callbacks; Run already joined MTP workers.
+    FinalizeScenarioTrace(runtime);
+#ifdef NS3_MPI
+    if (runtime.enableMpi)
+    {
+        CheckTraceMpi(MPI_Barrier(MpiInterface::GetCommunicator()), "all-traces-closed");
+    }
+#endif
     UbUtils::Get()->PrintTimestamp("[run] Simulation finished.");
     timing.traceStart = std::chrono::high_resolution_clock::now();
-    UbUtils::Get()->ParseTrace(options.test);
+    if (!runtime.enableMpi || runtime.mpiRank == 0)
+    {
+        UbUtils::Get()->ParseTrace(options.test);
+    }
+#ifdef NS3_MPI
+    if (runtime.enableMpi)
+    {
+        CheckTraceMpi(MPI_Barrier(MpiInterface::GetCommunicator()), "analysis-complete");
+    }
+#endif
+    ShutdownRuntime(runtime);
     timing.programEnd = std::chrono::high_resolution_clock::now();
     return timing;
 }

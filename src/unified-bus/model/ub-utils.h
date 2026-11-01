@@ -5,12 +5,10 @@
 #include "ub-tp-connection-manager.h"
 
 #include "ns3/config-store.h"
-#include "ns3/ub-trace-writer.h"
 #include "ns3/core-module.h"
 #include "ns3/enum.h"
 #include "ns3/internet-module.h"
 #include "ns3/ipv4-static-routing-helper.h"
-#include "ns3/ub-reliable-rerouting.h"
 #include "ns3/network-module.h"
 #include "ns3/object-factory.h"
 #include "ns3/point-to-point-module.h"
@@ -21,12 +19,14 @@
 #include "ns3/ub-caqm.h"
 #include "ns3/ub-controller.h"
 #include "ns3/ub-fault.h"
+#include "ns3/ub-lifecycle-trace.h"
 #include "ns3/ub-link.h"
 #include "ns3/ub-network-address.h"
 #include "ns3/ub-port.h"
+#include "ns3/ub-reliable-rerouting.h"
 #include "ns3/ub-rule-routing.h"
-#include "ns3/ub-lifecycle-trace.h"
 #include "ns3/ub-switch.h"
+#include "ns3/ub-trace-recorder.h"
 #include "ns3/ub-traffic-gen.h"
 #include "ns3/ub-transaction.h"
 #include "ns3/ub-transport.h"
@@ -55,6 +55,7 @@ class UbTraceFileConcurrencyTest;
 class UbTraceWriterBoundedTest;
 class UbTraceWriterDescriptorLruTest;
 class UbQueueSamplerEventRetentionTest;
+class UbLifecycleRunnerTeardownTest;
 
 struct UbStructuredNodeConfig
 {
@@ -137,9 +138,17 @@ public:
 
     void Destroy();
 
-    void CreateTraceDir();
+    static void FinalizeTrace();
+    static std::string FinalizeTraceRank();
+    static void PublishTraceManifest(const std::vector<std::string>& rankReports);
+    static void ReleaseTrace();
+    static void SetTraceFailureHandler(std::function<void(const UbTraceStatus&)> handler);
+    static void CheckTraceStatus(const UbTraceStatus& status);
+    static UbTraceFormat GetTraceFormat();
 
-    static std::string PrepareTraceDir(const std::string &configPath);
+    void CreateTraceDir(bool prepareDirectory = true, uint32_t rank = 0, uint32_t worldSize = 1);
+
+    static std::string PrepareTraceDir(const std::string& configPath, bool prepareDirectory = true);
 
     static void SetTracePathForTest(const std::string& tracePath);
 
@@ -395,6 +404,7 @@ private:
     friend class ::utils::UbTraceWriterBoundedTest;
     friend class ::utils::UbTraceWriterDescriptorLruTest;
     friend class ::utils::UbQueueSamplerEventRetentionTest;
+    friend class ::utils::UbLifecycleRunnerTeardownTest;
     friend class ::UbLinkDelayOffsetTest;
 
     static ns3::Time ResolveLinkDelayWithOffset(ns3::Time baseDelay,
@@ -407,6 +417,9 @@ private:
 
     inline static std::string trace_path;
     inline static UbTraceWriter trace_writer;
+    inline static UbTraceRecorder trace_recorder{trace_writer};
+    inline static std::function<void(const UbTraceStatus&)> trace_failure_handler;
+    inline static bool trace_teardown_emitted = false;
     inline static std::mutex runtime_drop_mutex;
     inline static uint64_t runtime_packet_drop_count = 0;
     inline static std::string runtime_packet_drop_reason;
@@ -546,6 +559,11 @@ private:
                      ns3::BooleanValue(false),
                      ns3::MakeBooleanChecker());
 
+    ns3::GlobalValue g_trace_format = ns3::GlobalValue("UB_TRACE_FORMAT",
+                                                       "Raw trace encoding: csv or protobuf.",
+                                                       ns3::StringValue("csv"),
+                                                       ns3::MakeStringChecker());
+
     ns3::GlobalValue g_trace_preset =
     ns3::GlobalValue("UB_TRACE_PRESET",
                      "Trace category preset: minimal, balanced, detailed, or custom.",
@@ -657,6 +675,26 @@ private:
     static void PrintTraceInfoNoTs(const std::string& fileName, const std::string& info);
 
     static TraceSinkHandle GetCachedTraceSink(const std::string& fileName);
+    inline static uint32_t trace_rank{0};
+    inline static uint32_t trace_world_size{1};
+    static void EnsureTraceRecorder();
+    static void ValidateTraceConfiguration();
+
+    template <typename Record>
+    static void RecordTrace(const UbTraceOwner& owner, const Record& record)
+    {
+        EnsureTraceRecorder();
+        const auto stream = trace_recorder.GetStream<Record>(owner);
+        CheckTraceStatus(stream.status);
+        CheckTraceStatus(
+            trace_recorder.Record(stream.value, record, ns3::Simulator::GetSystemId()));
+    }
+
+    template <typename Record>
+    static void RecordNodeTrace(uint32_t nodeId, const Record& record)
+    {
+        RecordTrace({nodeId, {}, {}, {}}, record);
+    }
 
     static void AppendTraceLine(const TraceSinkHandle& sink, std::string line);
 

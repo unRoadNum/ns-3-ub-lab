@@ -65,6 +65,10 @@ testpy-output/
 **/output/
 .openusim/
 scratch/openusim-generated/
+# Ticket11 raw benchmark archives; compact inputs and evidence are tracked in doc/benchmarks.
+scratch/20261101-protobuf-trace-benchmark/
+scratch/20261101-protobuf-trace-pilot/
+scratch/20261101-protobuf-trace-pilot-resolved/
 scratch/debug*/
 scratch/archived/
 scratch/retrans/**

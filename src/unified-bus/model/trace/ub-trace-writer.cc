@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ub-trace-writer.h"
 
-#include "ns3/abort.h"
 #include "ns3/global-value.h"
 #include "ns3/uinteger.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -17,10 +17,11 @@
 #endif
 
 using namespace ns3;
+
 namespace utils
 {
 UbTraceWriter::TraceFileState&
-UbTraceWriter::GetTraceFile(const std::string& fileName)
+UbTraceWriter::GetTraceFile(const std::string& fileName, bool binary)
 {
     ConfigureTraceWriter();
     std::lock_guard<std::mutex> filesGuard(files_mutex);
@@ -28,17 +29,18 @@ UbTraceWriter::GetTraceFile(const std::string& fileName)
     if (inserted)
     {
         it->second.fileName = fileName;
+        it->second.binary = binary;
     }
     return it->second;
 }
 
 UbTraceWriter::TraceSinkHandle
-UbTraceWriter::ResolveTraceSink(const std::string& fileName)
+UbTraceWriter::ResolveTraceSink(const std::string& fileName, bool binary)
 {
     while (true)
     {
         const uint64_t epoch = trace_writer_epoch.load(std::memory_order_acquire);
-        TraceFileState* state = &GetTraceFile(fileName);
+        TraceFileState* state = &GetTraceFile(fileName, binary);
         if (epoch == trace_writer_epoch.load(std::memory_order_acquire))
         {
             TraceSinkHandle handle;
@@ -90,25 +92,52 @@ UbTraceWriter::ConfigureTraceWriter()
     UintegerValue highWaterBytes;
     UintegerValue lowWaterBytes;
     UintegerValue maxOpenFiles;
-    NS_ABORT_MSG_IF(!GlobalValue::GetValueByNameFailSafe("UB_TRACE_CHUNK_BYTES", chunkBytes),
-                    "Missing UB_TRACE_CHUNK_BYTES");
-    NS_ABORT_MSG_IF(
-        !GlobalValue::GetValueByNameFailSafe("UB_TRACE_OWNER_HIGH_WATER_BYTES", highWaterBytes),
+    TraceRequire(GlobalValue::GetValueByNameFailSafe("UB_TRACE_CHUNK_BYTES", chunkBytes),
+                 UbTraceCode::CONFIG,
+                 "configure",
+                 "",
+                 "Missing UB_TRACE_CHUNK_BYTES");
+    TraceRequire(
+        GlobalValue::GetValueByNameFailSafe("UB_TRACE_OWNER_HIGH_WATER_BYTES", highWaterBytes),
+        UbTraceCode::CONFIG,
+        "configure",
+        "",
         "Missing UB_TRACE_OWNER_HIGH_WATER_BYTES");
-    NS_ABORT_MSG_IF(
-        !GlobalValue::GetValueByNameFailSafe("UB_TRACE_OWNER_LOW_WATER_BYTES", lowWaterBytes),
+    TraceRequire(
+        GlobalValue::GetValueByNameFailSafe("UB_TRACE_OWNER_LOW_WATER_BYTES", lowWaterBytes),
+        UbTraceCode::CONFIG,
+        "configure",
+        "",
         "Missing UB_TRACE_OWNER_LOW_WATER_BYTES");
-    NS_ABORT_MSG_IF(!GlobalValue::GetValueByNameFailSafe("UB_TRACE_MAX_OPEN_FILES", maxOpenFiles),
-                    "Missing UB_TRACE_MAX_OPEN_FILES");
+    TraceRequire(GlobalValue::GetValueByNameFailSafe("UB_TRACE_MAX_OPEN_FILES", maxOpenFiles),
+                 UbTraceCode::CONFIG,
+                 "configure",
+                 "",
+                 "Missing UB_TRACE_MAX_OPEN_FILES");
 
     trace_writer_config.chunkBytes = static_cast<std::size_t>(chunkBytes.Get());
     trace_writer_config.highWaterBytes = static_cast<std::size_t>(highWaterBytes.Get());
     trace_writer_config.lowWaterBytes = static_cast<std::size_t>(lowWaterBytes.Get());
     trace_writer_config.maxOpenFiles = static_cast<std::size_t>(maxOpenFiles.Get());
-    NS_ABORT_MSG_IF(trace_writer_config.lowWaterBytes > trace_writer_config.highWaterBytes,
-                    "Trace owner low-water mark exceeds high-water mark");
-    NS_ABORT_MSG_IF(trace_writer_config.chunkBytes > trace_writer_config.highWaterBytes,
-                    "Trace chunk size exceeds owner high-water mark");
+    ResolveDescriptorLimit();
+    trace_writer_configured = true;
+}
+
+void
+UbTraceWriter::ResolveDescriptorLimit()
+{
+    TraceRequire(trace_writer_config.lowWaterBytes <= trace_writer_config.highWaterBytes,
+                 UbTraceCode::CONFIG,
+                 "configure",
+                 "",
+                 "Trace low-water exceeds high-water");
+    TraceRequire(trace_writer_config.chunkBytes > 0 &&
+                     trace_writer_config.chunkBytes <= trace_writer_config.highWaterBytes &&
+                     trace_writer_config.maxOpenFiles > 0,
+                 UbTraceCode::CONFIG,
+                 "configure",
+                 "",
+                 "Invalid trace buffer/descriptor budget");
 
     std::size_t platformLimit = 256;
 #ifndef _WIN32
@@ -149,7 +178,8 @@ UbTraceWriter::GetTraceOwner(uint32_t ownerId)
     thread_local OwnerCache cache;
 
     const uint64_t epoch = trace_writer_epoch.load(std::memory_order_acquire);
-    if (cache.instance == instance_id && cache.epoch == epoch && cache.owner != nullptr && cache.ownerId == ownerId)
+    if (cache.instance == instance_id && cache.epoch == epoch && cache.owner != nullptr &&
+        cache.ownerId == ownerId)
     {
         return *cache.owner;
     }
@@ -202,10 +232,17 @@ UbTraceWriter::CloseTraceFile(TraceFileState& fileState, bool lruClose)
     {
         return;
     }
-    NS_ABORT_MSG_IF(fileState.activeWrites != 0,
-                    "Cannot close active trace file: " << fileState.fileName);
+    TraceRequire(fileState.activeWrites == 0,
+                 UbTraceCode::STATE,
+                 "close",
+                 fileState.fileName,
+                 "Cannot close active trace file");
     fileState.stream.close();
-    NS_ABORT_MSG_IF(fileState.stream.fail(), "Failed to close trace file: " << fileState.fileName);
+    TraceRequire(!fileState.stream.fail(),
+                 UbTraceCode::IO,
+                 "close",
+                 fileState.fileName,
+                 "Failed to close trace file");
     fileState.open = false;
     trace_open_sinks.erase(fileState.fileName);
     --trace_open_files;
@@ -242,8 +279,11 @@ UbTraceWriter::CommitTraceChunk(TraceFileState& fileState, std::string& chunk)
                         candidate = &state;
                     }
                 }
-                NS_ABORT_MSG_IF(candidate == nullptr,
-                                "Trace file descriptor limit reached with no closable sink");
+                TraceRequire(candidate != nullptr,
+                             UbTraceCode::IO,
+                             "open",
+                             fileState.fileName,
+                             "Trace descriptor limit reached with no closable sink");
                 CloseTraceFile(*candidate, true);
             }
 
@@ -253,9 +293,10 @@ UbTraceWriter::CommitTraceChunk(TraceFileState& fileState, std::string& chunk)
             if (!parent.empty())
             {
                 fs::create_directories(parent, ec);
-                NS_ABORT_MSG_IF(ec,
-                                "Failed to create trace parent dir: " << parent
-                                                                      << " err=" << ec.message());
+                if (ec)
+                {
+                    TraceRequire(false, UbTraceCode::IO, "mkdir", parent.string(), ec.message());
+                }
             }
             fileState.stream.clear();
             // The first commit of a run owns the file: run-scoped CSV artifacts must not append to
@@ -264,9 +305,14 @@ UbTraceWriter::CommitTraceChunk(TraceFileState& fileState, std::string& chunk)
                 fileState.headerCommitted || fileState.headerBytes.empty()
                     ? (std::ios::out | std::ios::app)
                     : (std::ios::out | std::ios::trunc);
-            fileState.stream.open(fileState.fileName.c_str(), mode);
-            NS_ABORT_MSG_IF(!fileState.stream.is_open(),
-                            "Cannot open trace file: " << fileState.fileName);
+            fileState.stream.open(fileState.fileName.c_str(),
+                                  mode |
+                                      (fileState.binary ? std::ios::binary : std::ios::openmode{}));
+            TraceRequire(fileState.stream.is_open(),
+                         UbTraceCode::IO,
+                         "open",
+                         fileState.fileName,
+                         "Cannot open trace file");
             fileState.open = true;
             trace_open_sinks.emplace(fileState.fileName, &fileState);
             ++trace_open_files;
@@ -290,11 +336,17 @@ UbTraceWriter::CommitTraceChunk(TraceFileState& fileState, std::string& chunk)
             fileState.stream.write(header.data(), static_cast<std::streamsize>(header.size()));
         }
         fileState.stream.write(chunk.data(), static_cast<std::streamsize>(chunk.size()));
-        NS_ABORT_MSG_IF(fileState.stream.fail(),
-                        "Failed to write trace file: " << fileState.fileName);
+        TraceRequire(!fileState.stream.fail(),
+                     UbTraceCode::IO,
+                     "write",
+                     fileState.fileName,
+                     "Failed to write trace file");
         fileState.stream.flush();
-        NS_ABORT_MSG_IF(fileState.stream.fail(),
-                        "Failed to flush trace file: " << fileState.fileName);
+        TraceRequire(!fileState.stream.fail(),
+                     UbTraceCode::IO,
+                     "flush",
+                     fileState.fileName,
+                     "Failed to flush trace file");
     }
 
     {
@@ -309,11 +361,14 @@ UbTraceWriter::CommitTraceChunk(TraceFileState& fileState, std::string& chunk)
 }
 
 void
-UbTraceWriter::AppendBytes(const TraceSinkHandle& sink, std::string line, uint32_t ownerId)
+UbTraceWriter::AppendBytesImpl(const TraceSinkHandle& sink, std::string line, uint32_t ownerId)
 {
     const uint64_t epoch = trace_writer_epoch.load(std::memory_order_acquire);
-    NS_ABORT_MSG_IF(!sink.IsValid() || sink.instance != instance_id || sink.epoch != epoch,
-                    "Stale or invalid trace sink handle");
+    TraceRequire(sink.IsValid() && sink.instance == instance_id && sink.epoch == epoch,
+                 UbTraceCode::HANDLE,
+                 "append",
+                 "",
+                 "Stale or invalid trace sink handle");
     auto& fileState = *static_cast<TraceFileState*>(sink.state);
     TraceOwnerState& owner = GetTraceOwner(ownerId);
     std::lock_guard<std::mutex> ownerGuard(owner.mutex);
@@ -422,13 +477,16 @@ UbTraceWriter::FlushTraceOwner(TraceOwnerState& owner)
 }
 
 void
-UbTraceWriter::SetHeader(const TraceSinkHandle& sink,
-                         std::string_view header,
-                         std::string_view suffix)
+UbTraceWriter::SetHeaderImpl(const TraceSinkHandle& sink,
+                             std::string_view header,
+                             std::string_view suffix)
 {
     const uint64_t epoch = trace_writer_epoch.load(std::memory_order_acquire);
-    NS_ABORT_MSG_IF(!sink.IsValid() || sink.instance != instance_id || sink.epoch != epoch,
-                    "Stale or invalid trace sink handle");
+    TraceRequire(sink.IsValid() && sink.instance == instance_id && sink.epoch == epoch,
+                 UbTraceCode::HANDLE,
+                 "append",
+                 "",
+                 "Stale or invalid trace sink handle");
     std::lock_guard<std::mutex> filesGuard(files_mutex);
     auto& state = *static_cast<TraceFileState*>(sink.state);
     if (!state.headerWritten)
@@ -439,48 +497,189 @@ UbTraceWriter::SetHeader(const TraceSinkHandle& sink,
     }
 }
 
+UbTraceStatus
+UbTraceWriter::SaveFailure(const UbTraceStatus& status)
+{
+    if (status.code != UbTraceCode::IO && status.code != UbTraceCode::ENCODING)
+    {
+        return status;
+    }
+    std::lock_guard<std::mutex> lock(failure_mutex);
+    if (!failed.load(std::memory_order_relaxed))
+    {
+        failure = status;
+        failed.store(true, std::memory_order_release);
+    }
+    return failure;
+}
+
+UbTraceStatus
+UbTraceWriter::Status() const
+{
+    if (!failed.load(std::memory_order_acquire))
+    {
+        return {};
+    }
+    std::lock_guard<std::mutex> lock(failure_mutex);
+    return failure;
+}
+
+UbTraceStatus
+UbTraceWriter::Configure(const UbTraceWriterConfig& config)
+{
+    try
+    {
+        std::lock_guard<std::mutex> lock(files_mutex);
+        if (trace_writer_configured && trace_writer_config.chunkBytes == config.chunkBytes &&
+            trace_writer_config.highWaterBytes == config.highWaterBytes &&
+            trace_writer_config.lowWaterBytes == config.lowWaterBytes &&
+            trace_writer_config.maxOpenFiles == config.maxOpenFiles)
+        {
+            return Status(); // Typed and legacy producers share this writer and its budget.
+        }
+        TraceRequire(files.empty() && trace_owners.empty(),
+                     UbTraceCode::STATE,
+                     "configure",
+                     "",
+                     "Cannot reconfigure an active writer");
+        trace_writer_config = config;
+        ResolveDescriptorLimit();
+        return {};
+    }
+    catch (const UbTraceFailure& error)
+    {
+        return SaveFailure(error.status);
+    }
+}
+
+UbTraceStatus
+UbTraceWriter::AppendBytes(const TraceSinkHandle& sink, std::string bytes, uint32_t ownerId)
+{
+    if (auto status = Status(); !status)
+    {
+        return status;
+    }
+    try
+    {
+        AppendBytesImpl(sink, std::move(bytes), ownerId);
+        return {};
+    }
+    catch (const UbTraceFailure& error)
+    {
+        return SaveFailure(error.status);
+    }
+}
+
+UbTraceStatus
+UbTraceWriter::SetHeader(const TraceSinkHandle& sink,
+                         std::string_view header,
+                         std::string_view suffix)
+{
+    if (auto status = Status(); !status)
+    {
+        return status;
+    }
+    try
+    {
+        SetHeaderImpl(sink, header, suffix);
+        return {};
+    }
+    catch (const UbTraceFailure& error)
+    {
+        return SaveFailure(error.status);
+    }
+}
+
+UbTraceStatus
+UbTraceWriter::FlushAll()
+{
+    if (auto status = Status(); !status)
+    {
+        return status;
+    }
+    try
+    {
+        for (auto& [ownerId, owner] : trace_owners)
+        {
+            (void)ownerId;
+            FlushTraceOwner(owner);
+        }
+        return {};
+    }
+    catch (const UbTraceFailure& error)
+    {
+        return SaveFailure(error.status);
+    }
+}
+
+UbTraceStatus
+UbTraceWriter::CloseAll()
+{
+    if (auto status = Status(); !status)
+    {
+        return status;
+    }
+    try
+    {
+        std::lock_guard<std::mutex> lock(files_mutex);
+        for (auto& [name, file] : files)
+        {
+            (void)name;
+            CloseTraceFile(file, false);
+        }
+        return {};
+    }
+    catch (const UbTraceFailure& error)
+    {
+        return SaveFailure(error.status);
+    }
+}
+
 void
+UbTraceWriter::Discard()
+{
+    // Producers must have stopped. Never drain application chunks on this path.
+    std::lock_guard<std::mutex> lock(files_mutex);
+    trace_owners.clear();
+    files.clear(); // Standard stream destruction may flush its own internal buffer.
+    trace_open_sinks.clear();
+    trace_open_files = 0;
+    trace_lru_clock = 0;
+    trace_writer_stats = {};
+    trace_writer_config = {};
+    trace_writer_configured = false;
+    trace_writer_epoch.fetch_add(1, std::memory_order_release);
+    std::lock_guard<std::mutex> errorLock(failure_mutex);
+    failure = {};
+    failed.store(false, std::memory_order_release);
+}
+
+UbTraceStatus
 UbTraceWriter::Reset()
 {
-    for (auto& [ownerId, owner] : trace_owners)
+    auto status = FlushAll();
+    if (status)
     {
-        (void)ownerId;
-        FlushTraceOwner(owner);
+        status = CloseAll();
     }
-
+    const char* report = std::getenv("UB_TRACE_WRITER_REPORT");
+    if (report != nullptr && std::string_view(report) == "1")
     {
-        std::lock_guard<std::mutex> filesGuard(files_mutex);
-        for (auto& [fileName, fileState] : files)
-        {
-            (void)fileName;
-            CloseTraceFile(fileState, false);
-        }
-        const char* report = std::getenv("UB_TRACE_WRITER_REPORT");
-        if (report != nullptr && std::string_view(report) == "1")
-        {
-            std::cerr << "TRACE_WRITER_METRICS"
-                      << " chunkBytes=" << trace_writer_config.chunkBytes
-                      << " highWaterBytes=" << trace_writer_config.highWaterBytes
-                      << " lowWaterBytes=" << trace_writer_config.lowWaterBytes
-                      << " effectiveMaxOpenFiles=" << trace_writer_config.effectiveMaxOpenFiles
-                      << " opens=" << trace_writer_stats.openCount
-                      << " writes=" << trace_writer_stats.writeCount
-                      << " flushes=" << trace_writer_stats.flushCount
-                      << " closes=" << trace_writer_stats.closeCount
-                      << " lruCloses=" << trace_writer_stats.lruCloseCount
-                      << " pressureFlushes=" << trace_writer_stats.pressureFlushCount
-                      << " peakOpenFiles=" << trace_writer_stats.peakOpenFiles
-                      << " peakBufferedBytes=" << trace_writer_stats.peakBufferedBytes << '\n';
-        }
-        trace_open_sinks.clear();
-        files.clear();
-        trace_owners.clear();
-        trace_writer_config = {};
-        trace_writer_stats = {};
-        trace_writer_configured = false;
-        trace_open_files = 0;
-        trace_lru_clock = 0;
-        trace_writer_epoch.fetch_add(1, std::memory_order_release);
+        std::cerr << "TRACE_WRITER_METRICS"
+                  << " chunkBytes=" << trace_writer_config.chunkBytes
+                  << " highWaterBytes=" << trace_writer_config.highWaterBytes
+                  << " lowWaterBytes=" << trace_writer_config.lowWaterBytes
+                  << " effectiveMaxOpenFiles=" << trace_writer_config.effectiveMaxOpenFiles
+                  << " opens=" << trace_writer_stats.openCount
+                  << " writes=" << trace_writer_stats.writeCount
+                  << " flushes=" << trace_writer_stats.flushCount
+                  << " closes=" << trace_writer_stats.closeCount
+                  << " lruCloses=" << trace_writer_stats.lruCloseCount
+                  << " pressureFlushes=" << trace_writer_stats.pressureFlushCount
+                  << " peakOpenFiles=" << trace_writer_stats.peakOpenFiles
+                  << " peakBufferedBytes=" << trace_writer_stats.peakBufferedBytes << '\n';
     }
+    Discard();
+    return status;
 }
 } // namespace utils

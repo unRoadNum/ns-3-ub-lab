@@ -1,0 +1,3062 @@
+[
+  {
+    "case_id": "clos-balanced-x64-warmup-baseline-csv",
+    "block_id": "clos-balanced",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": "warmup",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-balanced-x64-warmup-candidate-csv",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": "warmup",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-warmup-protobuf",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": "warmup",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-1-candidate-csv",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 1,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-1-protobuf",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 1,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-1-baseline-csv",
+    "block_id": "clos-balanced",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 1,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-balanced-x64-2-protobuf",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 2,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-2-baseline-csv",
+    "block_id": "clos-balanced",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 2,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-balanced-x64-2-candidate-csv",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 2,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-3-baseline-csv",
+    "block_id": "clos-balanced",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 3,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-balanced-x64-3-candidate-csv",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 3,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-3-protobuf",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 3,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-4-candidate-csv",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 4,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-4-protobuf",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 4,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-4-baseline-csv",
+    "block_id": "clos-balanced",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 4,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-balanced-x64-5-protobuf",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 5,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "593f15d60b0181e3f992a4c434901324a184487ad829ef1b763cc2f1dc0f4ff1",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-balanced-x64-5-baseline-csv",
+    "block_id": "clos-balanced",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 5,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "0cd41b417cadb0ba5042f131a1816287ad6a931ad2f9475c967cdb2fb0ff6045",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-balanced-x64-5-candidate-csv",
+    "block_id": "clos-balanced",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "balanced",
+    "scale": 64,
+    "repetition": 5,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "9575ed66660adf18e988553d5955a3527758c1ac1ab2e09ef58f5fc92eebb40d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-warmup-baseline-csv",
+    "block_id": "clos-detailed",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": "warmup",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-detailed-x64-warmup-candidate-csv",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": "warmup",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-warmup-protobuf",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": "warmup",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-1-candidate-csv",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 1,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-1-protobuf",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 1,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-1-baseline-csv",
+    "block_id": "clos-detailed",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 1,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-detailed-x64-2-protobuf",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 2,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-2-baseline-csv",
+    "block_id": "clos-detailed",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 2,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-detailed-x64-2-candidate-csv",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 2,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-3-baseline-csv",
+    "block_id": "clos-detailed",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 3,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-detailed-x64-3-candidate-csv",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 3,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-3-protobuf",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 3,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-4-candidate-csv",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 4,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-4-protobuf",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 4,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-4-baseline-csv",
+    "block_id": "clos-detailed",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 4,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-detailed-x64-5-protobuf",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 5,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "ee8e481e4242f43146ea13a08d0cdb646f6f4d549cdb0c1e29c367fd53ccd89d",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "clos-detailed-x64-5-baseline-csv",
+    "block_id": "clos-detailed",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 5,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "92020ba3d35b6f9cf427288af943f7c0cad034ea4c4e05e9be13ce7e90714eec",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "clos-detailed-x64-5-candidate-csv",
+    "block_id": "clos-detailed",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "detailed",
+    "scale": 64,
+    "repetition": 5,
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+      "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+      "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+      "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+      "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+      "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/clos_32hosts-4leafs-8spines_pod2pod",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "6e85e7c9292e41b00bb8026984529c920564b444e00f7032ede5ddfca0820957",
+        "network_attribute.txt": "8934ae59ffdbf2b14e8b711ddad434f214ab8d4a707943bd3100a21b04827648",
+        "routing_table.csv": "83449108639ed0dd1117b38b52de5a2bab5137336995324cebcf80b3d70a9b45",
+        "transport_channel.csv": "ce9feb791f8cb460b63778f49bb43f45d09d67a4c0dc09650bb71b895521d30a",
+        "topology.csv": "c0aa128bd34c2787f7c06f963930a4216c92087a754b5254cc69d93f2cfffc2d",
+        "traffic.csv": "ab55d5bcdb0366d46bd3934af5a2a929e6fa661e687b5fd4dc51bad92b596fcf"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "small-minimal-x1-support-baseline-csv",
+    "block_id": "small-minimal",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "minimal",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+      "network_attribute.txt": "5260aac466d76fcde796cc2560908a23aec361361d1a048d596955f1d9cfc63d",
+      "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+      "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+      "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+      "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/2nodes_single-tp",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+        "network_attribute.txt": "5260aac466d76fcde796cc2560908a23aec361361d1a048d596955f1d9cfc63d",
+        "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+        "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+        "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+        "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "small-minimal-x1-support-candidate-csv",
+    "block_id": "small-minimal",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "minimal",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+      "network_attribute.txt": "0ffa8e5dfcb45b7d08ff0b40ffac2ad0aeca02ce5b26ef300873cb7cfcf00846",
+      "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+      "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+      "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+      "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/2nodes_single-tp",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+        "network_attribute.txt": "0ffa8e5dfcb45b7d08ff0b40ffac2ad0aeca02ce5b26ef300873cb7cfcf00846",
+        "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+        "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+        "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+        "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "small-minimal-x1-support-protobuf",
+    "block_id": "small-minimal",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "minimal",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+      "network_attribute.txt": "e58c5e42740b83fc70deca92f387b9cf03506b5ac24ebe27fbe96ebb0c723799",
+      "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+      "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+      "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+      "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/2nodes_single-tp",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+        "network_attribute.txt": "e58c5e42740b83fc70deca92f387b9cf03506b5ac24ebe27fbe96ebb0c723799",
+        "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+        "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+        "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+        "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "small-balanced-x1-support-baseline-csv",
+    "block_id": "small-balanced",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "balanced",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+      "network_attribute.txt": "a7aec847b0c3764c1bc78e5da3d4169374d8d4d125f4862ac98f18ce0a3282fb",
+      "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+      "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+      "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+      "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/2nodes_single-tp",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+        "network_attribute.txt": "a7aec847b0c3764c1bc78e5da3d4169374d8d4d125f4862ac98f18ce0a3282fb",
+        "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+        "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+        "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+        "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "small-balanced-x1-support-candidate-csv",
+    "block_id": "small-balanced",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "balanced",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+      "network_attribute.txt": "87463f9dde8298a60e1a067a2a688f7f98ac91e6cc33a59e8d82cd551ed6123b",
+      "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+      "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+      "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+      "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/2nodes_single-tp",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+        "network_attribute.txt": "87463f9dde8298a60e1a067a2a688f7f98ac91e6cc33a59e8d82cd551ed6123b",
+        "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+        "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+        "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+        "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "small-balanced-x1-support-protobuf",
+    "block_id": "small-balanced",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "balanced",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 1,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+      "network_attribute.txt": "48ae4b96f33129e8d6a24f8a09a3fa20cff7eaa9f55fc78811b277c6ef8a8edd",
+      "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+      "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+      "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+      "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/2nodes_single-tp",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "cd06746eacfe49c5727adeaf3110c60931df1063211d397dcc1f06367b559f60",
+        "network_attribute.txt": "48ae4b96f33129e8d6a24f8a09a3fa20cff7eaa9f55fc78811b277c6ef8a8edd",
+        "routing_table.csv": "d0b8280fece127140e7396393e6d61f1b357a07500d23104be4f78b704cae515",
+        "transport_channel.csv": "285c048b315a0f38833ffe1622f457f2b3b36584779c91e926a9116c9ddaef46",
+        "topology.csv": "3733e8323d0d63f7cc86ccbc05e52282ff8e103a1cae828f0046668a2332defb",
+        "traffic.csv": "05e0863be4864eaff83ed14fa89e3975c66e5531ad62e8768414d35af662b015"
+      },
+      "seed": 10,
+      "ranks": 1,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "precomputed"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "mpi-x1-support-baseline-csv",
+    "block_id": "mpi",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "detailed",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 2,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+      "network_attribute.txt": "4f0f598ad4a755e7877a8220f62f5c5b16c776d231daccb17ea227283adc9c65",
+      "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+      "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+      "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/09/candidate-ordered/hybrid/csv",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+        "network_attribute.txt": "4f0f598ad4a755e7877a8220f62f5c5b16c776d231daccb17ea227283adc9c65",
+        "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+        "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+        "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+      },
+      "seed": 10,
+      "ranks": 2,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "on-demand"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "mpi-x1-support-candidate-csv",
+    "block_id": "mpi",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "detailed",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 2,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+      "network_attribute.txt": "1be446865cb6227afe55a974c8f9ee25e292f84051c3908d8b30efb972f5ab75",
+      "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+      "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+      "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/09/candidate-ordered/hybrid/csv",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+        "network_attribute.txt": "1be446865cb6227afe55a974c8f9ee25e292f84051c3908d8b30efb972f5ab75",
+        "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+        "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+        "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+      },
+      "seed": 10,
+      "ranks": 2,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "on-demand"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "mpi-x1-support-protobuf",
+    "block_id": "mpi",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "detailed",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 2,
+    "threads": 1,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+      "network_attribute.txt": "75780ffcbdb95b6ced6c9d3de8612cd189a49cb008716e8db551528406a9d2db",
+      "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+      "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+      "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/09/candidate-ordered/hybrid/csv",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+        "network_attribute.txt": "75780ffcbdb95b6ced6c9d3de8612cd189a49cb008716e8db551528406a9d2db",
+        "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+        "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+        "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+      },
+      "seed": 10,
+      "ranks": 2,
+      "threads": 1,
+      "automatic_analysis": false,
+      "transport_channel_mode": "on-demand"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "hybrid-x1-support-baseline-csv",
+    "block_id": "hybrid",
+    "role": "control",
+    "treatment": "baseline-csv",
+    "preset": "detailed",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 2,
+    "threads": 2,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+      "network_attribute.txt": "4f0f598ad4a755e7877a8220f62f5c5b16c776d231daccb17ea227283adc9c65",
+      "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+      "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+      "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-baseline-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/09/candidate-ordered/hybrid/csv",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+        "network_attribute.txt": "4f0f598ad4a755e7877a8220f62f5c5b16c776d231daccb17ea227283adc9c65",
+        "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+        "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+        "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+      },
+      "seed": 10,
+      "ranks": 2,
+      "threads": 2,
+      "automatic_analysis": false,
+      "transport_channel_mode": "on-demand"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src"
+  },
+  {
+    "case_id": "hybrid-x1-support-candidate-csv",
+    "block_id": "hybrid",
+    "role": "treatment",
+    "treatment": "candidate-csv",
+    "preset": "detailed",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 2,
+    "threads": 2,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+      "network_attribute.txt": "1be446865cb6227afe55a974c8f9ee25e292f84051c3908d8b30efb972f5ab75",
+      "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+      "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+      "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-candidate-csv",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/09/candidate-ordered/hybrid/csv",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+        "network_attribute.txt": "1be446865cb6227afe55a974c8f9ee25e292f84051c3908d8b30efb972f5ab75",
+        "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+        "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+        "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+      },
+      "seed": 10,
+      "ranks": 2,
+      "threads": 2,
+      "automatic_analysis": false,
+      "transport_channel_mode": "on-demand"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  },
+  {
+    "case_id": "hybrid-x1-support-protobuf",
+    "block_id": "hybrid",
+    "role": "treatment",
+    "treatment": "protobuf",
+    "preset": "detailed",
+    "scale": 1,
+    "repetition": "support",
+    "ranks": 2,
+    "threads": 2,
+    "parallel_group": "serial",
+    "changed_variable": "trace implementation / encoding",
+    "prediction": "PB reduces collection wall time and raw bytes at equal information",
+    "reason": "avoid text formatting and repeated labels",
+    "falsification_signal": "information mismatch, no byte reduction, or time not outside repeat spread",
+    "metric_checks": [
+      "external wall",
+      "phase time",
+      "CPU",
+      "peak RSS",
+      "raw bytes",
+      "bytes/event",
+      "reports",
+      "canonical",
+      "raw view"
+    ],
+    "expected_artifacts": [
+      "run.log",
+      "metrics.json",
+      "runlog/",
+      "canonical.rank*.txt"
+    ],
+    "checkpoint_ids": [
+      "completion",
+      "content-equality",
+      "resource-budget"
+    ],
+    "input_sha256": {
+      "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+      "network_attribute.txt": "75780ffcbdb95b6ced6c9d3de8612cd189a49cb008716e8db551528406a9d2db",
+      "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+      "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+      "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+    },
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf",
+    "source_dir": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/09/candidate-ordered/hybrid/csv",
+    "fixed_controls": {
+      "input_sha256": {
+        "node.csv": "bd0082a4f177344f9dfbe2927c45f10230ca2573c1469f76760ba037f7fc4c37",
+        "network_attribute.txt": "75780ffcbdb95b6ced6c9d3de8612cd189a49cb008716e8db551528406a9d2db",
+        "routing_table.csv": "f902f6da7f36c806424e15818a9d72f46ee1f526bfdbcc05c96d271b970c7a1f",
+        "topology.csv": "300ee04877daf50d0b0808a696e8e8d4b52483c860c7129f6dfc728c9fbacf99",
+        "traffic.csv": "95195fb901b5a8065a78eeb4a0594d15b0ed5c414058b14cbc3c9f4d4796ba50"
+      },
+      "seed": 10,
+      "ranks": 2,
+      "threads": 2,
+      "automatic_analysis": false,
+      "transport_channel_mode": "on-demand"
+    },
+    "producer_root": "/home/luosichen/workspace/worktree/trace-optimization"
+  }
+]

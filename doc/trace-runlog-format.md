@@ -1,6 +1,6 @@
 # Unified Bus Trace Runlog Format
 
-The Unified Bus trace writer emits comma-separated value (CSV) files under a
+By default, the Unified Bus trace writer emits comma-separated value (CSV) files under a
 case's `runlog/` directory. Each file has one fixed header followed by data
 rows. The header is the format contract; no per-run JSON schema is required.
 
@@ -317,3 +317,241 @@ names retroactively.
 Trace gates permit recording but do not create modeled events. For example, a
 TPG or congestion-control file may be absent when its corresponding event never
 occurs in the case.
+
+## Optional Protobuf trace (frozen v1)
+
+For runnable build/case/analysis/recovery commands, start with the
+[usage guide](protobuf-trace-guide.md). The [acceptance index](protobuf-trace-acceptance.md)
+records requirement coverage and the [benchmark](benchmarks/protobuf-trace/README.md) separates
+collection savings from substantially slower offline analysis.
+
+`NS3_UB_PROTOBUF_TRACE` is a CMake option, OFF by default. OFF never discovers,
+generates or links Protobuf. ON requires an explicitly installed compatible `protoc`, C++
+headers and `protobuf::libprotobuf-lite`; configuration generates and runs a small native
+round-trip compatibility check. It never downloads dependencies. The first validated combination
+is Ubuntu packages 3.21.12-8.2ubuntu0.4 (protoc/headers/Lite 3.21.12), CMake 3.28.3,
+GCC 13 and Python protobuf 7.35.1. Cross-compiling is currently rejected by that native probe.
+
+Add `-- -DNS3_UB_PROTOBUF_TRACE=ON` to the usual `./ns3 configure` command. For a
+nonstandard install, pass `-DCMAKE_PREFIX_PATH=/path/to/prefix` and, when needed,
+`-DProtobuf_PROTOC_EXECUTABLE=/path/to/protoc`. The configure output records selected paths
+and versions. Python support is optional: install the tools submodule's
+`trace_analysis/requirements-protobuf.txt` only when reading the new format.
+
+At runtime, `global UB_TRACE_FORMAT "csv"` is the default. `"protobuf"` selects the new
+encoding. **All 18 families are enabled in frozen schema/container 1/1.** All 18 family IDs and fields are registered in the schema and
+[field registry](protobuf-trace-fields.md). Local, MTP, MPI and hybrid runners are supported;
+MPI requires a result directory shared by every rank.
+Reliable rerouting shares the packet gate; occupancy events retain their independent producer gate. Existing CSV presets remain available.
+
+Task/Packet preserve the original fields and stream owners, including operation-specific presence,
+TP/CTP/LDST differences and zero-valued observations. Optional absent values are Python `None`;
+CSV restores empty fields. Known event shapes reject missing required observations. MEM remains
+subscribed once through the existing LDST path. Direct automatic task and throughput analysis is
+supported, using the historical formulas and endpoint subtraction without raw CSV intermediates.
+AllPacket exposes the five aligned path arrays as lists of integers/None; export restores the
+original semicolon columns, preserving ps event time and ns hop times. TPG member ports remain
+ordered lists with duplicates retained. Queue observation points preserve their original empty
+columns and occupancy values. Packet paths do not replace PacketTrace event timing.
+Flow-control, congestion-control and TP debug keep original category gates and lazy streams.
+CBFC credit columns remain signed bytes using the observed cell size. DCQCN alpha/probability
+are normalized to six decimal places in the public view and retain six digits in CSV export;
+bool fields export as 0/1. Free action/reason strings and CAQM numeric encodings are retained.
+
+Protobuf files retain their basename and use `.pbtrace` under `runlog/protobuf/`. There
+is no automatic CSV copy. The directory contains a compiled `schema.pb` snapshot and, only
+after successful stream close, `manifest.json`. Each stream contains:
+
+1. `UBTRACE\0`, little-endian uint32 container/schema versions, 32 raw SHA-256 bytes,
+   and a uint32 length followed by the protobuf `TraceFileHeader` (at most 1 MiB).
+2. Frames with minimal unsigned varint32 `(payload_bytes+1)` and a typed payload (at most
+   `2^31-1` bytes). A length of 1 is a valid zero-byte message frame; Port still requires a valid event.
+3. A zero sentinel, little-endian uint64 record and payload-byte counts, `UBEND\0\0\0`, EOF.
+
+The header records family, rank, relative path and optional ownership. Streams are lazy: obtaining
+an unused handle creates no file. LRU reopen appends without repeating the header. Finalize drains
+accepted bytes, writes footers, checks flush/close and returns an exact inventory. Repeated successful
+Finalize returns that inventory; failed finalization cannot be retried into success. Release discards
+application chunks and never adds a footer. The runner exits nonzero on I/O failure. Completion
+means that the recorded stream/set closed correctly, not that every simulated task completed.
+There is no payload checksum, run identity, compression or power-loss durability guarantee.
+
+The manifest records schema/container versions and schema file/hash. Local runs use layout=`local`,
+world_size=1 and rank 0. MPI runs use layout=`mpi`, the actual world_size, and exactly ranks
+0 through world_size-1 in order, including ranks with no events. Each rank has a sorted list of files.
+Each entry contains path, trace_kind,
+record_count, payload_bytes and file_bytes. An empty list is a valid zero-event run. The reader
+rejects missing/extra `.pbtrace` files, duplicates, unsafe paths, unsupported versions, schema
+mismatches, truncation and incorrect footers. Schema-only output without a manifest is incomplete.
+
+The shared Python entry points are `trace_analysis.api.open_trace` and `export_trace`:
+
+```python
+from trace_analysis.api import open_trace, export_trace
+
+with open_trace("case/runlog/protobuf/PortTrace_node_0_port_0.pbtrace") as trace:
+    for record in trace:
+        # record.fields holds named Python values; record.stream holds ownership/version metadata.
+        process(record.fields)
+    assert trace.status.state == "complete"
+
+export_trace("case", output_dir="port-csv")
+```
+
+`open_trace` is a single-pass context manager. Early break/close leaves `unchecked`;
+`validate_remaining()` consumes and validates the unread suffix without replay. Successful legacy
+CSV/text/gzip exhaustion is `legacy_eof`. Ordinary errors raise the typed `TraceError` subclasses
+exported by the API; they are never silently treated as EOF. Current shared-record support covers all 18 families in CSV;
+legacy prose supports Task/Packet/Port. Historical text only exposes the
+fields it contains; it does not acquire optional fields from the modern schema.
+
+```sh
+python3 scratch/ns-3-ub-tools/ub_tools.py trace export CASE --output-dir NEW_DIR --json
+python3 scratch/ns-3-ub-tools/ub_tools.py trace export --file FILE.pbtrace --output-dir NEW_DIR
+```
+
+Case export validates the complete manifest and all streams; explicit files validate only the selected
+streams and schemas. Schema discovery uses the file's directory (or the parent of a rank directory),
+with `--schema` for an explicit location. It never reads source or downloads schema definitions.
+The output must be absent or empty, and cannot be an input root or ancestor. All CSV and
+`export-info.json` are prepared in a sibling staging directory and published only after validation
+and close succeed. Export metadata records validation scope, counts, versions, hash and stop state.
+`trace parse --format auto|csv|protobuf`
+rejects mixed raw sources, including incomplete Protobuf output. Explicit format selection never
+fills missing data from another format. Ordinary logs, traffic inputs and derived reports are not
+competing raw formats. The compatible script accepts `parse_trace.py CASE [true|false]
+[--format auto|csv|protobuf]`; its nonzero failures propagate through the runner.
+
+Both reports are prepared and closed only after the required input is validated. Publication
+uses an exclusive `.trace-analysis-publish.json` marker and backups in the output directory.
+A handled replacement failure rolls back already replaced reports. Rollback failure or a crash
+leaves the marker and available backups; subsequent analysis rejects the directory and identifies
+those paths for inspection. This is recoverable two-file publication, not a cross-file atomic or
+power-loss guarantee. Existing reports require `--overwrite` through `ub_tools.py`; the legacy
+script retains its overwrite behavior.
+
+Custom analysis owns its publication boundary. For a single input file, this example validates
+the entire stream before replacing its own derived JSON result (it does not validate the case manifest):
+
+```python
+import json
+import os
+from pathlib import Path
+import tempfile
+from trace_analysis.api import open_trace
+
+result = Path("port-total.json")
+total = 0
+with open_trace("case/runlog/protobuf/PortTrace_node_0_port_0.pbtrace") as reader:
+    for record in reader:
+        total += record.fields["packet_size_bytes"]
+    assert reader.status.state == "complete"
+    # If analysis had stopped early, call reader.validate_remaining() before publication.
+with tempfile.NamedTemporaryFile(mode="w", dir=result.parent, delete=False) as output:
+    temporary = Path(output.name)
+    json.dump({"observed_bytes": total}, output)
+try:
+    os.replace(temporary, result)
+finally:
+    temporary.unlink(missing_ok=True)
+```
+
+The configure release check follows the official [version numbering scheme](https://protobuf.dev/support/version-support/):
+modern compiler releases omit the language-specific C++ major. Release comparison supplements the
+generated-code compile/link/run probe; it does not replace it. Use a paired installation as required
+by the [C++ runtime compatibility policy](https://protobuf.dev/support/cross-version-runtime-guarantee/).
+Only explicitly recorded combinations are verified. The tools
+[compatibility matrix](../scratch/ns-3-ub-tools/testdata/protobuf/README.md) records Python
+5.29.5, 6.33.5 and 7.35.1 historical checks and the unsupported 3.20.3 runtime.
+No arbitrary future C++ or Python version is promised.
+
+The frozen tools fixture `testdata/protobuf/schema-1-container-1/` contains real C++ archives,
+paired CSV and report expectations, provenance and an exact file/hash inventory. Regression tests
+read these inputs without regeneration. They cover all 18 families, local and hybrid output,
+empty ranks and a zero-event archive, plus fixed CSV/text/gzip legacy inputs. The structure
+contract `trace_analysis/schemas/schema-1.pb` remains immutable when later versions are added.
+Decoding uses the archive descriptor, without simulator sources, protoc or generated Python
+bindings. File hashes establish the archived schema identity; normalized message structure,
+field types/presence and enum values establish support. Generator-only metadata changes can
+change the hash without changing the schema version. Unknown versions or structural changes
+are rejected, including when recovery is requested.
+
+Lifecycle records use the existing record type and enum numbers. The shared reader/export view
+retains camelCase column names, `time_ns`, signed counters and the INT64_MIN sentinel. Batch
+emission writes ordinary ordered records, without a new on-disk batch wrapper. Protobuf output
+remains active through `Simulator::Destroy()` and finalizes afterward; repeated finalization
+adds no records or footer. Existing CSV output timing and optional lifecycle JSON metadata are
+unchanged. MTP workers join before final simulator callbacks and Protobuf finalization.
+
+### Parallel archives and failure handling
+
+Single-process output remains flat. MPI files live under `runlog/protobuf/rank_N/`, so ranks can
+use the same logical basename. Lifecycle retains its existing `_rank_N` basename suffix. Export
+preserves rank directories; explicit-file reading needs the root archived `schema.pb` when it
+cannot be discovered. Readers verify the manifest's complete rank list, rank/path ownership and
+exact file set. Event traversal follows rank/path/in-file order, without global timestamp sorting.
+
+Before cleanup, ranks compare resolved UB globals, UB attribute defaults, case path, MTP thread
+count and schema identity. Rank 0 prepares the directory and publishes the schema; peers read and
+compare its bytes before recording. After workers join and simulator callbacks finish, each rank
+finalizes its own streams. Only finalized inventories are gathered, never events. Rank 0 publishes
+the manifest, then runs automatic analysis once when enabled. Analysis failure makes the job fail
+while leaving the already completed raw archive valid. MPI communicator release follows these steps.
+
+Trace failures exit the failing process without draining chunks or calling MPI from a worker.
+Whole-job termination depends on the launcher. The validated launcher is Open MPI 4.1.6 on Linux:
+MPI-only runs provide `MPI_THREAD_SINGLE` (0), hybrid runs `MPI_THREAD_SERIALIZED` (2). Trace
+collectives run on the main thread before workers start or after they join. No additional thread
+support is requested. Validation of another launcher is required before claiming the same failure
+propagation behavior; the 30-second watchdog is a failure, not a successful termination mechanism.
+
+Rerouting raw streams are case-wide `reliable_rerouting.pbtrace` and
+`reliable_rerouting_occupancy_events.pbtrace` under `runlog/protobuf/`. CSV retains the two
+old `output/` paths. Export uses those original basenames in the selected output directory;
+scenario CSV checkers can consume a separate readable case assembled from these exported files.
+The occupancy summary remains CSV in `output/` in both modes. Optional rerouting endpoint values
+are `None` in shared records and `na` in exported CSV; numeric zero remains zero. New runs clean
+only runlog and the two old raw files, preserving summaries, reports and unrelated output files.
+
+
+### Filtered export and explicit prefix recovery
+
+```sh
+python3 scratch/ns-3-ub-tools/ub_tools.py trace export CASE --output-dir VIEW --start-ps 1000 --end-ps 2000 --max-records 100
+python3 scratch/ns-3-ub-tools/ub_tools.py trace recover CASE --output-dir RECOVERED --json
+python3 scratch/ns-3-ub-tools/ub_tools.py trace recover --file FILE.pbtrace --schema schema.pb --output-dir RECOVERED
+```
+
+The matching public API is `recover_trace(case_path=None, *, files=None, output_dir,
+schema_path=None, start_ps=None, end_ps=None, max_records=None)`; `export_trace` accepts the same
+selection keywords. CASE and files are mutually exclusive. Selection uses integer ps and the
+half-open interval `[start_ps, end_ps)`; lifecycle `time_ns * 1000` is used only for filtering,
+leaving original units unchanged. `max_records` is a positive command-wide quota after time
+filtering. Traversal is numeric rank, relative path, then original record order, not global time.
+All selected input is validated even after the quota, and zero-match files retain the header.
+
+`open_recovery_trace(path, *, schema_path=None)` reuses the regular decoder after strict header,
+schema and version checks. A malformed record or footer stops at the continuous valid prefix;
+state is `partial`, with reason and the bad frame/footer's starting offset. `bytes_read` counts
+all examined bytes. No scanning past corruption, source repair or version bypass occurs. Header,
+schema, unknown-version and OS I/O errors remain fatal. Early close stays `unchecked`.
+`validate_remaining()` checks the suffix without replaying records or extending a custom aggregate.
+
+Recovery of CASE discovers actual files without requiring a successful manifest. Discovery cannot
+prove case completeness. Ordinary whole-case export requires the manifest and exact file set;
+explicit files validate only their streams and schemas. Every selected input must pass its
+preconditions; a fatal second input or failed second output leaves no formal output from this command.
+Expected partial recovery exits 0 and the CLI explicitly reports partial; fatal errors exit nonzero.
+
+Only actually incomplete inputs use `.partial.csv`; complete filtered or recovered input uses
+`.csv`. Keep `export-info.json` with readable views. Version 1 metadata records mode, scope
+(`whole_case`, `selected_files`, `discovered_files`), filters, total exported count and per-source
+path, versions/hash, input state, validated/exported counts, stop offset and reason.
+`input_set_complete` is true only for successful ordinary whole-case validation, false when an
+input is partial, otherwise null for selected/discovered files. It never asserts task completion.
+
+Both modes reuse staged whole-directory publication: no destination overwrite, no dangerous input
+ancestor target, no recursive removal of an existing destination. Write/close/rename failure cleans
+only this command's temporary output. This does not promise concurrent-writer transactions or fsync
+power-loss durability. For custom analysis, use the validated-publication example above; recovery
+consumers must additionally label partial results explicitly before publishing them.

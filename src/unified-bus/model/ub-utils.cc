@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ub-utils.h"
 
+#include "trace/ub-trace-csv.h"
+#include "ub-ldst-instance.h"
+
 #include "ns3/ub-next-hop-index.h"
 #include "ns3/ub-rule-routing.h"
-#include "ub-ldst-instance.h"
 
 #include <algorithm>
 #include <array>
@@ -12,9 +14,9 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iomanip>
 #include <iostream>
-#include <initializer_list>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -74,86 +76,44 @@ AccumulateLifecycleKindStorage(UbLifecycleKindStorageSnapshot& aggregate,
     aggregate.activeLeaseCount += value.activeLeaseCount;
 }
 
-std::string
-CsvEscape(std::string_view value)
+std::vector<utils::UbTracePathHop>
+CaptureTracePath(UbPacketTraceTag& tag)
 {
-    const bool quote = value.find_first_of(",\"\r\n") != std::string_view::npos;
-    if (!quote)
+    std::vector<utils::UbTracePathHop> path;
+    path.reserve(tag.GetTraceLenth());
+    for (uint32_t i = 0; i < tag.GetTraceLenth(); ++i)
     {
-        return std::string(value);
+        const uint32_t node = tag.GetNodeTrace(i);
+        const PortTrace trace = tag.GetPortTrace(node);
+        const auto time = [](uint32_t port, uint64_t value) -> std::optional<int64_t> {
+            if (port == UINT32_MAX)
+            {
+                return {};
+            }
+            if (value > static_cast<uint64_t>(INT64_MAX))
+            {
+                utils::UbUtils::CheckTraceStatus(
+                    utils::UbTraceStatus::Error(utils::UbTraceCode::ENCODING,
+                                                "capture-path",
+                                                "",
+                                                "Path time exceeds signed int64"));
+            }
+            return static_cast<int64_t>(value);
+        };
+        path.push_back(
+            {node,
+             trace.recvPort == UINT32_MAX ? std::nullopt : std::optional<uint32_t>(trace.recvPort),
+             trace.sendPort == UINT32_MAX ? std::nullopt : std::optional<uint32_t>(trace.sendPort),
+             time(trace.recvPort, trace.recvTime),
+             time(trace.sendPort, trace.sendTime)});
     }
-
-    std::string escaped;
-    escaped.reserve(value.size() + 2);
-    escaped.push_back('"');
-    for (const char c : value)
-    {
-        if (c == '"')
-        {
-            escaped.push_back('"');
-        }
-        escaped.push_back(c);
-    }
-    escaped.push_back('"');
-    return escaped;
+    return path;
 }
 
-std::string
-CsvRow(std::initializer_list<std::string> fields)
-{
-    std::string row;
-    bool first = true;
-    for (const auto& field : fields)
-    {
-        if (!first)
-        {
-            row.push_back(',');
-        }
-        first = false;
-        row += CsvEscape(field);
-    }
-    return row;
-}
-
-template <typename T>
-std::string
-CsvVector(const std::vector<T>& values)
-{
-    std::ostringstream out;
-    for (std::size_t i = 0; i < values.size(); ++i)
-    {
-        if (i != 0)
-        {
-            out << ';';
-        }
-        if constexpr (std::is_same_v<std::remove_cv_t<T>, uint8_t>)
-        {
-            out << static_cast<unsigned int>(values[i]);
-        }
-        else
-        {
-            out << values[i];
-        }
-    }
-    return out.str();
-}
-
-std::string
-CsvOptionalPort(uint32_t port)
-{
-    return port == UINT32_MAX ? std::string{} : std::to_string(port);
-}
-
-std::string
-CsvOptionalTime(uint32_t port, uint64_t time)
-{
-    return port == UINT32_MAX ? std::string{} : std::to_string(time);
-}
-
-std::string
+int64_t
 CreditBytes(int64_t cells, uint32_t creditCellBytes)
 {
-    return std::to_string(cells * static_cast<int64_t>(creditCellBytes));
+    return cells * static_cast<int64_t>(creditCellBytes);
 }
 
 struct LegacyNetworkAttributeKey
@@ -1271,13 +1231,29 @@ namespace utils {
 UbUtils::TraceSinkHandle
 UbUtils::ResolveTraceSink(const std::string& fileName)
 {
-    return trace_writer.ResolveTraceSink(fileName);
+    try
+    {
+        return trace_writer.ResolveTraceSink(fileName);
+    }
+    catch (const UbTraceFailure& error)
+    {
+        CheckTraceStatus(error.status);
+        return {};
+    }
 }
 
 UbUtils::TraceSinkHandle
 UbUtils::GetCachedTraceSink(const std::string& fileName)
 {
-    return trace_writer.GetCachedTraceSink(fileName);
+    try
+    {
+        return trace_writer.GetCachedTraceSink(fileName);
+    }
+    catch (const UbTraceFailure& error)
+    {
+        CheckTraceStatus(error.status);
+        return {};
+    }
 }
 
 UbTraceWriterStorageSnapshot
@@ -1438,10 +1414,126 @@ UbUtils::WriteRuntimeStorageSnapshot(const std::string& outputPath)
 }
 
 void
+UbUtils::SetTraceFailureHandler(std::function<void(const UbTraceStatus&)> handler)
+{
+    trace_failure_handler = std::move(handler); // Register before producers start.
+}
+
+void
+UbUtils::CheckTraceStatus(const UbTraceStatus& status)
+{
+    if (status)
+    {
+        return;
+    }
+    // All writer/recorder locks have unwound before control reaches this boundary.
+    if (trace_failure_handler)
+    {
+        trace_failure_handler(status);
+    }
+    std::cerr << "Trace " << status.operation << " failed: " << status.path << ": "
+              << status.message << " (errno=" << status.systemError << ")\n";
+    std::abort(); // Standalone callers without a runner retain fail-fast behavior.
+}
+
+UbTraceFormat
+UbUtils::GetTraceFormat()
+{
+    StringValue format;
+    Get()->g_trace_format.GetValue(format);
+    if (format.Get() == "csv")
+    {
+        return UbTraceFormat::CSV;
+    }
+    if (format.Get() == "protobuf")
+    {
+        return UbTraceFormat::PROTOBUF;
+    }
+    CheckTraceStatus(UbTraceStatus::Error(UbTraceCode::CONFIG,
+                                          "configure",
+                                          "UB_TRACE_FORMAT",
+                                          "Expected csv or protobuf"));
+    return UbTraceFormat::CSV;
+}
+
+namespace
+{
+UbTraceWriterConfig
+ReadTraceWriterConfig()
+{
+    UbTraceWriterConfig config;
+    auto readSize = [](const char* name) {
+        UintegerValue value;
+        GlobalValue::GetValueByName(name, value);
+        return static_cast<std::size_t>(value.Get());
+    };
+    config.chunkBytes = readSize("UB_TRACE_CHUNK_BYTES");
+    config.highWaterBytes = readSize("UB_TRACE_OWNER_HIGH_WATER_BYTES");
+    config.lowWaterBytes = readSize("UB_TRACE_OWNER_LOW_WATER_BYTES");
+    config.maxOpenFiles = readSize("UB_TRACE_MAX_OPEN_FILES");
+    return config;
+}
+} // namespace
+
+void
+UbUtils::EnsureTraceRecorder()
+{
+    if (trace_recorder.GetState() == UbTraceRecorder::State::ACTIVE)
+    {
+        return;
+    }
+    UbTraceConfig config;
+    config.format = GetTraceFormat();
+    config.outputRoot = (std::filesystem::path(trace_path) / "runlog").string();
+    config.writer = ReadTraceWriterConfig();
+    config.rank = trace_rank;
+    config.worldSize = trace_world_size;
+    CheckTraceStatus(trace_recorder.Initialize(config));
+}
+
+void
+UbUtils::ValidateTraceConfiguration()
+{
+    const auto format = GetTraceFormat();
+    // Validate budgets without opening files, before PrepareTraceDir removes old output.
+    UbTraceWriter probe;
+    CheckTraceStatus(probe.Configure(ReadTraceWriterConfig()));
+    if (format != UbTraceFormat::PROTOBUF)
+    {
+        return;
+    }
+    const auto require = [](bool condition, const std::string& message) {
+        if (!condition)
+        {
+            CheckTraceStatus(
+                UbTraceStatus::Error(UbTraceCode::CONFIG, "configure", "UB_TRACE_FORMAT", message));
+        }
+    };
+    require(UbTraceRecorder::ProtobufAvailable(),
+            "Protobuf trace unavailable: configure NS3_UB_PROTOBUF_TRACE=ON");
+    if (IsTraceEnabled())
+    {
+        StringValue preset, level;
+        Get()->g_trace_preset.GetValue(preset);
+        Get()->g_lifecycle_trace_level.GetValue(level);
+        const auto resolved = UbLifecycleTrace::ResolveLevel(preset.Get(), level.Get());
+        if (resolved != UbLifecycleTraceLevel::OFF)
+        {
+            UintegerValue stride, offset;
+            Get()->g_lifecycle_detail_sample_stride.GetValue(stride);
+            Get()->g_lifecycle_detail_sample_offset.GetValue(offset);
+            require(stride.Get() != 0, "Lifecycle detail sample stride must be non-zero");
+            require(offset.Get() < stride.Get(),
+                    "Lifecycle detail sample offset must be smaller than the stride");
+        }
+    }
+}
+
+void
 UbUtils::AppendTraceLine(const TraceSinkHandle& sink, std::string line)
 {
     line.push_back('\n');
-    trace_writer.AppendBytes(sink, std::move(line), Simulator::GetSystemId());
+    CheckTraceStatus(trace_writer.AppendBytes(sink, std::move(line), Simulator::GetSystemId()));
 }
 
 void
@@ -1582,15 +1674,29 @@ void UbUtils::ParseTrace(bool isTest)
         g_python_script_path.GetValue(scriptPathValue);
         string python_script_path = scriptPathValue.Get();
 
-        string cmd = "python3 " + python_script_path + " " + trace_path;
+        const auto shellQuote = [](const std::string& value) {
+            std::string quoted = "'";
+            for (char ch : value)
+            {
+                quoted += ch == '\'' ? "'\\''" : std::string(1, ch);
+            }
+            return quoted + "'";
+        };
+        string cmd = "python3 " + shellQuote(python_script_path) + " " + shellQuote(trace_path);
         if (isTest) {
             cmd += " true";
         } else {
             cmd += " false";
         }
+        cmd += GetTraceFormat() == UbTraceFormat::PROTOBUF ? " --format protobuf" : " --format csv";
         int ret = system(cmd.c_str());
-        if (ret == -1) {
-            NS_ASSERT_MSG(0, "parse trace failed :" << cmd);
+        if (ret != 0)
+        {
+            CheckTraceStatus(UbTraceStatus::Error(
+                UbTraceCode::IO,
+                "analyze",
+                python_script_path,
+                "Trace analysis subprocess failed (status=" + std::to_string(ret) + ")"));
         }
     }
 }
@@ -1604,38 +1710,89 @@ void UbUtils::Destroy()
     queue_sampler_events.clear();
     queue_sampler_started = false;
 
-    if (UbLifecycleTrace::GetLevel() != UbLifecycleTraceLevel::OFF)
+    if (!trace_teardown_emitted || trace_recorder.GetFormat() == UbTraceFormat::CSV)
     {
+        if (UbLifecycleTrace::GetLevel() != UbLifecycleTraceLevel::OFF)
+        {
+            for (auto node = NodeList::Begin(); node != NodeList::End(); ++node)
+            {
+                Ptr<UbLifecycleCoordinator> coordinator =
+                    (*node)->GetObject<UbLifecycleCoordinator>();
+                if (coordinator != nullptr)
+                {
+                    coordinator->EmitLifecycleSummary();
+                }
+            }
+        }
+
+        // Sample authoritative stage counters before Simulator::Destroy releases incomplete
+        // packets.
         for (auto node = NodeList::Begin(); node != NodeList::End(); ++node)
         {
-            Ptr<UbLifecycleCoordinator> coordinator = (*node)->GetObject<UbLifecycleCoordinator>();
-            if (coordinator != nullptr)
+            for (uint32_t index = 0; index < (*node)->GetNDevices(); ++index)
             {
-                coordinator->EmitLifecycleSummary();
+                auto port = DynamicCast<UbPort>((*node)->GetDevice(index));
+                if (port != nullptr && port->GetReliableRerouting() != nullptr)
+                {
+                    port->GetReliableRerouting()->WriteOccupancySummary();
+                }
             }
         }
-    }
 
-    // Sample authoritative stage counters before Simulator::Destroy releases incomplete packets.
-    for (auto node = NodeList::Begin(); node != NodeList::End(); ++node)
+        trace_teardown_emitted = true;
+    }
+    if (trace_recorder.GetState() == UbTraceRecorder::State::ACTIVE &&
+        trace_recorder.GetFormat() == UbTraceFormat::PROTOBUF)
     {
-        for (uint32_t index = 0; index < (*node)->GetNDevices(); ++index)
-        {
-            auto port = DynamicCast<UbPort>((*node)->GetDevice(index));
-            if (port != nullptr && port->GetReliableRerouting() != nullptr)
-            {
-                port->GetReliableRerouting()->WriteOccupancySummary();
-            }
-        }
+        // Simulator teardown can still emit observations. The runner finalizes afterwards.
+        return;
     }
-
-    trace_writer.Reset();
-    UbLifecycleTrace::Reset();
-
+    FinalizeTrace();
 }
 
-std::string UbUtils::PrepareTraceDir(const std::string &configPath)
+void
+UbUtils::FinalizeTrace()
 {
+    if (trace_recorder.GetState() == UbTraceRecorder::State::ACTIVE)
+    {
+        CheckTraceStatus(trace_recorder.Finalize().status);
+        CheckTraceStatus(trace_recorder.PublishLocalManifest());
+    }
+    else
+    {
+        CheckTraceStatus(trace_recorder.Status());
+    }
+
+    ReleaseTrace();
+}
+
+std::string
+UbUtils::FinalizeTraceRank()
+{
+    CheckTraceStatus(trace_recorder.Finalize().status);
+    const auto report = trace_recorder.FinalizedRankJson();
+    CheckTraceStatus(report.status);
+    return report.value;
+}
+
+void
+UbUtils::PublishTraceManifest(const std::vector<std::string>& rankReports)
+{
+    CheckTraceStatus(trace_recorder.PublishManifest(rankReports));
+}
+
+void
+UbUtils::ReleaseTrace()
+{
+    CheckTraceStatus(trace_writer.Reset());
+    trace_recorder.Release();
+    UbLifecycleTrace::Reset();
+}
+
+std::string
+UbUtils::PrepareTraceDir(const std::string& configPath, bool prepareDirectory)
+{
+    ValidateTraceConfiguration(); // Fail before deleting a previous run.
     namespace fs = std::filesystem;
 
     fs::path caseDir = fs::path(configPath).parent_path();
@@ -1651,26 +1808,58 @@ std::string UbUtils::PrepareTraceDir(const std::string &configPath)
         dirPath.push_back(fs::path::preferred_separator);
     }
 
+    if (!prepareDirectory)
+    {
+        return dirPath;
+    }
+
     fs::path runlog = caseDir / "runlog";
     std::error_code ec;
+    const auto checkIo = [&](const char* operation) {
+        if (ec)
+        {
+            CheckTraceStatus(UbTraceStatus::Error(UbTraceCode::IO,
+                                                  operation,
+                                                  runlog.string(),
+                                                  ec.message(),
+                                                  ec.value()));
+        }
+    };
     if (fs::exists(runlog, ec)) {
-        NS_ASSERT_MSG(!ec, "Failed to query runlog dir: " << ec.message());
+        checkIo("query");
         ec.clear();
         fs::remove_all(runlog, ec);
-        NS_ASSERT_MSG(!ec, "Failed to remove runlog dir: " << ec.message());
+        checkIo("remove");
         ec.clear();
     } else {
-        NS_ASSERT_MSG(!ec, "Failed to query runlog dir: " << ec.message());
+        checkIo("query");
     }
 
     fs::create_directories(runlog, ec);
-    NS_ASSERT_MSG(!ec, "Failed to recreate runlog dir: " << ec.message());
+    checkIo("mkdir");
+    for (const char* name : {"reliable_rerouting.csv", "reliable_rerouting_occupancy_events.csv"})
+    {
+        const auto path = caseDir / "output" / name;
+        ec.clear();
+        fs::remove(path, ec);
+        if (ec)
+        {
+            CheckTraceStatus(UbTraceStatus::Error(UbTraceCode::IO,
+                                                  "remove",
+                                                  path.string(),
+                                                  ec.message(),
+                                                  ec.value()));
+        }
+    }
     return dirPath;
 }
 
 void
 UbUtils::SetTracePathForTest(const std::string& tracePath)
 {
+    trace_teardown_emitted = false;
+    trace_rank = 0;
+    trace_world_size = 1;
     trace_path = tracePath;
     if (!trace_path.empty() && trace_path.back() != std::filesystem::path::preferred_separator)
     {
@@ -1678,10 +1867,15 @@ UbUtils::SetTracePathForTest(const std::string& tracePath)
     }
 }
 
-void UbUtils::CreateTraceDir()
+void
+UbUtils::CreateTraceDir(bool prepareDirectory, uint32_t archiveRank, uint32_t worldSize)
 {
     ResetRuntimeDropDiagnostics();
-    trace_path = PrepareTraceDir(g_config_path);
+    trace_rank = archiveRank;
+    trace_world_size = worldSize;
+    trace_path = PrepareTraceDir(g_config_path, prepareDirectory);
+    trace_teardown_emitted = false;
+    EnsureTraceRecorder();
     queue_sampler_started = false;
     queue_sampler_events.clear();
 
@@ -1718,18 +1912,22 @@ void UbUtils::CreateTraceDir()
         rank = MpiInterface::GetSystemId();
     }
 #endif
-    UbLifecycleTrace::Configure(trace_path,
-                                resolvedLevel,
-                                detailStride.Get(),
-                                detailOffset.Get(),
-                                rank,
-                                rankScoped,
-                                [](const std::string& filename) {
-                                    const auto sink = UbUtils::ResolveTraceSink(filename);
-                                    return [sink](const std::string& line) {
-                                        UbUtils::AppendTraceInfoNoTs(sink, line);
-                                    };
-                                });
+    UbLifecycleTrace::Configure(
+        trace_path,
+        resolvedLevel,
+        detailStride.Get(),
+        detailOffset.Get(),
+        rank,
+        rankScoped,
+        [](const std::string& filename) {
+            const auto sink = UbUtils::ResolveTraceSink(filename);
+            return [sink](const std::string& line) { UbUtils::AppendTraceInfoNoTs(sink, line); };
+        },
+        GetTraceFormat() == UbTraceFormat::PROTOBUF
+            ? UbLifecycleTrace::RecordSink([](const UbLifecycleTraceRecord& record) {
+                  RecordNodeTrace(record.ownerNode, record);
+              })
+            : UbLifecycleTrace::RecordSink{});
     PrintTimestamp("[setup] Prepare runlog directory: " + trace_path + "runlog");
 }
 
@@ -1758,20 +1956,14 @@ UbUtils::QueueSampleNotify(uint32_t nodeId, uint32_t portId)
     const uint64_t egressBytes = port->GetUbQueue()->GetCurrentBytes();
     const uint64_t totalBytes = voqBytes + egressBytes;
 
-    const std::string fileName =
-        trace_path + "runlog/QueueTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,source,port_id,in_port,priority,out_port_voq_bytes,egress_bytes,total_bytes,ingress_occupancy_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Queue Update",
-                         "SAMPLE",
-                         std::to_string(portId),
-                         "",
-                         "",
-                         std::to_string(voqBytes),
-                         std::to_string(egressBytes),
-                         std::to_string(totalBytes),
-                         ""}));
+    RecordTrace({nodeId, portId, {}, {}},
+                UbQueueTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                   .event = "Queue Update",
+                                   .source = "SAMPLE",
+                                   .portId = portId,
+                                   .outPortVoqBytes = voqBytes,
+                                   .egressBytes = egressBytes,
+                                   .totalBytes = totalBytes});
 }
 
 void
@@ -1860,7 +2052,7 @@ UbUtils::AppendCsvRow(const std::string& fileName,
                       const std::string& row)
 {
     const auto sink = GetCachedTraceSink(fileName);
-    trace_writer.SetHeader(sink, header, "\n");
+    CheckTraceStatus(trace_writer.SetHeader(sink, header, "\n"));
     AppendTraceLine(sink, row);
 }
 
@@ -1871,16 +2063,17 @@ UbUtils::ReliableReroutingOccupancyNotify(const UbRecoveryOccupancyEvent& record
     {
         return;
     }
-    constexpr const char* header =
-        "time_ps,node_id,failed_port,stage,packets,bytes,peak_packets,peak_bytes,state,event,source";
-    const auto& count = record.occupancy;
-    std::ostringstream row;
-    row << Simulator::Now().GetPicoSeconds() << ',' << record.nodeId << ',' << record.portId << ','
-        << record.stage << ',' << count.packets << ',' << count.bytes << ',' << count.peakPackets
-        << ',' << count.peakBytes << ',' << record.state << ',' << record.event << ',' << record.source;
-    AppendCsvRow(trace_path + (summary ? "output/reliable_rerouting_occupancy_summary.csv"
-                                     : "output/reliable_rerouting_occupancy_events.csv"),
-                 header, row.str());
+    const UbRecoveryOccupancyTraceRecord observation{Simulator::Now().GetPicoSeconds(), record};
+    if (!summary)
+    {
+        RecordTrace({}, observation);
+        return;
+    }
+    auto row = EncodeTraceCsv(observation);
+    row.pop_back(); // AppendCsvRow supplies the existing newline for the derived summary.
+    AppendCsvRow(trace_path + "output/reliable_rerouting_occupancy_summary.csv",
+                 std::string(TraceCsvHeader(UbTraceKind::RELIABLE_REROUTING_OCCUPANCY)),
+                 row);
 }
 
 void
@@ -1896,27 +2089,7 @@ UbUtils::ReliableReroutingNotify(const UbReliableReroutingEvent& record)
         return;
     }
 
-    constexpr const char* header =
-        "time_ps,node_id,port_id,event,attempt_id,old_output,new_output,retry_packets,retry_bytes,"
-        "pending_packets,pending_bytes,source_node,source_port,destination_node,destination_port,receive_next,copy,owner,processing_packets,"
-        "in_flight_packets,in_flight_bytes,failed_egress_packets,failed_egress_bytes,"
-        "recovery_voq_packets,recovery_voq_bytes";
-    const auto outputField = [](uint32_t outPort) {
-        return outPort == UB_REROUTING_NO_OUTPUT ? std::string("na") : std::to_string(outPort);
-    };
-
-    std::ostringstream row;
-    row << Simulator::Now().GetPicoSeconds() << ',' << record.nodeId << ',' << record.portId << ','
-        << record.event << ',' << record.attemptId << ',' << outputField(record.oldOutput) << ','
-        << outputField(record.newOutput) << ',' << record.retryPackets << ',' << record.retryBytes
-        << ',' << record.pendingPackets << ',' << record.pendingBytes
-        << ',' << outputField(record.sourceNode) << ',' << outputField(record.sourcePort)
-        << ',' << outputField(record.destinationNode) << ',' << outputField(record.destinationPort)
-        << ',' << outputField(record.receiveNext) << ',' << record.copy << ',' << record.owner << ',' << record.processingPackets
-        << ',' << record.inFlightPackets << ',' << record.inFlightBytes
-        << ',' << record.failedEgressPackets << ',' << record.failedEgressBytes
-        << ',' << record.recoveryVoqPackets << ',' << record.recoveryVoqBytes;
-    AppendCsvRow(trace_path + "output/reliable_rerouting.csv", header, row.str());
+    RecordTrace({}, UbReliableReroutingTraceRecord{Simulator::Now().GetPicoSeconds(), record});
 }
 
 void
@@ -1938,133 +2111,75 @@ UbUtils::TpgPhaseCreateNotify(uint32_t srcNode,
     {
         return;
     }
-    AppendCsvRow(trace_path + "runlog/TPGPhaseTrace.csv",
-                 "time_ps,src_node,dst_node,task_id,member_count,initial_index,initial_port,strategy,member_ports",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         std::to_string(srcNode),
-                         std::to_string(dstNode),
-                         std::to_string(taskId),
-                         std::to_string(memberCount),
-                         std::to_string(initialIndex),
-                         std::to_string(initialPort),
-                         strategy,
-                         CsvVector(memberPorts)}));
+    RecordTrace({},
+                UbTpgPhaseTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .srcNode = srcNode,
+                                      .dstNode = dstNode,
+                                      .taskId = taskId,
+                                      .memberCount = memberCount,
+                                      .initialIndex = initialIndex,
+                                      .initialPort = initialPort,
+                                      .strategy = strategy,
+                                      .memberPorts = memberPorts});
 }
 
 inline void UbUtils::TpFirstPacketSendsNotify(
     uint32_t nodeId, uint32_t taskId, uint32_t tpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psnSndNxt, uint32_t sPort)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "First Packet Sends",
-                         std::to_string(taskId),
-                         "TP",
-                         std::to_string(tpn),
-                         std::to_string(dstTpn),
-                         std::to_string(tpMsn),
-                         std::to_string(psnSndNxt),
-                         std::to_string(sPort),
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "First Packet Sends",
+                                        .taskId = taskId,
+                                        .transport = "TP",
+                                        .srcTpn = tpn,
+                                        .dstTpn = dstTpn,
+                                        .tpMsn = tpMsn,
+                                        .psn = psnSndNxt,
+                                        .portId = sPort});
 }
 
 inline void UbUtils::TpLastPacketSendsNotify(
     uint32_t nodeId, uint32_t taskId, uint32_t tpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psnSndNxt, uint32_t sPort)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Last Packet Sends",
-                         std::to_string(taskId),
-                         "TP",
-                         std::to_string(tpn),
-                         std::to_string(dstTpn),
-                         std::to_string(tpMsn),
-                         std::to_string(psnSndNxt),
-                         std::to_string(sPort),
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "Last Packet Sends",
+                                        .taskId = taskId,
+                                        .transport = "TP",
+                                        .srcTpn = tpn,
+                                        .dstTpn = dstTpn,
+                                        .tpMsn = tpMsn,
+                                        .psn = psnSndNxt,
+                                        .portId = sPort});
 }
 
 inline void UbUtils::TpLastPacketACKsNotify(
     uint32_t nodeId, uint32_t taskId, uint32_t tpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psn, uint32_t sPort)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Last Packet ACKs",
-                         std::to_string(taskId),
-                         "TP",
-                         std::to_string(tpn),
-                         std::to_string(dstTpn),
-                         std::to_string(tpMsn),
-                         std::to_string(psn),
-                         std::to_string(sPort),
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "Last Packet ACKs",
+                                        .taskId = taskId,
+                                        .transport = "TP",
+                                        .srcTpn = tpn,
+                                        .dstTpn = dstTpn,
+                                        .tpMsn = tpMsn,
+                                        .psn = psn,
+                                        .portId = sPort});
 }
 
 inline void UbUtils::TpLastPacketReceivesNotify(
     uint32_t nodeId, uint32_t srcTpn, uint32_t dstTpn, uint32_t tpMsn, uint32_t psn, uint32_t dPort)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Last Packet Receives",
-                         "",
-                         "TP",
-                         std::to_string(srcTpn),
-                         std::to_string(dstTpn),
-                         std::to_string(tpMsn),
-                         std::to_string(psn),
-                         std::to_string(dPort),
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "Last Packet Receives",
+                                        .transport = "TP",
+                                        .srcTpn = srcTpn,
+                                        .dstTpn = dstTpn,
+                                        .tpMsn = tpMsn,
+                                        .psn = psn,
+                                        .portId = dPort});
 }
 
 inline void
@@ -2080,30 +2195,22 @@ UbUtils::CtpFirstPacketSendsNotify(uint32_t nodeId,
                                    uint32_t payloadBytes,
                                    uint32_t opcode)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "First Packet Sends",
-                         std::to_string(taskId),
-                         "CTP",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         std::to_string(srcNodeId),
-                         std::to_string(dstNodeId),
-                         std::to_string(srcEntityId),
-                         std::to_string(dstEntityId),
-                         std::to_string(vl),
-                         std::to_string(taSsn),
-                         outPort == UINT32_MAX ? std::string{} : std::to_string(outPort),
-                         std::to_string(payloadBytes),
-                         std::to_string(opcode),
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "First Packet Sends",
+                                        .taskId = taskId,
+                                        .transport = "CTP",
+                                        .srcNode = srcNodeId,
+                                        .dstNode = dstNodeId,
+                                        .srcEntity = srcEntityId,
+                                        .dstEntity = dstEntityId,
+                                        .vl = vl,
+                                        .taSsn = taSsn,
+                                        .outPort = outPort == UINT32_MAX
+                                                       ? std::nullopt
+                                                       : std::optional<uint32_t>(outPort),
+                                        .payloadBytes = payloadBytes,
+                                        .taOpcode = opcode});
 }
 
 inline void
@@ -2119,54 +2226,40 @@ UbUtils::CtpLastPacketACKsNotify(uint32_t nodeId,
                                  uint32_t payloadBytes,
                                  uint32_t opcode)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Last Packet ACKs",
-                         std::to_string(taskId),
-                         "CTP",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         std::to_string(srcNodeId),
-                         std::to_string(dstNodeId),
-                         std::to_string(srcEntityId),
-                         std::to_string(dstEntityId),
-                         std::to_string(vl),
-                         std::to_string(taSsn),
-                         outPort == UINT32_MAX ? std::string{} : std::to_string(outPort),
-                         std::to_string(payloadBytes),
-                         std::to_string(opcode),
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "Last Packet ACKs",
+                                        .taskId = taskId,
+                                        .transport = "CTP",
+                                        .srcNode = srcNodeId,
+                                        .dstNode = dstNodeId,
+                                        .srcEntity = srcEntityId,
+                                        .dstEntity = dstEntityId,
+                                        .vl = vl,
+                                        .taSsn = taSsn,
+                                        .outPort = outPort == UINT32_MAX
+                                                       ? std::nullopt
+                                                       : std::optional<uint32_t>(outPort),
+                                        .payloadBytes = payloadBytes,
+                                        .taOpcode = opcode});
 }
 
 inline void UbUtils::TpWqeSegmentSendsNotify(uint32_t nodeId, uint32_t taskId, uint32_t taSsn)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "WQE Segment Sends",
-                         std::to_string(taskId),
-                         "",
-                         std::to_string(taSsn)}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "WQE Segment Sends",
+                                      .taskId = taskId,
+                                      .taSsn = taSsn});
 }
 
 inline void UbUtils::TpWqeSegmentCompletesNotify(uint32_t nodeId, uint32_t taskId, uint32_t taSsn)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "WQE Segment Completes",
-                         std::to_string(taskId),
-                         "",
-                         std::to_string(taSsn)}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "WQE Segment Completes",
+                                      .taskId = taskId,
+                                      .taSsn = taSsn});
 }
 
 inline string UbUtils::Among(string s, string ts)
@@ -2205,41 +2298,20 @@ void UbUtils::TpRecvNotify(uint32_t packetUid, uint32_t psn, uint32_t src, uint3
         break;
     }
 
-    std::vector<std::string> pathNodes;
-    std::vector<std::string> recvPorts;
-    std::vector<std::string> sendPorts;
-    std::vector<std::string> recvTimes;
-    std::vector<std::string> sendTimes;
-    for (uint32_t i = 0; i < traceTag.GetTraceLenth(); ++i)
-    {
-        const uint32_t node = traceTag.GetNodeTrace(i);
-        const PortTrace trace = traceTag.GetPortTrace(node);
-        pathNodes.push_back(std::to_string(node));
-        recvPorts.push_back(CsvOptionalPort(trace.recvPort));
-        sendPorts.push_back(CsvOptionalPort(trace.sendPort));
-        recvTimes.push_back(CsvOptionalTime(trace.recvPort, trace.recvTime));
-        sendTimes.push_back(CsvOptionalTime(trace.sendPort, trace.sendTime));
-    }
     const char* fileType = (type == PacketType::NAK || type == PacketType::SACK) ? "ACK" : pktType;
-    string fileName = trace_path + "runlog/AllPacketTrace_" + fileType + "_node_" + to_string(src) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,packet_uid,psn,src,dst,src_tpn,dst_tpn,type,ack_info,size_bytes,task_id,path_nodes,recv_ports,send_ports,recv_times_ns,send_times_ns",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         std::to_string(packetUid),
-                         std::to_string(psn),
-                         std::to_string(src),
-                         std::to_string(dst),
-                         std::to_string(srcTpn),
-                         std::to_string(dstTpn),
-                         pktType,
-                         ackInfo,
-                         std::to_string(size),
-                         std::to_string(taskId),
-                         CsvVector(pathNodes),
-                         CsvVector(recvPorts),
-                         CsvVector(sendPorts),
-                         CsvVector(recvTimes),
-                         CsvVector(sendTimes)}));
+    RecordTrace({src, {}, {}, std::string(fileType)},
+                UbAllPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                       .packetUid = packetUid,
+                                       .psn = psn,
+                                       .src = src,
+                                       .dst = dst,
+                                       .srcTpn = srcTpn,
+                                       .dstTpn = dstTpn,
+                                       .type = pktType,
+                                       .ackInfo = ackInfo,
+                                       .sizeBytes = size,
+                                       .taskId = taskId,
+                                       .path = CaptureTracePath(traceTag)});
 }
 
 void UbUtils::LdstRecvNotify(uint32_t packetUid, uint32_t src, uint32_t dst, PacketType type,
@@ -2263,175 +2335,105 @@ void UbUtils::LdstRecvNotify(uint32_t packetUid, uint32_t src, uint32_t dst, Pac
         break;
     }
 
-    std::vector<std::string> pathNodes;
-    std::vector<std::string> recvPorts;
-    std::vector<std::string> sendPorts;
-    std::vector<std::string> recvTimes;
-    std::vector<std::string> sendTimes;
-    for (uint32_t i = 0; i < traceTag.GetTraceLenth(); ++i)
-    {
-        const uint32_t node = traceTag.GetNodeTrace(i);
-        const PortTrace trace = traceTag.GetPortTrace(node);
-        pathNodes.push_back(std::to_string(node));
-        recvPorts.push_back(CsvOptionalPort(trace.recvPort));
-        sendPorts.push_back(CsvOptionalPort(trace.sendPort));
-        recvTimes.push_back(CsvOptionalTime(trace.recvPort, trace.recvTime));
-        sendTimes.push_back(CsvOptionalTime(trace.sendPort, trace.sendTime));
-    }
     const char* fileType = (type == PacketType::NAK || type == PacketType::SACK) ? "ACK" : pktType;
-    string fileName = trace_path + "runlog/AllPacketTrace_" + fileType + "_node_" + to_string(src) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,packet_uid,psn,src,dst,src_tpn,dst_tpn,type,ack_info,size_bytes,task_id,path_nodes,recv_ports,send_ports,recv_times_ns,send_times_ns",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         std::to_string(packetUid),
-                         "",
-                         std::to_string(src),
-                         std::to_string(dst),
-                         "",
-                         "",
-                         pktType,
-                         "",
-                         std::to_string(size),
-                         std::to_string(taskId),
-                         CsvVector(pathNodes),
-                         CsvVector(recvPorts),
-                         CsvVector(sendPorts),
-                         CsvVector(recvTimes),
-                         CsvVector(sendTimes)}));
+    RecordTrace({src, {}, {}, std::string(fileType)},
+                UbAllPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                       .packetUid = packetUid,
+                                       .src = src,
+                                       .dst = dst,
+                                       .type = pktType,
+                                       .sizeBytes = size,
+                                       .taskId = taskId,
+                                       .path = CaptureTracePath(traceTag)});
 }
 
 inline void UbUtils::LdstFirstPacketSendsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "First Packet Sends",
-                         std::to_string(taskId),
-                         "LDST",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "First Packet Sends",
+                                        .taskId = taskId,
+                                        .transport = "LDST"});
 }
 
 inline void UbUtils::DagMemTaskStartsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "MEM Task Starts",
-                         std::to_string(taskId),
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "MEM Task Starts",
+                                      .taskId = taskId});
 }
 
 inline void UbUtils::DagMemTaskCompletesNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "MEM Task Completes",
-                         std::to_string(taskId),
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "MEM Task Completes",
+                                      .taskId = taskId});
 }
 
 inline void UbUtils::DagComputeTaskQueuedNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "COMPUTE Task Queued",
-                         std::to_string(taskId),
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "COMPUTE Task Queued",
+                                      .taskId = taskId});
 }
 
 inline void UbUtils::DagComputeTaskStartsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "COMPUTE Task Starts",
-                         std::to_string(taskId),
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "COMPUTE Task Starts",
+                                      .taskId = taskId});
 }
 
 inline void UbUtils::DagComputeTaskCompletesNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "COMPUTE Task Completes",
-                         std::to_string(taskId),
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "COMPUTE Task Completes",
+                                      .taskId = taskId});
 }
 
 inline void UbUtils::DagWqeTaskStartsNotify(uint32_t nodeId, uint32_t jettyNum, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "WQE Starts",
-                         std::to_string(taskId),
-                         std::to_string(jettyNum),
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "WQE Starts",
+                                      .taskId = taskId,
+                                      .jettyNum = jettyNum});
 }
 
 inline void UbUtils::DagWqeTaskCompletesNotify(uint32_t nodeId, uint32_t jettyNum, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "WQE Completes",
-                         std::to_string(taskId),
-                         std::to_string(jettyNum),
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "WQE Completes",
+                                      .taskId = taskId,
+                                      .jettyNum = jettyNum});
 }
 
 inline void UbUtils::PortTxNotify(uint32_t nodeId, uint32_t portId, uint32_t size)
 {
-    string fileName = trace_path + "runlog/PortTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,port_id,packet_size_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Port Tx",
-                         std::to_string(portId),
-                         std::to_string(size)}));
+    EnsureTraceRecorder();
+    const auto stream = trace_recorder.GetStream<UbPortTraceRecord>({nodeId, portId, {}, {}});
+    CheckTraceStatus(stream.status);
+    CheckTraceStatus(trace_recorder.Record(
+        stream.value,
+        {Simulator::Now().GetPicoSeconds(), UbPortTraceEvent::TX, portId, size},
+        Simulator::GetSystemId()));
 }
 
 inline void UbUtils::PortRxNotify(uint32_t nodeId, uint32_t portId, uint32_t size)
 {
-    string fileName = trace_path + "runlog/PortTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,port_id,packet_size_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Port Rx",
-                         std::to_string(portId),
-                         std::to_string(size)}));
+    EnsureTraceRecorder();
+    const auto stream = trace_recorder.GetStream<UbPortTraceRecord>({nodeId, portId, {}, {}});
+    CheckTraceStatus(stream.status);
+    CheckTraceStatus(trace_recorder.Record(
+        stream.value,
+        {Simulator::Now().GetPicoSeconds(), UbPortTraceEvent::RX, portId, size},
+        Simulator::GetSystemId()));
 }
 
 void UbUtils::PfcStateNotify(uint32_t nodeId,
@@ -2444,14 +2446,13 @@ void UbUtils::PfcStateNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName = trace_path + "runlog/PfcTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,action,priority,ingress_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "PFC",
-                         action,
-                         std::to_string(priority),
-                         std::to_string(ingressBytes)}));
+
+    RecordTrace({nodeId, portId, {}, {}},
+                UbPfcTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                 .event = "PFC",
+                                 .action = action,
+                                 .priority = priority,
+                                 .ingressBytes = ingressBytes});
 }
 
 void UbUtils::PfcDynamicStateNotify(uint32_t nodeId,
@@ -2468,19 +2469,17 @@ void UbUtils::PfcDynamicStateNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName =
-        trace_path + "runlog/PfcDynamicTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,action,priority,ingress_total_bytes,shared_used_bytes,headroom_used_bytes,xoff_bytes,xon_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "PFC_DYNAMIC",
-                         pause ? "PAUSE" : "RESUME",
-                         std::to_string(priority),
-                         std::to_string(ingressTotalBytes),
-                         std::to_string(sharedUsedBytes),
-                         std::to_string(headroomUsedBytes),
-                         std::to_string(xoffBytes),
-                         std::to_string(xonBytes)}));
+
+    RecordTrace({nodeId, portId, {}, {}},
+                UbPfcDynamicTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "PFC_DYNAMIC",
+                                        .action = pause ? "PAUSE" : "RESUME",
+                                        .priority = priority,
+                                        .ingressTotalBytes = ingressTotalBytes,
+                                        .sharedUsedBytes = sharedUsedBytes,
+                                        .headroomUsedBytes = headroomUsedBytes,
+                                        .xoffBytes = xoffBytes,
+                                        .xonBytes = xonBytes});
 }
 
 void UbUtils::CbfcStateNotify(uint32_t nodeId,
@@ -2495,23 +2494,16 @@ void UbUtils::CbfcStateNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName = trace_path + "runlog/CbfcTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,action,reason,vl,available_credit_bytes,next_packet_bytes,delta_credit_bytes,trigger_threshold_bytes,emit_min_pending_bytes,credit_bytes,pending_credit_bytes,send_credit_bytes,credit_cell_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "CBFC",
-                         action,
-                         "",
-                         std::to_string(vl),
-                         CreditBytes(availableCredits, creditCellBytes),
-                         std::to_string(nextPacketBytes),
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         std::to_string(creditCellBytes)}));
+
+    RecordTrace(
+        {nodeId, portId, {}, {}},
+        UbCbfcTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                          .event = "CBFC",
+                          .action = action,
+                          .vl = vl,
+                          .availableCreditBytes = CreditBytes(availableCredits, creditCellBytes),
+                          .nextPacketBytes = nextPacketBytes,
+                          .creditCellBytes = creditCellBytes});
 }
 
 void UbUtils::CbfcCreditRestoreTraceNotify(uint32_t nodeId,
@@ -2523,25 +2515,16 @@ void UbUtils::CbfcCreditRestoreTraceNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName = trace_path + "runlog/CbfcTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
+
     for (std::size_t vl = 0; vl < creditCells.size(); ++vl)
     {
-        AppendCsvRow(fileName,
-                     "time_ps,event,action,reason,vl,available_credit_bytes,next_packet_bytes,delta_credit_bytes,trigger_threshold_bytes,emit_min_pending_bytes,credit_bytes,pending_credit_bytes,send_credit_bytes,credit_cell_bytes",
-                     CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                             "CBFC",
-                             "CREDIT_RESTORE",
-                             "",
-                             std::to_string(vl),
-                             "",
-                             "",
-                             "",
-                             "",
-                             "",
-                             CreditBytes(creditCells[vl], creditCellBytes),
-                             "",
-                             "",
-                             std::to_string(creditCellBytes)}));
+        RecordTrace({nodeId, portId, {}, {}},
+                    UbCbfcTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "CBFC",
+                                      .action = "CREDIT_RESTORE",
+                                      .vl = vl,
+                                      .creditBytes = CreditBytes(creditCells[vl], creditCellBytes),
+                                      .creditCellBytes = creditCellBytes});
     }
 }
 
@@ -2557,23 +2540,17 @@ void UbUtils::CbfcCreditLevelNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName = trace_path + "runlog/CbfcTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,action,reason,vl,available_credit_bytes,next_packet_bytes,delta_credit_bytes,trigger_threshold_bytes,emit_min_pending_bytes,credit_bytes,pending_credit_bytes,send_credit_bytes,credit_cell_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "CBFC",
-                         "CREDIT_LEVEL",
-                         reason,
-                         std::to_string(vl),
-                         CreditBytes(availableCredits, creditCellBytes),
-                         "",
-                         CreditBytes(deltaCredits, creditCellBytes),
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         std::to_string(creditCellBytes)}));
+
+    RecordTrace(
+        {nodeId, portId, {}, {}},
+        UbCbfcTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                          .event = "CBFC",
+                          .action = "CREDIT_LEVEL",
+                          .reason = reason,
+                          .vl = vl,
+                          .availableCreditBytes = CreditBytes(availableCredits, creditCellBytes),
+                          .deltaCreditBytes = CreditBytes(deltaCredits, creditCellBytes),
+                          .creditCellBytes = creditCellBytes});
 }
 
 void UbUtils::CbfcControlSendNotify(uint32_t nodeId,
@@ -2589,28 +2566,25 @@ void UbUtils::CbfcControlSendNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName = trace_path + "runlog/CbfcTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
+
     const std::size_t vlCount = std::max(pendingCreditCells.size(), sendCreditCells.size());
     for (std::size_t vl = 0; vl < vlCount; ++vl)
     {
         const int64_t pendingCells = vl < pendingCreditCells.size() ? pendingCreditCells[vl] : 0;
         const int64_t sendCells = vl < sendCreditCells.size() ? sendCreditCells[vl] : 0;
-        AppendCsvRow(fileName,
-                     "time_ps,event,action,reason,vl,available_credit_bytes,next_packet_bytes,delta_credit_bytes,trigger_threshold_bytes,emit_min_pending_bytes,credit_bytes,pending_credit_bytes,send_credit_bytes,credit_cell_bytes",
-                     CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                             "CBFC",
-                             "CONTROL_SEND",
-                             reason,
-                             std::to_string(vl),
-                             "",
-                             "",
-                             "",
-                             CreditBytes(triggerThresholdCells, creditCellBytes),
-                             CreditBytes(emitMinPendingCells, creditCellBytes),
-                             "",
-                             CreditBytes(pendingCells, creditCellBytes),
-                             CreditBytes(sendCells, creditCellBytes),
-                             std::to_string(creditCellBytes)}));
+        RecordTrace(
+            {nodeId, portId, {}, {}},
+            UbCbfcTraceRecord{
+                .timePs = Simulator::Now().GetPicoSeconds(),
+                .event = "CBFC",
+                .action = "CONTROL_SEND",
+                .reason = reason,
+                .vl = vl,
+                .triggerThresholdBytes = CreditBytes(triggerThresholdCells, creditCellBytes),
+                .emitMinPendingBytes = CreditBytes(emitMinPendingCells, creditCellBytes),
+                .pendingCreditBytes = CreditBytes(pendingCells, creditCellBytes),
+                .sendCreditBytes = CreditBytes(sendCells, creditCellBytes),
+                .creditCellBytes = creditCellBytes});
     }
 }
 
@@ -2623,17 +2597,13 @@ void UbUtils::DcqcnMarkNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName =
-        trace_path + "runlog/DcqcnMarkTrace_node_" + to_string(nodeId) + "_port_" + to_string(outPort) + ".csv";
-    std::ostringstream probability;
-    probability << std::fixed << std::setprecision(6) << markProbability;
-    AppendCsvRow(fileName,
-                 "time_ps,event,out_port,total_queue_bytes,mark_probability",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "DCQCN MARK",
-                         std::to_string(outPort),
-                         std::to_string(totalQueueBytes),
-                         probability.str()}));
+
+    RecordTrace({nodeId, outPort, {}, {}},
+                UbDcqcnMarkTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                       .event = "DCQCN MARK",
+                                       .outPort = outPort,
+                                       .totalQueueBytes = totalQueueBytes,
+                                       .markProbability = markProbability});
 }
 
 void UbUtils::DcqcnCnpNotify(uint32_t nodeId,
@@ -2646,14 +2616,13 @@ void UbUtils::DcqcnCnpNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName = trace_path + "runlog/DcqcnCnpTrace_node_" + to_string(nodeId) + "_tpn_" + to_string(tpn) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,action,ecn,location",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "DCQCN CNP",
-                         action,
-                         std::to_string(static_cast<uint32_t>(ecn)),
-                         std::to_string(static_cast<uint32_t>(location))}));
+
+    RecordTrace({nodeId, {}, tpn, {}},
+                UbDcqcnCnpTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "DCQCN CNP",
+                                      .action = action,
+                                      .ecn = static_cast<uint32_t>(ecn),
+                                      .location = location});
 }
 
 void UbUtils::DcqcnSenderStateNotify(uint32_t nodeId,
@@ -2670,21 +2639,17 @@ void UbUtils::DcqcnSenderStateNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName =
-        trace_path + "runlog/DcqcnSenderTrace_node_" + to_string(nodeId) + "_tpn_" + to_string(tpn) + ".csv";
-    std::ostringstream alphaValue;
-    alphaValue << std::fixed << std::setprecision(6) << alpha;
-    AppendCsvRow(fileName,
-                 "time_ps,event,reason,alpha,current_rate_bps,target_rate_bps,bytes_since_last_increase,time_recovery_events,byte_recovery_events",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "DCQCN SENDER",
-                         reason,
-                         alphaValue.str(),
-                         std::to_string(currentRateBps),
-                         std::to_string(targetRateBps),
-                         std::to_string(bytesSinceLastIncrease),
-                         std::to_string(timeRecoveryEvents),
-                         std::to_string(byteRecoveryEvents)}));
+
+    RecordTrace({nodeId, {}, tpn, {}},
+                UbDcqcnSenderTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                         .event = "DCQCN SENDER",
+                                         .reason = reason,
+                                         .alpha = alpha,
+                                         .currentRateBps = currentRateBps,
+                                         .targetRateBps = targetRateBps,
+                                         .bytesSinceLastIncrease = bytesSinceLastIncrease,
+                                         .timeRecoveryEvents = timeRecoveryEvents,
+                                         .byteRecoveryEvents = byteRecoveryEvents});
 }
 
 void
@@ -2704,16 +2669,15 @@ UbUtils::CaqmAckNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName = trace_path + "runlog/CaqmAckTrace_node_" + to_string(nodeId) + "_tpn_" + to_string(tpn) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,psn_start,psn_end,ce,ie,hint_e",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "CAQM ACK",
-                         std::to_string(psnStart),
-                         std::to_string(psnEnd),
-                         std::to_string(static_cast<uint32_t>(cE)),
-                         std::to_string(static_cast<uint32_t>(iE)),
-                         std::to_string(hintE)}));
+
+    RecordTrace({nodeId, {}, tpn, {}},
+                UbCaqmAckTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                     .event = "CAQM ACK",
+                                     .psnStart = psnStart,
+                                     .psnEnd = psnEnd,
+                                     .ce = static_cast<uint32_t>(cE),
+                                     .ie = static_cast<uint32_t>(iE),
+                                     .hintE = hintE});
 }
 
 void
@@ -2735,19 +2699,17 @@ UbUtils::CaqmSenderStateNotify(uint32_t nodeId,
     {
         return;
     }
-    string fileName =
-        trace_path + "runlog/CaqmSenderTrace_node_" + to_string(nodeId) + "_tpn_" + to_string(tpn) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,psn,sequence,in_flight,cwnd,ce,ie,hint",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "CAQM SENDER",
-                         std::to_string(psn),
-                         std::to_string(sequence),
-                         std::to_string(inFlight),
-                         std::to_string(cwnd),
-                         std::to_string(static_cast<uint32_t>(cE)),
-                         std::to_string(static_cast<uint32_t>(iE)),
-                         std::to_string(hint)}));
+
+    RecordTrace({nodeId, {}, tpn, {}},
+                UbCaqmSenderTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "CAQM SENDER",
+                                        .psn = psn,
+                                        .sequence = sequence,
+                                        .inFlight = inFlight,
+                                        .cwnd = cwnd,
+                                        .ce = static_cast<uint32_t>(cE),
+                                        .ie = iE,
+                                        .hint = hint});
 }
 
 bool UbUtils::IsTpDebugEnabledFor(uint32_t nodeId, uint32_t tpn)
@@ -2807,24 +2769,21 @@ void UbUtils::TpDebugStateNotify(uint32_t nodeId,
         return;
     }
 
-    const string fileName =
-        trace_path + "runlog/TpDebugTrace_node_" + to_string(nodeId) + "_tpn_" + to_string(tpn) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,reason,psn_snd_nxt,psn_snd_una,inflight_packets,max_inflight_packets,inflight_limited,cc_limited,send_window_limited,active_segments,total_segments,ack_queue_len,cnp_queue_len",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "TP DEBUG",
-                         reason,
-                         std::to_string(psnSndNxt),
-                         std::to_string(psnSndUna),
-                         std::to_string(inflightPackets),
-                         std::to_string(maxInflightPackets),
-                         std::to_string(static_cast<uint32_t>(inflightLimited)),
-                         std::to_string(static_cast<uint32_t>(ccLimited)),
-                         std::to_string(static_cast<uint32_t>(sendWindowLimited)),
-                         std::to_string(activeSegments),
-                         std::to_string(totalSegments),
-                         std::to_string(ackQueueLen),
-                         std::to_string(cnpQueueLen)}));
+    RecordTrace({nodeId, {}, tpn, {}},
+                UbTpDebugTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                     .event = "TP DEBUG",
+                                     .reason = reason,
+                                     .psnSndNxt = psnSndNxt,
+                                     .psnSndUna = psnSndUna,
+                                     .inflightPackets = inflightPackets,
+                                     .maxInflightPackets = maxInflightPackets,
+                                     .inflightLimited = inflightLimited,
+                                     .ccLimited = ccLimited,
+                                     .sendWindowLimited = sendWindowLimited,
+                                     .activeSegments = activeSegments,
+                                     .totalSegments = totalSegments,
+                                     .ackQueueLen = ackQueueLen,
+                                     .cnpQueueLen = cnpQueueLen});
 }
 
 inline void UbUtils::QueueVoqNotify(uint32_t nodeId, uint32_t portId, uint64_t voqBytes)
@@ -2834,19 +2793,14 @@ inline void UbUtils::QueueVoqNotify(uint32_t nodeId, uint32_t portId, uint64_t v
     const uint64_t egressBytes = port != nullptr ? port->GetUbQueue()->GetCurrentBytes() : 0;
     const uint64_t totalBytes = voqBytes + egressBytes;
 
-    string fileName = trace_path + "runlog/QueueTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,source,port_id,in_port,priority,out_port_voq_bytes,egress_bytes,total_bytes,ingress_occupancy_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Queue Update",
-                         "VOQ",
-                         std::to_string(portId),
-                         "",
-                         "",
-                         std::to_string(voqBytes),
-                         std::to_string(egressBytes),
-                         std::to_string(totalBytes),
-                         ""}));
+    RecordTrace({nodeId, portId, {}, {}},
+                UbQueueTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                   .event = "Queue Update",
+                                   .source = "VOQ",
+                                   .portId = portId,
+                                   .outPortVoqBytes = voqBytes,
+                                   .egressBytes = egressBytes,
+                                   .totalBytes = totalBytes});
 }
 
 inline void
@@ -2855,20 +2809,14 @@ UbUtils::QueueIngressOccupancyNotify(uint32_t nodeId,
                                      uint32_t priority,
                                      uint64_t ingressOccupancyBytes)
 {
-    string fileName =
-        trace_path + "runlog/QueueTrace_node_" + to_string(nodeId) + "_port_" + to_string(inPort) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,source,port_id,in_port,priority,out_port_voq_bytes,egress_bytes,total_bytes,ingress_occupancy_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Queue Update",
-                         "ingress",
-                         std::to_string(inPort),
-                         std::to_string(inPort),
-                         std::to_string(priority),
-                         "",
-                         "",
-                         "",
-                         std::to_string(ingressOccupancyBytes)}));
+    RecordTrace({nodeId, inPort, {}, {}},
+                UbQueueTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                   .event = "Queue Update",
+                                   .source = "ingress",
+                                   .portId = inPort,
+                                   .inPort = inPort,
+                                   .priority = priority,
+                                   .ingressOccupancyBytes = ingressOccupancyBytes});
 }
 
 inline void UbUtils::QueueEgressEnqueueNotify(uint32_t nodeId,
@@ -2882,19 +2830,14 @@ inline void UbUtils::QueueEgressEnqueueNotify(uint32_t nodeId,
     const uint64_t voqBytes = sw != nullptr ? sw->GetQueueManager()->GetTotalOutPortBufferUsed(portId) : 0;
     const uint64_t totalBytes = voqBytes + egressBytes;
 
-    string fileName = trace_path + "runlog/QueueTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,source,port_id,in_port,priority,out_port_voq_bytes,egress_bytes,total_bytes,ingress_occupancy_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Queue Update",
-                         "EGRESS_ENQUEUE",
-                         std::to_string(portId),
-                         "",
-                         "",
-                         std::to_string(voqBytes),
-                         std::to_string(egressBytes),
-                         std::to_string(totalBytes),
-                         ""}));
+    RecordTrace({nodeId, portId, {}, {}},
+                UbQueueTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                   .event = "Queue Update",
+                                   .source = "EGRESS_ENQUEUE",
+                                   .portId = portId,
+                                   .outPortVoqBytes = voqBytes,
+                                   .egressBytes = egressBytes,
+                                   .totalBytes = totalBytes});
 }
 
 inline void UbUtils::QueueEgressDequeueNotify(uint32_t nodeId,
@@ -2908,184 +2851,81 @@ inline void UbUtils::QueueEgressDequeueNotify(uint32_t nodeId,
     const uint64_t voqBytes = sw != nullptr ? sw->GetQueueManager()->GetTotalOutPortBufferUsed(portId) : 0;
     const uint64_t totalBytes = voqBytes + egressBytes;
 
-    string fileName = trace_path + "runlog/QueueTrace_node_" + to_string(nodeId) + "_port_" + to_string(portId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,source,port_id,in_port,priority,out_port_voq_bytes,egress_bytes,total_bytes,ingress_occupancy_bytes",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Queue Update",
-                         "EGRESS_DEQUEUE",
-                         std::to_string(portId),
-                         "",
-                         "",
-                         std::to_string(voqBytes),
-                         std::to_string(egressBytes),
-                         std::to_string(totalBytes),
-                         ""}));
+    RecordTrace({nodeId, portId, {}, {}},
+                UbQueueTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                   .event = "Queue Update",
+                                   .source = "EGRESS_DEQUEUE",
+                                   .portId = portId,
+                                   .outPortVoqBytes = voqBytes,
+                                   .egressBytes = egressBytes,
+                                   .totalBytes = totalBytes});
 }
 
 inline void UbUtils::LdstThreadMemTaskStartsNotify(uint32_t nodeId, uint32_t memTaskId)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "MEM Task Starts",
-                         std::to_string(memTaskId),
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "MEM Task Starts",
+                                      .taskId = memTaskId});
 }
 
 inline void UbUtils::LdstMemTaskCompletesNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/TaskTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,jetty_num,ta_ssn",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "MEM Task Completes",
-                         std::to_string(taskId),
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbTaskTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                      .event = "MEM Task Completes",
+                                      .taskId = taskId});
 }
 
 inline void UbUtils::LdstThreadFirstPacketSendsNotify(uint32_t nodeId, uint32_t memTaskId)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "First Packet Sends",
-                         std::to_string(memTaskId),
-                         "LDST",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "First Packet Sends",
+                                        .taskId = memTaskId,
+                                        .transport = "LDST"});
 }
 
 inline void UbUtils::LdstThreadLastPacketSendsNotify(uint32_t nodeId, uint32_t memTaskId)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Last Packet Sends",
-                         std::to_string(memTaskId),
-                         "LDST",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "Last Packet Sends",
+                                        .taskId = memTaskId,
+                                        .transport = "LDST"});
 }
 
 inline void UbUtils::LdstLastPacketACKsNotify(uint32_t nodeId, uint32_t taskId)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Last Packet ACKs",
-                         std::to_string(taskId),
-                         "LDST",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "Last Packet ACKs",
+                                        .taskId = taskId,
+                                        .transport = "LDST"});
 }
 
 inline void UbUtils::LdstPeerSendFirstPacketACKsNotify(uint32_t nodeId, uint32_t taskId, uint32_t type)
 {
-    string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-    AppendCsvRow(fileName,
-                 "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                 CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                         "Peer Send First Packet ACKs",
-                         std::to_string(taskId),
-                         "LDST",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         "",
-                         std::to_string(type),
-                         ""}));
+    RecordNodeTrace(nodeId,
+                    UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                        .event = "Peer Send First Packet ACKs",
+                                        .taskId = taskId,
+                                        .transport = "LDST",
+                                        .peerType = type});
 }
 
 inline void UbUtils::SwitchLastPacketTraversesNotify(uint32_t nodeId, UbTransportHeader ubTpHeader)
 {
     if (ubTpHeader.GetLastPacket()) {
-        string fileName = trace_path + "runlog/PacketTrace_node_" + to_string(nodeId) + ".csv";
-        AppendCsvRow(fileName,
-                     "time_ps,event,task_id,transport,src_tpn,dst_tpn,tp_msn,psn,port_id,src_node,dst_node,src_entity,dst_entity,vl,ta_ssn,out_port,payload_bytes,ta_opcode,packet_type,peer_type,traversal_node",
-                     CsvRow({std::to_string(Simulator::Now().GetPicoSeconds()),
-                             "Last Packet Traverses",
-                             "",
-                             "TP",
-                             std::to_string(ubTpHeader.GetSrcTpn()),
-                             std::to_string(ubTpHeader.GetDestTpn()),
-                             std::to_string(ubTpHeader.GetTpMsn()),
-                             std::to_string(ubTpHeader.GetPsn()),
-                             "",
-                             "",
-                             "",
-                             "",
-                             "",
-                             "",
-                             "",
-                             "",
-                             "",
-                             "",
-                             "",
-                             "",
-                             std::to_string(nodeId)}));
+        RecordNodeTrace(nodeId,
+                        UbPacketTraceRecord{.timePs = Simulator::Now().GetPicoSeconds(),
+                                            .event = "Last Packet Traverses",
+                                            .transport = "TP",
+                                            .srcTpn = ubTpHeader.GetSrcTpn(),
+                                            .dstTpn = ubTpHeader.GetDestTpn(),
+                                            .tpMsn = ubTpHeader.GetTpMsn(),
+                                            .psn = ubTpHeader.GetPsn(),
+                                            .traversalNode = nodeId});
     }
 }
 

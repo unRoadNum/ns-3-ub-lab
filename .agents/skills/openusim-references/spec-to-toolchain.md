@@ -470,3 +470,53 @@ The tools gitlink `0fec3ae` includes the existing canonical CSV/CSV.gz trace par
 legacy traffic node-column compatibility. Task and port parsers prefer CSV over legacy `.tr`
 for the same trace stream, avoiding double counting. Older tools at `2900917` only scanned
 `.tr` and could report zero tasks/directions for valid canonical CSV runlogs.
+
+## Optional Protobuf trace tools
+
+Use `doc/protobuf-trace-guide.md` for complete build/run/API/recovery commands and the current
+main-repository gitlink for its paired tools revision. `doc/protobuf-trace-acceptance.md` indexes
+the frozen support matrix, measured costs and unresolved broader-test limitations.
+
+`UB_TRACE_FORMAT=csv|protobuf` is a runtime global, separate from observability presets.
+Build capability is `NS3_UB_PROTOBUF_TRACE` (OFF by default); ON requires installed paired protoc,
+headers and Lite runtime and performs a native round-trip configuration probe. No auto download.
+Frozen schema/container 1/1 supports all 18 families in local, MTP, MPI and hybrid modes.
+MPI requires a shared output directory; raw files are isolated under `runlog/protobuf/rank_N/`.
+The manifest includes every rank (even empty ones), and rank 0 runs optional analysis only after
+all streams close and the manifest publishes. Open MPI 4.1.6/Linux is the verified launcher;
+hybrid uses the existing `MPI_THREAD_SERIALIZED` requirement. Other launchers need failure testing.
+`ub_tools.py trace export CASE --output-dir DIR [--json]`, or repeated
+`--file FILE.pbtrace` plus optional `--schema`, performs full selected-input validation and staged
+CSV export. `trace parse --format auto|csv|protobuf` rejects mixed raw sources and directly
+computes existing reports from the selected format. Both reports prepare before guarded publication;
+failed rollback leaves an explicit marker and backups. `trace_analysis.api.open_trace` returns named records and explicit validation
+status; it lazily imports protobuf. Schema/container 1/1 is frozen, with immutable archives and expected views under the
+tools `testdata/protobuf/schema-1-container-1/`. Its parent README records the tested Python
+versions; unsupported factory APIs produce `TraceDependencyError`. Archived descriptors require
+neither simulator sources nor generated bindings. Unknown versions/structures are rejected;
+generator-only metadata differences do not imply a new event schema.
+See `doc/trace-runlog-format.md` for API, directory, dependency and publication contracts.
+
+Lifecycle shared records retain the original camelCase CSV columns, numeric enums, signed
+`before/delta/after` (including INT64_MIN), and `time_ns`. OFF/SUMMARY/EVENT/DETAIL and identity
+sampling use the existing lifecycle implementation. PB finalization follows simulator destruction.
+
+Rerouting raw streams are case-wide `reliable_rerouting.pbtrace` and
+`reliable_rerouting_occupancy_events.pbtrace` under `runlog/protobuf/`. CSV retains the two
+old `output/` paths. Export uses those original basenames in the selected output directory;
+scenario CSV checkers can consume a separate readable case assembled from these exported files.
+The occupancy summary remains CSV in `output/` in both modes. Optional rerouting endpoint values
+are `None` in shared records and `na` in exported CSV; numeric zero remains zero. New runs clean
+only runlog and the two old raw files, preserving summaries, reports and unrelated output files.
+
+
+Filtered `trace export` and explicit `trace recover` accept CASE or repeated `--file`, optional
+`--schema`, integer `--start-ps` / `--end-ps` (half-open), and positive command-wide `--max-records`.
+Lifecycle ns is converted only for selection. Quotas never skip remaining selected-input validation.
+Recovery preserves only the valid prefix; actual partial files use `.partial.csv`, complete filtered
+files use `.csv`. Header/schema/version/I/O errors fail the whole command. Expected partial recovery
+exits 0 and reports partial; all outputs and `export-info.json` publish together after close.
+Metadata distinguishes whole_case, selected_files and discovered_files; only ordinary manifest-backed
+whole-case validation can claim input_set_complete=true. Recovered or filtered evidence must not be
+presented as unfiltered throughput or task-completion evidence. Public `open_recovery_trace` and
+`recover_trace` are available alongside `open_trace` / `export_trace`; see the trace format document.

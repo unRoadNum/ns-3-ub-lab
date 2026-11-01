@@ -1,3 +1,10 @@
+option(NS3_UB_PROTOBUF_TRACE "Enable optional UnifiedBus Protobuf Lite trace output" OFF)
+set(ub_trace_protobuf_sources)
+set(ub_trace_protobuf_libraries)
+if(NS3_UB_PROTOBUF_TRACE)
+  include(cmake/protobuf-trace.cmake)
+endif()
+
 set(mpi_sources)
 set(mpi_headers)
 set(mpi_libraries)
@@ -58,6 +65,10 @@ build_lib(
 	model/protocol/ub-routing-table.cc
 	model/ub-switch-allocator.cc
     model/trace/ub-trace-writer.cc
+    model/trace/ub-trace-recorder.cc
+    model/trace/ub-trace-csv.cc
+    model/trace/ub-trace-protobuf.cc
+    ${ub_trace_protobuf_sources}
 	model/ub-utils.cc
 	model/protocol/ub-ldst-packet-utils.cc
 	model/protocol/ub-ldst-api.cc
@@ -109,6 +120,10 @@ build_lib(
 	model/protocol/ub-routing-table.h
 	model/ub-switch-allocator.h
     model/trace/ub-trace-writer.h
+    model/trace/ub-trace-records.h
+    model/trace/ub-trace-recorder.h
+    model/trace/ub-trace-csv.h
+    model/trace/ub-trace-protobuf.h
 	model/ub-utils.h
 	model/ub-network-address.h
 	model/ub-tp-connection-manager.h
@@ -128,7 +143,8 @@ build_lib(
 	model/ub-tag.h
 	model/ub-fault.h
 	model/ub-link-fault-schedule.h
-  LIBRARIES_TO_LINK ${libnetwork}
+  LIBRARIES_TO_LINK ${ub_trace_protobuf_libraries}
+                    ${libnetwork}
                     ${libinternet}
                     ${libapplications}
                     ${libpoint-to-point}
@@ -137,6 +153,7 @@ build_lib(
                     ${mpi_libraries}
   TEST_SOURCES
     test/ub-test.cc
+    test/ub-protobuf-trace-test.cc
     test/ub-transaction-rules-test.cc
     test/ub-transaction-header-extension-test.cc
     test/ub-target-execution-test.cc
@@ -146,3 +163,8 @@ build_lib(
     test/ub-structured-routing-test.cc
     test/ub-packet-rate-control-test.cc
 )
+
+if(NS3_UB_PROTOBUF_TRACE)
+  target_include_directories(${libunified-bus} PRIVATE "${ub_trace_generated}")
+  target_compile_definitions(${libunified-bus} PRIVATE UB_HAVE_PROTOBUF_TRACE=1)
+endif()

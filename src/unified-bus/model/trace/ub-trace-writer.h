@@ -2,6 +2,8 @@
 #ifndef UB_TRACE_WRITER_H
 #define UB_TRACE_WRITER_H
 
+#include "ub-trace-records.h"
+
 #include <atomic>
 #include <cstdint>
 #include <fstream>
@@ -14,6 +16,16 @@ namespace utils
 {
 class UbTraceWriterBoundedTest;
 class UbTraceWriterDescriptorLruTest;
+class UbTraceFailureStatusTest;
+
+struct UbTraceWriterConfig
+{
+    std::size_t chunkBytes{64 * 1024};
+    std::size_t highWaterBytes{1024 * 1024};
+    std::size_t lowWaterBytes{512 * 1024};
+    std::size_t maxOpenFiles{1024};
+    std::size_t effectiveMaxOpenFiles{256};
+};
 
 struct UbTraceWriterStorageSnapshot
 {
@@ -51,18 +63,25 @@ class UbTraceWriter
         uint64_t epoch{0};
     };
 
-    TraceSinkHandle ResolveTraceSink(const std::string& fileName);
+    TraceSinkHandle ResolveTraceSink(const std::string& fileName, bool binary = false);
     TraceSinkHandle GetCachedTraceSink(const std::string& fileName);
-    void SetHeader(const TraceSinkHandle& sink,
-                   std::string_view header,
-                   std::string_view suffix = {});
-    void AppendBytes(const TraceSinkHandle& sink, std::string bytes, uint32_t ownerId);
+    UbTraceStatus SetHeader(const TraceSinkHandle& sink,
+                            std::string_view header,
+                            std::string_view suffix = {});
+    UbTraceStatus AppendBytes(const TraceSinkHandle& sink, std::string bytes, uint32_t ownerId);
     UbTraceWriterStorageSnapshot GetTraceWriterStorageSnapshot();
-    void Reset();
+    UbTraceStatus Reset();
+    UbTraceStatus Configure(const UbTraceWriterConfig& config);
+    UbTraceStatus FlushAll();
+    UbTraceStatus CloseAll();
+    UbTraceStatus Status() const;
+    void Discard();
 
   private:
     friend class UbTraceWriterBoundedTest;
     friend class UbTraceWriterDescriptorLruTest;
+    friend class UbTraceFailureStatusTest;
+
     struct TraceFileState
     {
         std::string fileName;
@@ -74,6 +93,7 @@ class UbTraceWriter
         bool headerCommitted{false};
         std::string headerBytes;
         bool open{false};
+        bool binary{false};
     };
 
     struct TraceOwnerState
@@ -81,15 +101,6 @@ class UbTraceWriter
         std::mutex mutex;
         std::map<TraceFileState*, std::string> chunks;
         std::size_t bufferedBytes{0};
-    };
-
-    struct TraceWriterConfig
-    {
-        std::size_t chunkBytes;
-        std::size_t highWaterBytes;
-        std::size_t lowWaterBytes;
-        std::size_t maxOpenFiles;
-        std::size_t effectiveMaxOpenFiles;
     };
 
     struct TraceWriterStats
@@ -110,7 +121,7 @@ class UbTraceWriter
     std::map<std::string, TraceFileState*> trace_open_sinks;
     std::map<uint32_t, TraceOwnerState> trace_owners;
     std::mutex files_mutex;
-    TraceWriterConfig trace_writer_config{64 * 1024, 1024 * 1024, 512 * 1024, 1024, 256};
+    UbTraceWriterConfig trace_writer_config{64 * 1024, 1024 * 1024, 512 * 1024, 1024, 256};
     TraceWriterStats trace_writer_stats{};
     bool trace_writer_configured = false;
     std::size_t trace_open_files = 0;
@@ -119,7 +130,16 @@ class UbTraceWriter
     const uint64_t instance_id{next_instance.fetch_add(1, std::memory_order_relaxed)};
     std::atomic<uint64_t> trace_writer_epoch{1};
 
-    TraceFileState& GetTraceFile(const std::string& fileName);
+    std::atomic<bool> failed{false};
+    mutable std::mutex failure_mutex;
+    UbTraceStatus failure;
+    UbTraceStatus SaveFailure(const UbTraceStatus& status);
+    void SetHeaderImpl(const TraceSinkHandle& sink,
+                       std::string_view header,
+                       std::string_view suffix);
+    void AppendBytesImpl(const TraceSinkHandle& sink, std::string bytes, uint32_t ownerId);
+    void ResolveDescriptorLimit();
+    TraceFileState& GetTraceFile(const std::string& fileName, bool binary = false);
     TraceOwnerState& GetTraceOwner(uint32_t ownerId);
     void ConfigureTraceWriter();
     void CommitTraceChunk(TraceFileState& fileState, std::string& chunk);

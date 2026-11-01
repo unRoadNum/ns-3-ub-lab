@@ -112,3 +112,22 @@ not promise destination delivery or zero recovery VOQ occupancy. Early-stop summ
 remaining work. Completed-case checkers additionally require all four occupancy stages to converge.
 
 Occupancy `source` explicitly labels VOQ handoffs as `retry` or `failed_egress`; other rows use `none`.
+
+## Optional raw encoding
+
+`UB_TRACE_FORMAT` selects `csv` (default) or `protobuf`; it does not change preset gates.
+The runnable guide is `doc/protobuf-trace-guide.md`; release evidence is indexed in
+`doc/protobuf-trace-acceptance.md`. The sealed `doc/benchmarks/protobuf-trace/` experiment measures
+collection savings but slower direct PB analysis. Do not infer end-to-end speedup or universal
+space savings (small MPI/hybrid archives grew) from the encoding choice.
+The optional `NS3_UB_PROTOBUF_TRACE` build implements all 18 families, including lifecycle and
+rerouting. Automatic Protobuf statistics are supported. Local/MTP output is flat; MPI/hybrid
+requires a shared result directory and uses `runlog/protobuf/rank_N/`. Rank 0 writes the shared
+schema; every rank verifies it before recording. The complete manifest includes empty ranks and
+is published only after all ranks finalize, followed by one optional rank-0 analysis. Worker
+failures do not call MPI; launcher propagation is verified with Open MPI 4.1.6 on Linux, including
+`MPI_THREAD_SERIALIZED` hybrid runs. Other launchers need their own failure evidence.
+Raw output includes archived schema and a completion manifest; use the tools `trace export`
+for a verified CSV view. CSV presets
+and canonical/summary/report formats are unchanged. See `doc/trace-runlog-format.md` and
+`doc/protobuf-trace-fields.md` for the frozen v1 contract and tested dependency evidence.

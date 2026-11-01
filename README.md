@@ -8,6 +8,7 @@
 <p align="center">
   <a href="https://gitcode.com/open-usim/ns-3-ub">GitCode</a> ·
   <a href="QUICK_START.md">快速开始</a> ·
+  <a href="doc/protobuf-trace-guide.md">可选 Protobuf trace</a> ·
   <a href="scratch/README.md">场景指南</a> ·
   <a href="RELEASE_NOTES_UB.md#release-210">发布说明</a> ·
   <a href="README_en.md">English</a>

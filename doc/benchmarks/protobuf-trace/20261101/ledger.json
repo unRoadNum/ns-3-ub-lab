@@ -1,0 +1,806 @@
+{
+  "clos-balanced-x64-warmup-baseline-csv": {
+    "status": "success",
+    "started": 1793578360.8791852,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.418731652003771,
+    "ended": 1793578366.2312026
+  },
+  "clos-balanced-x64-warmup-candidate-csv": {
+    "status": "success",
+    "started": 1793578366.2317965,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.291552123002475,
+    "ended": 1793578371.5119631
+  },
+  "clos-balanced-x64-warmup-protobuf": {
+    "status": "success",
+    "started": 1793578371.512456,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.1248291640004027,
+    "ended": 1793578418.061013
+  },
+  "clos-balanced-x64-1-candidate-csv": {
+    "status": "success",
+    "started": 1793578418.0615375,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.384241061998182,
+    "ended": 1793578423.4031782
+  },
+  "clos-balanced-x64-1-protobuf": {
+    "status": "success",
+    "started": 1793578423.403678,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.137320836998697,
+    "ended": 1793578469.5982177
+  },
+  "clos-balanced-x64-1-baseline-csv": {
+    "status": "success",
+    "started": 1793578469.5987082,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.393845655002224,
+    "ended": 1793578474.9064925
+  },
+  "clos-balanced-x64-2-protobuf": {
+    "status": "success",
+    "started": 1793578474.9069982,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.1197005710055237,
+    "ended": 1793578521.1803758
+  },
+  "clos-balanced-x64-2-baseline-csv": {
+    "status": "success",
+    "started": 1793578521.1808863,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.344946090001031,
+    "ended": 1793578526.4262838
+  },
+  "clos-balanced-x64-2-candidate-csv": {
+    "status": "success",
+    "started": 1793578526.426798,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.2401544579988695,
+    "ended": 1793578531.6142507
+  },
+  "clos-balanced-x64-3-baseline-csv": {
+    "status": "success",
+    "started": 1793578531.6147923,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.3937786120004603,
+    "ended": 1793578536.9161036
+  },
+  "clos-balanced-x64-3-candidate-csv": {
+    "status": "success",
+    "started": 1793578536.9166372,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.3163208429978113,
+    "ended": 1793578542.2086816
+  },
+  "clos-balanced-x64-3-protobuf": {
+    "status": "success",
+    "started": 1793578542.2092385,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.1169734520008205,
+    "ended": 1793578588.3179433
+  },
+  "clos-balanced-x64-4-candidate-csv": {
+    "status": "success",
+    "started": 1793578588.3188128,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.6765683890043874,
+    "ended": 1793578593.9977312
+  },
+  "clos-balanced-x64-4-protobuf": {
+    "status": "success",
+    "started": 1793578593.9982748,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.3268509050030843,
+    "ended": 1793578640.7763336
+  },
+  "clos-balanced-x64-4-baseline-csv": {
+    "status": "success",
+    "started": 1793578640.776908,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.72980295799789,
+    "ended": 1793578646.403304
+  },
+  "clos-balanced-x64-5-protobuf": {
+    "status": "success",
+    "started": 1793578646.4038758,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.3047156680040644,
+    "ended": 1793578693.1044507
+  },
+  "clos-balanced-x64-5-baseline-csv": {
+    "status": "success",
+    "started": 1793578693.1050112,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.799326676002238,
+    "ended": 1793578698.8383822
+  },
+  "clos-balanced-x64-5-candidate-csv": {
+    "status": "success",
+    "started": 1793578698.839235,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.6066461950031226,
+    "ended": 1793578704.4250677
+  },
+  "clos-detailed-x64-warmup-baseline-csv": {
+    "status": "success",
+    "started": 1793578704.4256155,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.626768775000528,
+    "ended": 1793578711.124513
+  },
+  "clos-detailed-x64-warmup-candidate-csv": {
+    "status": "success",
+    "started": 1793578711.1252995,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.465113256999757,
+    "ended": 1793578717.6595075
+  },
+  "clos-detailed-x64-warmup-protobuf": {
+    "status": "success",
+    "started": 1793578717.6602817,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.02310530700197,
+    "ended": 1793578772.4767842
+  },
+  "clos-detailed-x64-1-candidate-csv": {
+    "status": "success",
+    "started": 1793578772.477415,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.586650817000191,
+    "ended": 1793578779.1603622
+  },
+  "clos-detailed-x64-1-protobuf": {
+    "status": "success",
+    "started": 1793578779.1629086,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.015745276999951,
+    "ended": 1793578833.4543233
+  },
+  "clos-detailed-x64-1-baseline-csv": {
+    "status": "success",
+    "started": 1793578833.4550557,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.487194661000103,
+    "ended": 1793578839.97249
+  },
+  "clos-detailed-x64-2-protobuf": {
+    "status": "success",
+    "started": 1793578839.9731793,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 3.939077486997121,
+    "ended": 1793578894.2132738
+  },
+  "clos-detailed-x64-2-baseline-csv": {
+    "status": "success",
+    "started": 1793578894.2140563,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.698068758996669,
+    "ended": 1793578900.917326
+  },
+  "clos-detailed-x64-2-candidate-csv": {
+    "status": "success",
+    "started": 1793578900.9179964,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.759794697994948,
+    "ended": 1793578907.7640243
+  },
+  "clos-detailed-x64-3-baseline-csv": {
+    "status": "success",
+    "started": 1793578907.7647111,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.815074974998424,
+    "ended": 1793578914.620623
+  },
+  "clos-detailed-x64-3-candidate-csv": {
+    "status": "success",
+    "started": 1793578914.621298,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.789883682999061,
+    "ended": 1793578921.4935668
+  },
+  "clos-detailed-x64-3-protobuf": {
+    "status": "success",
+    "started": 1793578921.4942358,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.216923276995658,
+    "ended": 1793578976.1791525
+  },
+  "clos-detailed-x64-4-candidate-csv": {
+    "status": "success",
+    "started": 1793578976.1798184,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.760945839996566,
+    "ended": 1793578983.045695
+  },
+  "clos-detailed-x64-4-protobuf": {
+    "status": "success",
+    "started": 1793578983.0464664,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.298236520997307,
+    "ended": 1793579037.5232174
+  },
+  "clos-detailed-x64-4-baseline-csv": {
+    "status": "success",
+    "started": 1793579037.5239146,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.6667790850042365,
+    "ended": 1793579044.234359
+  },
+  "clos-detailed-x64-5-protobuf": {
+    "status": "success",
+    "started": 1793579044.23504,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.231469678001304,
+    "ended": 1793579098.883871
+  },
+  "clos-detailed-x64-5-baseline-csv": {
+    "status": "success",
+    "started": 1793579098.8846016,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.917076611003722,
+    "ended": 1793579105.8455112
+  },
+  "clos-detailed-x64-5-candidate-csv": {
+    "status": "success",
+    "started": 1793579105.8462834,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 4.4242766840034164,
+    "ended": 1793579112.3650482
+  },
+  "small-minimal-x1-support-baseline-csv": {
+    "status": "success",
+    "started": 1793579112.3657305,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.364617855004326,
+    "ended": 1793579112.77354
+  },
+  "small-minimal-x1-support-candidate-csv": {
+    "status": "success",
+    "started": 1793579112.7743437,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.3689538969993009,
+    "ended": 1793579113.1829574
+  },
+  "small-minimal-x1-support-protobuf": {
+    "status": "success",
+    "started": 1793579113.1837373,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.3706140720023541,
+    "ended": 1793579113.9301429
+  },
+  "small-balanced-x1-support-baseline-csv": {
+    "status": "success",
+    "started": 1793579113.9309063,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.39343771600397304,
+    "ended": 1793579114.4022062
+  },
+  "small-balanced-x1-support-candidate-csv": {
+    "status": "success",
+    "started": 1793579114.4029725,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.3804848310028319,
+    "ended": 1793579114.8551269
+  },
+  "small-balanced-x1-support-protobuf": {
+    "status": "success",
+    "started": 1793579114.8557947,
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.3767091870031436,
+    "ended": 1793579115.9438674
+  },
+  "mpi-x1-support-baseline-csv": {
+    "status": "success",
+    "started": 1793579115.9445624,
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-baseline-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.37028099199960707,
+    "ended": 1793579116.358424
+  },
+  "mpi-x1-support-candidate-csv": {
+    "status": "success",
+    "started": 1793579116.3591282,
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-candidate-csv",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.37929889900260605,
+    "ended": 1793579116.7791233
+  },
+  "mpi-x1-support-protobuf": {
+    "status": "success",
+    "started": 1793579116.7797785,
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf",
+      "--mtp-threads=1",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.3760848889942281,
+    "ended": 1793579117.4218235
+  },
+  "hybrid-x1-support-baseline-csv": {
+    "status": "success",
+    "started": 1793579117.4225001,
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-baseline-csv",
+      "--mtp-threads=2",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-baseline-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.3730050510057481,
+    "ended": 1793579117.838864
+  },
+  "hybrid-x1-support-candidate-csv": {
+    "status": "success",
+    "started": 1793579117.8396509,
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-candidate-csv",
+      "--mtp-threads=2",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-candidate-csv/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.37009307800326496,
+    "ended": 1793579118.2478237
+  },
+  "hybrid-x1-support-protobuf": {
+    "status": "success",
+    "started": 1793579118.2486076,
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf",
+      "--mtp-threads=2",
+      "--rng-run=10",
+      "--test=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf/canonical"
+    ],
+    "measurement_script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "returncode": 0,
+    "wall_s": 0.37078364100307226,
+    "ended": 1793579118.8580174
+  }
+}

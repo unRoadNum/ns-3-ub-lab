@@ -1,0 +1,3954 @@
+{
+  "package": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark",
+  "provenance": {
+    "baseline_main": "c7f3253ed3f26232702ab40f7991d5879a3794d0",
+    "baseline_tools": "0fec3aedb7fe778b8282a5a1257a262a80d3029d",
+    "candidate_main": "98dc554302481fa597ffde337e0337d69aadb123",
+    "candidate_tools": "09a382bdccfeaebeae07acd8e5cc44363a82f9d8",
+    "script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+    "stage": "formal",
+    "baseline_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+    "candidate_root": "/home/luosichen/workspace/worktree/trace-optimization",
+    "machine": [
+      "Linux",
+      "luosichen-VMware-Virtual-Platform",
+      "7.0.0-38-generic",
+      "#38~24.04.4-Ubuntu SMP PREEMPT_DYNAMIC Mon Sep 14 16:37:11 UTC 2",
+      "x86_64"
+    ],
+    "env": {
+      "NS_LOG": null,
+      "LD_PRELOAD": null,
+      "OMP_NUM_THREADS": null
+    }
+  },
+  "status_counts": {
+    "success": 48
+  },
+  "summaries": {
+    "clos-balanced/candidate-csv": {
+      "n": 5,
+      "wall_s": {
+        "min": 3.2401544579988695,
+        "median": 3.384241061998182,
+        "max": 3.6765683890043874
+      },
+      "raw_bytes": {
+        "min": 161468364,
+        "median": 161468364,
+        "max": 161468364
+      },
+      "records": {
+        "min": 3817784,
+        "median": 3817784,
+        "max": 3817784
+      },
+      "bytes_per_event": {
+        "min": 42.29374003348539,
+        "median": 42.29374003348539,
+        "max": 42.29374003348539
+      },
+      "analysis_s": {
+        "min": 1.1299405999961891,
+        "median": 1.134057267998287,
+        "max": 1.1730603109972435
+      },
+      "user_s": {
+        "min": 2.82,
+        "median": 2.93,
+        "max": 2.96
+      },
+      "system_s": {
+        "min": 0.12,
+        "median": 0.13,
+        "max": 0.43
+      },
+      "peak_rss_kib": {
+        "min": 52916,
+        "median": 53072,
+        "max": 53416
+      },
+      "teardown_gap_s": {
+        "min": 0.03802799999999973,
+        "median": 0.03893900000000006,
+        "max": 0.055382000000000264
+      }
+    },
+    "clos-balanced/protobuf": {
+      "n": 5,
+      "wall_s": {
+        "min": 3.1169734520008205,
+        "median": 3.137320836998697,
+        "max": 3.3268509050030843
+      },
+      "raw_bytes": {
+        "min": 126310965,
+        "median": 126310965,
+        "max": 126310965
+      },
+      "records": {
+        "min": 3817784,
+        "median": 3817784,
+        "max": 3817784
+      },
+      "bytes_per_event": {
+        "min": 33.08489034476545,
+        "median": 33.08489034476545,
+        "max": 33.08489034476545
+      },
+      "analysis_s": {
+        "min": 17.766229665001447,
+        "median": 17.93533741599822,
+        "max": 18.21184297999571
+      },
+      "user_s": {
+        "min": 2.72,
+        "median": 2.73,
+        "max": 2.74
+      },
+      "system_s": {
+        "min": 0.09,
+        "median": 0.11,
+        "max": 0.29
+      },
+      "peak_rss_kib": {
+        "min": 52972,
+        "median": 53208,
+        "max": 53412
+      },
+      "teardown_gap_s": {
+        "min": 0.02630100000000013,
+        "median": 0.027035999999999838,
+        "max": 0.03668799999999983
+      },
+      "export_s": {
+        "min": 24.01817177799967,
+        "median": 24.287909869999567,
+        "max": 24.785100824999972
+      }
+    },
+    "clos-balanced/baseline-csv": {
+      "n": 5,
+      "wall_s": {
+        "min": 3.344946090001031,
+        "median": 3.393845655002224,
+        "max": 3.799326676002238
+      },
+      "raw_bytes": {
+        "min": 161468364,
+        "median": 161468364,
+        "max": 161468364
+      },
+      "records": {
+        "min": 3817784,
+        "median": 3817784,
+        "max": 3817784
+      },
+      "bytes_per_event": {
+        "min": 42.29374003348539,
+        "median": 42.29374003348539,
+        "max": 42.29374003348539
+      },
+      "analysis_s": {
+        "min": 1.0626388029995724,
+        "median": 1.0758574179999414,
+        "max": 1.0997986590009532
+      },
+      "user_s": {
+        "min": 2.94,
+        "median": 2.97,
+        "max": 3.05
+      },
+      "system_s": {
+        "min": 0.11,
+        "median": 0.13,
+        "max": 0.46
+      },
+      "peak_rss_kib": {
+        "min": 51872,
+        "median": 52164,
+        "max": 52308
+      },
+      "teardown_gap_s": {
+        "min": 0.03646500000000019,
+        "median": 0.03790099999999974,
+        "max": 0.05334400000000006
+      }
+    },
+    "clos-detailed/candidate-csv": {
+      "n": 5,
+      "wall_s": {
+        "min": 4.4242766840034164,
+        "median": 4.759794697994948,
+        "max": 4.789883682999061
+      },
+      "raw_bytes": {
+        "min": 191788821,
+        "median": 191788821,
+        "max": 191788821
+      },
+      "records": {
+        "min": 4042772,
+        "median": 4042772,
+        "max": 4042772
+      },
+      "bytes_per_event": {
+        "min": 47.43993007767938,
+        "median": 47.43993007767938,
+        "max": 47.43993007767938
+      },
+      "analysis_s": {
+        "min": 1.1356649969966384,
+        "median": 1.1386692820015014,
+        "max": 1.1540286329982337
+      },
+      "user_s": {
+        "min": 3.72,
+        "median": 3.75,
+        "max": 3.78
+      },
+      "system_s": {
+        "min": 0.4,
+        "median": 0.68,
+        "max": 0.73
+      },
+      "peak_rss_kib": {
+        "min": 54256,
+        "median": 54340,
+        "max": 54632
+      },
+      "teardown_gap_s": {
+        "min": 0.05273900000000076,
+        "median": 0.06843000000000021,
+        "max": 0.06939899999999977
+      }
+    },
+    "clos-detailed/protobuf": {
+      "n": 5,
+      "wall_s": {
+        "min": 3.939077486997121,
+        "median": 4.216923276995658,
+        "max": 4.298236520997307
+      },
+      "raw_bytes": {
+        "min": 149293589,
+        "median": 149293589,
+        "max": 149293589
+      },
+      "records": {
+        "min": 4042772,
+        "median": 4042772,
+        "max": 4042772
+      },
+      "bytes_per_event": {
+        "min": 36.928520579444005,
+        "median": 36.928520579444005,
+        "max": 36.928520579444005
+      },
+      "analysis_s": {
+        "min": 20.61661531300342,
+        "median": 20.740468452997447,
+        "max": 20.909167605997936
+      },
+      "user_s": {
+        "min": 3.33,
+        "median": 3.38,
+        "max": 3.42
+      },
+      "system_s": {
+        "min": 0.25,
+        "median": 0.52,
+        "max": 0.62
+      },
+      "peak_rss_kib": {
+        "min": 54156,
+        "median": 54484,
+        "max": 54728
+      },
+      "teardown_gap_s": {
+        "min": 0.027681999999999984,
+        "median": 0.04128299999999996,
+        "max": 0.04844699999999991
+      },
+      "export_s": {
+        "min": 28.409427114005666,
+        "median": 28.63028760499583,
+        "max": 28.732061529997736
+      }
+    },
+    "clos-detailed/baseline-csv": {
+      "n": 5,
+      "wall_s": {
+        "min": 4.487194661000103,
+        "median": 4.698068758996669,
+        "max": 4.917076611003722
+      },
+      "raw_bytes": {
+        "min": 191788821,
+        "median": 191788821,
+        "max": 191788821
+      },
+      "records": {
+        "min": 4042772,
+        "median": 4042772,
+        "max": 4042772
+      },
+      "bytes_per_event": {
+        "min": 47.43993007767938,
+        "median": 47.43993007767938,
+        "max": 47.43993007767938
+      },
+      "analysis_s": {
+        "min": 1.0658021719937096,
+        "median": 1.0859284630059847,
+        "max": 1.098556457000086
+      },
+      "user_s": {
+        "min": 3.76,
+        "median": 3.78,
+        "max": 3.82
+      },
+      "system_s": {
+        "min": 0.4,
+        "median": 0.64,
+        "max": 0.8
+      },
+      "peak_rss_kib": {
+        "min": 53260,
+        "median": 53468,
+        "max": 53652
+      },
+      "teardown_gap_s": {
+        "min": 0.05035800000000101,
+        "median": 0.0667099999999996,
+        "max": 0.06983500000000031
+      }
+    }
+  },
+  "comparisons": {
+    "clos-balanced/candidate-csv": {
+      "classification": "matched",
+      "time_classification": "inconclusive",
+      "space_classification": "matched",
+      "time_ranges_separated": false,
+      "raw_bytes_reduced": false,
+      "median_wall_reduction_percent": 0.2830002887693306,
+      "median_byte_reduction_percent": 0.0,
+      "paired_wall_ratios": [
+        0.9971699971123067,
+        0.9686716529407118,
+        0.9771765404116942,
+        0.9857272436123332,
+        0.9492856241564731
+      ]
+    },
+    "clos-balanced/protobuf": {
+      "classification": "matched",
+      "time_classification": "matched",
+      "space_classification": "matched",
+      "time_ranges_separated": true,
+      "raw_bytes_reduced": true,
+      "median_wall_reduction_percent": 7.558529293323413,
+      "median_byte_reduction_percent": 21.77355249601711,
+      "paired_wall_ratios": [
+        0.9244147070667659,
+        0.9326609419300275,
+        0.9184374729038447,
+        0.89196425185659,
+        0.8698161410751292
+      ]
+    },
+    "clos-detailed/candidate-csv": {
+      "classification": "matched",
+      "time_classification": "inconclusive",
+      "space_classification": "matched",
+      "time_ranges_separated": false,
+      "raw_bytes_reduced": false,
+      "median_wall_reduction_percent": -1.3138577182395528,
+      "median_byte_reduction_percent": 0.0,
+      "paired_wall_ratios": [
+        1.0221644398145902,
+        1.0131385771823955,
+        0.9947682451197198,
+        1.0201781042721554,
+        0.8997778627452155
+      ]
+    },
+    "clos-detailed/protobuf": {
+      "classification": "matched",
+      "time_classification": "matched",
+      "space_classification": "matched",
+      "time_ranges_separated": true,
+      "raw_bytes_reduced": true,
+      "median_wall_reduction_percent": 10.241346108007276,
+      "median_byte_reduction_percent": 22.157303944216856,
+      "paired_wall_ratios": [
+        0.894934492568888,
+        0.8384461124486309,
+        0.8757752057634446,
+        0.9210284958224897,
+        0.8605661478879286
+      ]
+    }
+  },
+  "cases": [
+    {
+      "case_id": "clos-balanced-x64-warmup-baseline-csv",
+      "block_id": "clos-balanced",
+      "treatment": "baseline-csv",
+      "repetition": "warmup",
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-baseline-csv/metrics.json",
+      "wall_s": 3.418731652003771,
+      "user_s": 2.99,
+      "system_s": 0.13,
+      "peak_rss_kib": 52384,
+      "phases_s": {
+        "config": [
+          0.000266
+        ],
+        "run": [
+          3.025978
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          3.061967
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161523029,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.0822819620007067,
+        "returncode": 0,
+        "user_s": 1.06,
+        "system_s": 0.01,
+        "peak_rss_kib": 18972,
+        "time_wall_s": 1.08,
+        "timed_out": false
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.035722000000000254,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-balanced-x64-warmup-candidate-csv",
+      "block_id": "clos-balanced",
+      "treatment": "candidate-csv",
+      "repetition": "warmup",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-candidate-csv/metrics.json",
+      "wall_s": 3.291552123002475,
+      "user_s": 2.86,
+      "system_s": 0.13,
+      "peak_rss_kib": 52908,
+      "phases_s": {
+        "config": [
+          0.000281
+        ],
+        "run": [
+          2.895977
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          2.936143
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522892,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.1597259949994623,
+        "returncode": 0,
+        "user_s": 1.12,
+        "system_s": 0.01,
+        "peak_rss_kib": 22912,
+        "time_wall_s": 1.15,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.03988400000000025,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "clos-balanced-x64-warmup-protobuf",
+      "block_id": "clos-balanced",
+      "treatment": "protobuf",
+      "repetition": "warmup",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf/metrics.json",
+      "wall_s": 3.1248291640004027,
+      "user_s": 2.73,
+      "system_s": 0.1,
+      "peak_rss_kib": 52860,
+      "phases_s": {
+        "config": [
+          0.00026199999999999997
+        ],
+        "run": [
+          2.747522
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          2.777023
+        ]
+      },
+      "raw_bytes": 126310965,
+      "collection_case_bytes": 126365468,
+      "records": 3817784,
+      "bytes_per_event": 33.08489034476545,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 17.916645159995824,
+        "returncode": 0,
+        "user_s": 17.83,
+        "system_s": 0.07,
+        "peak_rss_kib": 32352,
+        "time_wall_s": 17.91,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 24.657453816995258,
+        "returncode": 0,
+        "user_s": 24.35,
+        "system_s": 0.28,
+        "peak_rss_kib": 42360,
+        "time_wall_s": 24.65,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 207,
+      "teardown_gap_s": 0.029236999999999735,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "clos-balanced-x64-1-candidate-csv",
+      "block_id": "clos-balanced",
+      "treatment": "candidate-csv",
+      "repetition": 1,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-candidate-csv/metrics.json",
+      "wall_s": 3.384241061998182,
+      "user_s": 2.96,
+      "system_s": 0.13,
+      "peak_rss_kib": 52916,
+      "phases_s": {
+        "config": [
+          0.000249
+        ],
+        "run": [
+          2.989912
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          3.029101
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522862,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.1299405999961891,
+        "returncode": 0,
+        "user_s": 1.1,
+        "system_s": 0.01,
+        "peak_rss_kib": 22960,
+        "time_wall_s": 1.12,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.03893900000000006
+    },
+    {
+      "case_id": "clos-balanced-x64-1-protobuf",
+      "block_id": "clos-balanced",
+      "treatment": "protobuf",
+      "repetition": 1,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf/metrics.json",
+      "wall_s": 3.137320836998697,
+      "user_s": 2.74,
+      "system_s": 0.11,
+      "peak_rss_kib": 52972,
+      "phases_s": {
+        "config": [
+          0.000263
+        ],
+        "run": [
+          2.767035
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          2.794336
+        ]
+      },
+      "raw_bytes": 126310965,
+      "collection_case_bytes": 126365438,
+      "records": 3817784,
+      "bytes_per_event": 33.08489034476545,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 18.21184297999571,
+        "returncode": 0,
+        "user_s": 18.14,
+        "system_s": 0.05,
+        "peak_rss_kib": 32312,
+        "time_wall_s": 18.21,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 24.01817177799967,
+        "returncode": 0,
+        "user_s": 23.71,
+        "system_s": 0.27,
+        "peak_rss_kib": 42236,
+        "time_wall_s": 24.01,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 207,
+      "teardown_gap_s": 0.027035999999999838
+    },
+    {
+      "case_id": "clos-balanced-x64-1-baseline-csv",
+      "block_id": "clos-balanced",
+      "treatment": "baseline-csv",
+      "repetition": 1,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-baseline-csv/metrics.json",
+      "wall_s": 3.393845655002224,
+      "user_s": 2.97,
+      "system_s": 0.12,
+      "peak_rss_kib": 52068,
+      "phases_s": {
+        "config": [
+          0.00028
+        ],
+        "run": [
+          3.002926
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          3.039673
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522999,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.0758574179999414,
+        "returncode": 0,
+        "user_s": 1.05,
+        "system_s": 0.02,
+        "peak_rss_kib": 18992,
+        "time_wall_s": 1.07,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.03646500000000019,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-balanced-x64-2-protobuf",
+      "block_id": "clos-balanced",
+      "treatment": "protobuf",
+      "repetition": 2,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf/metrics.json",
+      "wall_s": 3.1197005710055237,
+      "user_s": 2.73,
+      "system_s": 0.1,
+      "peak_rss_kib": 53412,
+      "phases_s": {
+        "config": [
+          0.000267
+        ],
+        "run": [
+          2.749092
+        ],
+        "trace": [
+          3e-06
+        ],
+        "total": [
+          2.776369
+        ]
+      },
+      "raw_bytes": 126310965,
+      "collection_case_bytes": 126365438,
+      "records": 3817784,
+      "bytes_per_event": 33.08489034476545,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 18.03131810099876,
+        "returncode": 0,
+        "user_s": 17.88,
+        "system_s": 0.07,
+        "peak_rss_kib": 32408,
+        "time_wall_s": 18.03,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 24.287909869999567,
+        "returncode": 0,
+        "user_s": 24.0,
+        "system_s": 0.27,
+        "peak_rss_kib": 42332,
+        "time_wall_s": 24.28,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 207,
+      "teardown_gap_s": 0.02700699999999978
+    },
+    {
+      "case_id": "clos-balanced-x64-2-baseline-csv",
+      "block_id": "clos-balanced",
+      "treatment": "baseline-csv",
+      "repetition": 2,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-baseline-csv/metrics.json",
+      "wall_s": 3.344946090001031,
+      "user_s": 2.94,
+      "system_s": 0.11,
+      "peak_rss_kib": 51872,
+      "phases_s": {
+        "config": [
+          0.000254
+        ],
+        "run": [
+          2.960744
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          2.997475
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522999,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.0626388029995724,
+        "returncode": 0,
+        "user_s": 1.04,
+        "system_s": 0.02,
+        "peak_rss_kib": 19140,
+        "time_wall_s": 1.06,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.03647500000000026,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-balanced-x64-2-candidate-csv",
+      "block_id": "clos-balanced",
+      "treatment": "candidate-csv",
+      "repetition": 2,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-candidate-csv/metrics.json",
+      "wall_s": 3.2401544579988695,
+      "user_s": 2.82,
+      "system_s": 0.12,
+      "peak_rss_kib": 52944,
+      "phases_s": {
+        "config": [
+          0.000244
+        ],
+        "run": [
+          2.850728
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          2.889001
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522863,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.130962281000393,
+        "returncode": 0,
+        "user_s": 1.1,
+        "system_s": 0.02,
+        "peak_rss_kib": 22900,
+        "time_wall_s": 1.12,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.03802799999999973
+    },
+    {
+      "case_id": "clos-balanced-x64-3-baseline-csv",
+      "block_id": "clos-balanced",
+      "treatment": "baseline-csv",
+      "repetition": 3,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-baseline-csv/metrics.json",
+      "wall_s": 3.3937786120004603,
+      "user_s": 2.97,
+      "system_s": 0.13,
+      "peak_rss_kib": 52308,
+      "phases_s": {
+        "config": [
+          0.00026199999999999997
+        ],
+        "run": [
+          3.008118
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          3.046283
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161523000,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.079615028000262,
+        "returncode": 0,
+        "user_s": 1.06,
+        "system_s": 0.01,
+        "peak_rss_kib": 18932,
+        "time_wall_s": 1.07,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.03790099999999974,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-balanced-x64-3-candidate-csv",
+      "block_id": "clos-balanced",
+      "treatment": "candidate-csv",
+      "repetition": 3,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-candidate-csv/metrics.json",
+      "wall_s": 3.3163208429978113,
+      "user_s": 2.89,
+      "system_s": 0.13,
+      "peak_rss_kib": 53268,
+      "phases_s": {
+        "config": [
+          0.00022899999999999998
+        ],
+        "run": [
+          2.930461
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          2.968986
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522863,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.134057267998287,
+        "returncode": 0,
+        "user_s": 1.11,
+        "system_s": 0.01,
+        "peak_rss_kib": 22908,
+        "time_wall_s": 1.13,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.038294999999999746
+    },
+    {
+      "case_id": "clos-balanced-x64-3-protobuf",
+      "block_id": "clos-balanced",
+      "treatment": "protobuf",
+      "repetition": 3,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf/metrics.json",
+      "wall_s": 3.1169734520008205,
+      "user_s": 2.72,
+      "system_s": 0.09,
+      "peak_rss_kib": 52980,
+      "phases_s": {
+        "config": [
+          0.000256
+        ],
+        "run": [
+          2.740942
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          2.767501
+        ]
+      },
+      "raw_bytes": 126310965,
+      "collection_case_bytes": 126365439,
+      "records": 3817784,
+      "bytes_per_event": 33.08489034476545,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 17.902402441999584,
+        "returncode": 0,
+        "user_s": 17.81,
+        "system_s": 0.07,
+        "peak_rss_kib": 32292,
+        "time_wall_s": 17.9,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 24.248717231996125,
+        "returncode": 0,
+        "user_s": 23.93,
+        "system_s": 0.3,
+        "peak_rss_kib": 42268,
+        "time_wall_s": 24.24,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 207,
+      "teardown_gap_s": 0.02630100000000013
+    },
+    {
+      "case_id": "clos-balanced-x64-4-candidate-csv",
+      "block_id": "clos-balanced",
+      "treatment": "candidate-csv",
+      "repetition": 4,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-candidate-csv/metrics.json",
+      "wall_s": 3.6765683890043874,
+      "user_s": 2.95,
+      "system_s": 0.43,
+      "peak_rss_kib": 53416,
+      "phases_s": {
+        "config": [
+          0.000257
+        ],
+        "run": [
+          3.269052
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          3.324692
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522863,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.1730603109972435,
+        "returncode": 0,
+        "user_s": 1.13,
+        "system_s": 0.03,
+        "peak_rss_kib": 22868,
+        "time_wall_s": 1.17,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.055382000000000264
+    },
+    {
+      "case_id": "clos-balanced-x64-4-protobuf",
+      "block_id": "clos-balanced",
+      "treatment": "protobuf",
+      "repetition": 4,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf/metrics.json",
+      "wall_s": 3.3268509050030843,
+      "user_s": 2.74,
+      "system_s": 0.29,
+      "peak_rss_kib": 53208,
+      "phases_s": {
+        "config": [
+          0.000244
+        ],
+        "run": [
+          2.945742
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          2.982676
+        ]
+      },
+      "raw_bytes": 126310965,
+      "collection_case_bytes": 126365439,
+      "records": 3817784,
+      "bytes_per_event": 33.08489034476545,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 17.93533741599822,
+        "returncode": 0,
+        "user_s": 17.79,
+        "system_s": 0.06,
+        "peak_rss_kib": 32292,
+        "time_wall_s": 17.93,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 24.68779361500492,
+        "returncode": 0,
+        "user_s": 24.29,
+        "system_s": 0.38,
+        "peak_rss_kib": 42152,
+        "time_wall_s": 24.68,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 207,
+      "teardown_gap_s": 0.03668799999999983
+    },
+    {
+      "case_id": "clos-balanced-x64-4-baseline-csv",
+      "block_id": "clos-balanced",
+      "treatment": "baseline-csv",
+      "repetition": 4,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-baseline-csv/metrics.json",
+      "wall_s": 3.72980295799789,
+      "user_s": 2.97,
+      "system_s": 0.46,
+      "peak_rss_kib": 52164,
+      "phases_s": {
+        "config": [
+          0.00024099999999999998
+        ],
+        "run": [
+          3.330087
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          3.382518
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522998,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.0717873430039617,
+        "returncode": 0,
+        "user_s": 1.03,
+        "system_s": 0.03,
+        "peak_rss_kib": 19064,
+        "time_wall_s": 1.07,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.05218800000000012,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-balanced-x64-5-protobuf",
+      "block_id": "clos-balanced",
+      "treatment": "protobuf",
+      "repetition": 5,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf/metrics.json",
+      "wall_s": 3.3047156680040644,
+      "user_s": 2.73,
+      "system_s": 0.28,
+      "peak_rss_kib": 53260,
+      "phases_s": {
+        "config": [
+          0.00026399999999999997
+        ],
+        "run": [
+          2.926737
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          2.961531
+        ]
+      },
+      "raw_bytes": 126310965,
+      "collection_case_bytes": 126365438,
+      "records": 3817784,
+      "bytes_per_event": 33.08489034476545,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 17.766229665001447,
+        "returncode": 0,
+        "user_s": 17.66,
+        "system_s": 0.08,
+        "peak_rss_kib": 32284,
+        "time_wall_s": 17.76,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 24.785100824999972,
+        "returncode": 0,
+        "user_s": 24.37,
+        "system_s": 0.39,
+        "peak_rss_kib": 42328,
+        "time_wall_s": 24.78,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 207,
+      "teardown_gap_s": 0.03452799999999989
+    },
+    {
+      "case_id": "clos-balanced-x64-5-baseline-csv",
+      "block_id": "clos-balanced",
+      "treatment": "baseline-csv",
+      "repetition": 5,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-baseline-csv/metrics.json",
+      "wall_s": 3.799326676002238,
+      "user_s": 3.05,
+      "system_s": 0.45,
+      "peak_rss_kib": 52296,
+      "phases_s": {
+        "config": [
+          0.00035299999999999996
+        ],
+        "run": [
+          3.397314
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          3.451013
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522999,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.0997986590009532,
+        "returncode": 0,
+        "user_s": 1.07,
+        "system_s": 0.02,
+        "peak_rss_kib": 19148,
+        "time_wall_s": 1.09,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.05334400000000006,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-balanced-x64-5-candidate-csv",
+      "block_id": "clos-balanced",
+      "treatment": "candidate-csv",
+      "repetition": 5,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-candidate-csv/metrics.json",
+      "wall_s": 3.6066461950031226,
+      "user_s": 2.93,
+      "system_s": 0.38,
+      "peak_rss_kib": 53072,
+      "phases_s": {
+        "config": [
+          0.000272
+        ],
+        "run": [
+          3.209138
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          3.258625
+        ]
+      },
+      "raw_bytes": 161468364,
+      "collection_case_bytes": 161522862,
+      "records": 3817784,
+      "bytes_per_event": 42.29374003348539,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.148372568000923,
+        "returncode": 0,
+        "user_s": 1.12,
+        "system_s": 0.02,
+        "peak_rss_kib": 22908,
+        "time_wall_s": 1.14,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-balanced-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "LifecycleTrace": 74064,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 205,
+      "teardown_gap_s": 0.04921400000000009
+    },
+    {
+      "case_id": "clos-detailed-x64-warmup-baseline-csv",
+      "block_id": "clos-detailed",
+      "treatment": "baseline-csv",
+      "repetition": "warmup",
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-baseline-csv/metrics.json",
+      "wall_s": 4.626768775000528,
+      "user_s": 3.84,
+      "system_s": 0.48,
+      "peak_rss_kib": 53428,
+      "phases_s": {
+        "config": [
+          0.000269
+        ],
+        "run": [
+          4.224124
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          4.277523
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843480,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.1283315450054943,
+        "returncode": 0,
+        "user_s": 1.08,
+        "system_s": 0.03,
+        "peak_rss_kib": 19112,
+        "time_wall_s": 1.12,
+        "timed_out": false
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.05312800000000095,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-detailed-x64-warmup-candidate-csv",
+      "block_id": "clos-detailed",
+      "treatment": "candidate-csv",
+      "repetition": "warmup",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-candidate-csv/metrics.json",
+      "wall_s": 4.465113256999757,
+      "user_s": 3.72,
+      "system_s": 0.44,
+      "peak_rss_kib": 54196,
+      "phases_s": {
+        "config": [
+          0.00033099999999999997
+        ],
+        "run": [
+          4.060485
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          4.115882
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843343,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.1364336230035406,
+        "returncode": 0,
+        "user_s": 1.11,
+        "system_s": 0.02,
+        "peak_rss_kib": 22912,
+        "time_wall_s": 1.13,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.05506499999999992,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "clos-detailed-x64-warmup-protobuf",
+      "block_id": "clos-detailed",
+      "treatment": "protobuf",
+      "repetition": "warmup",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf/metrics.json",
+      "wall_s": 4.02310530700197,
+      "user_s": 3.35,
+      "system_s": 0.38,
+      "peak_rss_kib": 54484,
+      "phases_s": {
+        "config": [
+          0.000259
+        ],
+        "run": [
+          3.639736
+        ],
+        "trace": [
+          3e-06
+        ],
+        "total": [
+          3.678607
+        ]
+      },
+      "raw_bytes": 149293589,
+      "collection_case_bytes": 149348085,
+      "records": 4042772,
+      "bytes_per_event": 36.928520579444005,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 21.00313283199648,
+        "returncode": 0,
+        "user_s": 20.82,
+        "system_s": 0.08,
+        "peak_rss_kib": 32388,
+        "time_wall_s": 21.0,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 28.847661658001016,
+        "returncode": 0,
+        "user_s": 28.32,
+        "system_s": 0.5,
+        "peak_rss_kib": 42360,
+        "time_wall_s": 28.84,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 239,
+      "teardown_gap_s": 0.03860899999999967,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "clos-detailed-x64-1-candidate-csv",
+      "block_id": "clos-detailed",
+      "treatment": "candidate-csv",
+      "repetition": 1,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-candidate-csv/metrics.json",
+      "wall_s": 4.586650817000191,
+      "user_s": 3.75,
+      "system_s": 0.53,
+      "peak_rss_kib": 54632,
+      "phases_s": {
+        "config": [
+          0.000294
+        ],
+        "run": [
+          4.178275
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          4.234111
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843313,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.1540286329982337,
+        "returncode": 0,
+        "user_s": 1.11,
+        "system_s": 0.03,
+        "peak_rss_kib": 22928,
+        "time_wall_s": 1.15,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.05554099999999984
+    },
+    {
+      "case_id": "clos-detailed-x64-1-protobuf",
+      "block_id": "clos-detailed",
+      "treatment": "protobuf",
+      "repetition": 1,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf/metrics.json",
+      "wall_s": 4.015745276999951,
+      "user_s": 3.33,
+      "system_s": 0.39,
+      "peak_rss_kib": 54156,
+      "phases_s": {
+        "config": [
+          0.000236
+        ],
+        "run": [
+          3.631192
+        ],
+        "trace": [
+          3e-06
+        ],
+        "total": [
+          3.672714
+        ]
+      },
+      "raw_bytes": 149293589,
+      "collection_case_bytes": 149348056,
+      "records": 4042772,
+      "bytes_per_event": 36.928520579444005,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 20.909167605997936,
+        "returncode": 0,
+        "user_s": 20.74,
+        "system_s": 0.07,
+        "peak_rss_kib": 32368,
+        "time_wall_s": 20.9,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 28.409427114005666,
+        "returncode": 0,
+        "user_s": 27.85,
+        "system_s": 0.54,
+        "peak_rss_kib": 42320,
+        "time_wall_s": 28.4,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 239,
+      "teardown_gap_s": 0.04128299999999996
+    },
+    {
+      "case_id": "clos-detailed-x64-1-baseline-csv",
+      "block_id": "clos-detailed",
+      "treatment": "baseline-csv",
+      "repetition": 1,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-baseline-csv/metrics.json",
+      "wall_s": 4.487194661000103,
+      "user_s": 3.78,
+      "system_s": 0.4,
+      "peak_rss_kib": 53540,
+      "phases_s": {
+        "config": [
+          0.000243
+        ],
+        "run": [
+          4.085156
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          4.135759
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843449,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.0804531219982891,
+        "returncode": 0,
+        "user_s": 1.05,
+        "system_s": 0.02,
+        "peak_rss_kib": 19100,
+        "time_wall_s": 1.07,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.05035800000000101,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-detailed-x64-2-protobuf",
+      "block_id": "clos-detailed",
+      "treatment": "protobuf",
+      "repetition": 2,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf/metrics.json",
+      "wall_s": 3.939077486997121,
+      "user_s": 3.39,
+      "system_s": 0.25,
+      "peak_rss_kib": 54536,
+      "phases_s": {
+        "config": [
+          0.000288
+        ],
+        "run": [
+          3.56423
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          3.592202
+        ]
+      },
+      "raw_bytes": 149293589,
+      "collection_case_bytes": 149348056,
+      "records": 4042772,
+      "bytes_per_event": 36.928520579444005,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 20.722121790997335,
+        "returncode": 0,
+        "user_s": 20.6,
+        "system_s": 0.08,
+        "peak_rss_kib": 32396,
+        "time_wall_s": 20.72,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 28.63028760499583,
+        "returncode": 0,
+        "user_s": 28.14,
+        "system_s": 0.46,
+        "peak_rss_kib": 42320,
+        "time_wall_s": 28.62,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 239,
+      "teardown_gap_s": 0.027681999999999984
+    },
+    {
+      "case_id": "clos-detailed-x64-2-baseline-csv",
+      "block_id": "clos-detailed",
+      "treatment": "baseline-csv",
+      "repetition": 2,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-baseline-csv/metrics.json",
+      "wall_s": 4.698068758996669,
+      "user_s": 3.76,
+      "system_s": 0.64,
+      "peak_rss_kib": 53468,
+      "phases_s": {
+        "config": [
+          0.00023999999999999998
+        ],
+        "run": [
+          4.275633
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          4.342585
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843450,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.0658021719937096,
+        "returncode": 0,
+        "user_s": 1.04,
+        "system_s": 0.01,
+        "peak_rss_kib": 19080,
+        "time_wall_s": 1.06,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.0667099999999996,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-detailed-x64-2-candidate-csv",
+      "block_id": "clos-detailed",
+      "treatment": "candidate-csv",
+      "repetition": 2,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-candidate-csv/metrics.json",
+      "wall_s": 4.759794697994948,
+      "user_s": 3.75,
+      "system_s": 0.71,
+      "peak_rss_kib": 54276,
+      "phases_s": {
+        "config": [
+          0.00030199999999999997
+        ],
+        "run": [
+          4.333403
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          4.402737
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843313,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.1419663039996522,
+        "returncode": 0,
+        "user_s": 1.11,
+        "system_s": 0.02,
+        "peak_rss_kib": 22900,
+        "time_wall_s": 1.14,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.06903000000000059
+    },
+    {
+      "case_id": "clos-detailed-x64-3-baseline-csv",
+      "block_id": "clos-detailed",
+      "treatment": "baseline-csv",
+      "repetition": 3,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-baseline-csv/metrics.json",
+      "wall_s": 4.815074974998424,
+      "user_s": 3.78,
+      "system_s": 0.73,
+      "peak_rss_kib": 53436,
+      "phases_s": {
+        "config": [
+          0.00026399999999999997
+        ],
+        "run": [
+          4.395918
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          4.462357
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843450,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.0859284630059847,
+        "returncode": 0,
+        "user_s": 1.06,
+        "system_s": 0.01,
+        "peak_rss_kib": 19052,
+        "time_wall_s": 1.08,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.06617300000000004,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-detailed-x64-3-candidate-csv",
+      "block_id": "clos-detailed",
+      "treatment": "candidate-csv",
+      "repetition": 3,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-candidate-csv/metrics.json",
+      "wall_s": 4.789883682999061,
+      "user_s": 3.76,
+      "system_s": 0.73,
+      "peak_rss_kib": 54256,
+      "phases_s": {
+        "config": [
+          0.000267
+        ],
+        "run": [
+          4.374053
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          4.442751
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843313,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.1356649969966384,
+        "returncode": 0,
+        "user_s": 1.1,
+        "system_s": 0.02,
+        "peak_rss_kib": 22912,
+        "time_wall_s": 1.13,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.06843000000000021
+    },
+    {
+      "case_id": "clos-detailed-x64-3-protobuf",
+      "block_id": "clos-detailed",
+      "treatment": "protobuf",
+      "repetition": 3,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf/metrics.json",
+      "wall_s": 4.216923276995658,
+      "user_s": 3.34,
+      "system_s": 0.58,
+      "peak_rss_kib": 54728,
+      "phases_s": {
+        "config": [
+          0.000276
+        ],
+        "run": [
+          3.831429
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          3.873579
+        ]
+      },
+      "raw_bytes": 149293589,
+      "collection_case_bytes": 149348056,
+      "records": 4042772,
+      "bytes_per_event": 36.928520579444005,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 20.78097394899669,
+        "returncode": 0,
+        "user_s": 20.67,
+        "system_s": 0.08,
+        "peak_rss_kib": 32336,
+        "time_wall_s": 20.77,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 28.727981335003278,
+        "returncode": 0,
+        "user_s": 28.1,
+        "system_s": 0.5,
+        "peak_rss_kib": 42296,
+        "time_wall_s": 28.72,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 239,
+      "teardown_gap_s": 0.04187200000000013
+    },
+    {
+      "case_id": "clos-detailed-x64-4-candidate-csv",
+      "block_id": "clos-detailed",
+      "treatment": "candidate-csv",
+      "repetition": 4,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-candidate-csv/metrics.json",
+      "wall_s": 4.760945839996566,
+      "user_s": 3.78,
+      "system_s": 0.68,
+      "peak_rss_kib": 54340,
+      "phases_s": {
+        "config": [
+          0.000343
+        ],
+        "run": [
+          4.338608
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          4.408351
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843313,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.1386692820015014,
+        "returncode": 0,
+        "user_s": 1.11,
+        "system_s": 0.02,
+        "peak_rss_kib": 22896,
+        "time_wall_s": 1.13,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.06939899999999977
+    },
+    {
+      "case_id": "clos-detailed-x64-4-protobuf",
+      "block_id": "clos-detailed",
+      "treatment": "protobuf",
+      "repetition": 4,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf/metrics.json",
+      "wall_s": 4.298236520997307,
+      "user_s": 3.38,
+      "system_s": 0.62,
+      "peak_rss_kib": 54448,
+      "phases_s": {
+        "config": [
+          0.000265
+        ],
+        "run": [
+          3.901298
+        ],
+        "trace": [
+          3e-06
+        ],
+        "total": [
+          3.950013
+        ]
+      },
+      "raw_bytes": 149293589,
+      "collection_case_bytes": 149348056,
+      "records": 4042772,
+      "bytes_per_event": 36.928520579444005,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 20.61661531300342,
+        "returncode": 0,
+        "user_s": 20.52,
+        "system_s": 0.07,
+        "peak_rss_kib": 32468,
+        "time_wall_s": 20.61,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 28.606883252999978,
+        "returncode": 0,
+        "user_s": 28.11,
+        "system_s": 0.47,
+        "peak_rss_kib": 42336,
+        "time_wall_s": 28.6,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 239,
+      "teardown_gap_s": 0.04844699999999991
+    },
+    {
+      "case_id": "clos-detailed-x64-4-baseline-csv",
+      "block_id": "clos-detailed",
+      "treatment": "baseline-csv",
+      "repetition": 4,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-baseline-csv/metrics.json",
+      "wall_s": 4.6667790850042365,
+      "user_s": 3.79,
+      "system_s": 0.58,
+      "peak_rss_kib": 53652,
+      "phases_s": {
+        "config": [
+          0.000232
+        ],
+        "run": [
+          4.249776
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          4.319845
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843451,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.098556457000086,
+        "returncode": 0,
+        "user_s": 1.07,
+        "system_s": 0.02,
+        "peak_rss_kib": 19100,
+        "time_wall_s": 1.09,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.06983500000000031,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-detailed-x64-5-protobuf",
+      "block_id": "clos-detailed",
+      "treatment": "protobuf",
+      "repetition": 5,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf/metrics.json",
+      "wall_s": 4.231469678001304,
+      "user_s": 3.42,
+      "system_s": 0.52,
+      "peak_rss_kib": 54484,
+      "phases_s": {
+        "config": [
+          0.000399
+        ],
+        "run": [
+          3.847533
+        ],
+        "trace": [
+          3e-06
+        ],
+        "total": [
+          3.8865
+        ]
+      },
+      "raw_bytes": 149293589,
+      "collection_case_bytes": 149348056,
+      "records": 4042772,
+      "bytes_per_event": 36.928520579444005,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 20.740468452997447,
+        "returncode": 0,
+        "user_s": 20.64,
+        "system_s": 0.07,
+        "peak_rss_kib": 32396,
+        "time_wall_s": 20.73,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 28.732061529997736,
+        "returncode": 0,
+        "user_s": 28.12,
+        "system_s": 0.57,
+        "peak_rss_kib": 42448,
+        "time_wall_s": 28.73,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 239,
+      "teardown_gap_s": 0.03856500000000018
+    },
+    {
+      "case_id": "clos-detailed-x64-5-baseline-csv",
+      "block_id": "clos-detailed",
+      "treatment": "baseline-csv",
+      "repetition": 5,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-baseline-csv/metrics.json",
+      "wall_s": 4.917076611003722,
+      "user_s": 3.82,
+      "system_s": 0.8,
+      "peak_rss_kib": 53260,
+      "phases_s": {
+        "config": [
+          0.000258
+        ],
+        "run": [
+          4.498723
+        ],
+        "trace": [
+          3e-06
+        ],
+        "total": [
+          4.566995
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843449,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 1.0907359019984142,
+        "returncode": 0,
+        "user_s": 1.06,
+        "system_s": 0.02,
+        "peak_rss_kib": 19052,
+        "time_wall_s": 1.08,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.06801100000000027,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "clos-detailed-x64-5-candidate-csv",
+      "block_id": "clos-detailed",
+      "treatment": "candidate-csv",
+      "repetition": 5,
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-candidate-csv/metrics.json",
+      "wall_s": 4.4242766840034164,
+      "user_s": 3.72,
+      "system_s": 0.4,
+      "peak_rss_kib": 54532,
+      "phases_s": {
+        "config": [
+          0.000257
+        ],
+        "run": [
+          4.019221
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          4.072218
+        ]
+      },
+      "raw_bytes": 191788821,
+      "collection_case_bytes": 191843313,
+      "records": 4042772,
+      "bytes_per_event": 47.43993007767938,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 1.138303100997291,
+        "returncode": 0,
+        "user_s": 1.11,
+        "system_s": 0.01,
+        "peak_rss_kib": 22876,
+        "time_wall_s": 1.13,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "clos-detailed-x64-warmup-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "d1ae4a7cd8cf234ac51d1be08de87277d0fe1374c808e4a56dc8647b713fc6ae",
+        "task_statistics.csv": "7a8959758d70496a9e37263db6796cda1786f7e137d5b3ad58cfaf4d96683e4c"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "0b34b3381021ac56ceab713fd050c1f7176f19e9bd893873189111e0b3172ec7"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 106256,
+        "AllPacketTrace_PKT": 106256,
+        "LifecycleTrace": 86540,
+        "PacketTrace": 87584,
+        "PortTrace": 859244,
+        "QueueTrace": 2771852,
+        "TaskTrace": 25040
+      },
+      "raw_file_count": 237,
+      "teardown_gap_s": 0.05273900000000076
+    },
+    {
+      "case_id": "small-minimal-x1-support-baseline-csv",
+      "block_id": "small-minimal",
+      "treatment": "baseline-csv",
+      "repetition": "support",
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-baseline-csv/metrics.json",
+      "wall_s": 0.364617855004326,
+      "user_s": 0.03,
+      "system_s": 0.04,
+      "peak_rss_kib": 31668,
+      "phases_s": {
+        "config": [
+          0.000234
+        ],
+        "run": [
+          0.019052
+        ],
+        "trace": [
+          0.0
+        ],
+        "total": [
+          0.020221
+        ]
+      },
+      "raw_bytes": 395249,
+      "collection_case_bytes": 409843,
+      "records": 6803,
+      "bytes_per_event": 58.099220931941794,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 0.038424723999924026,
+        "returncode": 0,
+        "user_s": 0.02,
+        "system_s": 0.0,
+        "peak_rss_kib": 11712,
+        "time_wall_s": 0.03,
+        "timed_out": false
+      },
+      "reports": {
+        "throughput.csv": "116ef74653a371e431d36a1709981240be4c3ead97f08cf07c9f4c4fc45c73e0",
+        "task_statistics.csv": "a030c7718e8157928883548aef1c43446d6cd84416c4cc10d4add708d8fc1728"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "7df3d547df98c9d3060a734a175701537ffb182bfeec4cb8eb5ff4f537373c91"
+      },
+      "family_records": {
+        "CbfcTrace": 6571,
+        "TaskTrace": 232
+      },
+      "raw_file_count": 10,
+      "teardown_gap_s": 0.0009349999999999983,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "small-minimal-x1-support-candidate-csv",
+      "block_id": "small-minimal",
+      "treatment": "candidate-csv",
+      "repetition": "support",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-candidate-csv/metrics.json",
+      "wall_s": 0.3689538969993009,
+      "user_s": 0.04,
+      "system_s": 0.04,
+      "peak_rss_kib": 32244,
+      "phases_s": {
+        "config": [
+          0.00027
+        ],
+        "run": [
+          0.020712
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          0.021935
+        ]
+      },
+      "raw_bytes": 395249,
+      "collection_case_bytes": 409707,
+      "records": 6803,
+      "bytes_per_event": 58.099220931941794,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.03485812900180463,
+        "returncode": 0,
+        "user_s": 0.02,
+        "system_s": 0.0,
+        "peak_rss_kib": 15596,
+        "time_wall_s": 0.03,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "small-minimal-x1-support-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "116ef74653a371e431d36a1709981240be4c3ead97f08cf07c9f4c4fc45c73e0",
+        "task_statistics.csv": "a030c7718e8157928883548aef1c43446d6cd84416c4cc10d4add708d8fc1728"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "7df3d547df98c9d3060a734a175701537ffb182bfeec4cb8eb5ff4f537373c91"
+      },
+      "family_records": {
+        "CbfcTrace": 6571,
+        "TaskTrace": 232
+      },
+      "raw_file_count": 10,
+      "teardown_gap_s": 0.000951999999999998,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "small-minimal-x1-support-protobuf",
+      "block_id": "small-minimal",
+      "treatment": "protobuf",
+      "repetition": "support",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf/metrics.json",
+      "wall_s": 0.3706140720023541,
+      "user_s": 0.04,
+      "system_s": 0.04,
+      "peak_rss_kib": 32428,
+      "phases_s": {
+        "config": [
+          0.000274
+        ],
+        "run": [
+          0.018378000000000002
+        ],
+        "trace": [
+          2e-06
+        ],
+        "total": [
+          0.023787
+        ]
+      },
+      "raw_bytes": 325600,
+      "collection_case_bytes": 340033,
+      "records": 6803,
+      "bytes_per_event": 47.86123768925474,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.0983974299961119,
+        "returncode": 0,
+        "user_s": 0.08,
+        "system_s": 0.0,
+        "peak_rss_kib": 24068,
+        "time_wall_s": 0.09,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.2712908819958102,
+        "returncode": 0,
+        "user_s": 0.2,
+        "system_s": 0.06,
+        "peak_rss_kib": 41384,
+        "time_wall_s": 0.26,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "small-minimal-x1-support-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "116ef74653a371e431d36a1709981240be4c3ead97f08cf07c9f4c4fc45c73e0",
+        "task_statistics.csv": "a030c7718e8157928883548aef1c43446d6cd84416c4cc10d4add708d8fc1728"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "7df3d547df98c9d3060a734a175701537ffb182bfeec4cb8eb5ff4f537373c91"
+      },
+      "family_records": {
+        "CbfcTrace": 6571,
+        "TaskTrace": 232
+      },
+      "raw_file_count": 12,
+      "teardown_gap_s": 0.005132999999999999,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "small-balanced-x1-support-baseline-csv",
+      "block_id": "small-balanced",
+      "treatment": "baseline-csv",
+      "repetition": "support",
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-baseline-csv/metrics.json",
+      "wall_s": 0.39343771600397304,
+      "user_s": 0.05,
+      "system_s": 0.03,
+      "peak_rss_kib": 31820,
+      "phases_s": {
+        "config": [
+          0.00025299999999999997
+        ],
+        "run": [
+          0.029272
+        ],
+        "trace": [
+          0.0
+        ],
+        "total": [
+          0.030662
+        ]
+      },
+      "raw_bytes": 1653810,
+      "collection_case_bytes": 1668417,
+      "records": 37455,
+      "bytes_per_event": 44.154585502603126,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 0.06498318899684818,
+        "returncode": 0,
+        "user_s": 0.03,
+        "system_s": 0.01,
+        "peak_rss_kib": 11868,
+        "time_wall_s": 0.06,
+        "timed_out": false
+      },
+      "reports": {
+        "throughput.csv": "bd88a6ebae61fdb1bd437d498e7ed051948624d9a7a3b5c97629453dcc958949",
+        "task_statistics.csv": "5e3ef53e805363e7dd6e9330e25e38d5f1d6f52f21128a4357594482b11b88c6"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "7df3d547df98c9d3060a734a175701537ffb182bfeec4cb8eb5ff4f537373c91"
+      },
+      "family_records": {
+        "CbfcTrace": 6571,
+        "LifecycleTrace": 636,
+        "PacketTrace": 784,
+        "PortTrace": 6912,
+        "QueueTrace": 22320,
+        "TaskTrace": 232
+      },
+      "raw_file_count": 38,
+      "teardown_gap_s": 0.0011369999999999991,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "small-balanced-x1-support-candidate-csv",
+      "block_id": "small-balanced",
+      "treatment": "candidate-csv",
+      "repetition": "support",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-candidate-csv/metrics.json",
+      "wall_s": 0.3804848310028319,
+      "user_s": 0.05,
+      "system_s": 0.03,
+      "peak_rss_kib": 32420,
+      "phases_s": {
+        "config": [
+          0.000261
+        ],
+        "run": [
+          0.029873999999999998
+        ],
+        "trace": [
+          0.0
+        ],
+        "total": [
+          0.032009
+        ]
+      },
+      "raw_bytes": 1653810,
+      "collection_case_bytes": 1668279,
+      "records": 37455,
+      "bytes_per_event": 44.154585502603126,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.05842011200002162,
+        "returncode": 0,
+        "user_s": 0.03,
+        "system_s": 0.01,
+        "peak_rss_kib": 15340,
+        "time_wall_s": 0.05,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "small-balanced-x1-support-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "bd88a6ebae61fdb1bd437d498e7ed051948624d9a7a3b5c97629453dcc958949",
+        "task_statistics.csv": "5e3ef53e805363e7dd6e9330e25e38d5f1d6f52f21128a4357594482b11b88c6"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "7df3d547df98c9d3060a734a175701537ffb182bfeec4cb8eb5ff4f537373c91"
+      },
+      "family_records": {
+        "CbfcTrace": 6571,
+        "LifecycleTrace": 636,
+        "PacketTrace": 784,
+        "PortTrace": 6912,
+        "QueueTrace": 22320,
+        "TaskTrace": 232
+      },
+      "raw_file_count": 38,
+      "teardown_gap_s": 0.0018740000000000041,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "small-balanced-x1-support-protobuf",
+      "block_id": "small-balanced",
+      "treatment": "protobuf",
+      "repetition": "support",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf/metrics.json",
+      "wall_s": 0.3767091870031436,
+      "user_s": 0.05,
+      "system_s": 0.03,
+      "peak_rss_kib": 32464,
+      "phases_s": {
+        "config": [
+          0.000259
+        ],
+        "run": [
+          0.028173
+        ],
+        "trace": [
+          1e-06
+        ],
+        "total": [
+          0.031364
+        ]
+      },
+      "raw_bytes": 1313260,
+      "collection_case_bytes": 1327704,
+      "records": 37455,
+      "bytes_per_event": 35.06234147643839,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.25799718899361324,
+        "returncode": 0,
+        "user_s": 0.23,
+        "system_s": 0.01,
+        "peak_rss_kib": 23988,
+        "time_wall_s": 0.25,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.43940401999861933,
+        "returncode": 0,
+        "user_s": 0.4,
+        "system_s": 0.02,
+        "peak_rss_kib": 41320,
+        "time_wall_s": 0.43,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "small-balanced-x1-support-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "bd88a6ebae61fdb1bd437d498e7ed051948624d9a7a3b5c97629453dcc958949",
+        "task_statistics.csv": "5e3ef53e805363e7dd6e9330e25e38d5f1d6f52f21128a4357594482b11b88c6"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "7df3d547df98c9d3060a734a175701537ffb182bfeec4cb8eb5ff4f537373c91"
+      },
+      "family_records": {
+        "CbfcTrace": 6571,
+        "LifecycleTrace": 636,
+        "PacketTrace": 784,
+        "PortTrace": 6912,
+        "QueueTrace": 22320,
+        "TaskTrace": 232
+      },
+      "raw_file_count": 40,
+      "teardown_gap_s": 0.002931000000000003,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "mpi-x1-support-baseline-csv",
+      "block_id": "mpi",
+      "treatment": "baseline-csv",
+      "repetition": "support",
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-baseline-csv/metrics.json",
+      "wall_s": 0.37028099199960707,
+      "user_s": 0.06,
+      "system_s": 0.12,
+      "peak_rss_kib": 32512,
+      "phases_s": {
+        "config": [
+          0.000222,
+          0.00019899999999999999
+        ],
+        "run": [
+          0.006061,
+          0.006061
+        ],
+        "trace": [
+          0.0,
+          0.0
+        ],
+        "total": [
+          0.006832,
+          0.006809
+        ]
+      },
+      "raw_bytes": 30489,
+      "collection_case_bytes": 44554,
+      "records": 402,
+      "bytes_per_event": 75.84328358208955,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 0.03908537400275236,
+        "returncode": 0,
+        "user_s": 0.03,
+        "system_s": 0.0,
+        "peak_rss_kib": 11740,
+        "time_wall_s": 0.03,
+        "timed_out": false
+      },
+      "reports": {
+        "throughput.csv": "8620c68281ac4e9b3106e5e11e17c63fe4efd563dd20fdeecdba6f45dbbb6829",
+        "task_statistics.csv": "f3ff274463fd18e011f67176f10248022824b4c3c4dc2633ecf0cfec658dd8b4"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "9c8c457c1b7374b791e33ac2cde06192891b6691012e488880a71238f80353ef",
+        "canonical.rank1.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 4,
+        "AllPacketTrace_PKT": 4,
+        "LifecycleTrace": 334,
+        "PacketTrace": 16,
+        "PortTrace": 16,
+        "QueueTrace": 16,
+        "TaskTrace": 12
+      },
+      "raw_file_count": 32,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "mpi-x1-support-candidate-csv",
+      "block_id": "mpi",
+      "treatment": "candidate-csv",
+      "repetition": "support",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-candidate-csv/metrics.json",
+      "wall_s": 0.37929889900260605,
+      "user_s": 0.07,
+      "system_s": 0.12,
+      "peak_rss_kib": 33532,
+      "phases_s": {
+        "config": [
+          0.00019899999999999999,
+          0.000178
+        ],
+        "run": [
+          0.0062900000000000005,
+          0.0062900000000000005
+        ],
+        "trace": [
+          6e-06,
+          6e-06
+        ],
+        "total": [
+          0.007109,
+          0.0070869999999999995
+        ]
+      },
+      "raw_bytes": 30489,
+      "collection_case_bytes": 44517,
+      "records": 402,
+      "bytes_per_event": 75.84328358208955,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.036159917995973956,
+        "returncode": 0,
+        "user_s": 0.02,
+        "system_s": 0.0,
+        "peak_rss_kib": 15488,
+        "time_wall_s": 0.03,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "mpi-x1-support-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "8620c68281ac4e9b3106e5e11e17c63fe4efd563dd20fdeecdba6f45dbbb6829",
+        "task_statistics.csv": "f3ff274463fd18e011f67176f10248022824b4c3c4dc2633ecf0cfec658dd8b4"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "9c8c457c1b7374b791e33ac2cde06192891b6691012e488880a71238f80353ef",
+        "canonical.rank1.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 4,
+        "AllPacketTrace_PKT": 4,
+        "LifecycleTrace": 334,
+        "PacketTrace": 16,
+        "PortTrace": 16,
+        "QueueTrace": 16,
+        "TaskTrace": 12
+      },
+      "raw_file_count": 32,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "mpi-x1-support-protobuf",
+      "block_id": "mpi",
+      "treatment": "protobuf",
+      "repetition": "support",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf/metrics.json",
+      "wall_s": 0.3760848889942281,
+      "user_s": 0.07,
+      "system_s": 0.13,
+      "peak_rss_kib": 33416,
+      "phases_s": {
+        "config": [
+          0.00021799999999999999,
+          0.00021799999999999999
+        ],
+        "run": [
+          0.006730000000000001,
+          0.006730000000000001
+        ],
+        "trace": [
+          1.1e-05,
+          1.1e-05
+        ],
+        "total": [
+          0.00757,
+          0.00757
+        ]
+      },
+      "raw_bytes": 32040,
+      "collection_case_bytes": 46034,
+      "records": 402,
+      "bytes_per_event": 79.70149253731343,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.05865287699998589,
+        "returncode": 0,
+        "user_s": 0.05,
+        "system_s": 0.0,
+        "peak_rss_kib": 23988,
+        "time_wall_s": 0.05,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.20186246200319147,
+        "returncode": 0,
+        "user_s": 0.14,
+        "system_s": 0.05,
+        "peak_rss_kib": 41468,
+        "time_wall_s": 0.2,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "mpi-x1-support-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "8620c68281ac4e9b3106e5e11e17c63fe4efd563dd20fdeecdba6f45dbbb6829",
+        "task_statistics.csv": "f3ff274463fd18e011f67176f10248022824b4c3c4dc2633ecf0cfec658dd8b4"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "9c8c457c1b7374b791e33ac2cde06192891b6691012e488880a71238f80353ef",
+        "canonical.rank1.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 4,
+        "AllPacketTrace_PKT": 4,
+        "LifecycleTrace": 334,
+        "PacketTrace": 16,
+        "PortTrace": 16,
+        "QueueTrace": 16,
+        "TaskTrace": 12
+      },
+      "raw_file_count": 34,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "hybrid-x1-support-baseline-csv",
+      "block_id": "hybrid",
+      "treatment": "baseline-csv",
+      "repetition": "support",
+      "status": "success",
+      "classification": "matched",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-baseline-csv/metrics.json",
+      "wall_s": 0.3730050510057481,
+      "user_s": 0.07,
+      "system_s": 0.12,
+      "peak_rss_kib": 32980,
+      "phases_s": {
+        "config": [
+          0.00046899999999999996,
+          0.00022799999999999999
+        ],
+        "run": [
+          0.00634,
+          0.006575
+        ],
+        "trace": [
+          0.0,
+          0.0
+        ],
+        "total": [
+          0.007396,
+          0.007501000000000001
+        ]
+      },
+      "raw_bytes": 30489,
+      "collection_case_bytes": 45521,
+      "records": 402,
+      "bytes_per_event": 75.84328358208955,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-baseline-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+        "wall_s": 0.039190755000163335,
+        "returncode": 0,
+        "user_s": 0.02,
+        "system_s": 0.01,
+        "peak_rss_kib": 11740,
+        "time_wall_s": 0.03,
+        "timed_out": false
+      },
+      "reports": {
+        "throughput.csv": "8620c68281ac4e9b3106e5e11e17c63fe4efd563dd20fdeecdba6f45dbbb6829",
+        "task_statistics.csv": "f3ff274463fd18e011f67176f10248022824b4c3c4dc2633ecf0cfec658dd8b4"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "9c8c457c1b7374b791e33ac2cde06192891b6691012e488880a71238f80353ef",
+        "canonical.rank1.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 4,
+        "AllPacketTrace_PKT": 4,
+        "LifecycleTrace": 334,
+        "PacketTrace": 16,
+        "PortTrace": 16,
+        "QueueTrace": 16,
+        "TaskTrace": 12
+      },
+      "raw_file_count": 32,
+      "interpretation": "validated control observation"
+    },
+    {
+      "case_id": "hybrid-x1-support-candidate-csv",
+      "block_id": "hybrid",
+      "treatment": "candidate-csv",
+      "repetition": "support",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-candidate-csv/metrics.json",
+      "wall_s": 0.37009307800326496,
+      "user_s": 0.08,
+      "system_s": 0.12,
+      "peak_rss_kib": 33248,
+      "phases_s": {
+        "config": [
+          0.000261,
+          0.00028399999999999996
+        ],
+        "run": [
+          0.007182000000000001,
+          0.007242
+        ],
+        "trace": [
+          8e-06,
+          9e-06
+        ],
+        "total": [
+          0.008093999999999999,
+          0.00817
+        ]
+      },
+      "raw_bytes": 30489,
+      "collection_case_bytes": 45485,
+      "records": 402,
+      "bytes_per_event": 75.84328358208955,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-candidate-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.03338433400494978,
+        "returncode": 0,
+        "user_s": 0.02,
+        "system_s": 0.01,
+        "peak_rss_kib": 15488,
+        "time_wall_s": 0.03,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "hybrid-x1-support-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "8620c68281ac4e9b3106e5e11e17c63fe4efd563dd20fdeecdba6f45dbbb6829",
+        "task_statistics.csv": "f3ff274463fd18e011f67176f10248022824b4c3c4dc2633ecf0cfec658dd8b4"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "9c8c457c1b7374b791e33ac2cde06192891b6691012e488880a71238f80353ef",
+        "canonical.rank1.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 4,
+        "AllPacketTrace_PKT": 4,
+        "LifecycleTrace": 334,
+        "PacketTrace": 16,
+        "PortTrace": 16,
+        "QueueTrace": 16,
+        "TaskTrace": 12
+      },
+      "raw_file_count": 32,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    },
+    {
+      "case_id": "hybrid-x1-support-protobuf",
+      "block_id": "hybrid",
+      "treatment": "protobuf",
+      "repetition": "support",
+      "status": "success",
+      "classification": "inconclusive",
+      "evidence": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf/metrics.json",
+      "wall_s": 0.37078364100307226,
+      "user_s": 0.07,
+      "system_s": 0.12,
+      "peak_rss_kib": 33660,
+      "phases_s": {
+        "config": [
+          0.00020999999999999998,
+          0.00029
+        ],
+        "run": [
+          0.0068449999999999995,
+          0.006855000000000001
+        ],
+        "trace": [
+          6e-06,
+          6e-06
+        ],
+        "total": [
+          0.007612,
+          0.007533000000000001
+        ]
+      },
+      "raw_bytes": 32040,
+      "collection_case_bytes": 47001,
+      "records": 402,
+      "bytes_per_event": 79.70149253731343,
+      "analysis": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/trace_analysis/parse_trace.py",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.058019135998620186,
+        "returncode": 0,
+        "user_s": 0.04,
+        "system_s": 0.0,
+        "peak_rss_kib": 24112,
+        "time_wall_s": 0.05,
+        "timed_out": false
+      },
+      "export": {
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.17516550500295125,
+        "returncode": 0,
+        "user_s": 0.13,
+        "system_s": 0.03,
+        "peak_rss_kib": 41484,
+        "time_wall_s": 0.17,
+        "timed_out": false
+      },
+      "comparison": {
+        "reference": "hybrid-x1-support-baseline-csv",
+        "mismatches": []
+      },
+      "reports": {
+        "throughput.csv": "8620c68281ac4e9b3106e5e11e17c63fe4efd563dd20fdeecdba6f45dbbb6829",
+        "task_statistics.csv": "f3ff274463fd18e011f67176f10248022824b4c3c4dc2633ecf0cfec658dd8b4"
+      },
+      "canonical": {
+        "canonical.rank0.txt": "9c8c457c1b7374b791e33ac2cde06192891b6691012e488880a71238f80353ef",
+        "canonical.rank1.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "family_records": {
+        "AllPacketTrace_ACK": 4,
+        "AllPacketTrace_PKT": 4,
+        "LifecycleTrace": 334,
+        "PacketTrace": 16,
+        "PortTrace": 16,
+        "QueueTrace": 16,
+        "TaskTrace": 12
+      },
+      "raw_file_count": 34,
+      "interpretation": "warmup/support observation; insufficient repeats for a timing claim"
+    }
+  ]
+}

@@ -1,0 +1,295 @@
+syntax = "proto3";
+package openusim.trace;
+option optimize_for = LITE_RUNTIME;
+
+// Frozen schema 1 / container 1. Historical archives live in the tools testdata/protobuf directory.
+// Published tags and enum numbers must never be reused.
+enum TraceKind {
+  TRACE_KIND_UNSPECIFIED = 0;
+  TASK = 1;
+  PACKET = 2;
+  PORT = 3;
+  ALL_PACKET = 4;
+  QUEUE = 5;
+  TPG_PHASE = 6;
+  PFC = 7;
+  PFC_DYNAMIC = 8;
+  CBFC = 9;
+  DCQCN_MARK = 10;
+  DCQCN_CNP = 11;
+  DCQCN_SENDER = 12;
+  CAQM_ACK = 13;
+  CAQM_SENDER = 14;
+  TP_DEBUG = 15;
+  LIFECYCLE = 16;
+  RELIABLE_REROUTING = 17;
+  RELIABLE_REROUTING_OCCUPANCY = 18;
+}
+
+message TraceFileHeader {
+  TraceKind trace_kind = 1;
+  string relative_path = 2;
+  uint32 rank = 3;
+  optional uint32 owner_node = 4;
+  optional uint32 owner_port = 5;
+  optional uint32 owner_tpn = 6;
+  optional string packet_type = 7;
+}
+
+enum PortEvent {
+  PORT_EVENT_UNSPECIFIED = 0;
+  PORT_TX = 1;
+  PORT_RX = 2;
+}
+
+message PortRecord {
+  int64 time_ps = 1; // Simulator::Now().GetPicoSeconds(), signed ps.
+  PortEvent event = 2; // Existing Port Tx / Port Rx labels.
+  uint32 port_id = 3;
+  uint32 packet_size_bytes = 4;
+}
+
+message TaskRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // callback label
+  uint32 task_id = 3; // uint32_t
+  optional uint32 jetty_num = 4; // uint32_t, empty if task-only
+  optional uint32 ta_ssn = 5; // uint32_t, empty if not operation-scoped
+}
+
+message PacketRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // callback label
+  optional uint32 task_id = 3; // uint32_t
+  string transport = 4; // TP/CTP/LDST label
+  optional uint32 src_tpn = 5; // uint32_t, unavailable -> empty
+  optional uint32 dst_tpn = 6; // uint32_t, unavailable -> empty
+  optional uint32 tp_msn = 7; // uint32_t, unavailable -> empty
+  optional uint32 psn = 8; // uint32_t, unavailable -> empty
+  optional uint32 port_id = 9; // uint32_t, unavailable -> empty
+  optional uint32 src_node = 10; // uint32_t, unavailable -> empty
+  optional uint32 dst_node = 11; // uint32_t, unavailable -> empty
+  optional uint32 src_entity = 12; // uint32_t, unavailable -> empty
+  optional uint32 dst_entity = 13; // uint32_t, unavailable -> empty
+  optional uint32 vl = 14; // uint32_t, unavailable -> empty
+  optional uint32 ta_ssn = 15; // uint32_t, unavailable -> empty
+  optional uint32 out_port = 16; // uint32_t, unavailable -> empty
+  optional uint32 payload_bytes = 17; // uint32_t, unavailable -> empty
+  optional uint32 ta_opcode = 18; // uint32_t, unavailable -> empty
+  optional uint32 packet_type = 19; // uint32_t, unavailable -> empty
+  optional uint32 peer_type = 20; // uint32_t, unavailable -> empty
+  optional uint32 traversal_node = 21; // uint32_t, unavailable -> empty
+}
+
+message AllPacketRecord {
+  int64 time_ps = 1; // int64_t, ps
+  uint64 packet_uid = 2; // uint32_t callback, widen for Packet::GetUid
+  optional uint32 psn = 3; // uint32_t
+  uint32 src = 4; // uint32_t
+  uint32 dst = 5; // uint32_t
+  optional uint32 src_tpn = 6; // uint32_t
+  optional uint32 dst_tpn = 7; // uint32_t
+  string type = 8; // PacketType rendered label
+  optional string ack_info = 9; // std::string, unavailable -> empty
+  uint32 size_bytes = 10; // uint32_t, bytes
+  uint32 task_id = 11; // uint32_t
+  repeated PathHop path = 12; // UbPacketTraceTag, ordered aligned observations
+}
+
+message PathHop {
+  uint32 node = 1; // uint32_t
+  optional uint32 recv_port = 2; // uint32_t, UINT32_MAX -> empty
+  optional uint32 send_port = 3; // uint32_t, UINT32_MAX -> empty
+  optional int64 recv_time_ns = 4; // uint64_t source, ns; checked signed time conversion
+  optional int64 send_time_ns = 5; // uint64_t source, ns; checked signed time conversion
+}
+
+message QueueRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // Queue Update label
+  string source = 3; // observation point label
+  uint32 port_id = 4; // uint32_t
+  optional uint32 in_port = 5; // uint32_t, ingress-only
+  optional uint32 priority = 6; // uint32_t, ingress-only
+  optional uint64 out_port_voq_bytes = 7; // uint64_t occupancy, bytes; unavailable -> empty
+  optional uint64 egress_bytes = 8; // uint64_t occupancy, bytes; unavailable -> empty
+  optional uint64 total_bytes = 9; // uint64_t occupancy, bytes; unavailable -> empty
+  optional uint64 ingress_occupancy_bytes = 10; // uint64_t occupancy, bytes; unavailable -> empty
+}
+
+message TpgPhaseRecord {
+  int64 time_ps = 1; // int64_t, ps
+  uint32 src_node = 2; // uint32_t
+  uint32 dst_node = 3; // uint32_t
+  uint32 task_id = 4; // uint32_t
+  uint32 member_count = 5; // uint32_t
+  uint32 initial_index = 6; // uint32_t
+  uint32 initial_port = 7; // uint16_t
+  string strategy = 8; // const std::string&
+  repeated uint32 member_ports = 9; // vector<uint16_t>, ordered; semicolon CSV
+}
+
+message PfcRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // PFC label
+  string action = 3; // const std::string&
+  uint32 priority = 4; // uint32_t
+  uint64 ingress_bytes = 5; // uint64_t, bytes
+}
+
+message PfcDynamicRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // PFC_DYNAMIC label
+  string action = 3; // bool pause rendered PAUSE/RESUME
+  uint32 priority = 4; // uint32_t
+  uint64 ingress_total_bytes = 5; // uint64_t, bytes
+  uint64 shared_used_bytes = 6; // uint64_t, bytes
+  uint64 headroom_used_bytes = 7; // uint64_t, bytes
+  uint64 xoff_bytes = 8; // uint64_t, bytes
+  uint64 xon_bytes = 9; // uint64_t, bytes
+}
+
+message CbfcRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // CBFC label
+  string action = 3; // const std::string&
+  optional string reason = 4; // const std::string&, unavailable -> empty
+  uint64 vl = 5; // uint32_t scalar or size_t vector index
+  optional sint64 available_credit_bytes = 6; // int64_t CreditBytes, signed bytes
+  optional uint32 next_packet_bytes = 7; // uint32_t, bytes
+  optional sint64 delta_credit_bytes = 8; // int64_t CreditBytes, signed bytes
+  optional sint64 trigger_threshold_bytes = 9; // int64_t CreditBytes, signed bytes
+  optional sint64 emit_min_pending_bytes = 10; // int64_t CreditBytes, signed bytes
+  optional sint64 credit_bytes = 11; // int64_t CreditBytes, signed bytes
+  optional sint64 pending_credit_bytes = 12; // int64_t CreditBytes, signed bytes
+  optional sint64 send_credit_bytes = 13; // int64_t CreditBytes, signed bytes
+  uint32 credit_cell_bytes = 14; // uint32_t, bytes
+}
+
+message DcqcnMarkRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // DCQCN MARK label
+  uint32 out_port = 3; // uint32_t
+  uint64 total_queue_bytes = 4; // uint64_t, bytes
+  double mark_probability = 5; // double; public view and CSV six decimal places
+}
+
+message DcqcnCnpRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // DCQCN CNP label
+  string action = 3; // const std::string&
+  uint32 ecn = 4; // uint8_t
+  bool location = 5; // bool; CSV 0/1
+}
+
+message DcqcnSenderRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // DCQCN SENDER label
+  string reason = 3; // const std::string&
+  double alpha = 4; // double; public view and CSV six decimal places
+  uint64 current_rate_bps = 5; // uint64_t, bps
+  uint64 target_rate_bps = 6; // uint64_t, bps
+  uint64 bytes_since_last_increase = 7; // uint64_t, bytes
+  uint32 time_recovery_events = 8; // uint32_t
+  uint32 byte_recovery_events = 9; // uint32_t
+}
+
+message CaqmAckRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // CAQM ACK label
+  uint32 psn_start = 3; // uint32_t
+  uint32 psn_end = 4; // uint32_t
+  uint32 ce = 5; // uint8_t
+  uint32 ie = 6; // uint8_t
+  uint32 hint_e = 7; // uint16_t
+}
+
+message CaqmSenderRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // CAQM SENDER label
+  uint32 psn = 3; // uint32_t
+  uint32 sequence = 4; // uint32_t
+  uint32 in_flight = 5; // uint32_t
+  uint32 cwnd = 6; // uint32_t
+  uint32 ce = 7; // uint8_t
+  bool ie = 8; // bool; CSV 0/1
+  uint32 hint = 9; // uint16_t
+}
+
+message TpDebugRecord {
+  int64 time_ps = 1; // int64_t, ps
+  string event = 2; // TP DEBUG label
+  string reason = 3; // const std::string&
+  uint64 psn_snd_nxt = 4; // uint64_t
+  uint64 psn_snd_una = 5; // uint64_t
+  uint64 inflight_packets = 6; // uint64_t
+  uint64 max_inflight_packets = 7; // uint64_t
+  bool inflight_limited = 8; // bool; CSV 0/1
+  bool cc_limited = 9; // bool; CSV 0/1
+  bool send_window_limited = 10; // bool; CSV 0/1
+  uint32 active_segments = 11; // uint32_t
+  uint32 total_segments = 12; // uint32_t
+  uint32 ack_queue_len = 13; // uint32_t
+  uint32 cnp_queue_len = 14; // uint32_t
+}
+
+message LifecycleRecord {
+  int64 time_ns = 1; // int64_t, ns
+  uint32 owner_node = 2; // uint32_t; CSV ownerNode
+  uint64 owner_sequence = 3; // uint64_t; CSV ownerSequence
+  uint32 record_type = 4; // UbLifecycleTraceRecordType uint8_t; CSV recordType
+  uint32 resource_kind = 5; // UbLifecycleResourceKind uint8_t; CSV resourceKind
+  uint64 local_id = 6; // uint64_t; CSV localId
+  uint64 generation = 7; // uint64_t
+  uint32 subject_kind = 8; // UbLifecycleTraceSubjectKind uint8_t; CSV subjectKind
+  uint64 subject_id = 9; // uint64_t; CSV subjectId
+  uint32 event = 10; // UbLifecycleTraceEvent uint16_t
+  sint64 before = 11; // int64_t, signed counter including existing INT64_MIN sentinel
+  sint64 delta = 12; // int64_t, signed counter including existing INT64_MIN sentinel
+  sint64 after = 13; // int64_t, signed counter including existing INT64_MIN sentinel
+  uint32 outcome = 14; // UbLifecycleTraceOutcome uint16_t
+  uint32 reason = 15; // UbLifecycleTraceReason uint16_t
+  uint32 site_id = 16; // UbLifecycleTraceSite uint16_t; CSV siteId
+}
+
+message ReliableReroutingRecord {
+  int64 time_ps = 1; // int64_t, ps
+  uint32 node_id = 2; // uint32_t
+  uint32 port_id = 3; // uint32_t
+  string event = 4; // std::string
+  uint64 attempt_id = 5; // uint64_t
+  optional uint32 old_output = 6; // uint32_t, UB_REROUTING_NO_OUTPUT -> na
+  optional uint32 new_output = 7; // uint32_t, UB_REROUTING_NO_OUTPUT -> na
+  uint64 retry_packets = 8; // uint64_t
+  uint64 retry_bytes = 9; // uint64_t
+  uint64 pending_packets = 10; // uint64_t
+  uint64 pending_bytes = 11; // uint64_t
+  optional uint32 source_node = 12; // uint32_t, UB_REROUTING_NO_OUTPUT -> na
+  optional uint32 source_port = 13; // uint32_t, UB_REROUTING_NO_OUTPUT -> na
+  optional uint32 destination_node = 14; // uint32_t, UB_REROUTING_NO_OUTPUT -> na
+  optional uint32 destination_port = 15; // uint32_t, UB_REROUTING_NO_OUTPUT -> na
+  optional uint32 receive_next = 16; // uint32_t, UB_REROUTING_NO_OUTPUT -> na
+  uint32 copy = 17; // uint32_t
+  string owner = 18; // std::string
+  uint64 processing_packets = 19; // uint64_t
+  uint64 in_flight_packets = 20; // uint64_t
+  uint64 in_flight_bytes = 21; // uint64_t
+  uint64 failed_egress_packets = 22; // uint64_t
+  uint64 failed_egress_bytes = 23; // uint64_t
+  uint64 recovery_voq_packets = 24; // uint64_t
+  uint64 recovery_voq_bytes = 25; // uint64_t
+}
+
+message ReliableReroutingOccupancyRecord {
+  int64 time_ps = 1; // int64_t, ps
+  uint32 node_id = 2; // uint32_t
+  uint32 failed_port = 3; // uint32_t portId
+  string stage = 4; // std::string
+  uint64 packets = 5; // uint64_t
+  uint64 bytes = 6; // uint64_t
+  uint64 peak_packets = 7; // uint64_t
+  uint64 peak_bytes = 8; // uint64_t
+  string state = 9; // std::string
+  string event = 10; // std::string
+  string source = 11; // std::string
+}

@@ -1,0 +1,22 @@
+{
+  "baseline_main": "c7f3253ed3f26232702ab40f7991d5879a3794d0",
+  "baseline_tools": "0fec3aedb7fe778b8282a5a1257a262a80d3029d",
+  "candidate_main": "98dc554302481fa597ffde337e0337d69aadb123",
+  "candidate_tools": "09a382bdccfeaebeae07acd8e5cc44363a82f9d8",
+  "script_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+  "stage": "formal",
+  "baseline_root": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+  "candidate_root": "/home/luosichen/workspace/worktree/trace-optimization",
+  "machine": [
+    "Linux",
+    "luosichen-VMware-Virtual-Platform",
+    "7.0.0-38-generic",
+    "#38~24.04.4-Ubuntu SMP PREEMPT_DYNAMIC Mon Sep 14 16:37:11 UTC 2",
+    "x86_64"
+  ],
+  "env": {
+    "NS_LOG": null,
+    "LD_PRELOAD": null,
+    "OMP_NUM_THREADS": null
+  }
+}

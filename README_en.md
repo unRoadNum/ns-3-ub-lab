@@ -1,5 +1,10 @@
 <h1 align="center">OpenUSim</h1>
 
+Optional binary tracing: [Protobuf usage guide](doc/protobuf-trace-guide.md),
+[format and Python API](doc/trace-runlog-format.md#optional-protobuf-trace-frozen-v1),
+and [measured collection/offline costs](doc/benchmarks/protobuf-trace/README.md).
+CSV remains the default and requires no Protobuf dependency.
+
 <p align="center">
   <strong>ns-3-UB: UnifiedBus Network Simulation Framework</strong><br>
   An ns-3 simulation module based on the UnifiedBus (UB) Base Specification

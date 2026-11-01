@@ -1,0 +1,1000 @@
+{
+  "commands": [
+    {
+      "case_id": "clos-balanced-x64-warmup-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-warmup-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-warmup-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-warmup-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-1-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-1-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-1-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-1-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-2-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-2-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-2-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-2-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-3-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-3-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-3-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-3-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-4-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-4-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-4-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-4-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-5-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-5-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-balanced-x64-5-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-balanced-x64-5-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-warmup-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-warmup-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-warmup-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-warmup-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-1-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-1-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-1-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-1-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-2-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-2-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-2-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-2-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-3-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-3-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-3-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-3-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-4-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-4-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-4-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-4-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-5-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-5-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "clos-detailed-x64-5-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/clos-detailed-x64-5-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "small-minimal-x1-support-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "small-minimal-x1-support-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "small-minimal-x1-support-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-minimal-x1-support-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "small-balanced-x1-support-baseline-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "small-balanced-x1-support-candidate-csv",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "small-balanced-x1-support-protobuf",
+      "phase": "run",
+      "command": [
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/small-balanced-x1-support-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "mpi-x1-support-baseline-csv",
+      "phase": "run",
+      "command": [
+        "mpiexec",
+        "--oversubscribe",
+        "--bind-to",
+        "none",
+        "-n",
+        "2",
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-baseline-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "mpi-x1-support-candidate-csv",
+      "phase": "run",
+      "command": [
+        "mpiexec",
+        "--oversubscribe",
+        "--bind-to",
+        "none",
+        "-n",
+        "2",
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-candidate-csv",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "mpi-x1-support-protobuf",
+      "phase": "run",
+      "command": [
+        "mpiexec",
+        "--oversubscribe",
+        "--bind-to",
+        "none",
+        "-n",
+        "2",
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf",
+        "--mtp-threads=1",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/mpi-x1-support-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "hybrid-x1-support-baseline-csv",
+      "phase": "run",
+      "command": [
+        "mpiexec",
+        "--oversubscribe",
+        "--bind-to",
+        "none",
+        "-n",
+        "2",
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-baseline-csv",
+        "--mtp-threads=2",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-baseline-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/11/baseline-src",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-baseline-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "hybrid-x1-support-candidate-csv",
+      "phase": "run",
+      "command": [
+        "mpiexec",
+        "--oversubscribe",
+        "--bind-to",
+        "none",
+        "-n",
+        "2",
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-candidate-csv",
+        "--mtp-threads=2",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-candidate-csv/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-candidate-csv",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    },
+    {
+      "case_id": "hybrid-x1-support-protobuf",
+      "phase": "run",
+      "command": [
+        "mpiexec",
+        "--oversubscribe",
+        "--bind-to",
+        "none",
+        "-n",
+        "2",
+        "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf",
+        "--mtp-threads=2",
+        "--rng-run=10",
+        "--test=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf/canonical"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "output_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-protobuf-trace-benchmark/cases/hybrid-x1-support-protobuf",
+      "expected_artifacts": [
+        "run.log",
+        "metrics.json",
+        "runlog/",
+        "canonical.rank*.txt"
+      ]
+    }
+  ]
+}

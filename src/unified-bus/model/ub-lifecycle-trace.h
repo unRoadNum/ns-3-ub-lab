@@ -113,6 +113,7 @@ class UbLifecycleTrace
   public:
     using ResolvedSink = std::function<void(const std::string&)>;
     using SinkResolver = std::function<ResolvedSink(const std::string&)>;
+    using RecordSink = std::function<void(const UbLifecycleTraceRecord&)>;
 
     static constexpr int64_t NOT_APPLICABLE = INT64_MIN;
 
@@ -124,7 +125,8 @@ class UbLifecycleTrace
                           uint64_t detailSampleOffset,
                           uint32_t rank,
                           bool rankScoped,
-                          SinkResolver resolveSink);
+                          SinkResolver resolveSink,
+                          RecordSink recordSink = {});
     static void Reset();
 
     static UbLifecycleTraceLevel GetLevel();
@@ -137,6 +139,7 @@ class UbLifecycleTrace
     static void EmitBatch(const std::vector<UbLifecycleTraceRecord>& records);
     static std::string BuildMetadataJson(uint32_t rank);
     static std::string EncodeRecord(const UbLifecycleTraceRecord& record);
+    static bool HasValidEnums(const UbLifecycleTraceRecord& record);
     static const char* GetRecordHeader();
 };
 

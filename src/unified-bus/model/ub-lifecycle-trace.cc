@@ -3,6 +3,7 @@
 
 #include "ns3/abort.h"
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <map>
@@ -112,6 +113,7 @@ uint32_t g_rank = 0;
 bool g_rankScoped = false;
 std::string g_outputRoot;
 UbLifecycleTrace::SinkResolver g_resolveSink;
+UbLifecycleTrace::RecordSink g_recordSink;
 UbLifecycleTrace::ResolvedSink g_metadataSink;
 std::map<std::string, UbLifecycleTrace::ResolvedSink> g_recordSinks;
 bool g_metadataEmitted = false;
@@ -151,6 +153,15 @@ AppendRegistry(std::ostringstream& out,
     {
         out << ',';
     }
+}
+
+template <typename Enum, std::size_t Size>
+bool
+Contains(const std::array<EnumName<Enum>, Size>& registry, Enum value)
+{
+    return std::any_of(registry.begin(), registry.end(), [value](const auto& entry) {
+        return entry.value == value;
+    });
 }
 
 std::string
@@ -238,12 +249,13 @@ UbLifecycleTrace::Configure(const std::string& outputRoot,
                             uint64_t detailSampleOffset,
                             uint32_t rank,
                             bool rankScoped,
-                            SinkResolver resolveSink)
+                            SinkResolver resolveSink,
+                            RecordSink recordSink)
 {
     NS_ABORT_MSG_IF(detailSampleStride == 0, "Lifecycle detail sample stride must be non-zero");
     NS_ABORT_MSG_IF(detailSampleOffset >= detailSampleStride,
                     "Lifecycle detail sample offset must be smaller than the stride");
-    NS_ABORT_MSG_IF(level != UbLifecycleTraceLevel::OFF && !resolveSink,
+    NS_ABORT_MSG_IF(level != UbLifecycleTraceLevel::OFF && !resolveSink && !recordSink,
                     "Enabled lifecycle trace requires a sink resolver");
 
     std::lock_guard<std::mutex> guard(g_mutex);
@@ -254,6 +266,7 @@ UbLifecycleTrace::Configure(const std::string& outputRoot,
     g_rank = rank;
     g_rankScoped = rankScoped;
     g_resolveSink = std::move(resolveSink);
+    g_recordSink = std::move(recordSink);
     g_metadataSink = {};
     g_recordSinks.clear();
     g_metadataEmitted = false;
@@ -271,6 +284,7 @@ UbLifecycleTrace::Reset()
     g_rankScoped = false;
     g_outputRoot.clear();
     g_resolveSink = {};
+    g_recordSink = {};
     g_metadataSink = {};
     g_recordSinks.clear();
     g_metadataEmitted = false;
@@ -311,6 +325,10 @@ UbLifecycleTrace::PrepareOwner(uint32_t ownerNode)
         return;
     }
     std::lock_guard<std::mutex> guard(g_mutex);
+    if (g_recordSink)
+    {
+        return; // Typed streams remain lazy until their first observation.
+    }
     const std::string filename = GetRecordFilename(ownerNode);
     if (g_recordSinks.find(filename) == g_recordSinks.end())
     {
@@ -339,7 +357,7 @@ void
 UbLifecycleTrace::EmitMetadata()
 {
     std::lock_guard<std::mutex> guard(g_mutex);
-    if (g_level == UbLifecycleTraceLevel::OFF || g_metadataEmitted)
+    if (g_level == UbLifecycleTraceLevel::OFF || g_metadataEmitted || !g_resolveSink)
     {
         return;
     }
@@ -361,6 +379,16 @@ UbLifecycleTrace::GetRecordHeader()
            "subjectKind,subjectId,event,before,delta,after,outcome,reason,siteId";
 }
 
+bool
+UbLifecycleTrace::HasValidEnums(const UbLifecycleTraceRecord& record)
+{
+    return Contains(kRecordTypes, record.recordType) &&
+           Contains(kResourceKinds, record.resourceKind) &&
+           Contains(kSubjectKinds, record.subjectKind) && Contains(kEvents, record.event) &&
+           Contains(kOutcomes, record.outcome) && Contains(kReasons, record.reason) &&
+           Contains(kSites, record.site);
+}
+
 std::string
 UbLifecycleTrace::EncodeRecord(const UbLifecycleTraceRecord& record)
 {
@@ -380,11 +408,16 @@ void
 UbLifecycleTrace::Emit(const UbLifecycleTraceRecord& record)
 {
     std::lock_guard<std::mutex> guard(g_mutex);
-    if (g_level == UbLifecycleTraceLevel::OFF || !g_resolveSink)
+    if (g_level == UbLifecycleTraceLevel::OFF || (!g_resolveSink && !g_recordSink))
     {
         return;
     }
 
+    if (g_recordSink)
+    {
+        g_recordSink(record);
+        return;
+    }
     ResolveRecordSinkLocked(record.ownerNode)(EncodeRecord(record));
 }
 
@@ -392,7 +425,8 @@ void
 UbLifecycleTrace::EmitBatch(const std::vector<UbLifecycleTraceRecord>& records)
 {
     std::lock_guard<std::mutex> guard(g_mutex);
-    if (g_level == UbLifecycleTraceLevel::OFF || !g_resolveSink || records.empty())
+    if (g_level == UbLifecycleTraceLevel::OFF || (!g_resolveSink && !g_recordSink) ||
+        records.empty())
     {
         return;
     }
@@ -404,6 +438,14 @@ UbLifecycleTrace::EmitBatch(const std::vector<UbLifecycleTraceRecord>& records)
                         "Lifecycle trace batch spans multiple owner nodes");
     }
 
+    if (g_recordSink)
+    {
+        for (const auto& record : records)
+        {
+            g_recordSink(record);
+        }
+        return;
+    }
     auto& sink = ResolveRecordSinkLocked(ownerNode);
     for (const auto& record : records)
     {

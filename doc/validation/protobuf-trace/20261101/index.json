@@ -1,0 +1,659 @@
+{
+  "provenance": {
+    "tested_main_full": "c7f6e9f091c9bdbf36e5240dfd144cf2ba0fd233",
+    "tested_tools": "09a382bdccfeaebeae07acd8e5cc44363a82f9d8",
+    "documentation_tools": "2e107ba4910c3ad3689ff87797982306f1c67e0a",
+    "production_changes_in_ticket12": false,
+    "post_validation_build": "Protobuf ON, tests/MPI/MTP ON, Release, examples OFF",
+    "generated_bindings_tracked": false,
+    "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+  },
+  "commands": {
+    "on-ledger.json": [
+      {
+        "label": "full-build-on",
+        "command": [
+          "python3.12",
+          "./ns3",
+          "build",
+          "-j",
+          "4"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:30:32.889779+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:30:35.213386+00:00"
+      },
+      {
+        "label": "cpp-protobuf-trace",
+        "command": [
+          "./build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-protobuf-trace",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:30:35.213630+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:30:35.247034+00:00"
+      },
+      {
+        "label": "cpp-trace-writer",
+        "command": [
+          "./build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-writer",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:30:35.247292+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:30:40.630694+00:00"
+      },
+      {
+        "label": "cpp-lifecycle-trace",
+        "command": [
+          "./build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-lifecycle-trace",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:30:40.630968+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:30:40.651998+00:00"
+      },
+      {
+        "label": "cpp-runtime-tools",
+        "command": [
+          "./build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-runtime-tools",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:30:40.652280+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:30:40.698882+00:00"
+      },
+      {
+        "label": "cpp-parallel-lifecycle",
+        "command": [
+          "./build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-parallel-lifecycle",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:30:40.699162+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:30:40.719167+00:00"
+      },
+      {
+        "label": "cpp-mpi-dependency-visibility",
+        "command": [
+          "./build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-mpi-dependency-visibility",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:30:40.719418+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:30:41.773161+00:00"
+      },
+      {
+        "label": "fault-library",
+        "command": [
+          "mpicxx",
+          "-std=c++20",
+          "-shared",
+          "-fPIC",
+          "tests/protobuf_trace/io_fault_preload.cc",
+          "-ldl",
+          "-o",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/io-fault.so"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:30:41.773424+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:30:42.079325+00:00"
+      },
+      {
+        "label": "integration",
+        "command": [
+          "python3.12",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/protobuf_trace",
+          "-p",
+          "test_*.py",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:30:42.079667+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:31:26.634444+00:00"
+      },
+      {
+        "label": "tools",
+        "command": [
+          "python3.12",
+          "-m",
+          "unittest",
+          "trace_analysis.test_algorithm_reader",
+          "trace_analysis.test_cal_throughput",
+          "trace_analysis.test_lifecycle_reader",
+          "trace_analysis.test_mpi_archive",
+          "trace_analysis.test_path_reader",
+          "trace_analysis.test_protobuf_trace",
+          "trace_analysis.test_rerouting_reader",
+          "trace_analysis.test_statistics_publish",
+          "trace_analysis.test_task_statistics",
+          "trace_analysis.test_trace_recovery",
+          "trace_analysis.test_historical_trace",
+          "test_ub_tools",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools",
+        "started": "2026-11-02T00:31:26.634722+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:31:43.519723+00:00"
+      },
+      {
+        "label": "no-site",
+        "command": [
+          "python3.12",
+          "-S",
+          "-m",
+          "unittest",
+          "trace_analysis.test_rerouting_reader",
+          "trace_analysis.test_lifecycle_reader",
+          "trace_analysis.test_algorithm_reader",
+          "trace_analysis.test_path_reader",
+          "trace_analysis.test_task_statistics",
+          "trace_analysis.test_cal_throughput",
+          "trace_analysis.test_historical_trace.HistoricalLegacyTest",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools",
+        "started": "2026-11-02T00:31:43.520060+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:31:43.660431+00:00"
+      },
+      {
+        "label": "skills",
+        "command": [
+          "python3.12",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/openusim_skills",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:31:43.660723+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:31:43.724533+00:00"
+      }
+    ],
+    "config-ledger.json": [
+      {
+        "label": "configure-off",
+        "command": [
+          "python3.12",
+          "./ns3",
+          "configure",
+          "--enable-modules=unified-bus",
+          "--disable-examples",
+          "--enable-tests",
+          "--enable-mpi",
+          "--enable-mtp",
+          "--disable-werror",
+          "-d",
+          "release",
+          "-G",
+          "Ninja",
+          "--",
+          "-DNS3_UB_PROTOBUF_TRACE=OFF",
+          "-DCMAKE_DISABLE_FIND_PACKAGE_Protobuf=TRUE"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:32:16.432769+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:32:17.365457+00:00"
+      },
+      {
+        "label": "full-build-off",
+        "command": [
+          "python3.12",
+          "./ns3",
+          "build",
+          "-j",
+          "4"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:32:17.365679+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:32:24.177055+00:00"
+      },
+      {
+        "label": "off-link-dependencies",
+        "command": [
+          "ldd",
+          "build/lib/libns3.44-unified-bus.so"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:32:24.177308+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:32:24.184411+00:00"
+      },
+      {
+        "label": "off-trace-writer",
+        "command": [
+          "./build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-writer",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:32:24.184698+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:32:29.583682+00:00"
+      },
+      {
+        "label": "off-lifecycle-trace",
+        "command": [
+          "./build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-lifecycle-trace",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:32:29.583970+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:32:29.605140+00:00"
+      },
+      {
+        "label": "off-runtime-tools",
+        "command": [
+          "./build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-runtime-tools",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:32:29.605457+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:32:29.651694+00:00"
+      },
+      {
+        "label": "off-runner",
+        "command": [
+          "python3.12",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/protobuf_trace",
+          "-p",
+          "test_runner.py",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:32:29.651969+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:32:31.491180+00:00"
+      },
+      {
+        "label": "configure-restore-on",
+        "command": [
+          "python3.12",
+          "./ns3",
+          "configure",
+          "--enable-modules=unified-bus",
+          "--disable-examples",
+          "--enable-tests",
+          "--enable-mpi",
+          "--enable-mtp",
+          "--disable-werror",
+          "-d",
+          "release",
+          "-G",
+          "Ninja",
+          "--",
+          "-DNS3_UB_PROTOBUF_TRACE=ON",
+          "-DCMAKE_DISABLE_FIND_PACKAGE_Protobuf=FALSE",
+          "-DCMAKE_PREFIX_PATH=/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/toolchain/root/usr",
+          "-DProtobuf_PROTOC_EXECUTABLE=/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/toolchain/protoc",
+          "-DProtobuf_INCLUDE_DIR=/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/toolchain/root/usr/include"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:32:31.491475+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:32:33.455378+00:00"
+      },
+      {
+        "label": "full-build-restore-on",
+        "command": [
+          "python3.12",
+          "./ns3",
+          "build",
+          "-j",
+          "4"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:32:33.455645+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:32:34.231899+00:00"
+      }
+    ],
+    "guide-ledger.json": [
+      {
+        "label": "guide-prepare-csv",
+        "command": [
+          "/usr/bin/python3.12",
+          "-c",
+          "import os, shlex, shutil, sys\nfrom pathlib import Path\nsys.path.insert(0, '.agents/skills/openusim-run-experiment/scripts')\nfrom openusim_run_experiment.network_attribute_writer import (\n    observability_preset, write_network_attributes,\n)\nsource = Path('scratch/2nodes_single-tp')\ncase = Path(os.environ['TRACE_DEMO_CASE'])\nfor name in ('node.csv', 'topology.csv', 'routing_table.csv', 'traffic.csv', 'transport_channel.csv'):\n    if (source / name).is_file():\n        shutil.copy2(source / name, case / name)\noverrides = {}\nfor line in (source / 'network_attribute.txt').read_text().splitlines():\n    parts = shlex.split(line, comments=True)\n    if len(parts) == 3 and parts[0] in ('global', 'default'):\n        key = parts[1].replace('::InitialRTO', '::BaseRTO')  # Existing runtime alias.\n        overrides[key] = parts[2]\noverrides.update(observability_preset('balanced'))\noverrides.update(UB_TRACE_FORMAT=os.environ['TRACE_DEMO_FORMAT'], UB_PARSE_TRACE_ENABLE='false')\nwrite_network_attributes(case, explicit_overrides=overrides)\nprint(case)"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:47.321707+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:47.353740+00:00"
+      },
+      {
+        "label": "guide-run-csv",
+        "command": [
+          "/usr/bin/python3.12",
+          "./ns3",
+          "run",
+          "--no-build",
+          "scratch/ub-quick-example --case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-csv"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:47.353915+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:47.768857+00:00"
+      },
+      {
+        "label": "guide-parse-csv",
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "parse",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-csv",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-csv/reports",
+          "--format",
+          "auto",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:47.769159+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:47.933515+00:00"
+      },
+      {
+        "label": "guide-prepare-protobuf",
+        "command": [
+          "/usr/bin/python3.12",
+          "-c",
+          "import os, shlex, shutil, sys\nfrom pathlib import Path\nsys.path.insert(0, '.agents/skills/openusim-run-experiment/scripts')\nfrom openusim_run_experiment.network_attribute_writer import (\n    observability_preset, write_network_attributes,\n)\nsource = Path('scratch/2nodes_single-tp')\ncase = Path(os.environ['TRACE_DEMO_CASE'])\nfor name in ('node.csv', 'topology.csv', 'routing_table.csv', 'traffic.csv', 'transport_channel.csv'):\n    if (source / name).is_file():\n        shutil.copy2(source / name, case / name)\noverrides = {}\nfor line in (source / 'network_attribute.txt').read_text().splitlines():\n    parts = shlex.split(line, comments=True)\n    if len(parts) == 3 and parts[0] in ('global', 'default'):\n        key = parts[1].replace('::InitialRTO', '::BaseRTO')  # Existing runtime alias.\n        overrides[key] = parts[2]\noverrides.update(observability_preset('balanced'))\noverrides.update(UB_TRACE_FORMAT=os.environ['TRACE_DEMO_FORMAT'], UB_PARSE_TRACE_ENABLE='false')\nwrite_network_attributes(case, explicit_overrides=overrides)\nprint(case)"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:47.933910+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:47.965839+00:00"
+      },
+      {
+        "label": "guide-run-protobuf",
+        "command": [
+          "/usr/bin/python3.12",
+          "./ns3",
+          "run",
+          "--no-build",
+          "scratch/ub-quick-example --case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-protobuf"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:47.966123+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:48.381086+00:00"
+      },
+      {
+        "label": "guide-parse-protobuf",
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "parse",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-protobuf/reports",
+          "--format",
+          "auto",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:48.381412+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:48.746241+00:00"
+      },
+      {
+        "label": "guide-export",
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-protobuf/view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:48.746569+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:49.161608+00:00"
+      },
+      {
+        "label": "guide-filter",
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-protobuf/selected-view",
+          "--start-ps",
+          "1000",
+          "--end-ps",
+          "2000",
+          "--max-records",
+          "100",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:49.161956+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:49.527633+00:00"
+      },
+      {
+        "label": "guide-recover-complete",
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "recover",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-protobuf",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-protobuf/recovered-view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:49.527998+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:49.992959+00:00"
+      },
+      {
+        "label": "guide-custom",
+        "command": [
+          "/usr/bin/python3.12",
+          "-c",
+          "import json, os, tempfile\nfrom pathlib import Path\nfrom trace_analysis.api import open_trace\n\ncase = Path(os.environ['TRACE_DEMO_CASE'])\nsource = next((case / 'runlog/protobuf').rglob('PortTrace_*.pbtrace'))\ntotal = 0\nwith open_trace(source) as reader:\n    for record in reader:\n        total += record.fields['packet_size_bytes']\n    assert reader.status.state == 'complete'\ntarget = case / 'port-observed-bytes.json'\ntemporary = None\ntry:\n    with tempfile.NamedTemporaryFile(mode='w', dir=case, delete=False) as output:\n        temporary = Path(output.name)\n        json.dump({'observed_bytes': total}, output)\n    os.replace(temporary, target)\nfinally:\n    if temporary is not None:\n        temporary.unlink(missing_ok=True)"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:49.993286+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:50.057430+00:00"
+      },
+      {
+        "label": "guide-recover-partial",
+        "command": [
+          "/usr/bin/python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/ns-3-ub-tools/ub_tools.py",
+          "trace",
+          "recover",
+          "--file",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-damaged/PortTrace_node_5_port_1.pbtrace",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/guide-partial-view",
+          "--json"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "started": "2026-11-02T00:34:50.058456+00:00",
+        "returncode": 0,
+        "ended": "2026-11-02T00:34:50.222972+00:00"
+      }
+    ],
+    "python-matrix.json": [
+      {
+        "version": "5.29.5",
+        "path": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/toolchain/python-5.29.5/google/protobuf/__init__.py",
+        "backend": "upb",
+        "returncode": 0,
+        "command": [
+          "/usr/bin/python3.12",
+          "-S",
+          "-m",
+          "unittest",
+          "trace_analysis.test_historical_trace",
+          "-v"
+        ],
+        "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/python-5.29.5-upb.log"
+      },
+      {
+        "version": "6.33.5",
+        "path": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/toolchain/python-6.33.5/google/protobuf/__init__.py",
+        "backend": "upb",
+        "returncode": 0,
+        "command": [
+          "/usr/bin/python3.12",
+          "-S",
+          "-m",
+          "unittest",
+          "trace_analysis.test_historical_trace",
+          "-v"
+        ],
+        "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/python-6.33.5-upb.log"
+      },
+      {
+        "version": "7.35.1",
+        "path": "/home/luosichen/.local/lib/python3.12/site-packages/google/protobuf/__init__.py",
+        "backend": "upb",
+        "returncode": 0,
+        "command": [
+          "/usr/bin/python3.12",
+          "-S",
+          "-m",
+          "unittest",
+          "trace_analysis.test_historical_trace",
+          "-v"
+        ],
+        "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/python-7.35.1-upb.log"
+      },
+      {
+        "version": "7.35.1",
+        "path": "/home/luosichen/.local/lib/python3.12/site-packages/google/protobuf/__init__.py",
+        "backend": "python",
+        "returncode": 0,
+        "command": [
+          "/usr/bin/python3.12",
+          "-S",
+          "-m",
+          "unittest",
+          "trace_analysis.test_historical_trace",
+          "-v"
+        ],
+        "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/python-7.35.1-python.log"
+      },
+      {
+        "version": "3.20.3",
+        "path": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/toolchain/python-3.20.3/google/protobuf/__init__.py",
+        "backend": "python",
+        "returncode": 0,
+        "command": [
+          "/usr/bin/python3.12",
+          "-S",
+          "-c",
+          "import unittest\nfrom pathlib import Path\nfrom trace_analysis.api import open_trace\nfrom trace_analysis.trace_types import TraceDependencyError\npath=next(Path(\"testdata/protobuf/schema-1-container-1/cases/local/runlog/protobuf\").glob(\"*.pbtrace\"))\ntry: open_trace(path)\nexcept TraceDependencyError as error: print(type(error).__name__,str(error))\nelse: raise AssertionError(\"unsupported runtime accepted\")\nfrom trace_analysis.test_historical_trace import HistoricalLegacyTest\nresult=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(HistoricalLegacyTest))\nraise SystemExit(not result.wasSuccessful())\n"
+        ],
+        "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-trace/evidence/12/python-3.20.3-python.log"
+      }
+    ]
+  },
+  "archive_sha256": "dec415d5dbaecea331e5a8b6f96a1c17bd8fad2127c9ee38a51a7e9ee7faa322",
+  "members": {
+    "evidence/config-ledger.json": "812ef016cf64d2ee49dac649efbf17088d10cd131fcc3bbfc038eb45617020af",
+    "evidence/configure-off.log": "34280e27299ff13aeed7ba8d5b340208433964a37c5e512bcf77bfaf09a1299e",
+    "evidence/configure-restore-on.log": "c086f4834ab106ff15c89079f7428c7d6563635824d3df7b93977b8080fc300a",
+    "evidence/cpp-lifecycle-trace.log": "fee24c34435832240e4c40581a363539ab0a2a38bfd072207e434bb939fd222b",
+    "evidence/cpp-mpi-dependency-visibility.log": "754f4ff870e73f0d0c5f5ce91b7f6faf961ee7cdf6bd1d46faaa2fa5e91f2f47",
+    "evidence/cpp-parallel-lifecycle.log": "74697b9eb90ad09390cb2dc861449e2d255e60339406d2ef3c15e1dd384c0e18",
+    "evidence/cpp-protobuf-trace.log": "9eb08cf4127d70fc06d0ea0ea892696670381e6f21fc5671d8b81086c666a050",
+    "evidence/cpp-runtime-tools.log": "a8faf3999f9c84cc66ad59ecefc1c419d93b2d24b7b69c3be7bb73d2bf223b67",
+    "evidence/cpp-trace-writer.log": "a64bf446b8c1af37bfc6246ab4f4447b91d3b24440f38e6e1051d7ac723f2bc5",
+    "evidence/fault-library.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence/final-CMakeCache.txt": "32011f0236ee6136852a44c0fec5b09dadef20b9d2c779968382b6ddfe561de5",
+    "evidence/full-build-off.log": "144755e21ed535dce5bc85808c4684f7bd2bdc7224707b1cb4a9d7c259db5427",
+    "evidence/full-build-on.log": "2bccdfb4c16eac8680ddc8282df12227b0116eebca0d2c7ea1385fabf5ac125e",
+    "evidence/full-build-restore-on.log": "67e58e4898b3a9220431ce7e2edb3e7d0e7afff90273681120e11d9a9239fcf5",
+    "evidence/guide-custom.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence/guide-export.log": "6b8b2ca3147ffcc617c741ea8318db675fb96610ba6e41525df65bb57d42cc75",
+    "evidence/guide-filter.log": "63c4eceee8ff5f58e284465be87f7a48dc964f715fa6ff288351d051e9c2947c",
+    "evidence/guide-ledger.json": "9b43d4b0154f7524639ca57bb3d855f57a8c564faa065e470f21e60175f26f1e",
+    "evidence/guide-parse-csv.log": "b9af5eb706ef92b9b4857a9befce8209182c1e68acfc40c026efff2e2c6ca170",
+    "evidence/guide-parse-protobuf.log": "c5b11da02bb4ed1d7b5ed75fa330b23dae9d6cf5a8a88ec437e7e0a082d34857",
+    "evidence/guide-prepare-csv.log": "7d0c843c880bae1836af3062b5f7f72ff995d6ad30178511d0bf4a480f2f9c45",
+    "evidence/guide-prepare-protobuf.log": "bae2078eb139eeb0db814ca429b1ab3dd69cd4b0e1de5ee45e3c661289fec4e8",
+    "evidence/guide-recover-complete.log": "d16821695d7e298c0d44cef193ad80d752d18a8167fdc2abb12305fe3599e3bf",
+    "evidence/guide-recover-partial.log": "83b28d79620bd6647798c78930412926b1924670e9afc2f89b318ce14520a241",
+    "evidence/guide-run-csv.log": "83079c83b6b45623f077106eb1ec98684ee86ac8e1fe3fb92f8ed4c25ee5c1ba",
+    "evidence/guide-run-protobuf.log": "e6066d8f8a9aaf8869fe728d767e4ec9c48562ef81853910fcecf560a89a3e8d",
+    "evidence/integration.log": "9d617f27f7ced47fadc757ff384c958c0d96d39bd5f6396fe3c52c9e74ced6b5",
+    "evidence/no-site.log": "41ce43552fa59178cb9ffdadfdfd21d7932d38f69ea2534f625f4c529e06232d",
+    "evidence/off-lifecycle-trace.log": "fee24c34435832240e4c40581a363539ab0a2a38bfd072207e434bb939fd222b",
+    "evidence/off-link-dependencies.log": "1cbfcc993fecb3af8e78015fe9e0c91828964d1a2575bc196b6f4f9f4e71a986",
+    "evidence/off-runner.log": "bf1c61db88d78790104f7ab6d1581d1c041d87f0df04d0112dddf3f32b144713",
+    "evidence/off-runtime-tools.log": "1da0fca6b2d4897bb5e13ed1a6e57a575f8fabf5a30148d74ff55db5a983ed96",
+    "evidence/off-trace-writer.log": "31f3e3cbb6e0853ff12c08f1c163440f8a26b8247ddd6f44c871939d9cbb415e",
+    "evidence/on-ledger.json": "a707db1054153dd2c8b75a36030cec2309436cfd56f7249bdc01eb5e6f011388",
+    "evidence/provenance.json": "770e6f646b4e7a214012638be866853ce78de686d45ff1dcaf2fb8c1b5f281c1",
+    "evidence/python-3.20.3-python.log": "7c32bfd98e5cdfc9effedbb8c1ed28db2f89336e976ca3f5542e89af0760fb57",
+    "evidence/python-5.29.5-upb.log": "51fd4bef429bfe21975ead603f93c9e3f24d1c7c8d2f214b2cafe4ad5b90ce10",
+    "evidence/python-6.33.5-upb.log": "bd371270e2cb98286c005fc7c7b3807a79f22991f10f6c128067d13de75523e1",
+    "evidence/python-7.35.1-python.log": "5870bb7583a330f08efe3daed4018b741fbad868777b3544d042c6dc0dd4b723",
+    "evidence/python-7.35.1-upb.log": "f0b655fd5c7935f9f5d37806e2d48e822be44b1a9c76cad83092ff8e29b9f71b",
+    "evidence/python-matrix.json": "a5877d85ee121cd9946bae8540673d29ba3949e7a74456f42c172cbe12e75455",
+    "evidence/review.txt": "6de2eb446e31dbbf4c837859f2dda0129878aea6f3bf182aba7d7317517bbf04",
+    "evidence/skills-final.log": "16218d2e97559c1c9977755f152a698921a96d5b2cd919b8938b4405b59a76fa",
+    "evidence/skills.log": "0ea17d86454aab44f7edfb15a389dbf6830b3f9964c1c835c4187bd1c14051c7",
+    "evidence/tools.log": "cbc54fae939176820b7314b50e405466fb4efcba2374bb541bd1552d723b6b2a",
+    "parallel/main-failure-ledger.json": "0f08a037846fe3e60fee5b854712497b64ca43a429d93cf532e8ddadde740b41",
+    "parallel/worker-failure-ledger.json": "7acdd8d0ea499c8e654113a26686155e7c8a96bf69f0f81d347a8dc246adb3a7",
+    "commands/validate12-on.py": "3997a173f1d546ff968db97b69da4cec6f1d85583870f0d7fffc4cb3951448be",
+    "commands/validate12-config.py": "f2e888da5db06f9704ef4a9e0624bfe8d6908701456e464943368498d9287dff",
+    "commands/matrix12.py": "a03cf4653ff85e24202a2419c54590e381d2c57d9d86efd399af51d66a67b603",
+    "commands/validate12-docs.py": "f992617ee1929e803680065624f29e76fb3f09fd3ca48158d982f6d8d67f6ea9"
+  },
+  "known_not_pass": [
+    "pcap-file missing known.pcap: ticket01 failure, not rerun",
+    "broader unified-bus-examples Clos DAG local/MPI canonical: ticket09 failure; later cases unrun, not rerun"
+  ],
+  "scope": "Affected V1-V9 acceptance, not a clean repository-wide ./test.py claim"
+}

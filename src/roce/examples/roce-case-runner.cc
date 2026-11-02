@@ -15,6 +15,7 @@
 #include "ns3/uinteger.h"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cmath>
 #include <fstream>
@@ -56,6 +57,10 @@ struct PortStats
     uint64_t frames{0}, frameBytes{0}, wireNs{0}, pauses{0};
     int64_t firstTxNs{-1};   //!< First frame start, or -1 for an idle port (ns).
     int64_t lastTxEndNs{-1}; //!< Last frame serialization end, or -1 for an idle port (ns).
+    int64_t firstPfcAssertNs{-1}, firstPfcResumeNs{-1};
+    uint64_t pauseEpisodes{0}, pausedPriorityNs{0};
+    std::array<std::optional<int64_t>, 8> pauseStarts;
+    std::array<int64_t, 8> pauseDeadlines{};
     DataRate rate;
 
     void Tx(Ptr<const Packet> frame)
@@ -72,9 +77,43 @@ struct PortStats
         wireNs += duration;
     }
 
-    void Pfc(uint8_t, uint16_t quanta, Time)
+    void Pfc(uint8_t priority, uint16_t quanta, Time deadline)
     {
+        const auto now = Simulator::Now().GetNanoSeconds();
         pauses += quanta != 0;
+        auto& eventTime = quanta != 0 ? firstPfcAssertNs : firstPfcResumeNs;
+        if (eventTime < 0)
+        {
+            eventTime = now;
+        }
+        auto& start = pauseStarts.at(priority);
+        if (quanta != 0)
+        {
+            if (!start)
+            {
+                start = now;
+                ++pauseEpisodes;
+            }
+            pauseDeadlines.at(priority) = deadline.GetNanoSeconds();
+        }
+        else if (start)
+        {
+            pausedPriorityNs += now - *start;
+            start.reset();
+        }
+    }
+
+    uint64_t PausedPriorityNs(int64_t now) const
+    {
+        auto total = pausedPriorityNs;
+        for (uint32_t i = 0; i < pauseStarts.size(); ++i)
+        {
+            if (pauseStarts[i])
+            {
+                total += std::max<int64_t>(0, std::min(now, pauseDeadlines[i]) - *pauseStarts[i]);
+            }
+        }
+        return total;
     }
 };
 
@@ -84,6 +123,7 @@ struct EndpointStats
     uint64_t executions{0}, cnpRx{0}, rateCuts{0}, badContext{0};
     uint64_t lineRate{0};
     uint32_t worker{0};
+    int64_t firstCnpTxNs{-1}, firstCnpRxNs{-1}, firstRateCutNs{-1};
 
     void CheckOwner()
     {
@@ -107,23 +147,45 @@ struct EndpointStats
     {
         CheckOwner();
         cnpRx += !tx;
+        auto& eventTime = tx ? firstCnpTxNs : firstCnpRxNs;
+        if (eventTime < 0)
+        {
+            eventTime = Simulator::Now().GetNanoSeconds();
+        }
     }
 
     void Rate(uint32_t, double, uint64_t current, uint64_t)
     {
         CheckOwner();
         rateCuts += current < lineRate;
+        if (current < lineRate && firstRateCutNs < 0)
+        {
+            firstRateCutNs = Simulator::Now().GetNanoSeconds();
+        }
     }
 };
 
 struct SwitchStats
 {
     uint64_t marks{0};
+    uint64_t peakIngressQueueBytes{0};
+    int64_t firstMarkNs{-1};
+    uint64_t firstMarkBacklogBytes{0};
     std::map<uint32_t, uint64_t> drops;
 
-    void Mark(uint32_t, uint32_t, uint64_t, double)
+    void Ingress(uint32_t, uint32_t, uint64_t bytes)
+    {
+        peakIngressQueueBytes = std::max(peakIngressQueueBytes, bytes);
+    }
+
+    void Mark(uint32_t, uint32_t, uint64_t backlogBytes, double)
     {
         ++marks;
+        if (firstMarkNs < 0)
+        {
+            firstMarkNs = Simulator::Now().GetNanoSeconds();
+            firstMarkBacklogBytes = backlogBytes;
+        }
     }
 
     void Drop(Ptr<const Packet>, uint32_t reason)
@@ -251,7 +313,8 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
                  "SERIAL, MTP, MPI (2 ranks), or HYBRID (2 ranks with MTP)",
                  execution);
     cmd.AddValue("mtp-threads", "Worker threads per process for MTP/HYBRID", mtpThreads);
-    cmd.AddValue("flow-stats-file", "Optional sparse unique-arrival WRITE payload CSV (SERIAL)",
+    cmd.AddValue("flow-stats-file",
+                 "Optional sparse unique-arrival WRITE payload CSV (SERIAL)",
                  flowStatsFile);
     cmd.AddValue("flow-bin-ns", "Receiver throughput bin width in ns", flowBinNs);
     cmd.Parse(argc, argv);
@@ -892,7 +955,8 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
         for (uint32_t i = 0; i < ports.size(); ++i)
         {
             ports[i]->TraceConnectWithoutContext(
-                "PhyRxEnd", MakeCallback(&RoceCaseFlowStats::Receive, &flowStats[i]));
+                "PhyRxEnd",
+                MakeCallback(&RoceCaseFlowStats::Receive, &flowStats[i]));
         }
     }
     std::vector<PortStats> stats(ports.size() * 2);
@@ -900,6 +964,9 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
     SwitchStats switchStats;
     sw->TraceConnectWithoutContext("EcnMarked", MakeCallback(&SwitchStats::Mark, &switchStats));
     sw->TraceConnectWithoutContext("Drop", MakeCallback(&SwitchStats::Drop, &switchStats));
+    sw->GetQueueManager()->TraceConnectWithoutContext(
+        "IngressQueueOccupancyBytes",
+        MakeCallback(&SwitchStats::Ingress, &switchStats));
     for (uint32_t i = 0; i < ports.size(); ++i)
     {
         for (auto [device, index] :
@@ -1033,7 +1100,9 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
                << " wire_bytes=" << port.frameBytes + 20 * port.frames
                << " wire_time_ns=" << port.wireNs << " pfc_pauses=" << port.pauses
                << " rate_bps=" << port.rate.GetBitRate() << " first_tx_ns=" << port.firstTxNs
-               << " last_tx_end_ns=" << port.lastTxEndNs << '\n';
+               << " last_tx_end_ns=" << port.lastTxEndNs
+               << " pfc_pause_episodes=" << port.pauseEpisodes << " pfc_paused_priority_ns="
+               << port.PausedPriorityNs(Simulator::Now().GetNanoSeconds()) << '\n';
     }
     for (uint32_t i = 0; i < endpointStats.size(); ++i)
     {
@@ -1053,12 +1122,43 @@ ns3::RunRoceCaseRunner(int argc, char* argv[])
     }
     if (!mpiMode || rank == 0)
     {
-        report << "SWITCH ecn_marks=" << switchStats.marks;
+        report << "SWITCH ecn_marks=" << switchStats.marks
+               << " peak_ingress_queue_bytes=" << switchStats.peakIngressQueueBytes;
         for (const auto& [reason, count] : switchStats.drops)
         {
             report << " drop_" << reason << '=' << count;
         }
         report << '\n';
+        auto firstEvent = [](const std::vector<int64_t>& times) {
+            int64_t result = -1;
+            for (int64_t time : times)
+            {
+                if (time >= 0 && (result < 0 || time < result))
+                {
+                    result = time;
+                }
+            }
+            return result;
+        };
+        std::vector<int64_t> cnpTx, cnpRx, rateCut, pfcAssert, pfcResume;
+        for (const auto& endpoint : endpointStats)
+        {
+            cnpTx.push_back(endpoint.firstCnpTxNs);
+            cnpRx.push_back(endpoint.firstCnpRxNs);
+            rateCut.push_back(endpoint.firstRateCutNs);
+        }
+        for (const auto& port : stats)
+        {
+            pfcAssert.push_back(port.firstPfcAssertNs);
+            pfcResume.push_back(port.firstPfcResumeNs);
+        }
+        report << "TIMELINE first_mark_ns=" << switchStats.firstMarkNs
+               << " first_mark_backlog_bytes=" << switchStats.firstMarkBacklogBytes
+               << " first_cnp_tx_ns=" << firstEvent(cnpTx)
+               << " first_cnp_rx_ns=" << firstEvent(cnpRx)
+               << " first_rate_cut_ns=" << firstEvent(rateCut)
+               << " first_pfc_assert_ns=" << firstEvent(pfcAssert)
+               << " first_pfc_resume_ns=" << firstEvent(pfcResume) << '\n';
         if (faultLink)
         {
             report << "FAULT mode=" << fault << " hits=" << faultLink->hits

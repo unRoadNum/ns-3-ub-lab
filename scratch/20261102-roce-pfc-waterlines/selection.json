@@ -1,0 +1,27 @@
+{
+  "selected_case_ids": [
+    "refine-late-xlarge-c10-t5-r1",
+    "refine-late-xlarge-c10-t5-r2",
+    "refine-late-xlarge-c10-t5-r3"
+  ],
+  "control_case_id": "highwaterline-late-xlarge-r1",
+  "overrides": {
+    "KminBytes": "32768",
+    "KmaxBytes": "65536",
+    "PfcXoffBytes": "262144",
+    "PfcXonBytes": "131072",
+    "PfcEnabled": "1",
+    "CnpIntervalNs": "10000",
+    "RateIncreaseTimerNs": "5000",
+    "RateAi": "40Mbps",
+    "AlphaGain": "0.0625",
+    "AlphaUpdateIntervalNs": "5000"
+  },
+  "ecn_profile": "late",
+  "pfc_profile": "xlarge",
+  "dcqcn_profile": "C10/T5/AI40Mbps",
+  "reason": "All three long-flow repeats satisfy throughput/fairness/integrity goals with 5 PFC updates and one applied pause episode; the original 1 MiB short demo also retains 97.87 Gbps.",
+  "original_mean_pfc_updates": 5080.666666666667,
+  "selected_mean_pfc_updates": 5,
+  "pfc_updates_reduction_fraction": 0.9990158771814722
+}

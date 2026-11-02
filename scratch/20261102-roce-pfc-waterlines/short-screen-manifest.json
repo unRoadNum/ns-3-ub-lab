@@ -1,0 +1,128 @@
+[
+  {
+    "case_id": "short-late-large-c5-t2",
+    "overrides": {
+      "KminBytes": "32768",
+      "KmaxBytes": "65536",
+      "PfcXoffBytes": "131072",
+      "PfcXonBytes": "65536",
+      "PfcEnabled": "1",
+      "CnpIntervalNs": "5000",
+      "RateIncreaseTimerNs": "2000",
+      "RateAi": "40Mbps",
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/short-late-large-c5-t2",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "short-late-xlarge-c5-t2",
+    "overrides": {
+      "KminBytes": "32768",
+      "KmaxBytes": "65536",
+      "PfcXoffBytes": "262144",
+      "PfcXonBytes": "131072",
+      "PfcEnabled": "1",
+      "CnpIntervalNs": "5000",
+      "RateIncreaseTimerNs": "2000",
+      "RateAi": "40Mbps",
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/short-late-xlarge-c5-t2",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "short-late-large-c10-t5",
+    "overrides": {
+      "KminBytes": "32768",
+      "KmaxBytes": "65536",
+      "PfcXoffBytes": "131072",
+      "PfcXonBytes": "65536",
+      "PfcEnabled": "1",
+      "CnpIntervalNs": "10000",
+      "RateIncreaseTimerNs": "5000",
+      "RateAi": "40Mbps",
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/short-late-large-c10-t5",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "short-late-xlarge-c10-t5",
+    "overrides": {
+      "KminBytes": "32768",
+      "KmaxBytes": "65536",
+      "PfcXoffBytes": "262144",
+      "PfcXonBytes": "131072",
+      "PfcEnabled": "1",
+      "CnpIntervalNs": "10000",
+      "RateIncreaseTimerNs": "5000",
+      "RateAi": "40Mbps",
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/short-late-xlarge-c10-t5",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "short-high-xlarge-c10-t2",
+    "overrides": {
+      "KminBytes": "65536",
+      "KmaxBytes": "131072",
+      "PfcXoffBytes": "262144",
+      "PfcXonBytes": "131072",
+      "PfcEnabled": "1",
+      "CnpIntervalNs": "10000",
+      "RateIncreaseTimerNs": "2000",
+      "RateAi": "40Mbps",
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/short-high-xlarge-c10-t2",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  },
+  {
+    "case_id": "short-high-xlarge-c10-t5",
+    "overrides": {
+      "KminBytes": "65536",
+      "KmaxBytes": "131072",
+      "PfcXoffBytes": "262144",
+      "PfcXonBytes": "131072",
+      "PfcEnabled": "1",
+      "CnpIntervalNs": "10000",
+      "RateIncreaseTimerNs": "5000",
+      "RateAi": "40Mbps",
+      "AlphaGain": "0.0625",
+      "AlphaUpdateIntervalNs": "5000"
+    },
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/short-high-xlarge-c10-t5",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ]
+  }
+]

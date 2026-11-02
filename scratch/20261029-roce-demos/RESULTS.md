@@ -1,6 +1,6 @@
 # RoCE demo 实测结果
 
-最终复验时间：2026-10-30 09:52（UTC+08:00）。本机 macOS/arm64，使用已有 default 构建的 `roce-quick-example`。四个场景均为 5 端点、单交换机、预配置 RC QP；`run.py` 顺序运行后退出 0，四例的 `prediction_matched` 均为 `true`。本次将 DCQCN 扫描选出的三个实例参数应用于 `02-incast`，其他三例指标与任务 13 收尾时一致。长流和逐流公平性证据见 [DCQCN 扫描结果](../20261030-roce-dcqcn-sweep/RESULTS.md)。
+`01-line-rate`、`03-mixed-bidirectional` 和 `04-loss-recovery` 最终复验于 2026-10-30；`02-incast` 于 2026-11-02 使用最终 ECN/PFC 水线组合复验。本机 macOS/arm64，使用 default 构建的 `roce-quick-example`。四个场景均为 5 端点、单交换机、预配置 RC QP；四例均满足各自预测。长流水线、公平性和 pause 次数证据见 [ECN/PFC 水线扫描结果](../20261102-roce-pfc-waterlines/RESULTS.md)。
 
 ## 指标与结果
 
@@ -16,7 +16,7 @@
 | `04-loss-recovery` | 12.80 | 0.1203 | 4/4 | 4 | 8 | 是 |
 
 - `01-line-rate`：PORT9 利用率超过预测的 0.98，payload goodput 位于预测的 95–100 Gbps。操作窗口为 344135 ns；交换机丢包数为 0。
-- `02-incast`：ECN 标记 1017 次，接收 CNP 28 次，低于链路线速的速率更新 296 次，端口 PFC 暂停合计 52 次。出口利用率超过预测的 0.50，goodput 小于出口 100 Gbps 容量；交换机丢包数为 0。`rate_cuts` 是现有报告中的低于线速更新计数，不等同于逐次速率下降次数。
+- `02-incast`：RngRun1 的 ECN 标记1009次，接收CNP136次，低于链路线速的速率更新672次，非零PFC更新20次、独立pause区间4段。4个操作成功，释放8个本地QP，PORT9 busy ratio为1.0000，payload goodput为97.87 Gbps，交换机丢包为0。RngRun1/2/3的goodput相同，PFC更新分别为20/21/20。`rate_cuts` 是低于线速更新计数；非零PFC更新包含refresh，不等同于独立暂停区间或累计暂停时长。
 - `03-mixed-bidirectional`：Write、Send、Read、CAS、FAA 各成功 8 次，完成字节与请求字节一致。所有端点 `owner_errors=0`，80 个本地 QP 释放。其 goodput 跨多个方向，并包含 Atomic 延迟提交前的等待时间。
 - `04-loss-recovery`：`FAULT mode=DROP_DATA hits=1`；PORT0 发送 384 帧，超过两个原始 Write 共 256 帧，表明发生重放。丢包操作在 1065962 ns 完成；其余三个操作分别在 87336、44589、12581 ns 完成，均早于丢包操作。目标总执行数为 4，所有端点 `owner_errors=0`，8 个本地 QP 释放。故障发生在测试注入路径；交换机丢包计数为 0。
 
@@ -28,9 +28,9 @@
 | --- | ---: | ---: | ---: | ---: | --- | --- |
 | 首轮 | 65535 | 10 µs | 0.2716 | 26.63 | 4/4 | 否：利用率低于 0.50 |
 | 任务 13 收尾配置 | 4096 | 50 µs | 0.5497 | 53.86 | 4/4 | 是 |
-| 当前 DCQCN 调优配置 | 4096 | 50 µs | 1.0000 | 97.87 | 4/4 | 是 |
+| DCQCN/PFC 最终水线组合 | 4096 | 10 µs | 1.0000 | 97.87 | 4/4 | 是 |
 
-从首轮到任务 13 收尾同时调整了 PFC quanta 和 CNP 间隔，不能分别归因于某一参数。当前 `roce.conf` 进一步设置 `AlphaGain=0.0625`、`AlphaUpdateIntervalNs=5000`、`RateAi=400Mbps`；这三个参数由独立的长流扫描和错峰复验选出，详见上述扫描结果。短流 goodput 本身不说明持续公平性，也不能据此宣称最优配置。
+最终demo配置为CNP间隔10 µs、增速timer 5 µs、`AlphaGain=0.0625`、`AlphaUpdateIntervalNs=5000`、`RateAi=40Mbps`、ECN `Kmin/Kmax=32/64 KiB`、PFC `XOFF/XON=256/128 KiB`。128 MiB/流、16个流水Write、2 ms错峰的三次确认均为零丢包，稳定吞吐98.104–98.107 Gbps，稳定Jain为0.999147–0.999801，100 µs分箱Jain p10为0.991538–0.992683，非零PFC更新均为5次且只有1段实际pause。相对原8/16 KiB ECN、64/32 KiB PFC组合的平均5080.7次更新减少99.90%。完整操作goodput为94.663–95.310 Gbps，启动和尾部有代价；8 MiB同步、16个Write档的稳定吞吐约83.7 Gbps，未达调优目标。流长结果与实时图见[水线扫描报告](../20261102-roce-pfc-waterlines/RESULTS.md)。短流结果不用于推断长期公平性。
 
 ## 运行命令与证据
 
@@ -44,7 +44,8 @@ python3.12 scratch/20261029-roce-demos/run.py
 本机原始证据存于以下目录，日志与机器可读汇总按仓库约定不纳入版本控制：
 
 - `scratch/20261029-roce-demos/results/summary.json` 及同目录四个 `<case>.log`：当前四例指标、逐项预测检查和模拟器报告。
-- `scratch/20261030-roce-dcqcn-sweep/results/`：79 例已完成扫描及确认的 CSV/日志/JSON、每流吞吐 PNG/SVG、`final-validation.json`，其中 `final-short/` 对应当前 incast 配置。
+- `scratch/20261102-roce-pfc-waterlines/results/`：135次水线/恢复/流长扫描的CSV/日志/JSON、最终构建和套件日志、`validation.json`、`cli-validation.json`；`short-final/`为当前1 MiB配置的三个RngRun。
+- `scratch/20261030-roce-dcqcn-sweep/results/`：79例先前参数扫描及确认的CSV/日志/JSON、每流吞吐PNG/SVG和`final-validation.json`；`final-short/`为该轮参数的历史证据。
 - `.scratch/roce-rc/validation/demo-20261029/initial-demo-results/`：首轮四例汇总，包括 incast 未匹配的结果。
 - `.scratch/roce-rc/validation/demo-20261029/incast-feedback-50us/`：最终 incast 参数的定向运行结果。
 - `.scratch/roce-rc/validation/demo-20261029/`：`final-build.log`、`final-network.log`、`entry-validation-runs.json` 及新旧入口输出对照。

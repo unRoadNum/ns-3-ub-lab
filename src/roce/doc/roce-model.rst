@@ -154,6 +154,19 @@ retention after traffic finishes and includes gaps between transmitted frames.
 The quick demo runner separately computes payload goodput over the operation
 submission-to-completion window. It does not divide bytes by ``StopTimeNs``.
 
+The appended ``pfc_pause_episodes`` counts transitions into an applied pause for
+each port/priority; nonzero refreshes extend the current episode.  The appended
+``pfc_paused_priority_ns`` sums those pause intervals across priorities, clipped
+to the simulation stop time.  A zero-quanta resume or timer expiry ends an
+interval.  This is applied pause time, not a measurement of blocked useful work.
+``pfc_pauses`` continues to count every nonzero update, including refreshes.
+``SWITCH peak_ingress_queue_bytes`` is the maximum observed occupancy of any
+one ingress queue, using the existing QueueManager trace.  ``TIMELINE`` reports
+the first ECN mark, CNP TX/RX, below-line-rate update and applied PFC assert/resume
+times; an absent event is -1.  Its PFC time is when the device applies the
+received pause, not when the switch first crosses XOFF.  In MPI these endpoint
+event minima include only endpoints local to the reporting rank.
+
 For SERIAL Write-only experiments, ``--flow-stats-file=path.csv`` enables an
 optional receiver observer; ``--flow-bin-ns=10000`` sets its bin width. The sparse
 CSV reports unique and duplicate payload bytes per source/destination QP and

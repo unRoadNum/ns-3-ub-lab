@@ -85,11 +85,16 @@ The RoCE-only quick entry uses the same driver without a protocol selector:
    $ python3.12 ./ns3 run --no-build \
        'scratch/roce-quick-example --case-path=scratch/20261029-roce-demos/01-line-rate'
 
-``scratch/20261029-roce-demos/README.md`` documents four five-endpoint cases:
+``scratch/roce-demos/README.md`` is the stable index for the RoCE examples and
+experiment packages. The four runnable five-endpoint cases are documented in
+``scratch/20261029-roce-demos/README.md``:
 16-QP line-rate aggregation, oversubscribed incast with ECN/DCQCN/PFC,
 bidirectional mixed operations, and reliable recovery after a data-frame loss.
 Each case records predictions and has a standard-library runner that saves
-reports and compares observed completion and network metrics with those predictions.
+reports and compares observed completion and network metrics with those
+predictions. These examples use ``roce-quick-example`` and the RoCE runner,
+``RoceNetDevice``, and ``RoceSwitch``. They read ``roce.conf`` and
+``workload.txt``; they do not use the Unified Bus traffic/TP case path.
 
 The formal mixed case uses two 100-Gbps sources and an 8-Gbps target on one
 switch, four paired QPs, three priorities and eight Write/Send/Read/CAS/FAA

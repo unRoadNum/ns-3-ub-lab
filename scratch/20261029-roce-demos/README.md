@@ -1,5 +1,6 @@
 # RoCE 专用演示用例
 
+RoCE demo 与实验目录总索引见 [scratch/roce-demos](../roce-demos/README.md)。
 当前ECN/PFC水线、恢复参数、8/32/64/128 MiB流长确认和实时公平份额图见[水线联合扫描](../20261102-roce-pfc-waterlines/RESULTS.md)。此前的间隔调优见[联合扫描结果](../20261030-roce-dcqcn-timers/RESULTS.md)。本目录 `02-incast` 为1 MiB短负载。
 
 更多流长和参数组合见 [256KiB–128MiB、稳定窗口Jain与逐流吞吐](../20261030-roce-dcqcn-lengths/RESULTS.md)，包含439次仿真与三随机运行范围。

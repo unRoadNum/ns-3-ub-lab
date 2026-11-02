@@ -253,6 +253,61 @@ def selected_time_series(rows):
     plt.close(fig)
 
 
+def selected_final_time_series(rows):
+    selection = json.loads((ROOT / "selection.json").read_text())
+    by_id = {r["case_id"]: r for r in rows}
+    selected = [by_id[case_id] for case_id in selection["selected_case_ids"]]
+    if len(selected) != 3 or any(r.get("status") != "success" or not r.get("measurement_valid")
+                                 for r in selected):
+        raise ValueError("final time series requires all three valid selected runs")
+    base.RESULTS = ROOT / "results"
+    runs = []
+    for row in selected:
+        x, flows = base.load(row["case_id"])
+        runs.append((row, x, flows))
+    count = min(len(x) for _, x, _ in runs)
+    if any(not np.array_equal(runs[0][1][:count], x[:count]) for _, x, _ in runs[1:]):
+        raise ValueError("selected runs do not share aligned 100 us bins")
+
+    flow_runs = np.stack([flows[:, :count] for _, _, flows in runs])
+    mean_flows = flow_runs.mean(axis=0)
+    low_flows = flow_runs.min(axis=0)
+    high_flows = flow_runs.max(axis=0)
+    x = runs[0][1][:count]
+
+    fig, ax = plt.subplots(figsize=(12, 5.2), constrained_layout=True)
+    for source in range(4):
+        color = COLORS[source]
+        for flows in flow_runs:
+            ax.plot(x, flows[source], color=color, lw=.7, alpha=.2)
+        ax.fill_between(x, low_flows[source], high_flows[source], color=color, alpha=.13,
+                        linewidth=0)
+        ax.plot(x, mean_flows[source], color=color, ls=base.STYLES[source], lw=1.8,
+                label=f"流 {source}：三次均值")
+
+    active_start = max(row["common_active_start_ns"] for row, _, _ in runs) / 1e6
+    active_end = min(row["common_active_end_ns"] for row, _, _ in runs) / 1e6
+    fair_payload = 100 * 4096 / 4178 / 4
+    ax.hlines(fair_payload, active_start, active_end, color="#555555", ls=(0, (5, 3)),
+              lw=1.1, label=f"四流线路公平份额（payload）{fair_payload:.2f} Gbps")
+    steady_start = max(row["steady_start_ns"] for row, _, _ in runs) / 1e6
+    steady_end = min(row["steady_end_ns"] for row, _, _ in runs) / 1e6
+    ax.axvspan(steady_start, steady_end, color="#BBBBBB", alpha=.18,
+               label="三次运行共同统计窗口")
+    ax.set_xlim(0, x[-1] + .05)
+    ax.set_ylim(0, 105)
+    ax.set_xlabel("仿真时间（ms）")
+    ax.set_ylabel("每流唯一到达 payload（Gbps）")
+    ax.legend(frameon=False, ncol=3, loc="upper center", fontsize=9)
+    base.style(ax)
+    ax.set_title("最终配置 CNP 10 µs / 增速间隔 5 µs / RateAi 40 Mbps\n"
+                 "四流 128 MiB 错峰 incast；100 µs 分箱，粗线为三次 RngRun 均值，浅色带为观测范围")
+    for extension in ("png", "svg"):
+        fig.savefig(ROOT / f"selected-final-flow-throughput.{extension}", dpi=180,
+                    bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
 def length_response(rows):
     samples = [r for r in rows if r["block_id"] == "length"]
     if not samples:
@@ -302,6 +357,7 @@ def main():
     time_series(rows)
     recovery_response(rows)
     selected_time_series(rows)
+    selected_final_time_series(rows)
     length_response(rows)
     for path in ROOT.glob("*.svg"):
         path.write_text("\n".join(line.rstrip() for line in path.read_text().splitlines()) + "\n")

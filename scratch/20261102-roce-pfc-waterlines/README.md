@@ -1,5 +1,6 @@
 # ECN/PFC 水线扫描
 
+本仓库 RoCE demo 与实验目录索引见 [scratch/roce-demos](../roce-demos/README.md)。
 固定 `02-incast` 长流工作负载，比较 ECN/PFC 水线与 CNP/恢复间隔、AI增幅的配合；再用同步流长和原短流确认。实验解释和完整负结果见 [RESULTS.md](RESULTS.md)。
 
 最终选择ECN32/64 KiB、PFC256/128 KiB、CNP10 µs、增速5 µs、AI40 Mbps。可直接运行的128 MiB错峰输入在[selected-incast](selected-incast/experiment-spec.md)。135次登记运行、6次短流筛选及最终三个短流RngRun各自留存；图表包含25 Gbps线路公平份额参考。

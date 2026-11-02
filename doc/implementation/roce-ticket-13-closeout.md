@@ -118,3 +118,30 @@ python3.12 -m unittest discover -s scratch/20261102-roce-pfc-waterlines -p test_
 ### 本次补充的限制
 
 验证覆盖四条Write流、单交换机、当前低延迟和固定PFC；未覆盖更大incast、其他RTT、动态PFC、多优先级或真实RNIC。8 MiB同步档未达吞吐目标；稳定窗口与完整操作goodput分开报告。100 µs箱不能证明微秒级平滑，未保存连续队列或完整alpha轨迹。PSN去重限单周期，本次最大128 MiB/流。全仓库单元测试和DCQCN论文复现未执行。
+
+## 2026-11-02：固定2 µs增速间隔的RateAi补充
+
+实现提交：`c0c89361ac39e5ad8c0e7cfb0ce343b05ed0a7d0`。
+
+在原逐流图左侧的ECN32/64 KiB、PFC256/128 KiB、CNP10 µs、增速2 µs条件下，仅改变RateAi。10/20/40/100/200/400 Mbps各运行RngSeed1/RngRun1/2/3；四流128 MiB、16个流水Write、2 ms错峰。18次均64操作/执行成功、每流134217728唯一字节、8个本地QP释放、交换机零丢包。三次AI400重新观测，旧指标与对应历史对照精确相同。
+
+| RateAi Mbps | 稳定payload Gbps均值 | 稳定Jain均值 | PFC更新均值 | 四源累计暂停ms均值 |
+| ---: | ---: | ---: | ---: | ---: |
+| 400 | 98.109 | 1.000000 | 5916.3 | 48.347 |
+| 200 | 98.108 | 0.999705 | 485.0 | 3.936 |
+| 100 | 98.107 | 0.999732 | 344.3 | 2.782 |
+| 40 | 98.107 | 0.999801 | 282.0 | 2.280 |
+| 20 | 98.108 | 0.999782 | 261.7 | 2.105 |
+| 10 | 98.107 | 0.999495 | 244.3 | 1.956 |
+
+AI400→10使PFC更新减少95.87%、累计暂停减少95.95%；完整操作goodput为96.703 Gbps，对照97.974 Gbps。AI10仍有65–66段pause；六档入口单队列峰值均为270270 B。降低AI减少暂停，对本次最高入口峰值无改善。
+
+原1 MiB同步四Write补跑AI10/40/400各3次，九次均完整无损、97.8686 Gbps、80次PFC更新/16段pause，累计暂停约712 µs。按性能合格且尽量少PFC的目标，当前最终demo继续采用同水线/CNP的**5 µs、AI40 Mbps**：长流5次更新/1段pause、累计43.010–43.229 µs；原短流20/21/20次更新/4段pause。这是跨timer的补充选择依据，单因素效应只由本轮2 µs矩阵计算。
+
+主矩阵现153次：150完整无损、134性能匹配、16性能不匹配、3次旧PFC-off诊断失败；九次新短流单独登记。输入、原始口径、全部重复、每流吞吐及Jain/p10、范围和负结果见[单因素报告](../../scratch/20261102-roce-pfc-waterlines/ai-only-analysis.md)。[六档实时曲线](../../scratch/20261102-roce-pfc-waterlines/ai-only-flow-throughput.png)展示25 Gbps线路fair share，[响应图](../../scratch/20261102-roce-pfc-waterlines/ai-only-response.png)展示均值和三个重复的观察范围。
+
+本轮quick和全量构建串行退出0（no work），8项恢复/异常测试、Python语法、prepare幂等及完成后零重跑、暂存diff空白检查通过。18份flow.csv独立复算相等，长短流同组配置仅RateAi不同；9个AI短流及原6个短流筛选真实重放的指标一致。两PNG已检查中文、单位、图例、窗口和数据范围，SVG同步导出。Spec/数值和Standards最终独立只读复审均为0项剩余finding。
+
+分析CSV记录每指标有效n、失败和缺少的RngRun；完整三次图在重复或指标不全时明确报错。短流observer截断/缺失字段留存解析错误和日志、继续后续case，整轮返回非零。本地证据为`scratch/20261102-roce-pfc-waterlines/results/ai-only-validation.json`、`ai-only-readonly-review.md`、`ai-default-regression/validation.json`及逐例输出。
+
+本轮只改实验脚本、输入和结果文档，协议源码、默认值和现有demo输入沿用前一实现，先前四demo及系统套件证据继续适用。仍限于四流单交换机与当前RTT；每档3次，100 µs箱看不到微秒级振荡，pause累计时间不等于应用阻塞时间。未记录每次内部恢复阶段，不能断言HyperAI从未触发，也未验证低于10 Mbps或更大incast的最优点。

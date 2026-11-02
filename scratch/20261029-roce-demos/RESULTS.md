@@ -44,7 +44,7 @@ python3.12 scratch/20261029-roce-demos/run.py
 本机原始证据存于以下目录，日志与机器可读汇总按仓库约定不纳入版本控制：
 
 - `scratch/20261029-roce-demos/results/summary.json` 及同目录四个 `<case>.log`：当前四例指标、逐项预测检查和模拟器报告。
-- `scratch/20261102-roce-pfc-waterlines/results/`：135次水线/恢复/流长扫描的CSV/日志/JSON、最终构建和套件日志、`validation.json`、`cli-validation.json`；`short-final/`为当前1 MiB配置的三个RngRun。
+- `scratch/20261102-roce-pfc-waterlines/results/`：153次水线/恢复/流长及固定2 µs AI扫描的CSV/日志/JSON、构建和套件日志；`short-final/`为当前1 MiB配置的三个RngRun，`ai-short/`为九次固定2 µs短流确认。新实验验证为`ai-only-validation.json`。
 - `scratch/20261030-roce-dcqcn-sweep/results/`：79例先前参数扫描及确认的CSV/日志/JSON、每流吞吐PNG/SVG和`final-validation.json`；`final-short/`为该轮参数的历史证据。
 - `.scratch/roce-rc/validation/demo-20261029/initial-demo-results/`：首轮四例汇总，包括 incast 未匹配的结果。
 - `.scratch/roce-rc/validation/demo-20261029/incast-feedback-50us/`：最终 incast 参数的定向运行结果。
@@ -54,3 +54,5 @@ python3.12 scratch/20261029-roce-demos/run.py
 - `.scratch/roce-rc/validation/demo-20261029/closeout-timeout-truncated/`、`closeout-timeout-validation.json`：截断 `RESULT` 的超时替身程序运行；四例均记录失败和解析错误，保留部分标准输出与错误输出，整轮退出 1。
 
 四例验证功能与模型内的传输表现。`01-line-rate` 和当前 `02-incast` 在上述负载下接近满带宽；持续吞吐和每流公平性的结论以独立长流扫描为准。ICRC/FCS、真实内存及 verbs 使用现有抽象，CAS/FAA 的完成不证明真实内存值。DCQCN 论文复现、真实 RNIC 性能和更大拓扑均不在本次结果范围内。
+
+固定左图增速间隔2 µs、仅减小RateAi的18次长流及九次原1MiB确认见[单因素结果](../20261102-roce-pfc-waterlines/ai-only-analysis.md)。AI400→10 Mbps将长流PFC更新均值5916.3→244.3，稳定吞吐仍98.107 Gbps；短流三档均97.8686 Gbps、80次更新。当前demo的5 µs/AI40暂停更少，继续作为最终配置。

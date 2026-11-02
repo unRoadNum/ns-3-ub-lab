@@ -1,0 +1,75 @@
+{
+  "main_base": "26c90bcb5c4839e2b90b26484ac135ccf2935e47",
+  "tools_base": "3db0122180914c76681975ef5761d21900cfe7a9",
+  "tools_commit": "54a23217a02c3e130c2b962a6851dc3e61d867b1",
+  "source_files": [
+    {
+      "path": ".agents/skills/openusim-references/spec-to-toolchain.md",
+      "sha256": "da3af70ac605cdb92eb8da7b98b8629485de9df99654b31a7ea532f4689e72bf"
+    },
+    {
+      "path": ".agents/skills/openusim-references/throughput-evidence.md",
+      "sha256": "08778c1c4ea4607551d7e1bbea7cdc2e365b9d19f32c79e7bb4d2d26586da6dc"
+    },
+    {
+      "path": ".agents/skills/openusim-references/trace-observability.md",
+      "sha256": "e1732d9cccf886afae7d64b3856ce4ed2d8d8b64e7b9810b37e5a29977e41977"
+    },
+    {
+      "path": "doc/implementation/protobuf-all-family-batch-06.md",
+      "sha256": "742367ae439efddb9e50455814fec4c74d8cba057b1d189f48ae48589a52e6d4"
+    },
+    {
+      "path": "doc/protobuf-batch-development.md",
+      "sha256": "a33aacf7c245bba3eee204f22e3f3d36fe47bab9184960aa1aea67e556ed0db5"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-batch.cc",
+      "sha256": "3e7d9e47ee2a717ff3cf526f0b927cc081bda203a0836c63edef071e6e960f6d"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-scalar-fields.h",
+      "sha256": "3141dd2206282ba7da83e05ac32a535423b23981562ad2074db0e848b8f09ad4"
+    },
+    {
+      "path": "src/unified-bus/proto/ub-trace-batch.proto",
+      "sha256": "d0693ae4231bdb6a814bb4357e8a5c408817a2393f68297a3a96209d8c518282"
+    },
+    {
+      "path": "src/unified-bus/test/ub-protobuf-trace-test.cc",
+      "sha256": "b0b3905522938abbb2d4ec7454739e4df690384156989e62ac509f48cb764cb9"
+    },
+    {
+      "path": "src/unified-bus/test/ub-trace-batch-test.cc",
+      "sha256": "0d766605ebf22bfa4c14e139889c60d34e78f4e745fd084ffb93e627ef89ab20"
+    },
+    {
+      "path": "tests/protobuf_trace/extract_typed_replay.py",
+      "sha256": "66ef6a876af86d62ab96a496b28b9f07f3c11b5bc01ab536dc4cb64789fd5e53"
+    },
+    {
+      "path": "tests/protobuf_trace/run_typed_replay.py",
+      "sha256": "f9fa77a5a9187b8bd61486963d1c52ce50ac113fffbec4a76db1c3da2743abd9"
+    },
+    {
+      "path": "tests/protobuf_trace/test_lifecycle.py",
+      "sha256": "eae6b78db4836c04bfef31761d3fa7be744a9b6912db752c9369636f14ce3e7b"
+    },
+    {
+      "path": "tests/protobuf_trace/test_rerouting.py",
+      "sha256": "531aa675d15c8ed645a7d296059f35477f5e2148ee4350ca757594f56a83d015"
+    },
+    {
+      "path": "tests/protobuf_trace/typed_record_replay.cc",
+      "sha256": "fa5038780bd5dc6b92fa38f92caf11bc10ae6beacb24038a17765c25a12305e7"
+    }
+  ],
+  "patches": {
+    "source-main.patch": "6871669528a50180927a20881f6aaf6e2ffe51de10739102fcbb76849df4b28c",
+    "source-tools.patch": "67e68d901d412aaab58bf2ec0b59df12a8c286a637d0b5768b0abfb8f859303c"
+  },
+  "library_sha256": "0751b97c89fbac70b2d147eae7b4a0f06a4fb9df03e1bad03a4db33b7e587a13",
+  "development_descriptor_sha256": "53a2648348f6965ba4b5260001cc556803413798f20297d424d2e5240462225c",
+  "all_heavy_commands": "flock -x /tmp/openusim-trace-split-20261101/resource.lock",
+  "scope": "Complete18 development families; Lifecycle/rerouting/currentaudit; ordinaryPB1/1 and CSVdefault unchanged"
+}

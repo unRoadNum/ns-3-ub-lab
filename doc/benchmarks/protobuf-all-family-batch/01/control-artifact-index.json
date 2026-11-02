@@ -1,0 +1,59 @@
+{
+  "created_utc": "2026-11-02T04:09:26.065264+00:00",
+  "files": {
+    "source-main.patch": {
+      "bytes": 135691,
+      "sha256": "26af31605db9f94cd34d16c5d6a775cf7bb3e539238b4555e14a808c9a5de72d"
+    },
+    "inputs.tar.gz": {
+      "bytes": 59115,
+      "sha256": "07addcb6a225c9b537b52189c3e186ff89570d526fe39e89b59f5d990ffe3ca4"
+    },
+    "source-tools.patch": {
+      "bytes": 24101,
+      "sha256": "52ced565718c7cc3320dc7b394c63358c80bd53ad13e5ec0d9096089b1246b51"
+    },
+    "postrun-audit.json": {
+      "bytes": 3194,
+      "sha256": "7db51057f0a4271bfdd59e25a267cb489d65fac6141ed2679835923d7eb0b90c"
+    },
+    "results.json": {
+      "bytes": 1640,
+      "sha256": "b0662a52441447f914616e46916f5c3f0dd7cfe40c61a24a9c687f80e4a761a5"
+    },
+    "analysis-summary.json": {
+      "bytes": 3507,
+      "sha256": "c662ddebe47b9321f08824e50d492f425bc5562c717c73ca7779b743e3e64729"
+    },
+    "verification.json": {
+      "bytes": 919,
+      "sha256": "cd4e61261cf06f3b9a8971e408ffbf8db7084c8a8a6209d4c7a6374acffce2f6"
+    },
+    "measurements.json": {
+      "bytes": 25506,
+      "sha256": "b547c03557b996a354f595228e214d33ceafdcd1cf42459220a9398993fd6f5a"
+    },
+    "evidence.tar.gz": {
+      "bytes": 2690182,
+      "sha256": "7f5da4fb6bbf9e46500885c37957c9f666457a623275548e67fdeba13adbed4e"
+    },
+    "replay-results.json": {
+      "bytes": 2288,
+      "sha256": "16e9893843e6c5210fab7b785a1d2beac0b30fb28ad3a095b69e3db218f41774"
+    },
+    "report.md": {
+      "bytes": 8318,
+      "sha256": "501a379a4f360afbc97437de67d2c1a76dea8790c713aded3983816e998d4a40"
+    },
+    "inputs-sha256.json": {
+      "bytes": 2796,
+      "sha256": "7bbef91f4b9e7b9eda07a34e62ada36be3babde6c9487bc088d771c77e7bb385"
+    },
+    "reproduce.md": {
+      "bytes": 3595,
+      "sha256": "74179797211f906aee42fa481dd346c04fffda9aafc3308f3dd5343fbca85468"
+    }
+  },
+  "full_raw_archive_scope": "Full raw streams remain in the isolated worktree; compact evidence contains exact inputs, bounded real replay, all small raw/views, full per-file view hashes, manifests/schemas, resources/logs and validated source patches.",
+  "state": "passed"
+}

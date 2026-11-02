@@ -1,0 +1,3092 @@
+diff --git a/.agents/skills/openusim-references/spec-to-toolchain.md b/.agents/skills/openusim-references/spec-to-toolchain.md
+index ba63d3222..78800d2a0 100644
+--- a/.agents/skills/openusim-references/spec-to-toolchain.md
++++ b/.agents/skills/openusim-references/spec-to-toolchain.md
+@@ -1,5 +1,13 @@
+ # Spec to Toolchain Mapping
+ 
++Experimental QueueTrace: `global UB_TRACE_QUEUE_BATCH_EXPERIMENT "true"` together with
++`UB_TRACE_FORMAT "protobuf"` opts into local schema/container 2/2. The new tools reader
++explicitly supports pairs 1/1 and 2/2; existing trace parse/export/recover APIs and CLI syntax
++stay the same. Version 2 queue frames expand to ordered v1 field views; manifest/footer
++record_count remains logical rows and payload_bytes sums batch payloads. The archived
++schema is required. Never relabel v2 bytes as v1 or replace schema-1/history fixtures.
++See `doc/protobuf-queue-batch-experiment.md` for bounds and experimental limitations.
++
+ <reference-hint>
+ <use-when>Use this reference when translating a stable `experiment-spec.md` into concrete tool invocations during the run stage.</use-when>
+ <focus>How spec fields map into topology scripts, workload generation, and simulator execution.</focus>
+diff --git a/.agents/skills/openusim-references/throughput-evidence.md b/.agents/skills/openusim-references/throughput-evidence.md
+index 5fd3382c8..7c8f6191b 100644
+--- a/.agents/skills/openusim-references/throughput-evidence.md
++++ b/.agents/skills/openusim-references/throughput-evidence.md
+@@ -1,5 +1,13 @@
+ # Throughput Evidence
+ 
++The explicitly optional QueueTrace batch experiment adds schema/container 2/2 reading to
++the same Protobuf APIs. Normal analysis still validates every recorded family before
++publishing reports, including every queue block and logical row. It does not derive port
++throughput from queue occupancy or remove queue validation to improve timing. Complete
++export preserves v1 column names, absent values and row order. Recovery exposes only
++complete validated blocks before the first malformed/truncated block. See
++`doc/protobuf-queue-batch-experiment.md`; schema/container 1/1 remains readable unchanged.
++
+ <reference-hint>
+ <use-when>Use this reference when discussing throughput results, line-rate questions, or how to interpret `throughput.csv` and `task_statistics.csv`.</use-when>
+ <focus>Metric meaning, evidence boundaries, and safe wording for line-rate claims.</focus>
+diff --git a/.agents/skills/openusim-references/trace-observability.md b/.agents/skills/openusim-references/trace-observability.md
+index 9efac6119..ad87fdd89 100644
+--- a/.agents/skills/openusim-references/trace-observability.md
++++ b/.agents/skills/openusim-references/trace-observability.md
+@@ -131,3 +131,10 @@ Raw output includes archived schema and a completion manifest; use the tools `tr
+ for a verified CSV view. CSV presets
+ and canonical/summary/report formats are unchanged. See `doc/trace-runlog-format.md` and
+ `doc/protobuf-trace-fields.md` for the frozen v1 contract and tested dependency evidence.
++
++`UB_TRACE_QUEUE_BATCH_EXPERIMENT` defaults to `false`. Explicit `true` with local Protobuf
++selects experimental schema/container 2/2, batching only QueueTrace with open block dictionaries,
++signed ps deltas, fixed block ports and dense presence columns. It changes representation,
++not gates, precision, row order or queue behavior. It is rejected with CSV or MPI; MTP is
++outside this experiment's validation. Pending blocks flush before the existing footer and
++are discarded on release. See `doc/protobuf-queue-batch-experiment.md`; v1 remains immutable.
+diff --git a/.agents/skills/openusim-run-experiment/scripts/openusim_run_experiment/network_attribute_writer.py b/.agents/skills/openusim-run-experiment/scripts/openusim_run_experiment/network_attribute_writer.py
+index e1758c71b..b1843af97 100644
+--- a/.agents/skills/openusim-run-experiment/scripts/openusim_run_experiment/network_attribute_writer.py
++++ b/.agents/skills/openusim-run-experiment/scripts/openusim_run_experiment/network_attribute_writer.py
+@@ -214,6 +214,7 @@ _FALLBACK_UB_GLOBAL_KEYS = {
+     "UB_PARSE_TRACE_ENABLE",
+     "UB_RECORD_PKT_TRACE",
+     "UB_TRACE_FORMAT",
++    "UB_TRACE_QUEUE_BATCH_EXPERIMENT",
+     "UB_TRACE_PRESET",
+     "UB_LIFECYCLE_TRACE_LEVEL",
+     "UB_LIFECYCLE_DETAIL_SAMPLE_STRIDE",
+diff --git a/doc/protobuf-queue-batch-experiment.md b/doc/protobuf-queue-batch-experiment.md
+new file mode 100644
+index 000000000..29fd9d0c3
+--- /dev/null
++++ b/doc/protobuf-queue-batch-experiment.md
+@@ -0,0 +1,56 @@
++# Experimental QueueTrace Protobuf batches
++
++This opt-in prototype evaluates repeated QueueTrace overhead. Default CSV and Protobuf
++schema/container 1/1 are unchanged. No v1 schema, archived input or historical acceptance
++fixture is replaced. This experiment does not establish a production v2 release.
++
++Build the existing Protobuf-enabled target, then select both globals in a case snapshot:
++
++```text
++global UB_TRACE_FORMAT "protobuf"
++global UB_TRACE_QUEUE_BATCH_EXPERIMENT "true"
++```
++
++The recorder rejects this flag with CSV or more than one rank. Measurements cover local
++single-thread execution. Protocol behavior, trace switches and queue callbacks are unchanged;
++QueueTrace must remain enabled. Tools require the new reader and its separate
++`trace_analysis/schemas/schema-2-experiment.pb`; the existing `trace parse`, `trace export`
++and `trace recover` syntax remains valid. The old reader correctly rejects pair 2/2.
++
++The archived schema imports immutable v1 and adds `QueueBatchExperiment`. Headers and manifest
++identify pair 2/2 for the whole archive. Other families retain v1 payloads. Existing paths,
++header magic, minimal frame lengths, footer magic, schema hashes, manifest layout and checked
++publication remain in use. Footers/manifests count logical queue rows, while payload_bytes
++sums encoded batch-message sizes. This is explicitly a new container contract.
++
++A queue frame holds at most 1,024 ordered rows and targets a conservative 64 KiB estimated
++buffer budget per active stream. One large label/row retains the old 2^31-1 payload limit;
++64 KiB is not a hard maximum for a single record. Dictionaries reset each block and retain
++arbitrary nonempty UTF-8 labels. `encoding_flags` bits select dictionary (1), signed ps
++delta time (2), and fixed block port (4); live capture uses 7. Text, absolute-time and
++variable-port alternatives exist only for the bounded replay ablation.
++
++`first_time_ps` is signed int64. `delta_ps` has N-1 signed adjacent differences; overflow
++starts a new absolute block. Decreasing times remain ordered and valid. A port change also
++starts a block, preserving record values even when different from stream owner metadata.
++The fixed identity lives once per block, rather than assuming every record equals the
++header owner port. This retains the v1 recorder's legal owner/value mismatch cases.
++Event/source IDs are zero-based indices into open per-block dictionaries. The presence
++array has N six-bit masks, in v1 optional field order: in_port, priority, out_port_voq_bytes,
++egress_bytes, total_bytes, ingress_occupancy_bytes. Dense packed columns contain one value
++only for each set bit. Zero is a present value; a clear bit expands to None/empty CSV.
++
++The existing recorder owns batch state under the stream mutex. Pending blocks flush through
++the existing buffered writer before footers; release discards them. Successful finalization
++is idempotent and failures remain latched. No background writer or new queue/protocol model
++is added. Batch buffers add memory beyond writer chunk accounting; process RSS measures it.
++
++The reader validates block count, flags, column lengths, indices, presence, time range and
++the existing callback observation shapes before yielding any row in that block. A malformed
++or truncated block exposes no rows from that block. Recovery therefore has block-level prefix
++granularity; early close remains unchecked. This is a cost of batching, not a v1 behavior change.
++No checksum, run identity or durable storage guarantee is added.
++
++Reproduction and results: `scratch/20261101-protobuf-queue-batch-experiment/experiment-plan.md`,
++matrix, command manifest, run ledger and eventual report. Native view checks are measurement
++helpers characterized against the production exporter, not a replacement public reader.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/full-batch/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/full-batch/experiment-spec.md
+new file mode 100644
+index 000000000..3b213048b
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/full-batch/experiment-spec.md
+@@ -0,0 +1,11 @@
++# full-batch
++
++Mode: experiment-group. Role: treatment.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: original 64-host/8-leaf/8-spine AllToAll; 4,032 RTP URMA_WRITE tasks x 3,853,517 B; reference input copied byte-for-byte.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/full-v1/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/full-v1/experiment-spec.md
+new file mode 100644
+index 000000000..79c31b2b2
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/full-v1/experiment-spec.md
+@@ -0,0 +1,11 @@
++# full-v1
++
++Mode: experiment-group. Role: control.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: original 64-host/8-leaf/8-spine AllToAll; 4,032 RTP URMA_WRITE tasks x 3,853,517 B; reference input copied byte-for-byte.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-dict-delta/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-dict-delta/experiment-spec.md
+new file mode 100644
+index 000000000..228049ffa
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-dict-delta/experiment-spec.md
+@@ -0,0 +1,11 @@
++# replay-batch-dict-delta
++
++Mode: experiment-group. Role: treatment.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: bounded real records / repo 2nodes_single-tp, as defined in plan.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-dict/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-dict/experiment-spec.md
+new file mode 100644
+index 000000000..ec86ec8a8
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-dict/experiment-spec.md
+@@ -0,0 +1,11 @@
++# replay-batch-dict
++
++Mode: experiment-group. Role: treatment.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: bounded real records / repo 2nodes_single-tp, as defined in plan.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-full/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-full/experiment-spec.md
+new file mode 100644
+index 000000000..355982c31
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-full/experiment-spec.md
+@@ -0,0 +1,11 @@
++# replay-batch-full
++
++Mode: experiment-group. Role: treatment.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: bounded real records / repo 2nodes_single-tp, as defined in plan.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-raw/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-raw/experiment-spec.md
+new file mode 100644
+index 000000000..261e51ab9
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-raw/experiment-spec.md
+@@ -0,0 +1,11 @@
++# replay-batch-raw
++
++Mode: experiment-group. Role: treatment.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: bounded real records / repo 2nodes_single-tp, as defined in plan.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-full-single/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-full-single/experiment-spec.md
+new file mode 100644
+index 000000000..05aeb92c7
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-full-single/experiment-spec.md
+@@ -0,0 +1,11 @@
++# replay-full-single
++
++Mode: experiment-group. Role: treatment.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: bounded real records / repo 2nodes_single-tp, as defined in plan.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-v1/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-v1/experiment-spec.md
+new file mode 100644
+index 000000000..f5fa83b7a
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/replay-v1/experiment-spec.md
+@@ -0,0 +1,11 @@
++# replay-v1
++
++Mode: experiment-group. Role: control.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: bounded real records / repo 2nodes_single-tp, as defined in plan.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/small-batch/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/small-batch/experiment-spec.md
+new file mode 100644
+index 000000000..1fb7ba5a9
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/small-batch/experiment-spec.md
+@@ -0,0 +1,11 @@
++# small-batch
++
++Mode: experiment-group. Role: treatment.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: bounded real records / repo 2nodes_single-tp, as defined in plan.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/cases/small-v1/experiment-spec.md b/scratch/20261101-protobuf-queue-batch-experiment/cases/small-v1/experiment-spec.md
+new file mode 100644
+index 000000000..bc8e214ee
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/cases/small-v1/experiment-spec.md
+@@ -0,0 +1,11 @@
++# small-v1
++
++Mode: experiment-group. Role: control.
++
++Goal, prediction, fixed controls, artifact and checkpoint contracts: ../../experiment-plan.md.
++Topology/workload: bounded real records / repo 2nodes_single-tp, as defined in plan.
++Routing unchanged from reference. Transport channels on-demand unless reference supplies one.
++Balanced observability with QueueTrace enabled. Format protobuf, v1 or explicit experimental v2.
++Runtime seed/run 1/1, one CPU15. No collection/algorithm changes.
++
++Execution: pending.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/command-manifest.yaml b/scratch/20261101-protobuf-queue-batch-experiment/command-manifest.yaml
+new file mode 100644
+index 000000000..0ad8d6041
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/command-manifest.yaml
+@@ -0,0 +1,29 @@
++{
++  "commands": [
++    {
++      "phase": "prepare",
++      "command": "python3.12 tests/protobuf_trace/queue_batch_experiment.py prepare",
++      "cwd": "/home/luosichen/.codex/worktrees/8d8d/trace-optimization",
++      "output_dir": "scratch/20261101-protobuf-queue-batch-experiment"
++    },
++    {
++      "phase": "canary",
++      "command": "flock -x /tmp/openusim-trace-split-20261101/resource.lock python3.12 tests/protobuf_trace/queue_batch_experiment.py canary",
++      "cwd": "/home/luosichen/.codex/worktrees/8d8d/trace-optimization",
++      "expected_artifacts": [
++        "replay-results.json",
++        "canary-verification.json"
++      ]
++    },
++    {
++      "phase": "full-matrix",
++      "command": "flock -x /tmp/openusim-trace-split-20261101/resource.lock python3.12 tests/protobuf_trace/queue_batch_experiment.py full",
++      "cwd": "/home/luosichen/.codex/worktrees/8d8d/trace-optimization",
++      "expected_artifacts": [
++        "results.json",
++        "verification.json",
++        "report.md"
++      ]
++    }
++  ]
++}
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/experiment-plan.md b/scratch/20261101-protobuf-queue-batch-experiment/experiment-plan.md
+new file mode 100644
+index 000000000..fade9777a
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/experiment-plan.md
+@@ -0,0 +1,85 @@
++# QueueTrace lossless Protobuf encoding experiment
++
++Date: 2026-11-01 (America/Adak). Planning mode: experiment-group.
++Authorization: user delegated bounded implementation, tests and this exact 64-host workload.
++No success percentage is assumed. This is new evidence, not a v1 acceptance re-freeze.
++
++## Claim and simulator boundary
++
++Can a bounded, explicitly optional QueueTrace batch codec reduce repeated wire overhead
++without changing any captured value, presence, time precision, logical row order or simulation
++behavior, and what are the collection, encoding, analysis/export CPU and memory tradeoffs?
++This measures host software on this machine, not physical network hardware.
++
++## Control, treatments and fixed controls
++
++Live control is current PB schema/container 1/1; treatment enables only the experimental
++QueueTrace codec (schema/container 2/2). Other families retain their v1 payloads and all gates.
++Both use the same executable and tools revision, serial local runtime, seed/run 1/1, CPU15,
++release, MTP/MPI off, explicit input copies, balanced observability with QueueTrace ON.
++Original workload: 64 hosts, 8 leafs, 8 spines; structured topology, compressed-table-lookup;
++4,032 RTP URMA_WRITE AllToAll tasks of 3,853,517 bytes each. Routing and all model attributes
++are copied exactly from the supplied ancestor reference. Automatic analysis is disabled in
++both collection rows and measured separately. No trace sampling or protocol changes.
++Numeric is the read-only same-workload space reference from the supplied verified package;
++its old timing is not a current causal CPU control.
++
++Small live cases copy 2nodes_single-tp topology/traffic and use the same current full
++reference network snapshot with explicit balanced/queue gates (the bundled small snapshot
++has an obsolete InitialRTO key, rejected at preparation before simulation).
++A bounded replay takes the first 65,536 real records of a supplied 64-host v1 queue stream:
++v1; packed batch without transforms; +dictionary; +time delta; +fixed port; and the full
++codec with one row per block. The last row exposes the batching tradeoff. Transform order is
++an incremental ablation, not an independent factorial attribution. Each replay runs 5 times
++in memory after input decoding; one output archive per codec retains correctness evidence.
++
++## Prediction and falsification (registered before execution)
++
++Prediction: block framing and packed columns reduce tag/length costs; an open dictionary
++removes repeated labels; ps deltas remove repeated absolute timestamps; fixed block ports
++remove repeated identity. Full codec queue bytes/row should be lower than v1. Collection CPU
++may improve or regress due to dictionary lookup, column construction and buffering. Reader
++CPU may regress because batches require expansion. One-row blocks may be larger/slower.
++No numerical speed or size target is required. A larger full-codec output contradicts the
++space prediction; any row/value/presence/time/order/canonical mismatch invalidates the codec.
++Single timings are descriptive and will not establish a stable speedup or regression.
++
++## Evidence plan and artifact contract
++
++Each live row: copied/hashes of full case inputs, network snapshot, exact argv/env, console,
++GNU time CPU/wall/maxRSS, raw logical bytes and sum(st_blocks*512), per-family record counts
++and bytes/row, canonical hashes, task completion, schema/header/frame/footer/manifest checks.
++Small live and replay: production Python complete export and exact CSV equality, including
++unknown strings, zero vs absent, signed time and changed port edge cases. Full workload:
++complete ordered CSV-view hashes against supplied reference and current control; use the
++production reader where feasible and a characterized native decoder for bounded full-view
++verification if Python full export is too expensive. Label the latter separately.
++Normal production analysis and readable export are timed separately with explicit budgets.
++If a phase exceeds its budget, retain the failure/timeout and validated partial evidence;
++never report an unrun full phase PASS. No historical fixtures are rewritten.
++
++## Checkpoint policy
++
++continue_full_matrix for performance prediction mismatches, preserving negative outcomes.
++Safety stop on correctness mismatch, output collision, disk free below 16 GiB, unexpected
++protocol change or repeated unexplained tool failure. No manual approval gate is requested.
++Canary/replay validation must pass before full live collection. All build/test/run/heavy
++analysis commands hold flock -x /tmp/openusim-trace-split-20261101/resource.lock for their
++entire lifetime. The complete full performance matrix holds it as one batch. Static editing
++and reading do not hold the lock. Each simulation timeout is 1,800 s; each full offline phase
++has a predeclared 300 s normal-tool attempt; a timeout is a measured lower bound,
++with complete production small/replay results and characterized native full-view verification.
++Full native correctness verification is bounded separately at 3,600 s. No work writes another checkout or shared build/runlog/submodule.
++
++## Implementation boundary
++
++v1 .proto, schema-1.pb and frozen fixtures remain byte-identical. New schema imports v1 and
++adds QueueBatchExperiment. Runtime opt-in is UB_TRACE_QUEUE_BATCH_EXPERIMENT=true and only
++valid for protobuf, local execution. Per-block dictionaries reset, so arbitrary labels are
++retained without a closed enum or unbounded cross-stream table. At most 1,024 rows and an
++estimated 64 KiB per block (a single large label is allowed up to the old payload bound).
++Time-difference overflow or a port change starts a new block. Signed ps precision is retained.
++Optional columns use a six-bit presence mask and dense packed values. Recovery validates an
++entire block before yielding its rows and stops before a malformed/truncated block.
++Other families retain independent v1 messages. Footers/manifests count logical rows and actual
++Protobuf payload bytes. Existing recorder/writer owns state, flushing, errors and release.
+diff --git a/scratch/20261101-protobuf-queue-batch-experiment/matrix.yaml b/scratch/20261101-protobuf-queue-batch-experiment/matrix.yaml
+new file mode 100644
+index 000000000..cbf26cef5
+--- /dev/null
++++ b/scratch/20261101-protobuf-queue-batch-experiment/matrix.yaml
+@@ -0,0 +1,274 @@
++{
++  "cases": [
++    {
++      "case_id": "replay-v1",
++      "block_id": "replay",
++      "role": "control",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/replay-v1",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    },
++    {
++      "case_id": "replay-batch-raw",
++      "block_id": "replay",
++      "role": "treatment",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-raw",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    },
++    {
++      "case_id": "replay-batch-dict",
++      "block_id": "replay",
++      "role": "treatment",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-dict",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    },
++    {
++      "case_id": "replay-batch-dict-delta",
++      "block_id": "replay",
++      "role": "treatment",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-dict-delta",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    },
++    {
++      "case_id": "replay-batch-full",
++      "block_id": "replay",
++      "role": "treatment",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/replay-batch-full",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    },
++    {
++      "case_id": "replay-full-single",
++      "block_id": "replay",
++      "role": "treatment",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/replay-full-single",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    },
++    {
++      "case_id": "small-v1",
++      "block_id": "small",
++      "role": "control",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/small-v1",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    },
++    {
++      "case_id": "small-batch",
++      "block_id": "small",
++      "role": "treatment",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/small-batch",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    },
++    {
++      "case_id": "full-v1",
++      "block_id": "full",
++      "role": "control",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/full-v1",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    },
++    {
++      "case_id": "full-batch",
++      "block_id": "full",
++      "role": "treatment",
++      "case_dir": "scratch/20261101-protobuf-queue-batch-experiment/cases/full-batch",
++      "changed_variable": "queue wire encoding",
++      "fixed_controls": "experiment-plan.md",
++      "prediction": "full queue codec uses fewer bytes/row; CPU uncertain",
++      "reason": "remove redundant labels/time/port/tags",
++      "falsification_signal": "full codec grows; any CSV or canonical difference",
++      "metric_checks": [
++        "bytes_per_row",
++        "cpu_s",
++        "wall_s",
++        "max_rss_kib",
++        "full_csv_equality"
++      ],
++      "expected_artifacts": [
++        "resources",
++        "correctness",
++        "raw traces"
++      ],
++      "parallel_group": "serial-resource-lock",
++      "checkpoint_ids": [
++        "canary-before-full"
++      ]
++    }
++  ]
++}
+diff --git a/scratch/ns-3-ub-tools b/scratch/ns-3-ub-tools
+index 2e107ba49..e4167b16a 160000
+--- a/scratch/ns-3-ub-tools
++++ b/scratch/ns-3-ub-tools
+@@ -1 +1 @@
+-Subproject commit 2e107ba4910c3ad3689ff87797982306f1c67e0a
++Subproject commit e4167b16a10bdeec1df53cecc1a4ae299806f697
+diff --git a/src/unified-bus/cmake/embed-trace-schema.cmake b/src/unified-bus/cmake/embed-trace-schema.cmake
+index d4bae6afe..4233ef64b 100644
+--- a/src/unified-bus/cmake/embed-trace-schema.cmake
++++ b/src/unified-bus/cmake/embed-trace-schema.cmake
+@@ -3,4 +3,7 @@ file(READ "${INPUT}" schema_hex HEX)
+ file(SHA256 "${INPUT}" schema_sha256)
+ string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," schema_bytes "${schema_hex}")
+ string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," hash_bytes "${schema_sha256}")
+-file(WRITE "${OUTPUT}" "// Generated; do not edit.\n#include <cstddef>\nnamespace utils {\nextern const unsigned char ubTraceSchema[] = {${schema_bytes}};\nextern const std::size_t ubTraceSchemaSize = sizeof(ubTraceSchema);\nextern const unsigned char ubTraceSchemaHash[32] = {${hash_bytes}};\nextern const char ubTraceSchemaHashHex[] = \"${schema_sha256}\";\n}\n")
++if(NOT DEFINED PREFIX)
++  set(PREFIX ubTrace)
++endif()
++file(WRITE "${OUTPUT}" "// Generated; do not edit.\n#include <cstddef>\nnamespace utils {\nextern const unsigned char ${PREFIX}Schema[] = {${schema_bytes}};\nextern const std::size_t ${PREFIX}SchemaSize = sizeof(${PREFIX}Schema);\nextern const unsigned char ${PREFIX}SchemaHash[32] = {${hash_bytes}};\nextern const char ${PREFIX}SchemaHashHex[] = \"${schema_sha256}\";\n}\n")
+diff --git a/src/unified-bus/cmake/protobuf-trace.cmake b/src/unified-bus/cmake/protobuf-trace.cmake
+index 66b5bb365..b5ecc50ce 100644
+--- a/src/unified-bus/cmake/protobuf-trace.cmake
++++ b/src/unified-bus/cmake/protobuf-trace.cmake
+@@ -90,4 +90,24 @@ add_custom_command(
+   VERBATIM)
+ set(ub_trace_protobuf_sources "${ub_trace_generated}/ub-trace.pb.cc"
+                               "${ub_trace_generated}/ub-trace-schema.cc")
++set(ub_queue_experiment_proto "${CMAKE_CURRENT_SOURCE_DIR}/proto/ub-trace-queue-experiment.proto")
++add_custom_command(
++  OUTPUT "${ub_trace_generated}/ub-trace-queue-experiment.pb.cc"
++         "${ub_trace_generated}/ub-trace-queue-experiment.pb.h"
++         "${ub_trace_generated}/schema-2-experiment.pb"
++         "${ub_trace_generated}/ub-trace-experiment-schema.cc"
++  COMMAND "${ub_trace_protoc}" "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}/proto"
++          "--cpp_out=${ub_trace_generated}"
++          "--descriptor_set_out=${ub_trace_generated}/schema-2-experiment.pb"
++          --include_imports "${ub_queue_experiment_proto}"
++  COMMAND "${CMAKE_COMMAND}" "-DINPUT=${ub_trace_generated}/schema-2-experiment.pb"
++          "-DOUTPUT=${ub_trace_generated}/ub-trace-experiment-schema.cc"
++          -DPREFIX=ubTraceExperiment
++          -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed-trace-schema.cmake"
++  DEPENDS "${ub_queue_experiment_proto}" "${ub_trace_proto}" "${ub_trace_protoc}"
++          "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed-trace-schema.cmake"
++  VERBATIM)
++list(APPEND ub_trace_protobuf_sources
++     "${ub_trace_generated}/ub-trace-queue-experiment.pb.cc"
++     "${ub_trace_generated}/ub-trace-experiment-schema.cc")
+ set(ub_trace_protobuf_libraries protobuf::libprotobuf-lite)
+diff --git a/src/unified-bus/model/trace/ub-trace-protobuf.cc b/src/unified-bus/model/trace/ub-trace-protobuf.cc
+index d380732a3..daaaaa636 100644
+--- a/src/unified-bus/model/trace/ub-trace-protobuf.cc
++++ b/src/unified-bus/model/trace/ub-trace-protobuf.cc
+@@ -5,7 +5,9 @@
+ #include "ns3/ub-reliable-rerouting.h"
+ 
+ #include <limits>
++#include <unordered_map>
+ #ifdef UB_HAVE_PROTOBUF_TRACE
++#include "ub-trace-queue-experiment.pb.h"
+ #include "ub-trace.pb.h"
+ #endif
+ 
+@@ -16,6 +18,10 @@ extern const unsigned char ubTraceSchema[];
+ extern const std::size_t ubTraceSchemaSize;
+ extern const unsigned char ubTraceSchemaHash[32];
+ extern const char ubTraceSchemaHashHex[];
++extern const unsigned char ubTraceExperimentSchema[];
++extern const std::size_t ubTraceExperimentSchemaSize;
++extern const unsigned char ubTraceExperimentSchemaHash[32];
++extern const char ubTraceExperimentSchemaHashHex[];
+ #endif
+ namespace
+ {
+@@ -61,6 +67,170 @@ EncodeFrame(const google::protobuf::MessageLite& message, uint64_t& payloadBytes
+ #endif
+ } // namespace
+ 
++struct UbQueueBatchEncoder::Impl
++{
++    UbQueueBatchOptions options;
++#ifdef UB_HAVE_PROTOBUF_TRACE
++    openusim::trace::QueueBatchExperiment batch;
++    std::unordered_map<std::string, uint32_t> events, sources;
++    int64_t previousTime{0};
++    std::size_t estimatedBytes{0};
++#endif
++};
++
++UbQueueBatchEncoder::UbQueueBatchEncoder(UbQueueBatchOptions options)
++    : m_impl(std::make_unique<Impl>())
++{
++    TraceRequire(TraceProtobufAvailable() && options.maxRecords > 0 && options.maxRecords <= 1024 &&
++                     options.maxEstimatedBytes > 0,
++                 UbTraceCode::CONFIG,
++                 "queue-batch",
++                 "",
++                 "Experimental QueueTrace requires Protobuf and 1..1024 rows per block");
++    m_impl->options = options;
++}
++
++UbQueueBatchEncoder::~UbQueueBatchEncoder() = default;
++
++std::string
++UbQueueBatchEncoder::Flush(uint64_t& payloadBytes)
++{
++    payloadBytes = 0;
++#ifdef UB_HAVE_PROTOBUF_TRACE
++    auto& state = *m_impl;
++    if (state.batch.count() == 0)
++    {
++        return {};
++    }
++    auto bytes = EncodeFrame(state.batch, payloadBytes);
++    state.batch.Clear();
++    state.events.clear();
++    state.sources.clear();
++    state.estimatedBytes = 0;
++    return bytes;
++#else
++    return {};
++#endif
++}
++
++std::string
++UbQueueBatchEncoder::Append(const UbQueueTraceRecord& record, uint64_t& payloadBytes)
++{
++    payloadBytes = 0;
++#ifdef UB_HAVE_PROTOBUF_TRACE
++    auto& state = *m_impl;
++    auto& batch = state.batch;
++    const auto& options = state.options;
++    // Conservative bound on scalar packed data, plus new label bytes. A single
++    // large record is legal under the same 2^31-1 payload limit as v1.
++    const std::size_t estimate = 128 + record.event.size() + record.source.size();
++    const bool deltaOverflow =
++        options.deltaTime &&
++        ((state.previousTime > 0 &&
++          record.timePs < std::numeric_limits<int64_t>::min() + state.previousTime) ||
++         (state.previousTime < 0 &&
++          record.timePs > std::numeric_limits<int64_t>::max() + state.previousTime));
++    std::string frames;
++    if (batch.count() && ((options.fixedPort && batch.port_id() != record.portId) ||
++                          deltaOverflow || estimate > options.maxEstimatedBytes ||
++                          state.estimatedBytes > options.maxEstimatedBytes - estimate))
++    {
++        frames = Flush(payloadBytes);
++    }
++    if (batch.count() == 0)
++    {
++        batch.set_encoding_flags((options.dictionary ? 1 : 0) | (options.deltaTime ? 2 : 0) |
++                                 (options.fixedPort ? 4 : 0));
++        if (options.deltaTime)
++        {
++            batch.set_first_time_ps(record.timePs);
++        }
++        if (options.fixedPort)
++        {
++            batch.set_port_id(record.portId);
++        }
++    }
++    else if (options.deltaTime)
++    {
++        batch.add_delta_ps(record.timePs - state.previousTime);
++    }
++    if (!options.deltaTime)
++    {
++        batch.add_absolute_time_ps(record.timePs);
++    }
++    if (!options.fixedPort)
++    {
++        batch.add_port_ids(record.portId);
++    }
++    state.previousTime = record.timePs;
++    if (options.dictionary)
++    {
++        const auto [event, newEvent] = state.events.try_emplace(record.event, state.events.size());
++        if (newEvent)
++        {
++            batch.add_event_dictionary(record.event);
++        }
++        batch.add_event_id(event->second);
++        const auto [source, newSource] =
++            state.sources.try_emplace(record.source, state.sources.size());
++        if (newSource)
++        {
++            batch.add_source_dictionary(record.source);
++        }
++        batch.add_source_id(source->second);
++    }
++    else
++    {
++        batch.add_event_text(record.event);
++        batch.add_source_text(record.source);
++    }
++    uint32_t presence = 0;
++    if (record.inPort)
++    {
++        presence |= 1;
++        batch.add_in_port(*record.inPort);
++    }
++    if (record.priority)
++    {
++        presence |= 2;
++        batch.add_priority(*record.priority);
++    }
++    if (record.outPortVoqBytes)
++    {
++        presence |= 4;
++        batch.add_out_port_voq_bytes(*record.outPortVoqBytes);
++    }
++    if (record.egressBytes)
++    {
++        presence |= 8;
++        batch.add_egress_bytes(*record.egressBytes);
++    }
++    if (record.totalBytes)
++    {
++        presence |= 16;
++        batch.add_total_bytes(*record.totalBytes);
++    }
++    if (record.ingressOccupancyBytes)
++    {
++        presence |= 32;
++        batch.add_ingress_occupancy_bytes(*record.ingressOccupancyBytes);
++    }
++    batch.add_presence(presence);
++    batch.set_count(batch.count() + 1);
++    state.estimatedBytes += estimate;
++    if (batch.count() == options.maxRecords || state.estimatedBytes >= options.maxEstimatedBytes)
++    {
++        uint64_t flushedPayload = 0;
++        frames += Flush(flushedPayload);
++        payloadBytes += flushedPayload;
++    }
++    return frames;
++#else
++    (void)record;
++    return {};
++#endif
++}
++
+ bool
+ TraceProtobufAvailable()
+ {
+@@ -72,21 +242,26 @@ TraceProtobufAvailable()
+ }
+ 
+ std::string_view
+-TraceSchemaBytes()
++TraceSchemaBytes(bool queueExperiment)
+ {
+ #ifdef UB_HAVE_PROTOBUF_TRACE
+-    return {reinterpret_cast<const char*>(ubTraceSchema), ubTraceSchemaSize};
++    return queueExperiment
++               ? std::string_view(reinterpret_cast<const char*>(ubTraceExperimentSchema),
++                                  ubTraceExperimentSchemaSize)
++               : std::string_view(reinterpret_cast<const char*>(ubTraceSchema), ubTraceSchemaSize);
+ #else
++    (void)queueExperiment;
+     return {};
+ #endif
+ }
+ 
+ std::string_view
+-TraceSchemaHashHex()
++TraceSchemaHashHex(bool queueExperiment)
+ {
+ #ifdef UB_HAVE_PROTOBUF_TRACE
+-    return ubTraceSchemaHashHex;
++    return queueExperiment ? ubTraceExperimentSchemaHashHex : ubTraceSchemaHashHex;
+ #else
++    (void)queueExperiment;
+     return {};
+ #endif
+ }
+@@ -95,7 +270,8 @@ std::string
+ EncodeTraceProtobufHeader(UbTraceKind kind,
+                           const std::string& relativePath,
+                           uint32_t rank,
+-                          const UbTraceOwner& owner)
++                          const UbTraceOwner& owner,
++                          bool queueExperiment)
+ {
+ #ifdef UB_HAVE_PROTOBUF_TRACE
+     openusim::trace::TraceFileHeader header;
+@@ -125,9 +301,11 @@ EncodeTraceProtobufHeader(UbTraceKind kind,
+                  relativePath,
+                  "Trace header exceeds 1 MiB");
+     std::string bytes("UBTRACE\0", 8);
+-    AppendLittleEndian(bytes, 1, 4);
+-    AppendLittleEndian(bytes, 1, 4);
+-    bytes.append(reinterpret_cast<const char*>(ubTraceSchemaHash), 32);
++    AppendLittleEndian(bytes, queueExperiment ? 2 : 1, 4);
++    AppendLittleEndian(bytes, queueExperiment ? 2 : 1, 4);
++    bytes.append(reinterpret_cast<const char*>(queueExperiment ? ubTraceExperimentSchemaHash
++                                                               : ubTraceSchemaHash),
++                 32);
+     AppendLittleEndian(bytes, size, 4);
+     const auto offset = bytes.size();
+     bytes.resize(offset + size);
+@@ -142,6 +320,7 @@ EncodeTraceProtobufHeader(UbTraceKind kind,
+     (void)relativePath;
+     (void)rank;
+     (void)owner;
++    (void)queueExperiment;
+     throw UbTraceFailure(UbTraceStatus::Error(UbTraceCode::CONFIG,
+                                               "header",
+                                               "",
+diff --git a/src/unified-bus/model/trace/ub-trace-protobuf.h b/src/unified-bus/model/trace/ub-trace-protobuf.h
+index 510ffea90..eb98ece57 100644
+--- a/src/unified-bus/model/trace/ub-trace-protobuf.h
++++ b/src/unified-bus/model/trace/ub-trace-protobuf.h
+@@ -3,18 +3,44 @@
+ #define UB_TRACE_PROTOBUF_H
+ #include "ub-trace-records.h"
+ 
++#include <memory>
+ #include <string>
+ #include <string_view>
+ 
+ namespace utils
+ {
+ bool TraceProtobufAvailable();
+-std::string_view TraceSchemaBytes();
+-std::string_view TraceSchemaHashHex();
++std::string_view TraceSchemaBytes(bool queueExperiment = false);
++std::string_view TraceSchemaHashHex(bool queueExperiment = false);
+ std::string EncodeTraceProtobufHeader(UbTraceKind kind,
+                                       const std::string& relativePath,
+                                       uint32_t rank,
+-                                      const UbTraceOwner& owner);
++                                      const UbTraceOwner& owner,
++                                      bool queueExperiment = false);
++
++// Per-stream, bounded experimental state; owned and destroyed by the recorder.
++// The pimpl keeps generated Protobuf dependencies out of public trace interfaces.
++struct UbQueueBatchOptions
++{
++    bool dictionary{true};
++    bool deltaTime{true};
++    bool fixedPort{true};
++    uint32_t maxRecords{1024};
++    std::size_t maxEstimatedBytes{64 * 1024};
++};
++
++class UbQueueBatchEncoder
++{
++  public:
++    explicit UbQueueBatchEncoder(UbQueueBatchOptions options = {});
++    ~UbQueueBatchEncoder();
++    std::string Append(const UbQueueTraceRecord& record, uint64_t& payloadBytes);
++    std::string Flush(uint64_t& payloadBytes);
++
++  private:
++    struct Impl;
++    std::unique_ptr<Impl> m_impl;
++};
+ std::string EncodeTraceProtobuf(const UbPortTraceRecord& record, uint64_t& payloadBytes);
+ std::string EncodeTraceProtobufFooter(uint64_t count, uint64_t payloadBytes);
+ std::string EncodeTraceProtobuf(const UbTaskTraceRecord& record, uint64_t& payloadBytes);
+diff --git a/src/unified-bus/model/trace/ub-trace-recorder.cc b/src/unified-bus/model/trace/ub-trace-recorder.cc
+index 777084b0f..b22587f87 100644
+--- a/src/unified-bus/model/trace/ub-trace-recorder.cc
++++ b/src/unified-bus/model/trace/ub-trace-recorder.cc
+@@ -548,6 +548,14 @@ UbTraceRecorder::Initialize(const UbTraceConfig& config)
+                                     config.outputRoot,
+                                     "Invalid trace rank/world size");
+     }
++    if (config.queueBatchExperiment &&
++        (config.format != UbTraceFormat::PROTOBUF || config.worldSize != 1))
++    {
++        return UbTraceStatus::Error(UbTraceCode::CONFIG,
++                                    "initialize",
++                                    config.outputRoot,
++                                    "Experimental queue codec requires local Protobuf");
++    }
+     m_config = config;
+     ++m_epoch;
+     auto status = m_writer.Configure(config.writer);
+@@ -569,7 +577,8 @@ UbTraceRecorder::Initialize(const UbTraceConfig& config)
+                              directory.string(),
+                              "Protobuf output directory must be absent or empty");
+                 std::filesystem::create_directories(directory);
+-                PublishBytes(directory / "schema.pb", TraceSchemaBytes());
++                PublishBytes(directory / "schema.pb",
++                             TraceSchemaBytes(config.queueBatchExperiment));
+             }
+             else
+             {
+@@ -580,7 +589,7 @@ UbTraceRecorder::Initialize(const UbTraceConfig& config)
+                              "open",
+                              path.string(),
+                              "Cannot open shared trace schema");
+-                std::string bytes(TraceSchemaBytes().size(), '\0');
++                std::string bytes(TraceSchemaBytes(config.queueBatchExperiment).size(), '\0');
+                 snapshot.read(bytes.data(), bytes.size());
+                 TraceRequire(snapshot.gcount() == static_cast<std::streamsize>(bytes.size()) &&
+                                  !snapshot.bad(),
+@@ -594,7 +603,7 @@ UbTraceRecorder::Initialize(const UbTraceConfig& config)
+                              "read",
+                              path.string(),
+                              "Cannot finish reading shared trace schema");
+-                TraceRequire(!extra && bytes == TraceSchemaBytes(),
++                TraceRequire(!extra && bytes == TraceSchemaBytes(config.queueBatchExperiment),
+                              UbTraceCode::CONFIG,
+                              "schema",
+                              path.string(),
+@@ -735,9 +744,30 @@ UbTraceRecorder::RecordImpl(const UbTraceHandleBase& handle,
+                          "Lifecycle record owner differs from stream");
+         }
+         uint64_t payloadBytes = 0;
+-        auto bytes = m_config.format == UbTraceFormat::PROTOBUF
+-                         ? EncodeTraceProtobuf(record, payloadBytes)
+-                         : EncodeTraceCsv(record);
++        std::string bytes;
++        if constexpr (std::is_same_v<RecordT, UbQueueTraceRecord>)
++        {
++            if (m_config.queueBatchExperiment)
++            {
++                if (!stream.queueBatch)
++                {
++                    stream.queueBatch = std::make_unique<UbQueueBatchEncoder>();
++                }
++                bytes = stream.queueBatch->Append(record, payloadBytes);
++            }
++            else
++            {
++                bytes = m_config.format == UbTraceFormat::PROTOBUF
++                            ? EncodeTraceProtobuf(record, payloadBytes)
++                            : EncodeTraceCsv(record);
++            }
++        }
++        else
++        {
++            bytes = m_config.format == UbTraceFormat::PROTOBUF
++                        ? EncodeTraceProtobuf(record, payloadBytes)
++                        : EncodeTraceCsv(record);
++        }
+         if (!stream.sink.IsValid())
+         {
+             stream.sink = m_writer.ResolveTraceSink(stream.fullPath,
+@@ -746,7 +776,8 @@ UbTraceRecorder::RecordImpl(const UbTraceHandleBase& handle,
+                                     ? EncodeTraceProtobufHeader(stream.info.kind,
+                                                                 stream.info.path,
+                                                                 m_config.rank,
+-                                                                stream.owner)
++                                                                stream.owner,
++                                                                m_config.queueBatchExperiment)
+                                     : std::string(TraceCsvHeader(stream.info.kind)) + '\n';
+             if (auto status = m_writer.SetHeader(stream.sink, header); !status)
+             {
+@@ -760,7 +791,9 @@ UbTraceRecorder::RecordImpl(const UbTraceHandleBase& handle,
+                      "record",
+                      stream.fullPath,
+                      "Trace counters overflow");
+-        if (auto status = m_writer.AppendBytes(stream.sink, std::move(bytes), executionOwner);
++        if (auto status = bytes.empty()
++                              ? UbTraceStatus{}
++                              : m_writer.AppendBytes(stream.sink, std::move(bytes), executionOwner);
+             !status)
+         {
+             return Fail(status);
+@@ -919,6 +952,38 @@ UbTraceRecorder::Record(const UbTraceHandle<UbRecoveryOccupancyTraceRecord>& han
+     return RecordImpl(handle.base, record, executionOwner);
+ }
+ 
++UbTraceStatus
++UbTraceRecorder::FlushQueueBatch(Stream& stream)
++{
++    if (!stream.queueBatch)
++    {
++        return {};
++    }
++    try
++    {
++        uint64_t payload = 0;
++        auto bytes = stream.queueBatch->Flush(payload);
++        TraceRequire(payload <= std::numeric_limits<uint64_t>::max() - stream.info.payloadBytes,
++                     UbTraceCode::ENCODING,
++                     "queue-batch",
++                     stream.fullPath,
++                     "Trace payload counter overflow");
++        if (!bytes.empty())
++        {
++            if (auto status = m_writer.AppendBytes(stream.sink, std::move(bytes), 0); !status)
++            {
++                return status;
++            }
++            stream.info.payloadBytes += payload;
++        }
++        return {};
++    }
++    catch (const UbTraceFailure& error)
++    {
++        return error.status;
++    }
++}
++
+ UbTraceResult<std::vector<UbTraceFileInfo>>
+ UbTraceRecorder::Finalize()
+ {
+@@ -935,6 +1000,14 @@ UbTraceRecorder::Finalize()
+                                                                    "Recorder is not active"),
+                 {}};
+     }
++    for (auto& [key, stream] : m_streams)
++    {
++        (void)key;
++        if (auto status = FlushQueueBatch(*stream); !status)
++        {
++            return {Fail(status), {}};
++        }
++    }
+     if (auto status = m_writer.FlushAll(); !status)
+     {
+         return {Fail(status), {}};
+@@ -1055,8 +1128,10 @@ UbTraceRecorder::PublishManifest(const std::vector<std::string>& rankReports)
+                                          "Rank zero requires a finalized report from every rank"));
+     }
+     std::ostringstream json;
+-    json << "{\"container_version\":1,\"schema_version\":1,\"schema_file\":\"schema.pb\","
+-         << "\"schema_sha256\":" << JsonString(TraceSchemaHashHex())
++    const auto version = m_config.queueBatchExperiment ? 2 : 1;
++    json << "{\"container_version\":" << version << ",\"schema_version\":" << version
++         << ",\"schema_file\":\"schema.pb\","
++         << "\"schema_sha256\":" << JsonString(TraceSchemaHashHex(m_config.queueBatchExperiment))
+          << ",\"layout\":" << JsonString(m_config.worldSize > 1 ? "mpi" : "local")
+          << ",\"world_size\":" << m_config.worldSize << ",\"ranks\":[";
+     for (uint32_t rank = 0; rank < rankReports.size(); ++rank)
+diff --git a/src/unified-bus/model/trace/ub-trace-recorder.h b/src/unified-bus/model/trace/ub-trace-recorder.h
+index cbe71d27b..89e91ef0c 100644
+--- a/src/unified-bus/model/trace/ub-trace-recorder.h
++++ b/src/unified-bus/model/trace/ub-trace-recorder.h
+@@ -1,6 +1,7 @@
+ // SPDX-License-Identifier: GPL-2.0-only
+ #ifndef UB_TRACE_RECORDER_H
+ #define UB_TRACE_RECORDER_H
++#include "ub-trace-protobuf.h"
+ #include "ub-trace-writer.h"
+ 
+ #include <atomic>
+@@ -18,6 +19,7 @@ struct UbTraceConfig
+     uint32_t rank{0};
+     uint32_t worldSize{1};
+     UbTraceWriterConfig writer;
++    bool queueBatchExperiment{false}; // Explicit opt-in; schema/container 2/2, local only.
+ };
+ 
+ struct UbTraceFileInfo
+@@ -159,6 +161,7 @@ class UbTraceRecorder
+         UbTraceFileInfo info;
+         std::string fullPath;
+         UbTraceWriter::TraceSinkHandle sink;
++        std::unique_ptr<UbQueueBatchEncoder> queueBatch;
+         std::mutex mutex;
+     };
+ 
+@@ -168,6 +171,7 @@ class UbTraceRecorder
+                              const Record& record,
+                              uint32_t executionOwner);
+     UbTraceStatus Fail(UbTraceStatus status);
++    UbTraceStatus FlushQueueBatch(Stream& stream);
+     std::unique_ptr<UbTraceWriter> m_ownedWriter;
+     UbTraceWriter& m_writer;
+     UbTraceConfig m_config;
+diff --git a/src/unified-bus/model/ub-utils.cc b/src/unified-bus/model/ub-utils.cc
+index 8626c3ba9..9c68590ed 100644
+--- a/src/unified-bus/model/ub-utils.cc
++++ b/src/unified-bus/model/ub-utils.cc
+@@ -1488,6 +1488,9 @@ UbUtils::EnsureTraceRecorder()
+     config.writer = ReadTraceWriterConfig();
+     config.rank = trace_rank;
+     config.worldSize = trace_world_size;
++    BooleanValue queueBatch;
++    Get()->g_trace_queue_batch_experiment.GetValue(queueBatch);
++    config.queueBatchExperiment = queueBatch.Get();
+     CheckTraceStatus(trace_recorder.Initialize(config));
+ }
+ 
+@@ -1495,6 +1498,15 @@ void
+ UbUtils::ValidateTraceConfiguration()
+ {
+     const auto format = GetTraceFormat();
++    BooleanValue queueBatch;
++    Get()->g_trace_queue_batch_experiment.GetValue(queueBatch);
++    if (queueBatch.Get() && (format != UbTraceFormat::PROTOBUF || trace_world_size != 1))
++    {
++        CheckTraceStatus(UbTraceStatus::Error(UbTraceCode::CONFIG,
++                                              "configure",
++                                              "UB_TRACE_QUEUE_BATCH_EXPERIMENT",
++                                              "Experimental queue codec requires local Protobuf"));
++    }
+     // Validate budgets without opening files, before PrepareTraceDir removes old output.
+     UbTraceWriter probe;
+     CheckTraceStatus(probe.Configure(ReadTraceWriterConfig()));
+diff --git a/src/unified-bus/model/ub-utils.h b/src/unified-bus/model/ub-utils.h
+index 3a6d09ba3..b99a32ef7 100644
+--- a/src/unified-bus/model/ub-utils.h
++++ b/src/unified-bus/model/ub-utils.h
+@@ -564,6 +564,12 @@ private:
+                                                        ns3::StringValue("csv"),
+                                                        ns3::MakeStringChecker());
+ 
++    ns3::GlobalValue g_trace_queue_batch_experiment = ns3::GlobalValue(
++        "UB_TRACE_QUEUE_BATCH_EXPERIMENT",
++        "Opt in to experimental local Protobuf QueueTrace batches (schema/container 2/2).",
++        ns3::BooleanValue(false),
++        ns3::MakeBooleanChecker());
++
+     ns3::GlobalValue g_trace_preset =
+     ns3::GlobalValue("UB_TRACE_PRESET",
+                      "Trace category preset: minimal, balanced, detailed, or custom.",
+diff --git a/src/unified-bus/proto/ub-trace-queue-experiment.proto b/src/unified-bus/proto/ub-trace-queue-experiment.proto
+new file mode 100644
+index 000000000..3a1eaddba
+--- /dev/null
++++ b/src/unified-bus/proto/ub-trace-queue-experiment.proto
+@@ -0,0 +1,33 @@
++// SPDX-License-Identifier: GPL-2.0-only
++// Experimental schema/container 2/2. The imported v1 schema stays immutable.
++syntax = "proto3";
++package openusim.trace;
++option optimize_for = LITE_RUNTIME;
++import "ub-trace.proto";
++
++// One frame expands to count ordered QueueRecord views. Dictionaries reset at
++// every block and retain arbitrary UTF-8 callback labels. Dense optional columns
++// are consumed only when their bit (in v1 field order 5..10) is set in presence.
++message QueueBatchExperiment {
++  sint64 first_time_ps = 1;
++  uint32 port_id = 2;
++  repeated string event_dictionary = 3;
++  repeated string source_dictionary = 4;
++  repeated sint64 delta_ps = 5 [packed = true];
++  repeated uint32 event_id = 6 [packed = true];
++  repeated uint32 source_id = 7 [packed = true];
++  repeated uint32 presence = 8 [packed = true];
++  repeated uint32 in_port = 9 [packed = true];
++  repeated uint32 priority = 10 [packed = true];
++  repeated uint64 out_port_voq_bytes = 11 [packed = true];
++  repeated uint64 egress_bytes = 12 [packed = true];
++  repeated uint64 total_bytes = 13 [packed = true];
++  repeated uint64 ingress_occupancy_bytes = 14 [packed = true];
++  uint32 count = 15;
++  // Ablation-only alternatives, selected by encoding_flags. Live capture uses 7.
++  repeated string event_text = 16;
++  repeated string source_text = 17;
++  repeated sint64 absolute_time_ps = 18 [packed = true];
++  repeated uint32 port_ids = 19 [packed = true];
++  uint32 encoding_flags = 20; // 1: dictionary, 2: delta time, 4: fixed block port
++}
+diff --git a/src/unified-bus/test/ub-protobuf-trace-test.cc b/src/unified-bus/test/ub-protobuf-trace-test.cc
+index 1a2935fa3..eabf7fadf 100644
+--- a/src/unified-bus/test/ub-protobuf-trace-test.cc
++++ b/src/unified-bus/test/ub-protobuf-trace-test.cc
+@@ -1009,4 +1009,102 @@ class UbProtobufTraceSuite : public TestSuite
+ };
+ 
+ UbProtobufTraceSuite suite;
++
++class UbQueueBatchExperimentTest : public TestCase
++{
++  public:
++    UbQueueBatchExperimentTest()
++        : TestCase("Experimental queue blocks retain arbitrary labels, presence and time extremes")
++    {
++    }
++
++    void DoRun() override
++    {
++        if (!UbTraceRecorder::ProtobufAvailable())
++        {
++            return;
++        }
++        const auto* destination = std::getenv("UB_QUEUE_BATCH_TEST_OUTPUT");
++        UbTraceConfig config;
++        config.outputRoot = destination ? destination : CreateTempDirFilename("queue-batch");
++        config.format = UbTraceFormat::PROTOBUF;
++        config.queueBatchExperiment = true;
++        config.writer.maxOpenFiles = 1;
++        UbTraceRecorder recorder;
++        auto status = recorder.Initialize(config);
++        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++        const auto handle = recorder.GetStream<UbQueueTraceRecord>({7, 3, {}, {}});
++        const auto unused = recorder.GetStream<UbQueueTraceRecord>({8, 9, {}, {}});
++        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(unused.status), true, unused.status.message);
++        for (uint32_t i = 0; i < 2055; ++i)
++        {
++            UbQueueTraceRecord row;
++            row.timePs = i == 0 ? INT64_MIN : i == 1 ? INT64_MAX : 1000 - int64_t(i);
++            row.event = i % 3 ? "Queue Update" : "future,事件\n\"quoted\"";
++            row.source = i % 3 == 1 ? "ingress" : i % 3 == 2 ? "VOQ" : "unknown\nsource";
++            row.portId = i % 11 == 0 ? 0 : 3; // Block metadata cannot assume owner == value.
++            if (i % 3 == 1)
++            {
++                row.inPort = 0;
++                row.priority = UINT32_MAX;
++                row.ingressOccupancyBytes = i % 2 ? 0 : UINT64_MAX;
++            }
++            else if (i % 3 == 2)
++            {
++                row.outPortVoqBytes = UINT64_MAX;
++                row.egressBytes = 0;
++                row.totalBytes = i;
++            }
++            status = recorder.Record(handle.value, row);
++            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++        }
++        auto files = recorder.Finalize();
++        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(files.status), true, files.status.message);
++        NS_TEST_ASSERT_MSG_EQ(files.value.size(), 1u, "Unused streams stay lazy");
++        NS_TEST_ASSERT_MSG_EQ(files.value[0].recordCount, 2055u, "Footer counts logical rows");
++        status = recorder.PublishLocalManifest();
++        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++        const auto again = recorder.Finalize();
++        NS_TEST_ASSERT_MSG_EQ(again.value[0].fileBytes,
++                              files.value[0].fileBytes,
++                              "Repeated finalization does not repeat pending blocks");
++        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(recorder.Record(handle.value, {})),
++                              false,
++                              "Finalized handles stay closed");
++        recorder.Release();
++
++        config.outputRoot += "-discard";
++        status = recorder.Initialize(config);
++        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++        const auto pending = recorder.GetStream<UbQueueTraceRecord>({0, 0, {}, {}});
++        status = recorder.Record(pending.value, {0, "open", "unknown", 0});
++        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++        recorder.Release();
++        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(std::filesystem::path(config.outputRoot) /
++                                                      "protobuf/manifest.json"),
++                              false,
++                              "Release never publishes a complete pending stream");
++        config.outputRoot += "-invalid";
++        config.worldSize = 2;
++        status = recorder.Initialize(config);
++        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status),
++                              false,
++                              "Experimental runtime is explicitly local only");
++        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(config.outputRoot),
++                              false,
++                              "Rejected configuration has no filesystem side effects");
++    }
++};
++
++class UbQueueBatchExperimentSuite : public TestSuite
++{
++  public:
++    UbQueueBatchExperimentSuite()
++        : TestSuite("unified-bus-queue-batch-experiment", Type::UNIT)
++    {
++        AddTestCase(new UbQueueBatchExperimentTest, TestCase::Duration::QUICK);
++    }
++};
++
++UbQueueBatchExperimentSuite queueBatchSuite;
+ } // namespace
+diff --git a/tests/protobuf_trace/queue_batch_experiment.py b/tests/protobuf_trace/queue_batch_experiment.py
+new file mode 100644
+index 000000000..04e103b17
+--- /dev/null
++++ b/tests/protobuf_trace/queue_batch_experiment.py
+@@ -0,0 +1,761 @@
++"""Reproducible, serial experiment driver. Heavy phases require the external flock.
++
++prepare only copies bounded inputs and resolves the already queried catalog. It never
++runs a simulator. canary/full refuse to run without the inherited resource lock.
++"""
++
++from __future__ import annotations
++
++import csv
++import datetime as dt
++import hashlib
++import io
++import json
++import os
++from pathlib import Path
++import shlex
++import signal
++import statistics
++import subprocess
++import sys
++import time
++
++R = Path(__file__).resolve().parents[2]
++P = R / "scratch/20261101-protobuf-queue-batch-experiment"
++W = R / ".scratch/queue-batch-experiment"
++OLD = Path(
++    "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261101-trace-threeway-alltoall64"
++)
++TOOLS = R / "scratch/ns-3-ub-tools"
++LOCK = Path("/tmp/openusim-trace-split-20261101/resource.lock")
++MODES = ("v1", "batch-raw", "batch-dict", "batch-dict-delta", "batch-full", "full-single")
++sys.path[:0] = [str(TOOLS), str(R / ".agents/skills/openusim-run-experiment/scripts")]
++
++
++def now():
++    return dt.datetime.now(dt.timezone.utc).isoformat()
++
++
++def save(path, value):
++    path.parent.mkdir(parents=True, exist_ok=True)
++    temporary = path.with_suffix(path.suffix + ".tmp")
++    temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
++    temporary.replace(path)
++
++
++def sha(path):
++    with path.open("rb") as source:
++        return hashlib.file_digest(source, "sha256").hexdigest()
++
++
++def env():
++    result = os.environ.copy()
++    (W / "tmp").mkdir(exist_ok=True)
++    for name in (
++        "NS_LOG",
++        "UB_WIRE_EVIDENCE",
++        "NS_GLOBAL_VALUE",
++        "LD_PRELOAD",
++        "UB_TRACE_WRITER_REPORT",
++        "PYTHONPATH",
++    ):
++        result.pop(name, None)
++    result.update(
++        LC_ALL="C",
++        OMP_NUM_THREADS="1",
++        OPENBLAS_NUM_THREADS="1",
++        MKL_NUM_THREADS="1",
++        PYTHONHASHSEED="0",
++        TMPDIR=str(W / "tmp"),
++        LD_LIBRARY_PATH=str(R / "build/lib")
++        + ":"
++        + str(W / "toolchain/root/usr/lib/x86_64-linux-gnu"),
++    )
++    return result
++
++
++def require_lock():
++    # flock is inherited by this process from the documented command. An unlocked
++    # file can be exclusively acquired here and therefore indicates a bad invocation.
++    import fcntl
++
++    with LOCK.open("a") as lock:
++        try:
++            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError:
++            pass
++        else:
++            raise RuntimeError("Run this phase under the documented exclusive flock")
++    # The driver must also be a child of flock, not merely observe someone else's lock.
++    pid, owned = os.getppid(), False
++    for _ in range(8):
++        if pid <= 1:
++            break
++        arguments = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
++        if arguments and Path(os.fsdecode(arguments[0])).name == "flock" and os.fsencode(LOCK) in arguments:
++            owned = True
++            break
++        status = Path(f"/proc/{pid}/status").read_text().splitlines()
++        pid = int(next(line.split()[1] for line in status if line.startswith("PPid:")))
++    if not owned:
++        raise RuntimeError("Heavy phase must descend from the documented resource flock")
++
++
++def attributes(path):
++    values = {}
++    for line in path.read_text().splitlines():
++        if line.strip() and not line.lstrip().startswith("#"):
++            _, key, value = shlex.split(line)
++            values[key] = value
++    return values
++
++
++def prepare():
++    from openusim_run_experiment.network_attribute_writer import (
++        write_network_attributes,
++        observability_preset,
++    )
++    from openusim_run_experiment.case_checker import check_case_files
++
++    if not (R / ".openusim/project/parameter-catalog.json").is_file():
++        raise RuntimeError("Query runtime catalog under resource lock before prepare")
++    if (P / "prepared.json").exists():
++        raise RuntimeError("Prepared package already exists; no implicit overwrite")
++    provenance = dict(
++        created_utc=now(),
++        worktree=str(R),
++        base_main="ca3bd5b44e5f6f0f2a2628bd7a6512d61495b576",
++        base_tools="2e107ba4910c3ad3689ff87797982306f1c67e0a",
++        reference=str(OLD),
++        cases={},
++    )
++    for size in ("small", "full"):
++        source = OLD / "cases/ancestor-csv" if size == "full" else R / "scratch/2nodes_single-tp"
++        # The bundled two-node snapshot contains an obsolete InitialRTO key.
++        # Use the current, fully resolved same-workload reference for both sizes;
++        # topology/traffic still come from the stated small or full source.
++        common = attributes(OLD / "cases/ancestor-csv/network_attribute.txt")
++        common.update(
++            UB_TRACE_FORMAT="protobuf",
++            UB_TRACE_QUEUE_BATCH_EXPERIMENT="false",
++            UB_PARSE_TRACE_ENABLE="false",
++        )
++        if size == "small":
++            common.update(observability_preset("balanced"))
++            common["UB_PARSE_TRACE_ENABLE"] = "false"
++        for codec in ("v1", "batch"):
++            case_id = size + "-" + codec
++            case = P / "cases" / case_id
++            names = (
++                [
++                    "traffic.csv",
++                    "structured_topology.txt",
++                    "compressed_routing.bin",
++                    "structured_summary.json",
++                ]
++                if size == "full"
++                else [
++                    "traffic.csv",
++                    "node.csv",
++                    "topology.csv",
++                    "routing_table.csv",
++                    "transport_channel.csv",
++                ]
++            )
++            for name in names:
++                incoming = (source / name).read_bytes()
++                target = case / name
++                if target.exists():
++                    assert target.read_bytes() == incoming, f"Input collision: {target}"
++                else:
++                    target.write_bytes(incoming)
++            if (case / "network_attribute.txt").exists():
++                raise RuntimeError(f"Network snapshot already exists: {case}")
++            chosen = dict(
++                common, UB_TRACE_QUEUE_BATCH_EXPERIMENT="true" if codec == "batch" else "false"
++            )
++            resolution = write_network_attributes(case, explicit_overrides=chosen)
++            resolved = attributes(case / "network_attribute.txt")
++            assert all(
++                resolved[k] == v
++                for k, v in common.items()
++                if k != "UB_TRACE_QUEUE_BATCH_EXPERIMENT"
++            )
++            if size == "full":
++                original = attributes(source / "network_attribute.txt")
++                assert all(resolved[k] == v for k, v in original.items())
++            gate = check_case_files(case, "on-demand" if size == "full" else "precomputed")
++            assert gate["status"] == "ok", gate
++            save(case / "case-gate.json", gate)
++            save(case / "resolution.json", resolution)
++            provenance["cases"][case_id] = dict(
++                source=str(source),
++                input_sha256={n: sha(case / n) for n in names},
++                network_sha256=sha(case / "network_attribute.txt"),
++            )
++    # Concrete argv for every live case; output directories are fixed before execution.
++    commands = []
++    for size in ("small", "full"):
++        for codec in ("v1", "batch"):
++            case_id = size + "-" + codec
++            commands.append(
++                dict(
++                    case_id=case_id,
++                    phase="collect",
++                    argv=simulation_argv(case_id),
++                    cwd=str(R),
++                    output_dir=str(P / "cases" / case_id),
++                    timeout_seconds=1800,
++                )
++            )
++            for phase in ("analysis", "export"):
++                commands.append(
++                    dict(
++                        case_id=case_id,
++                        phase=phase,
++                        argv=offline_argv(case_id, phase),
++                        cwd=str(R),
++                        timeout_seconds=300 if size == "full" else 120,
++                    )
++                )
++    for mode in MODES:
++        commands.append(
++            dict(
++                case_id="replay-" + mode,
++                phase="replay",
++                argv=replay_argv(mode),
++                cwd=str(R),
++                timeout_seconds=120,
++            )
++        )
++    save(P / "execution-commands.json", commands)
++    save(P / "prepared.json", provenance)
++    print("Prepared", P, flush=True)
++
++
++def simulation_argv(case_id):
++    case = P / "cases" / case_id
++    scenario = f"scratch/ub-quick-example --case-path={case} --RngSeed=1 --RngRun=1 --canonical-output={case}/canonical"
++    if case_id.startswith("full"):
++        scenario += f" --structured-topology-file={case}/structured_topology.txt --compressed-routing-file={case}/compressed_routing.bin --route-runtime-mode=compressed-table-lookup"
++    return [sys.executable, "./ns3", "run", "--no-build", scenario]
++
++
++def offline_argv(case_id, phase):
++    case = P / "cases" / case_id
++    if phase == "analysis":
++        return [
++            sys.executable,
++            str(TOOLS / "ub_tools.py"),
++            "trace",
++            "parse",
++            str(case),
++            "--format",
++            "protobuf",
++            "--output-dir",
++            str(case / "reports"),
++            "--json",
++        ]
++    return [
++        sys.executable,
++        str(TOOLS / "ub_tools.py"),
++        "trace",
++        "export",
++        str(case),
++        "--output-dir",
++        str(case / "csv-view"),
++        "--json",
++    ]
++
++
++def replay_argv(mode):
++    source = OLD / "cases/protobuf/runlog/protobuf/QueueTrace_node_64_port_0.pbtrace"
++    return [
++        str(W / "queue_batch_replay"),
++        str(source),
++        str(P / "cases" / ("replay-" + mode) / "raw"),
++        mode,
++        "65536",
++        "5",
++    ]
++
++
++def parse_resources(path):
++    result = {}
++    if not path.exists():
++        return result
++    for line in path.read_text().splitlines():
++        for label, key in (
++            ("User time (seconds):", "user_s"),
++            ("System time (seconds):", "system_s"),
++            ("Maximum resident set size (kbytes):", "max_rss_kib"),
++        ):
++            if label in line:
++                result[key] = float(line.split(label, 1)[1].strip())
++    if "user_s" in result:
++        result["cpu_s"] = result["user_s"] + result.get("system_s", 0)
++    return result
++
++
++def timed(case_id, phase, argv, timeout, *, required=True):
++    case = P / "cases" / case_id
++    output = case / (phase + ".log")
++    resources = case / (phase + ".resources.txt")
++    if output.exists() or resources.exists():
++        raise RuntimeError(f"Refuse overwriting {output}")
++    if os.statvfs(P).f_bavail * os.statvfs(P).f_frsize < 16 * 2**30:
++        raise RuntimeError("Disk safety stop below 16 GiB free")
++    row = dict(
++        case_id=case_id,
++        phase=phase,
++        state="running",
++        argv=argv,
++        started_utc=now(),
++        timeout_seconds=timeout,
++        log=str(output.relative_to(P)),
++    )
++    history = (
++        json.loads((P / "measurements.json").read_text())
++        if (P / "measurements.json").exists()
++        else []
++    )
++    history.append(row)
++    save(P / "measurements.json", history)
++    print("START", case_id, phase, flush=True)
++    started = time.monotonic()
++    with output.open("wb") as log:
++        process = subprocess.Popen(
++            ["/usr/bin/time", "-v", "-o", str(resources), "/usr/bin/taskset", "-c", "15", *argv],
++            cwd=R,
++            env=env(),
++            stdout=log,
++            stderr=subprocess.STDOUT,
++            start_new_session=True,
++        )
++        try:
++            rc = process.wait(timeout=timeout)
++        except subprocess.TimeoutExpired:
++            # Let GNU time survive and reap the timed child, retaining CPU/RSS
++            # evidence even for a bounded attempt. Kill leaves first so wrappers
++            # can observe child failure and propagate their measured rusage.
++            def leaves(pid):
++                try:
++                    children = Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
++                except FileNotFoundError:
++                    return []
++                return (
++                    [leaf for child in children for leaf in leaves(int(child))]
++                    if children
++                    else [pid]
++                )
++
++            terminal_children = leaves(process.pid)
++            active_inputs = []
++            for pid in terminal_children:
++                try:
++                    for descriptor in Path(f"/proc/{pid}/fd").iterdir():
++                        try:
++                            target = descriptor.readlink()
++                        except (FileNotFoundError, PermissionError):
++                            continue
++                        if target.suffix == ".pbtrace":
++                            active_inputs.append(str(target))
++                except FileNotFoundError:
++                    pass
++            row["timeout_active_inputs"] = sorted(set(active_inputs))
++            for pid in terminal_children:
++                if pid != process.pid:
++                    try:
++                        os.kill(pid, signal.SIGTERM)
++                    except ProcessLookupError:
++                        pass
++            try:
++                process.wait(timeout=5)
++            except subprocess.TimeoutExpired:
++                os.killpg(process.pid, signal.SIGKILL)
++                process.wait()
++            rc = 124
++    row.update(
++        returncode=rc,
++        state="success" if rc == 0 else "timeout" if rc == 124 else "failed",
++        wall_s=time.monotonic() - started,
++        ended_utc=now(),
++        resources=parse_resources(resources),
++    )
++    save(P / "measurements.json", history)
++    with (P / "run-ledger.md").open("a") as ledger:
++        ledger.write(
++            f"\n- {case_id} / {phase}: {row['state']}, rc={rc}, {row['wall_s']:.3f} s; `{shlex.join(argv)}`; evidence `{output.relative_to(P)}`, `{resources.relative_to(P)}`.\n"
++        )
++    print("END", case_id, phase, rc, round(row["wall_s"], 3), flush=True)
++    if required and rc:
++        raise RuntimeError(f"{case_id}/{phase} failed: {output}")
++    return row
++
++
++def inventory(case_id):
++    from trace_analysis.trace_export import load_case
++
++    case = P / "cases" / case_id
++    root, manifest, files = load_case(case)
++    family = {}
++    for path, item in files:
++        f = family.setdefault(
++            str(item["trace_kind"]), dict(records=0, logical_bytes=0, allocated_bytes=0)
++        )
++        f["records"] += item["record_count"]
++        f["logical_bytes"] += path.stat().st_size
++        f["allocated_bytes"] += path.stat().st_blocks * 512
++    raw = [p for p in (case / "runlog").rglob("*") if p.is_file()]
++    return dict(
++        streams=len(files),
++        records=sum(f["records"] for f in family.values()),
++        logical_bytes=sum(p.stat().st_size for p in raw),
++        allocated_bytes=sum(p.stat().st_blocks * 512 for p in raw),
++        families=family,
++        versions=[manifest["container_version"], manifest["schema_version"]],
++    )
++
++
++def check_edges():
++    from trace_analysis.api import open_trace
++
++    path = P / "edge-case/runlog/protobuf/QueueTrace_node_7_port_3.pbtrace"
++    with open_trace(path) as reader:
++        for i, record in enumerate(reader):
++            f = record.fields
++            assert f["time_ps"] == (-(2**63) if i == 0 else 2**63 - 1 if i == 1 else 1000 - i)
++            assert f["port_id"] == (0 if i % 11 == 0 else 3)
++            assert f["event"] == ("Queue Update" if i % 3 else 'future,事件\n"quoted"')
++            assert f["source"] == (
++                "ingress" if i % 3 == 1 else "VOQ" if i % 3 == 2 else "unknown\nsource"
++            )
++            if i % 3 == 1:
++                assert f["in_port"] == 0 and f["priority"] == 2**32 - 1
++                assert f["ingress_occupancy_bytes"] == (0 if i % 2 else 2**64 - 1)
++                assert f["total_bytes"] is None
++            elif i % 3 == 2:
++                assert (
++                    f["out_port_voq_bytes"] == 2**64 - 1
++                    and f["egress_bytes"] == 0
++                    and f["total_bytes"] == i
++                )
++                assert f["ingress_occupancy_bytes"] is None
++            else:
++                assert all(
++                    f[name] is None
++                    for name in (
++                        "in_port",
++                        "priority",
++                        "out_port_voq_bytes",
++                        "egress_bytes",
++                        "total_bytes",
++                        "ingress_occupancy_bytes",
++                    )
++                )
++        assert i == 2054 and reader.status.state == "complete"
++    return dict(
++        records=2055,
++        state="complete",
++        unknown_labels=True,
++        changed_ports=True,
++        signed_time_extremes=True,
++        absent_vs_zero=True,
++    )
++
++
++def native_view(path, kind):
++    process = subprocess.Popen(
++        [str(W / "queue_batch_views"), str(path.parent / "schema.pb"), str(path), str(kind)],
++        cwd=R,
++        env=env(),
++        stdout=subprocess.PIPE,
++        stderr=subprocess.PIPE,
++    )
++    digest, size = hashlib.sha256(), 0
++    for chunk in iter(lambda: process.stdout.read(1024 * 1024), b""):
++        size += len(chunk)
++        digest.update(chunk)
++    stderr = process.stderr.read()
++    rc = process.wait()
++    if rc:
++        raise RuntimeError(stderr.decode())
++    return dict(sha256=digest.hexdigest(), bytes=size, **json.loads(stderr))
++
++
++def canary():
++    require_lock()
++    assert (P / "prepared.json").is_file(), "Preparation must succeed before canary"
++    from trace_analysis.api import export_trace
++
++    checks = dict(started_utc=now(), edges=check_edges(), replay={})
++    edge_case = P / "edge-case"
++    export_trace(edge_case, output_dir=edge_case / "csv-view")
++    edge_pb = edge_case / "runlog/protobuf/QueueTrace_node_7_port_3.pbtrace"
++    edge_view = edge_case / "csv-view/QueueTrace_node_7_port_3.csv"
++    edge_native = native_view(edge_pb, 5)
++    assert edge_native["sha256"] == sha(edge_view)
++    checks["edges"]["production_export_native_csv_equal"] = True
++    expected = None
++    replay = []
++    for mode in MODES:
++        case_id = "replay-" + mode
++        if not (P / "cases" / case_id / "encode.log").exists():
++            timed(case_id, "encode", replay_argv(mode), 120)
++        else:
++            prior = [
++                row
++                for row in json.loads((P / "measurements.json").read_text())
++                if row["case_id"] == case_id and row["phase"] == "encode"
++            ]
++            assert len(prior) == 1 and prior[0]["state"] == "success"
++        case = P / "cases" / case_id
++        result = json.loads((case / "encode.log").read_text())
++        replay.append(result)
++        source = next((case / "raw").glob("*.pbtrace"))
++        measured = timed(
++            case_id,
++            "export",
++            [
++                sys.executable,
++                str(TOOLS / "ub_tools.py"),
++                "trace",
++                "export",
++                "--file",
++                str(source),
++                "--output-dir",
++                str(case / "csv-timed-view"),
++                "--json",
++            ],
++            120,
++        )
++        export_wall = measured["wall_s"]
++        view = next((case / "csv-timed-view").glob("*.csv"))
++        actual = dict(bytes=view.stat().st_size, sha256=sha(view))
++        if expected is None:
++            expected = actual
++        assert actual == expected, (mode, actual, expected)
++        native = native_view(source, 5)
++        assert (
++            all(native[k] == actual[k] for k in ("bytes", "sha256")) and native["records"] == 65536
++        )
++        checks["replay"][mode] = dict(
++            **actual, records=65536, production_export_wall_s=export_wall, native_matches=True
++        )
++    save(P / "replay-results.json", replay)
++    for codec in ("v1", "batch"):
++        case_id = "small-" + codec
++        phase = (
++            "collect-prepared-retry"
++            if case_id == "small-v1" and (P / "cases/small-v1/collect.log").exists()
++            else "collect"
++        )
++        timed(case_id, phase, simulation_argv(case_id), 1800)
++        timed(case_id, "analysis", offline_argv(case_id, "analysis"), 120)
++        timed(case_id, "export", offline_argv(case_id, "export"), 120)
++    control, treatment = P / "cases/small-v1", P / "cases/small-batch"
++    a = {p.name: sha(p) for p in (control / "csv-view").glob("*.csv")}
++    b = {p.name: sha(p) for p in (treatment / "csv-view").glob("*.csv")}
++    assert a == b
++    for report in ("task_statistics.csv", "throughput.csv"):
++        assert (control / "reports" / report).read_bytes() == (
++            treatment / "reports" / report
++        ).read_bytes()
++    assert sha(control / "canonical.rank0.txt") == sha(treatment / "canonical.rank0.txt")
++    for case in (control, treatment):
++        from trace_analysis.trace_export import load_case
++
++        _, _, files = load_case(case)
++        for path, item in files:
++            if item["trace_kind"] in (1, 2, 3, 5):
++                actual = native_view(path, item["trace_kind"])
++                assert actual["sha256"] == sha(case / "csv-view" / path.with_suffix(".csv").name)
++    checks.update(
++        small=dict(streams=len(a), full_csv_equal=True, reports_equal=True, canonical_equal=True),
++        ended_utc=now(),
++        state="passed",
++    )
++    save(P / "canary-verification.json", checks)
++    print("CANARY PASSED", flush=True)
++
++
++def full():
++    require_lock()
++    assert json.loads((P / "canary-verification.json").read_text())["state"] == "passed"
++    capture_provenance()
++    results = {}
++    for codec in ("v1", "batch"):
++        case_id = "full-" + codec
++        timed(case_id, "collect", simulation_argv(case_id), 1800)
++        assert sha(P / "cases" / case_id / "canonical.rank0.txt") == sha(
++            OLD / "cases/ancestor-csv/canonical.rank0.txt"
++        ), "Canonical mismatch: stop before another full row"
++        results[case_id] = inventory(case_id)
++        assert results[case_id]["records"] == 265953028
++        assert results[case_id]["families"]["5"]["records"] == 195886882
++        save(P / "results.json", results)
++    save(P / "results.json", results)
++    for codec in ("v1", "batch"):
++        for phase in ("analysis", "export"):
++            # Strictly bounded normal-tool attempt; a timeout is a lower bound,
++            # retained explicitly, not successful complete analysis/export.
++            timed("full-" + codec, phase, offline_argv("full-" + codec, phase), 300, required=False)
++    verify_full()
++
++
++def characterize():
++    require_lock()
++    from trace_analysis.api import export_trace
++    from trace_analysis.trace_export import load_case
++    evidence = dict(started_utc=now(), helper_sha256=sha(W / "queue_batch_views"), cases={})
++    for mode in MODES:
++        case = P / "cases" / ("replay-" + mode)
++        path = next((case / "raw").glob("*.pbtrace"))
++        view = next((case / "csv-timed-view").glob("*.csv"))
++        actual = native_view(path, 5)
++        assert actual["sha256"] == sha(view) and actual["bytes"] == view.stat().st_size
++        evidence["cases"]["replay-" + mode] = dict(state="matched", records=actual["records"])
++    for name in ("small-v1", "small-batch", "edge-case"):
++        case = P / name if name == "edge-case" else P / "cases" / name
++        if name == "edge-case" and not (case / "csv-view").exists():
++            export_trace(case, output_dir=case / "csv-view")
++        _, _, files = load_case(case)
++        tested = 0
++        for path, item in files:
++            if item["trace_kind"] in (1, 2, 3, 5):
++                actual = native_view(path, item["trace_kind"])
++                assert actual["sha256"] == sha(case / "csv-view" / path.with_suffix(".csv").name)
++                assert actual["records"] == item["record_count"]
++                tested += 1
++        evidence["cases"][name] = dict(state="matched", streams=tested)
++    evidence.update(state="passed", ended_utc=now())
++    save(P / "final-native-characterization.json", evidence)
++    print("Final native characterization passed", flush=True)
++
++
++def capture_provenance():
++    import google.protobuf
++    provenance = dict(
++        created_utc=now(),
++        prepared=json.loads((P / "prepared.json").read_text()),
++        python_version=sys.version,
++        python_protobuf_version=google.protobuf.__version__,
++        affinity=sorted(os.sched_getaffinity(0)),
++        environment={},
++        source_roots={"main": str(R), "tools": str(TOOLS)},
++        binaries={},
++        source_hashes={},
++    )
++    # Record only the explicit runtime environment, never unrelated shell secrets.
++    provenance["environment"] = {key: env()[key] for key in
++        ("LC_ALL", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
++         "PYTHONHASHSEED", "LD_LIBRARY_PATH", "TMPDIR")}
++    for root, label in ((R, "main"), (TOOLS, "tools")):
++        provenance[label + "_head"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
++        provenance[label + "_status"] = subprocess.check_output(["git", "status", "--short"], cwd=root, text=True)
++        modified = subprocess.check_output(["git", "diff", "HEAD", "--name-only"], cwd=root, text=True).splitlines()
++        untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard"], cwd=root, text=True).splitlines()
++        for name in sorted(set(modified + untracked)):
++            source = root / name
++            if source.is_file() and (label == "tools" or name.startswith(("src/", ".agents/", "tests/protobuf_trace/", "doc/protobuf-queue-batch"))):
++                provenance["source_hashes"][label + "/" + name] = sha(source)
++    for path in [R / "build/scratch/ns3.44-ub-quick-example", *sorted((R / "build/lib").glob("libns3.44-*.so")), W / "queue_batch_replay", W / "queue_batch_views"]:
++        provenance["binaries"][str(path.relative_to(R))] = sha(path)
++    provenance["schemas"] = {name: sha(TOOLS / "trace_analysis/schemas" / name)
++                            for name in ("schema-1.pb", "schema-2-experiment.pb")}
++    provenance["references"] = {name: sha(OLD / name) for name in
++                               ("report.md", "results.json", "protobuf-views.json", "verification.json", "provenance.json")}
++    provenance["real_replay_source_sha256"] = sha(Path(replay_argv("v1")[1]))
++    provenance["schema1_unchanged_from_base"] = subprocess.check_output(
++        ["git", "show", "2e107ba4910c3ad3689ff87797982306f1c67e0a:trace_analysis/schemas/schema-1.pb"], cwd=TOOLS
++    ) == (TOOLS / "trace_analysis/schemas/schema-1.pb").read_bytes()
++    assert provenance["schema1_unchanged_from_base"]
++    save(P / "provenance.json", provenance)
++    (P / "provenance-cmake-cache.txt").write_bytes((R / "cmake-cache/CMakeCache.txt").read_bytes())
++
++
++def verify_full():
++    require_lock()
++    started = time.monotonic()
++    from trace_analysis.api import open_trace
++    from trace_analysis.trace_export import load_case, validate_manifest_header
++
++    reference = {
++        item["path"]: item for item in json.loads((OLD / "protobuf-views.json").read_text())
++    }
++    proof = dict(started_utc=now(), cases={}, reference=str(OLD / "protobuf-views.json"))
++    for codec in ("v1", "batch"):
++        case_id = "full-" + codec
++        case = P / "cases" / case_id
++        _, manifest, files = load_case(case)
++        assert {item["path"] for _, item in files} == set(reference)
++        views = []
++        for path, item in files:
++            if time.monotonic() - started > 3600:
++                raise TimeoutError("Full native correctness verification exceeded 3600 s")
++            with open_trace(path) as reader:
++                validate_manifest_header(reader, item, manifest)
++                if item["trace_kind"] == 16:
++                    from trace_analysis.trace_export import _csv_fields
++
++                    digest, size = hashlib.sha256(), 0
++                    buffer = io.StringIO(newline="")
++                    writer = csv.DictWriter(buffer, fieldnames=reader.columns, lineterminator="\n")
++                    writer.writeheader()
++                    for record in reader:
++                        writer.writerow(_csv_fields(record))
++                        if buffer.tell() > 1024 * 1024:
++                            data = buffer.getvalue().encode()
++                            digest.update(data)
++                            size += len(data)
++                            buffer.seek(0)
++                            buffer.truncate(0)
++                    data = buffer.getvalue().encode()
++                    digest.update(data)
++                    size += len(data)
++                    actual = dict(
++                        sha256=digest.hexdigest(),
++                        bytes=size,
++                        records=reader.status.records_read,
++                        payload_bytes=reader.payload_bytes,
++                    )
++                    assert reader.status.state == "complete"
++                else:
++                    actual = native_view(path, item["trace_kind"])
++            assert (
++                actual["records"] == item["record_count"]
++                and actual["payload_bytes"] == item["payload_bytes"]
++            )
++            wanted = reference[item["path"]]
++            assert all(actual[k] == wanted[k] for k in ("sha256", "bytes", "records")), (
++                case_id,
++                path,
++                actual,
++                wanted,
++            )
++            views.append(dict(path=item["path"], kind=item["trace_kind"], **actual))
++        save(P / (case_id + "-views.json"), views)
++        canonical = case / "canonical.rank0.txt"
++        assert sha(canonical) == sha(OLD / "cases/ancestor-csv/canonical.rank0.txt")
++        lines = canonical.read_text().splitlines()
++        counts = {
++            event: sum(line.split(",")[1] == event for line in lines)
++            for event in ("START", "COMPLETE_VISIBLE")
++        }
++        assert counts == {"START": 4032, "COMPLETE_VISIBLE": 4032}, counts
++        proof["cases"][case_id] = dict(
++            state="matched",
++            streams=len(views),
++            records=sum(v["records"] for v in views),
++            csv_view_bytes=sum(v["bytes"] for v in views),
++            canonical_sha256=sha(canonical),
++            task_events=counts,
++        )
++    proof.update(state="passed", ended_utc=now())
++    save(P / "verification.json", proof)
++    print("FULL VIEWS PASSED", flush=True)
++
++
++if __name__ == "__main__":
++    {"prepare": prepare, "canary": canary, "characterize": characterize,
++     "full": full, "verify": verify_full}[sys.argv[1]]()
+diff --git a/tests/protobuf_trace/queue_batch_replay.cc b/tests/protobuf_trace/queue_batch_replay.cc
+new file mode 100644
+index 000000000..55b2ae96b
+--- /dev/null
++++ b/tests/protobuf_trace/queue_batch_replay.cc
+@@ -0,0 +1,238 @@
++// SPDX-License-Identifier: GPL-2.0-only
++// Measurement-only replay of a bounded real QueueTrace prefix through production encoders.
++#include "ub-trace.pb.h"
++
++#include "ns3/ub-trace-protobuf.h"
++#include "ns3/ub-trace-recorder.h"
++
++#include <chrono>
++#include <ctime>
++#include <filesystem>
++#include <fstream>
++#include <iostream>
++#include <stdexcept>
++
++namespace
++{
++void
++Need(bool ok, const char* what)
++{
++    if (!ok)
++    {
++        throw std::runtime_error(what);
++    }
++}
++
++std::string
++Read(std::istream& in, size_t n)
++{
++    std::string data(n, '\0');
++    in.read(data.data(), n);
++    Need(size_t(in.gcount()) == n, "short read");
++    return data;
++}
++
++uint64_t
++LE(const char* data, size_t n)
++{
++    uint64_t value = 0;
++    for (size_t i = 0; i < n; ++i)
++    {
++        value |= uint64_t(static_cast<unsigned char>(data[i])) << (8 * i);
++    }
++    return value;
++}
++
++uint32_t
++Length(std::istream& in)
++{
++    uint64_t value = 0;
++    for (unsigned shift = 0; shift < 35; shift += 7)
++    {
++        unsigned byte = static_cast<unsigned char>(Read(in, 1)[0]);
++        value |= uint64_t(byte & 127) << shift;
++        if (byte < 128)
++        {
++            Need((!shift || byte) && value <= UINT32_MAX, "nonminimal/overflowing frame");
++            return value;
++        }
++    }
++    throw std::runtime_error("invalid frame length");
++}
++
++void
++Check(utils::UbTraceStatus status)
++{
++    if (!status)
++    {
++        throw std::runtime_error(status.operation + ": " + status.message);
++    }
++}
++} // namespace
++
++int
++main(int argc, char** argv)
++{
++    try
++    {
++        Need(argc == 6, "usage: queue_batch_replay SOURCE OUTPUT_DIR MODE ROW_LIMIT REPETITIONS");
++        const std::string mode = argv[3];
++        const bool v1 = mode == "v1";
++        const size_t limit = std::stoul(argv[4]), repetitions = std::stoul(argv[5]);
++        Need(limit > 0 && repetitions > 0, "positive bounds required");
++        std::ifstream source(argv[1], std::ios::binary);
++        const auto fixed = Read(source, 52);
++        Need(fixed.substr(0, 8) == std::string("UBTRACE\0", 8) && LE(fixed.data() + 8, 4) == 1 &&
++                 LE(fixed.data() + 12, 4) == 1,
++             "replay requires supplied v1 trace");
++        Need(LE(fixed.data() + 48, 4) <= 1024 * 1024, "header too large");
++        openusim::trace::TraceFileHeader header;
++        Need(header.ParseFromString(Read(source, LE(fixed.data() + 48, 4))) &&
++                 header.trace_kind() == openusim::trace::QUEUE && header.has_owner_port(),
++             "not a queue stream");
++        std::vector<utils::UbQueueTraceRecord> rows;
++        for (size_t i = 0; i < limit; ++i)
++        {
++            auto length = Length(source);
++            if (!length)
++            {
++                break;
++            }
++            Need(length <= 0x80000000, "oversized input record");
++            openusim::trace::QueueRecord m;
++            Need(m.ParseFromString(Read(source, length - 1)), "invalid queue payload");
++            utils::UbQueueTraceRecord r{m.time_ps(), m.event(), m.source(), m.port_id()};
++            if (m.has_in_port())
++            {
++                r.inPort = m.in_port();
++            }
++            if (m.has_priority())
++            {
++                r.priority = m.priority();
++            }
++            if (m.has_out_port_voq_bytes())
++            {
++                r.outPortVoqBytes = m.out_port_voq_bytes();
++            }
++            if (m.has_egress_bytes())
++            {
++                r.egressBytes = m.egress_bytes();
++            }
++            if (m.has_total_bytes())
++            {
++                r.totalBytes = m.total_bytes();
++            }
++            if (m.has_ingress_occupancy_bytes())
++            {
++                r.ingressOccupancyBytes = m.ingress_occupancy_bytes();
++            }
++            rows.push_back(std::move(r));
++        }
++        Need(rows.size() == limit, "source prefix shorter than planned");
++        utils::UbQueueBatchOptions options;
++        options.dictionary = mode != "batch-raw";
++        options.deltaTime =
++            mode == "batch-dict-delta" || mode == "batch-full" || mode == "full-single";
++        options.fixedPort = mode == "batch-full" || mode == "full-single";
++        if (mode == "full-single")
++        {
++            options.maxRecords = 1;
++        }
++        Need(v1 || mode == "batch-raw" || mode == "batch-dict" || options.deltaTime,
++             "unknown replay mode");
++        const auto destination = std::filesystem::path(argv[2]);
++        Need(!std::filesystem::exists(destination), "output must not exist");
++        std::filesystem::create_directories(destination);
++        {
++            std::ofstream schema(destination / "schema.pb", std::ios::binary);
++            schema << utils::TraceSchemaBytes(!v1);
++            schema.close();
++            Need(bool(schema), "schema write failed");
++        }
++        const auto name = std::filesystem::path(argv[1]).filename().string();
++        utils::UbTraceWriter writer;
++        Check(writer.Configure({}));
++        auto sink = writer.ResolveTraceSink((destination / name).string(), true);
++        Check(writer.SetHeader(
++            sink,
++            utils::EncodeTraceProtobufHeader(utils::UbTraceKind::QUEUE,
++                                             name,
++                                             0,
++                                             {header.owner_node(), header.owner_port(), {}, {}},
++                                             !v1)));
++        std::vector<double> wall, cpu;
++        uint64_t bytesPerReplay = 0, payloadPerReplay = 0;
++        for (size_t repetition = 0; repetition < repetitions; ++repetition)
++        {
++            utils::UbQueueBatchEncoder encoder(options);
++            uint64_t bytes = 0, payload = 0;
++            const auto started = std::chrono::steady_clock::now();
++            const auto cpuStarted = std::clock();
++            for (const auto& row : rows)
++            {
++                uint64_t n = 0;
++                auto frame = v1 ? utils::EncodeTraceProtobuf(row, n) : encoder.Append(row, n);
++                bytes += frame.size();
++                payload += n;
++                // All repetitions measure encoding; output is collected separately below.
++            }
++            uint64_t n = 0;
++            auto tail = v1 ? std::string{} : encoder.Flush(n);
++            bytes += tail.size();
++            payload += n;
++            cpu.push_back(double(std::clock() - cpuStarted) / CLOCKS_PER_SEC);
++            wall.push_back(
++                std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count());
++            if (repetition)
++            {
++                Need(bytes == bytesPerReplay && payload == payloadPerReplay,
++                     "encoding not deterministic");
++            }
++            bytesPerReplay = bytes;
++            payloadPerReplay = payload;
++        }
++        utils::UbQueueBatchEncoder encoder(options);
++        const auto outputStarted = std::chrono::steady_clock::now();
++        for (const auto& row : rows)
++        {
++            uint64_t n = 0;
++            auto frame = v1 ? utils::EncodeTraceProtobuf(row, n) : encoder.Append(row, n);
++            if (!frame.empty())
++            {
++                Check(writer.AppendBytes(sink, std::move(frame), 0));
++            }
++        }
++        uint64_t n = 0;
++        auto tail = v1 ? std::string{} : encoder.Flush(n);
++        if (!tail.empty())
++        {
++            Check(writer.AppendBytes(sink, std::move(tail), 0));
++        }
++        Check(writer.AppendBytes(sink,
++                                 utils::EncodeTraceProtobufFooter(rows.size(), payloadPerReplay),
++                                 0));
++        Check(writer.FlushAll());
++        Check(writer.CloseAll());
++        const double outputWall =
++            std::chrono::duration<double>(std::chrono::steady_clock::now() - outputStarted).count();
++        std::cout << "{\"mode\":\"" << mode << "\",\"records\":" << rows.size()
++                  << ",\"frame_bytes\":" << bytesPerReplay
++                  << ",\"payload_bytes\":" << payloadPerReplay
++                  << ",\"encode_and_write_wall_s\":" << outputWall << ",\"encode_wall_s\":[";
++        for (size_t i = 0; i < wall.size(); ++i)
++        {
++            std::cout << (i ? "," : "") << wall[i];
++        }
++        std::cout << "],\"encode_cpu_s\":[";
++        for (size_t i = 0; i < cpu.size(); ++i)
++        {
++            std::cout << (i ? "," : "") << cpu[i];
++        }
++        std::cout << "]}\n";
++    }
++    catch (const std::exception& error)
++    {
++        std::cerr << error.what() << '\n';
++        return 1;
++    }
++}
+diff --git a/tests/protobuf_trace/queue_batch_report.py b/tests/protobuf_trace/queue_batch_report.py
+new file mode 100644
+index 000000000..4df04498c
+--- /dev/null
++++ b/tests/protobuf_trace/queue_batch_report.py
+@@ -0,0 +1,173 @@
++"""Build a compact report from retained measurements, including negative/timeout rows."""
++
++import json
++from pathlib import Path
++import statistics
++import sys
++
++from queue_batch_experiment import P, R, W, OLD, sha, save, now
++
++
++def main():
++    results = json.loads((P / "results.json").read_text())
++    proof = json.loads((P / "verification.json").read_text())
++    canary = json.loads((P / "canary-verification.json").read_text())
++    replay = json.loads((P / "replay-results.json").read_text())
++    history = json.loads((P / "measurements.json").read_text())
++    old = json.loads((OLD / "results.json").read_text())
++    measurement = {(row["case_id"], row["phase"]): row for row in history}
++    control, treatment = results["full-v1"], results["full-batch"]
++    numeric = next(row for row in old["comparison"] if row["case_id"] == "numeric")
++    ancestor = next(row for row in old["comparison"] if row["case_id"] == "ancestor-csv")
++    total_saving = 100 * (1 - treatment["logical_bytes"] / control["logical_bytes"])
++    queue_saving = 100 * (
++        1 - treatment["families"]["5"]["logical_bytes"] / control["families"]["5"]["logical_bytes"]
++    )
++    classification = "matched" if queue_saving > 0 else "mismatched"
++    lines = [
++        "# QueueTrace 去重与差分编码实验",
++        "",
++        "日期：2026-11-01（America/Adak）。这是新的可选实验版本；旧 v1 合同、fixtures 和验收材料未重写。",
++        "",
++        f"在原始 64-host AllToAll 负载上，实验版本相对当前 PB v1 的 QueueTrace 空间变化 **{-queue_saving:+.2f}%**，全部原始输出变化 **{-total_saving:+.2f}%**。",
++        "完整逐文件 CSV 视图哈希、行数和 canonical 输出与原参考一致。计时仅各一次，按描述性观测解读。",
++        "",
++        "## 同条件实测",
++        "",
++        "两行使用同一新构建、相同输入/模型参数/采集开关，QueueTrace 开启；只改变显式实验开关。",
++        "64 hosts / 8 leafs / 8 spines，4,032 条 RTP URMA_WRITE，每条 3,853,517 B；seed/run 1/1，CPU15，单线程，release，MPI/MTP 关闭。",
++        "自动分析关闭，采集与离线成本分开测量。采集顺序固定为 v1 后 v2，没有随机化或清页缓存；单次时钟与缓存效应不能支撑稳定速度结论。分配空间为 sum(st_blocks*512)，不能解释为设备实际写入量。",
++        "",
++        "| 格式 | 原始 GiB | 分配 GiB | Queue GiB | Queue 字节/条 | 采集 wall s | CPU s | 峰值 RSS MiB |",
++        "|---|---:|---:|---:|---:|---:|---:|---:|",
++    ]
++    for case_id, label in (("full-v1", "PB v1"), ("full-batch", "PB queue batch 实验 v2")):
++        r = results[case_id]
++        q = r["families"]["5"]
++        m = measurement[(case_id, "collect")]
++        resources = m["resources"]
++        lines.append(
++            f"| {label} | {r['logical_bytes']/2**30:.6f} | {r['allocated_bytes']/2**30:.6f} | {q['logical_bytes']/2**30:.6f} | {q['logical_bytes']/q['records']:.3f} | {m['wall_s']:.3f} | {resources.get('cpu_s',float('nan')):.2f} | {resources.get('max_rss_kib',float('nan'))/1024:.2f} |"
++        )
++    lines += [
++        "",
++        f"历史同负载 numeric 空间参考：{numeric['raw_GiB']:.6f} GiB；历史共同祖先 CSV：{ancestor['raw_GiB']:.6f} GiB。",
++        f"实验版本相对该 CSV 的空间减少 {100*(1-treatment['logical_bytes']/ancestor['raw_bytes']):.2f}%；相对 numeric 仍为 {treatment['logical_bytes']/numeric['raw_bytes']:.3f} 倍。",
++        "numeric 的源码、工具链和旧计时来自只读证据，不是本轮 CPU 对照。其他 trace 家族没有使用新压缩，因此这里不推断完整 PB 格式优化的上限。",
++        "",
++        "## 小规模真实记录增量对照",
++        "",
++        "输入固定为原始 v1 QueueTrace 的前 65,536 条真实记录。空间为帧字节，不含每文件头/footer/schema；每种输出均用生产 Python 导出并逐字节相同。",
++        "编码 CPU 是输入解码后的同进程 5 次热回放；样本很短，不代表独立重复实验或仿真总 CPU。增量次序存在交互，不能当作独立因果贡献。",
++        "",
++        "| 模式 | 帧字节/条 | 相对 v1 空间变化 | 编码 CPU 中位 ms | 编码并写出 s |",
++        "|---|---:|---:|---:|---:|",
++    ]
++    baseline = replay[0]["frame_bytes"]
++    labels = {
++        "v1": "v1 逐记录",
++        "batch-raw": "packed 分块，重复文本/绝对时间/逐行端口",
++        "batch-dict": "分块 + 开放字典",
++        "batch-dict-delta": "再加相邻 ps 差分",
++        "batch-full": "再加固定块端口",
++        "full-single": "完整变换，但每块只有一条",
++    }
++    for row in replay:
++        lines.append(
++            f"| {labels[row['mode']]} | {row['frame_bytes']/row['records']:.3f} | {100*(row['frame_bytes']/baseline-1):+.2f}% | {statistics.median(row['encode_cpu_s'])*1000:.3f} | {row['encode_and_write_wall_s']:.6f} |"
++        )
++    lines += [
++        "",
++        "每块一条的负结果被保留。块内字典虽保持开放标签能力，也有建表/清空与封装成本；小块可能比 v1 更差。",
++        "v1 到 batch-raw 同时包含 packed 列、presence、块封装和绝对时间由 int64 改为 sint64 的变化；后续增量才分别切换字典、时间差和固定端口，不能把第一步归因于单一因素。",
++        "",
++        "## 正常分析与可读导出",
++        "",
++        "正常工具命令与原有 API 相同，统计分析仍验证全部家族。每个全负载离线命令预先设置 300 s 上限；timeout 是成本下界，不能当成完成时间。",
++        "所有正式性能阶段整批持有共享排它锁；没有并发构建、仿真或重型分析。",
++        "",
++        "| 输入 | 阶段 | 状态 | wall s | CPU s | RSS MiB |",
++        "|---|---|---|---:|---:|---:|",
++    ]
++    for case_id in (
++        "small-v1",
++        "small-batch",
++        "full-v1",
++        "full-batch",
++        "replay-v1",
++        "replay-batch-full",
++        "replay-full-single",
++    ):
++        for phase in ("analysis", "export"):
++            if (case_id, phase) not in measurement:
++                continue
++            m = measurement[(case_id, phase)]
++            r = m["resources"]
++            lines.append(
++                f"| {case_id} | {phase} | {m['state']} | {m['wall_s']:.3f} | {r.get('cpu_s',float('nan')):.2f} | {r.get('max_rss_kib',float('nan'))/1024:.2f} |"
++            )
++    lines += [
++        "",
++        "小规模生产分析/完整 CSV 导出和两格式报表逐字节相同。全负载若超时，其 staging 目录和日志仅是未完成证据；不视为成功报表/导出。",
++        "本轮不能据此声称全负载的稳定分析加速、完整导出完成时间或端到端速度收益。",
++        "",
++        "## 无损证据与版本隔离",
++        "",
++        f"新 v1 与实验 v2 各有 {proof['cases']['full-batch']['streams']:,} 个流、{proof['cases']['full-batch']['records']:,} 条记录；其中 QueueTrace 为 {treatment['families']['5']['records']:,} 条。",
++        "每文件完整 CSV 视图的字节数、SHA256、逻辑行数和顺序都与提供的原参考匹配；没有排序、降时间精度、采样或减少字段/记录。",
++        "canonical SHA256 为 `"
++        + proof["cases"]["full-batch"]["canonical_sha256"]
++        + "`，两行均有 4,032 个任务开始和 4,032 个完成。",
++        "",
++        "完整性验证使用生产 Python 的 archived schema/hash、manifest 精确文件集和 header 检查；常见四家族完整视图使用已表征的 Google Protobuf native helper，校验 framing/footer/count/payload 并计算全部 CSV 字节。",
++        "lifecycle 用生产 Python 完整解码。native helper 与全部六种回放生产导出及小仿真完整生产导出逐字节表征一致。",
++        "完整 native 视图验证和有界正常工具尝试是不同证据；这里没有把超时的完整 Python 导出标成成功。",
++        "",
++        "边界检查覆盖未知 UTF-8/引号/换行标签、零与 absent、int64 时间极值、倒退时间、差分溢出换块、记录端口变化、uint32/uint64 极值、空流、幂等 finalize、release 和无效配置。",
++        "损坏块的长度、字典索引、presence、dense 列、已知观察点必填值、时间范围、footer 和截断检查均有负例。恢复在坏块之前停止，不返回该块中的部分记录。",
++        "",
++        "开关 `UB_TRACE_QUEUE_BATCH_EXPERIMENT=true` 只用于本地 Protobuf，默认 false。实验单独使用 schema/container 2/2；v1 .proto、schema-1.pb 和所有历史 fixtures 保持原哈希。",
++        "每块最多 1,024 行，估计 64 KiB；单个大标签遵循 v1 消息上限。字典块内重置，不是闭集 enum。CSV 列/None/ps 时间及生产回调保持不变。",
++        "",
++        "## 预测、限制与复现",
++        "",
++        f"空间预测：{classification}；单条块方案：保留负结果。CPU、RSS 和离线成本按各实测/timeout 记录，不能从空间收益推出稳定速度结论。",
++        "只验证这一负载和单线程本地执行；未重新执行历史全套验收，也没有验证 MPI/MTP、其他 workload、长时间压力、崩溃耐久性或新的校验和。",
++        "批量恢复粒度变粗，块缓冲增加 writer chunk 账本之外的内存；RSS 包含这项成本。",
++        "",
++        "准备阶段的旧 InitialRTO key 拒绝和一次未进入仿真的 small-v1 失败保存在 `preparation-notes.json` 与原日志中。失败未被替换为成功；修正后的采集有独立阶段记录。",
++        "",
++        "按 `experiment-plan.md`、`matrix.yaml`、`command-manifest.yaml` 和 `execution-commands.json` 复现。所有 build/test/run/heavy analysis 需完整包在",
++        "`flock -x /tmp/openusim-trace-split-20261101/resource.lock ...` 内。详见 `run-ledger.md`、`measurements.json`、`results.json`、`verification.json`、`canary-verification.json`、`replay-results.json`、`provenance.json`。",
++        "",
++        "## Knowledge Sources",
++        "",
++        "- `doc/trace-runlog-format.md`、`doc/protobuf-trace-fields.md`、ADR0033：保持冻结 v1 的字段、开放字符串与逐记录合同，另设实验版本。",
++        "- `.agents/skills/openusim-references/trace-observability.md`：固定采集开关，不能以减采集解释格式收益。",
++        "- `.agents/skills/openusim-references/controlled-experiment-method.md`：预先写明预测、矩阵、checkpoint 和负结果。",
++        "- 原只读三方对照 `report.md/results.json/protobuf-views.json/verification.json/provenance.json`：同负载空间参考及完整原始视图哈希。",
++        "- `dev-knowledge/specification/` 未引入新的协议解释；本次只改变采集后的表示，不新增 UB 包/队列语义。",
++        "",
++    ]
++    (P / "report.md").write_text("\n".join(lines))
++    save(
++        P / "analysis-summary.json",
++        dict(
++            created_utc=now(),
++            classification="matched" if queue_saving > 0 else "mismatched",
++            total_space_reduction_percent=total_saving,
++            queue_space_reduction_percent=queue_saving,
++            stable_speedup_established=False,
++            whole_case_production_offline_complete={
++                f"{case}/{phase}": measurement[(case, phase)]["state"] == "success"
++                for case in ("full-v1", "full-batch")
++                for phase in ("analysis", "export")
++            },
++            correctness=proof,
++        ),
++    )
++    print(P / "report.md")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/protobuf_trace/queue_batch_views.cc b/tests/protobuf_trace/queue_batch_views.cc
+new file mode 100644
+index 000000000..0a884d59f
+--- /dev/null
++++ b/tests/protobuf_trace/queue_batch_views.cc
+@@ -0,0 +1,436 @@
++// Measurement-only CSV view using the archived descriptor and Google Protobuf decoder.
++// Reuses the previous characterized helper for families 1,2,3,5; adds experimental queue blocks.
++// Block expansion is measurement-only and characterized against the production Python reader.
++// Python validates headers/manifest and characterizes this against the production exporter.
++#include "ub-trace-queue-experiment.pb.h"
++
++#include "ns3/ub-trace-csv.h"
++
++#include <array>
++#include <charconv>
++#include <cstdint>
++#include <fstream>
++#include <google/protobuf/descriptor.pb.h>
++#include <google/protobuf/dynamic_message.h>
++#include <google/protobuf/unknown_field_set.h>
++#include <iostream>
++#include <limits>
++#include <memory>
++#include <stdexcept>
++#include <string>
++
++namespace pb = google::protobuf;
++
++void
++Need(bool ok, const char* what)
++{
++    if (!ok)
++    {
++        throw std::runtime_error(what);
++    }
++}
++
++uint64_t
++Var(const char* data, size_t size, size_t& pos)
++{
++    uint64_t value = 0;
++    for (unsigned shift = 0; shift < 70; shift += 7)
++    {
++        Need(pos < size, "short varint");
++        unsigned byte = static_cast<unsigned char>(data[pos++]);
++        Need(shift != 63 || byte <= 1, "varint overflow");
++        value |= uint64_t(byte & 127) << shift;
++        if (byte < 128)
++        {
++            Need(!shift || byte, "nonminimal varint");
++            return value;
++        }
++    }
++    throw std::runtime_error("bad varint");
++}
++
++std::string
++Read(std::istream& in, size_t n)
++{
++    std::string data(n, '\0');
++    in.read(data.data(), n);
++    Need(size_t(in.gcount()) == n, "short read");
++    return data;
++}
++
++uint64_t
++LE(const char* data, size_t n)
++{
++    uint64_t v = 0;
++    for (size_t i = 0; i < n; ++i)
++    {
++        v |= uint64_t(static_cast<unsigned char>(data[i])) << (i * 8);
++    }
++    return v;
++}
++
++template <class T>
++void
++Number(std::string& out, T number)
++{
++    char buffer[32];
++    auto result = std::to_chars(buffer, buffer + sizeof(buffer), number);
++    out.append(buffer, result.ptr);
++}
++
++void
++Csv(std::string& out, const std::string& value)
++{
++    if (value.find_first_of(",\"\r\n") == std::string::npos)
++    {
++        out += value;
++        return;
++    }
++    out += '"';
++    for (char c : value)
++    {
++        if (c == '"')
++        {
++            out += '"';
++        }
++        out += c;
++    }
++    out += '"';
++}
++
++std::vector<utils::UbQueueTraceRecord>
++QueueRows(const std::string& data)
++{
++    openusim::trace::QueueBatchExperiment b;
++    Need(b.ParseFromString(data), "invalid queue batch message");
++    const auto n = b.count(), flags = b.encoding_flags();
++    Need(n > 0 && n <= 1024 && !(flags & ~7u), "invalid queue count/flags");
++    Need(b.presence_size() == int(n), "invalid queue presence length");
++    const bool dict = flags & 1, delta = flags & 2, fixed = flags & 4;
++    Need(dict ? (b.event_id_size() == int(n) && b.source_id_size() == int(n) &&
++                 !b.event_text_size() && !b.source_text_size())
++              : (!b.event_id_size() && !b.source_id_size() && !b.event_dictionary_size() &&
++                 !b.source_dictionary_size() && b.event_text_size() == int(n) &&
++                 b.source_text_size() == int(n)),
++         "invalid queue label columns");
++    Need(delta ? (b.delta_ps_size() == int(n - 1) && !b.absolute_time_ps_size())
++               : (!b.delta_ps_size() && !b.first_time_ps() && b.absolute_time_ps_size() == int(n)),
++         "invalid queue time columns");
++    Need(fixed ? !b.port_ids_size() : (!b.port_id() && b.port_ids_size() == int(n)),
++         "invalid queue port columns");
++    std::array<int, 6> counts{};
++    for (auto mask : b.presence())
++    {
++        Need(!(mask & ~63u), "invalid queue presence mask");
++        for (unsigned bit = 0; bit < 6; ++bit)
++        {
++            counts[bit] += bool(mask & (1u << bit));
++        }
++    }
++    Need(counts == std::array<int, 6>{b.in_port_size(),
++                                      b.priority_size(),
++                                      b.out_port_voq_bytes_size(),
++                                      b.egress_bytes_size(),
++                                      b.total_bytes_size(),
++                                      b.ingress_occupancy_bytes_size()},
++         "invalid queue dense columns");
++    std::array<int, 6> positions{};
++    std::vector<utils::UbQueueTraceRecord> rows;
++    int64_t time = b.first_time_ps();
++    for (unsigned i = 0; i < n; ++i)
++    {
++        if (delta && i)
++        {
++            const int64_t d = b.delta_ps(i - 1);
++            Need(!((d > 0 && time > INT64_MAX - d) || (d < 0 && time < INT64_MIN - d)),
++                 "queue time overflow");
++            time += d;
++        }
++        if (dict)
++        {
++            Need(b.event_id(i) < unsigned(b.event_dictionary_size()) &&
++                     b.source_id(i) < unsigned(b.source_dictionary_size()),
++                 "queue index overflow");
++        }
++        utils::UbQueueTraceRecord row{delta ? time : b.absolute_time_ps(i),
++                                      dict ? b.event_dictionary(b.event_id(i)) : b.event_text(i),
++                                      dict ? b.source_dictionary(b.source_id(i)) : b.source_text(i),
++                                      fixed ? b.port_id() : b.port_ids(i)};
++        Need(!row.event.empty() && !row.source.empty(), "empty queue label");
++        const auto mask = b.presence(i);
++        if (mask & 1)
++        {
++            row.inPort = b.in_port(positions[0]++);
++        }
++        if (mask & 2)
++        {
++            row.priority = b.priority(positions[1]++);
++        }
++        if (mask & 4)
++        {
++            row.outPortVoqBytes = b.out_port_voq_bytes(positions[2]++);
++        }
++        if (mask & 8)
++        {
++            row.egressBytes = b.egress_bytes(positions[3]++);
++        }
++        if (mask & 16)
++        {
++            row.totalBytes = b.total_bytes(positions[4]++);
++        }
++        if (mask & 32)
++        {
++            row.ingressOccupancyBytes = b.ingress_occupancy_bytes(positions[5]++);
++        }
++        if (row.source == "ingress")
++        {
++            Need((mask & 35) == 35, "missing ingress fields");
++        }
++        if (row.source == "VOQ" || row.source == "SAMPLE" || row.source == "EGRESS_ENQUEUE" ||
++            row.source == "EGRESS_DEQUEUE")
++        {
++            Need((mask & 28) == 28, "missing queue snapshot");
++        }
++        rows.push_back(std::move(row));
++    }
++    return rows;
++}
++
++int
++main(int argc, char** argv)
++{
++    try
++    {
++        std::ios::sync_with_stdio(false);
++        Need(argc == 4, "usage: pb_csv_view schema.pb stream.pbtrace kind");
++        const int kind = std::stoi(argv[3]);
++        const char* name = kind == 1   ? "TaskRecord"
++                           : kind == 2 ? "PacketRecord"
++                           : kind == 3 ? "PortRecord"
++                           : kind == 5 ? "QueueRecord"
++                                       : nullptr;
++        Need(name != nullptr, "unsupported family");
++        pb::FileDescriptorSet schema;
++        std::ifstream schemaIn(argv[1], std::ios::binary);
++        Need(schema.ParseFromIstream(&schemaIn), "bad archived schema");
++        pb::DescriptorPool pool;
++        for (const auto& file : schema.file())
++        {
++            Need(pool.BuildFile(file) != nullptr, "bad descriptor");
++        }
++        const auto* descriptor = pool.FindMessageTypeByName(std::string("openusim.trace.") + name);
++        Need(descriptor != nullptr, "missing message descriptor");
++        pb::DynamicMessageFactory factory(&pool);
++        std::unique_ptr<pb::Message> message(factory.GetPrototype(descriptor)->New());
++        const auto* reflection = message->GetReflection();
++        std::ifstream in(argv[2], std::ios::binary);
++        auto fixed = Read(in, 52);
++        Need(fixed.substr(0, 8) == std::string("UBTRACE\0", 8), "bad container magic");
++        const auto version = LE(fixed.data() + 8, 4);
++        Need((version == 1 || version == 2) && LE(fixed.data() + 12, 4) == version,
++             "unsupported version");
++        const bool queueBatch = version == 2 && kind == 5;
++        auto headerSize = LE(fixed.data() + 48, 4);
++        Need(headerSize <= (1 << 20), "header too big");
++        Read(in, headerSize);
++        std::string out;
++        out.reserve(2 << 20);
++        for (int i = 0; i < descriptor->field_count(); ++i)
++        {
++            if (i)
++            {
++                out += ',';
++            }
++            out += descriptor->field(i)->name();
++        }
++        out += '\n';
++        uint64_t records = 0, payload = 0, frameBytes = 0;
++        std::array<uint64_t, 64> fieldBytes{};
++        std::array<uint64_t, 64> tagBytes{};
++        std::array<uint64_t, 64> lengthBytes{};
++        for (;;)
++        {
++            uint64_t length = 0;
++            int size = 0;
++            for (int shift = 0; shift < 35; shift += 7)
++            {
++                auto byteString = Read(in, 1);
++                unsigned byte = static_cast<unsigned char>(byteString[0]);
++                ++size;
++                length |= uint64_t(byte & 127) << shift;
++                if (byte < 128)
++                {
++                    Need(!shift || byte, "nonminimal frame");
++                    break;
++                }
++                Need(shift < 28, "bad frame length");
++            }
++            if (!length)
++            {
++                auto footer = Read(in, 24);
++                Need(LE(footer.data(), 8) == records && LE(footer.data() + 8, 8) == payload,
++                     "footer count mismatch");
++                Need(footer.substr(16) == std::string("UBEND\0\0\0", 8), "bad footer magic");
++                Need(in.peek() == std::char_traits<char>::eof(), "trailing bytes");
++                break;
++            }
++            Need(length <= 0x80000000, "oversized payload");
++            auto data = Read(in, length - 1);
++            if (queueBatch)
++            {
++                const auto rows = QueueRows(data);
++                for (const auto& row : rows)
++                {
++                    out += utils::EncodeTraceCsv(row);
++                }
++                if (out.size() >= (1 << 20))
++                {
++                    std::cout.write(out.data(), out.size());
++                    out.clear();
++                }
++                records += rows.size();
++                payload += data.size();
++                frameBytes += size;
++                continue;
++            }
++            Need(message->ParseFromArray(data.data(), data.size()), "protobuf decode failed");
++            Need(reflection->GetUnknownFields(*message).empty(), "unknown message fields");
++            size_t position = 0;
++            while (position < data.size())
++            {
++                auto start = position;
++                auto tag = Var(data.data(), data.size(), position);
++                auto field = tag >> 3;
++                Need(field > 0 && field < fieldBytes.size(), "unexpected field number");
++                tagBytes[field] += position - start;
++                switch (tag & 7)
++                {
++                case 0:
++                    Var(data.data(), data.size(), position);
++                    break;
++                case 1:
++                    position += 8;
++                    break;
++                case 2: {
++                    auto beforeLength = position;
++                    auto n = Var(data.data(), data.size(), position);
++                    lengthBytes[field] += position - beforeLength;
++                    position += n;
++                    break;
++                }
++                case 5:
++                    position += 4;
++                    break;
++                default:
++                    throw std::runtime_error("unexpected wire type");
++                }
++                Need(position <= data.size(), "short wire field");
++                fieldBytes[field] += position - start;
++            }
++            for (int i = 0; i < descriptor->field_count(); ++i)
++            {
++                const auto* f = descriptor->field(i);
++                if (i)
++                {
++                    out += ',';
++                }
++                Need(!f->is_repeated(), "unexpected repeated field");
++                if (f->has_presence() && !reflection->HasField(*message, f))
++                {
++                    continue;
++                }
++                switch (f->cpp_type())
++                {
++                case pb::FieldDescriptor::CPPTYPE_INT32:
++                    Number(out, reflection->GetInt32(*message, f));
++                    break;
++                case pb::FieldDescriptor::CPPTYPE_INT64:
++                    Number(out, reflection->GetInt64(*message, f));
++                    break;
++                case pb::FieldDescriptor::CPPTYPE_UINT32:
++                    Number(out, reflection->GetUInt32(*message, f));
++                    break;
++                case pb::FieldDescriptor::CPPTYPE_UINT64:
++                    Number(out, reflection->GetUInt64(*message, f));
++                    break;
++                case pb::FieldDescriptor::CPPTYPE_STRING:
++                    Csv(out, reflection->GetString(*message, f));
++                    break;
++                case pb::FieldDescriptor::CPPTYPE_ENUM: {
++                    int event = reflection->GetEnumValue(*message, f);
++                    Need(kind == 3 && (event == 1 || event == 2), "unexpected enum");
++                    out += event == 1 ? "Port Tx" : "Port Rx";
++                    break;
++                }
++                default:
++                    throw std::runtime_error("unexpected field type");
++                }
++            }
++            out += '\n';
++            if (out.size() >= (1 << 20))
++            {
++                std::cout.write(out.data(), out.size());
++                out.clear();
++            }
++            ++records;
++            payload += data.size();
++            frameBytes += size;
++        }
++        std::cout.write(out.data(), out.size());
++        std::cout.flush();
++        Need(bool(std::cout), "stdout failed");
++        if (queueBatch)
++        {
++            std::cerr << "{\"records\":" << records << ",\"payload_bytes\":" << payload
++                      << ",\"frame_length_bytes\":" << frameBytes
++                      << ",\"wire_attribution\":\"not_collected_for_experimental_batches\"}\n";
++            return 0;
++        }
++        std::cerr << "{\"records\":" << records << ",\"payload_bytes\":" << payload
++                  << ",\"frame_length_bytes\":" << frameBytes << ",\"wire_field_bytes\":{";
++        bool comma = false;
++        for (int i = 0; i < descriptor->field_count(); ++i)
++        {
++            if (comma)
++            {
++                std::cerr << ',';
++            }
++            comma = true;
++            auto* field = descriptor->field(i);
++            std::cerr << '"' << field->name() << "\":" << fieldBytes[field->number()];
++        }
++        std::cerr << "},\"wire_tag_bytes\":{";
++        for (int i = 0; i < descriptor->field_count(); ++i)
++        {
++            if (i)
++            {
++                std::cerr << ',';
++            }
++            auto* f = descriptor->field(i);
++            std::cerr << '"' << f->name() << "\":" << tagBytes[f->number()];
++        }
++        std::cerr << "},\"wire_string_length_bytes\":{";
++        comma = false;
++        for (int i = 0; i < descriptor->field_count(); ++i)
++        {
++            auto* f = descriptor->field(i);
++            if (f->cpp_type() != pb::FieldDescriptor::CPPTYPE_STRING)
++            {
++                continue;
++            }
++            if (comma)
++            {
++                std::cerr << ',';
++            }
++            comma = true;
++            std::cerr << '"' << f->name() << "\":" << lengthBytes[f->number()];
++        }
++        std::cerr << "}}\n";
++        return 0;
++    }
++    catch (const std::exception& error)
++    {
++        std::cerr << error.what() << '\n';
++        return 1;
++    }
++}

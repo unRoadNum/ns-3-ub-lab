@@ -1,0 +1,75 @@
+{
+  "status": "not_met",
+  "cpu_passed": false,
+  "space_passed": true,
+  "pairs": [
+    {
+      "repetition": 1,
+      "control_cpu_s": 276.75,
+      "treatment_cpu_s": 315.62,
+      "cpu_delta_s": 38.87,
+      "cpu_delta_percent": 14.045167118337849,
+      "cpu_lower_beyond_rounding": false,
+      "control_raw_bytes": 3086992999,
+      "treatment_raw_bytes": 2779529830,
+      "raw_delta_bytes": -307463169,
+      "raw_strictly_lower": true
+    },
+    {
+      "repetition": 2,
+      "control_cpu_s": 262.63,
+      "treatment_cpu_s": 324.26,
+      "cpu_delta_s": 61.63,
+      "cpu_delta_percent": 23.466473746335147,
+      "cpu_lower_beyond_rounding": false,
+      "control_raw_bytes": 3086992999,
+      "treatment_raw_bytes": 2779549506,
+      "raw_delta_bytes": -307443493,
+      "raw_strictly_lower": true
+    },
+    {
+      "repetition": 3,
+      "control_cpu_s": 264.88,
+      "treatment_cpu_s": 319.17,
+      "cpu_delta_s": 54.29,
+      "cpu_delta_percent": 20.496073693748112,
+      "cpu_lower_beyond_rounding": false,
+      "control_raw_bytes": 3086992999,
+      "treatment_raw_bytes": 2779369371,
+      "raw_delta_bytes": -307623628,
+      "raw_strictly_lower": true
+    },
+    {
+      "repetition": 4,
+      "control_cpu_s": 282.48,
+      "treatment_cpu_s": 314.46,
+      "cpu_delta_s": 31.98,
+      "cpu_delta_percent": 11.321155480033983,
+      "cpu_lower_beyond_rounding": false,
+      "control_raw_bytes": 3086992999,
+      "treatment_raw_bytes": 2779455615,
+      "raw_delta_bytes": -307537384,
+      "raw_strictly_lower": true
+    },
+    {
+      "repetition": 5,
+      "control_cpu_s": 263.55,
+      "treatment_cpu_s": 318.39,
+      "cpu_delta_s": 54.84,
+      "cpu_delta_percent": 20.80819578827547,
+      "cpu_lower_beyond_rounding": false,
+      "control_raw_bytes": 3086992999,
+      "treatment_raw_bytes": 2779561661,
+      "raw_delta_bytes": -307431338,
+      "raw_strictly_lower": true
+    }
+  ],
+  "median_cpu_s": {
+    "A": 264.88,
+    "B": 318.39
+  },
+  "median_lower_beyond_rounding": false,
+  "rounding_uncertainty_s": 0.02,
+  "warmup_excluded": true,
+  "default_release_authorized": false
+}

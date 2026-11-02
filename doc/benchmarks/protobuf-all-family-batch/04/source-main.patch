@@ -1,0 +1,1251 @@
+diff --git a/.agents/skills/openusim-references/spec-to-toolchain.md b/.agents/skills/openusim-references/spec-to-toolchain.md
+index 56a8e11a8..c9d154302 100644
+--- a/.agents/skills/openusim-references/spec-to-toolchain.md
++++ b/.agents/skills/openusim-references/spec-to-toolchain.md
+@@ -474,7 +474,7 @@ for the same trace stream, avoiding double counting. Older tools at `2900917` on
+ ## Optional Protobuf trace tools
+ 
+ The tools also read historical QueueBatch 2/2 and development 3/3. The latter currently supports
+-Task/Packet/Port/Queue behind explicit C++ configuration or temporary
++Task/Packet/Port/AllPacket/Queue/TPGPhase behind explicit C++ configuration or temporary
+ `UB_TRACE_BATCH_DEVELOPMENT=true`; unsupported development families fail. The selector defaults
+ false and CSV rejects true before runlog changes. Parameter catalogs invalidate on newer query
+ executable/module artifacts so changed runtime globals are not hidden by an unchanged build-directory
+diff --git a/.agents/skills/openusim-references/throughput-evidence.md b/.agents/skills/openusim-references/throughput-evidence.md
+index be18737a7..ed02455de 100644
+--- a/.agents/skills/openusim-references/throughput-evidence.md
++++ b/.agents/skills/openusim-references/throughput-evidence.md
+@@ -67,7 +67,7 @@ adds no optional Python dependency and does not change source-selection priority
+ 
+ ## Protobuf input boundary
+ 
+-Historical 2/2 QueueBatch and development 3/3 Task/Packet/Port/Queue expand through the same public rows and
++Historical 2/2 QueueBatch and development 3/3 Task/Packet/Port/AllPacket/Queue/TPGPhase expand through the same public rows and
+ existing metric adapters. A 3/3 block is fully validated before its first row is visible, including
+ filtered/quota reads. Recovery stops before a bad block, at most 1024 rows per block; unwritten
+ buffers are outside that bound. See `doc/protobuf-batch-development.md`. The ordinary writer remains
+diff --git a/.agents/skills/openusim-references/trace-observability.md b/.agents/skills/openusim-references/trace-observability.md
+index 94d000b2b..a2aedc3bb 100644
+--- a/.agents/skills/openusim-references/trace-observability.md
++++ b/.agents/skills/openusim-references/trace-observability.md
+@@ -68,7 +68,7 @@ encoder state/dictionaries/column capacity and writer chunks. A shared per-owner
+ reservation is included before allocation; snapshot `reservedTemporaryBytes` is a conservative reserve,
+ not process RSS. Pressure can change binary block boundaries, while logical values, order and exported
+ CSV stay fixed. The exact-byte invariant above
+-continues for CSV and frozen 1/1. Task/Packet/Port/Queue development requires explicit C++ config
++continues for CSV and frozen 1/1. Task/Packet/Port/AllPacket/Queue/TPGPhase development requires explicit C++ config
+ or temporary `UB_TRACE_BATCH_DEVELOPMENT=true` (false in every observability preset);
+ ordinary Protobuf remains 1/1. See `doc/protobuf-batch-development.md`; this is not release acceptance.
+ 
+diff --git a/doc/implementation/protobuf-all-family-batch-04.md b/doc/implementation/protobuf-all-family-batch-04.md
+new file mode 100644
+index 000000000..8e921b289
+--- /dev/null
++++ b/doc/implementation/protobuf-all-family-batch-04.md
+@@ -0,0 +1,50 @@
++# Ordered AllPacket paths and TPG arrays
++
++Main base85bd0adbd (ticket03 closeout), tools base6b01ab4. Ticket04 connects AllPacket and TPGPhase
++to the existing deferred encoder/writer and normal Python reader/export/recovery path. Development
++3/3 now supports six families; ordinary PB1/1 and CSV default remain unchanged.
++
++AllPacket retains UID/scalars, TP optionals and type/ack dictionaries. Per-row lengths split ordered
++flattened nodes and endpoint presence/dense port/ns-time columns. TPG retains scalar columns,
++strategy dictionary and member arrays split by original counts. Empty ack/strategy strings have
++real dictionary entries. Shared count/time/presence helpers and old shape validators check the
++whole block before any row becomes visible. Raw selection uses original size estimates and old
++typed encoders; no per-row double serialization or native archive reader was introduced.
++
++Variable arrays enter append admission. Sparse zero-node paths reserve conservative native-hop
++reconstruction scratch in the same execution-owner budget. Tests observe reservation, pressure,
++normal peaks within1MiB and exact zero payload/reservation immediately after oversized records.
++Owner movement, time boundaries, FD, release and failure paths remain shared. No caller vectors or
++strings survive by reference. No callback, protocol parser, scheduler or algorithm was changed.
++
++Old runner path cases were saved before edits. Actual TP/LDST cases pass CSV/v1/v3 equality of all
++CSV bytes, canonical output and both automatic reports. Before/after CSV and canonical also match.
++Existing private callback implementations are exercised through a narrow test friendship, following
++the repository's existing fixture pattern:1025 rows each for PKT/ACK/CONTROL/TPG, all typed values
++and actual CSV bytes match. Subscription gates remain in their old runtime locations; no fake
++link-layer packet oracle is used. Disabled TPG callback materialization is checked separately.
++
++Native boundary fixtures cover1/1024/1025, raw/columns, empty/single/multiple hops, missing endpoints,
++0/max/absent, signed ns/ps extremes, Unicode quoting,40k-hop/member arrays, long strings, near-target
++sparse paths and owner changes. Bad lengths, leftover elements, indexes, masks, domains and last-row
++errors reject the whole block; recovery and quota validation use the public APIs.
++
++Final complete ON/OFF builds, five batch tests, recorder/writer suites,66 Python tests,42 reference/
++parameter checks and OFF recorder/batch suites pass. OFF dependencies contain no Protobuf library;
++generated CMake/tools descriptor bytes match. Four real callback streams each pass five repetitions
++of CSV/v1/v3 replay, strict typed equality and complete actual CSV equality. PKT/ACK bounded replay
++CPU rises slightly versus v1; CONTROL/TPG falls. All archive byte totals fall. These descriptive
++results do not claim formal whole-simulation improvement against QueueBatch.
++
++[Evidence and measured results](../benchmarks/protobuf-all-family-batch/04/report.md) and
++[independent reviews](../benchmarks/protobuf-all-family-batch/04/review.md) retain provenance and all
++failed attempts. Review strengthened oversized-release assertions; a test-only CSV module shadow
++was fixed and rechecked. Other retained errors were initial fixture path resolution, missing new
++reader classes, private callback access, insufficient pressure stimulus, stdlib CSV field cap and
++an overbroad ldd postcheck. Runtime contracts and release thresholds were not changed to pass.
++
++Knowledge sources: old typed/proto/CSV encoders and validation, existing path/algorithm fixtures,
++actual callback and CaptureTracePath code, ADR0033/0034 and updated observability/throughput/toolchain
++references. No new protocol interpretation or consultation of unavailable specification PDFs.
++Remaining12 families, four-mode acceptance, full new Python processing and formal release remain
++later tickets. No push, merge, new worktree or delegated implementation occurred.
+diff --git a/doc/protobuf-batch-development.md b/doc/protobuf-batch-development.md
+index a025934ac..b8fce2a65 100644
+--- a/doc/protobuf-batch-development.md
++++ b/doc/protobuf-batch-development.md
+@@ -1,6 +1,7 @@
+ # Batched trace development contract
+ 
+-Tickets02–03 implement Task (1), Packet (2), Port (3) and Queue (5) through the C++
++Tickets02–04 implement Task (1), Packet (2), Port (3), AllPacket (4), Queue (5) and
++TPGPhase (6) through the C++
+ `UbTraceConfig::batchedProtobuf` option or temporary `UB_TRACE_BATCH_DEVELOPMENT=true`
+ runtime selector. The selector defaults to false and is rejected with CSV before old output
+ can be removed. Other development families fail explicitly. The MPI configuration fingerprint
+@@ -41,7 +42,14 @@ Packet uses event/transport dictionaries, ps deltas and18 dense uint32 optionals
+ PacketRecord field order. Per-row masks preserve every optional zero/absence. Packet's extra
+ numeric columns allocate lazily and join the same ledger. Each V3 dictionary has at most the
+ block's logical count entries; historical2/2 expansion remains unchanged.
+-Labels remain open UTF-8 strings. Absent and zero remain distinct. A changed port, overflowing
++AllPacket uses type/ack dictionaries, all scalar/TP optionals and per-row hop lengths with
++flattened node/presence/dense endpoint columns. Hop times stay signed ns; zero, missing endpoints,
++empty paths, arbitrary order and optional empty ack strings are retained. TPG uses scalar columns,
++a strategy dictionary and flattened member ports split by the original member counts. Original
++member order, duplicates and initial-index/port relationship are preserved. Empty legal strategies
++and optional ack strings have real zero-length dictionary entries. All arrays/lengths, dense masks
++and old domain shapes are validated before any row is visible. AllPacket types retain the old
++closed domain; other originally open labels remain open UTF-8 strings. Absent and zero remain distinct. A changed port, overflowing
+ signed subtraction, 1024 rows or a 64 KiB original-body target ends a block. A legal oversized
+ singleton bypasses the target, is emitted immediately and retains no oversized batch allocation.
+ Header owners never substitute for actual values.
+@@ -55,7 +63,9 @@ An owner also reserves the largest pending flush's additional scratch before cal
+ This reserve is shared because callbacks execute serially under the owner mutex; it is not
+ multiplied by stream count. `currentBufferedBytes`/owner watermarks include this reservation,
+ and `reservedTemporaryBytes` exposes its portion. `FlushBound` and `AppendBound` cover allocation
+-before the operation; an encoder exceeding its declared bound fails explicitly. Column output
++before the operation; an encoder exceeding its declared bound fails explicitly. Sparse zero-node
++AllPacket paths reserve a larger conservative reconstruction bound, including native hop objects,
++when raw fallback is selected. Incoming variable arrays are covered in append admission. Column output
+ reserves from packed columns and unique dictionary bytes, never from repeated uncompressed text.
+ The reservation is conservative and refreshed after pressure/owner drains; RSS is still measured
+ separately. A single operation whose bounded storage exceeds the configured owner budget drains
+@@ -80,6 +90,6 @@ staged publication and the existing manifest/footer checks. No checksum or durab
+ is added. Exact v1/CSV bytes remain stable; 3/3 binary block boundaries can vary with pressure.
+ 
+ Validation and measured limits are recorded per ticket under
+-`doc/implementation/protobuf-all-family-batch-02.md`, `protobuf-all-family-batch-03.md` and
++`doc/implementation/protobuf-all-family-batch-02.md`, `protobuf-all-family-batch-03.md`, `protobuf-all-family-batch-04.md` and
+ `doc/benchmarks/protobuf-all-family-batch/`. Whole-case all-family coverage, four-mode
+ acceptance and the final collection CPU/space comparison belong to later tickets.
+diff --git a/scratch/ns-3-ub-tools b/scratch/ns-3-ub-tools
+index 6b01ab479..88fb077a8 160000
+--- a/scratch/ns-3-ub-tools
++++ b/scratch/ns-3-ub-tools
+@@ -1 +1 @@
+-Subproject commit 6b01ab479d6334f2bf7e02d3519c6d0a7aa78ea2
++Subproject commit 88fb077a852a56a104df5bf615af638e89aec23d
+diff --git a/src/unified-bus/model/trace/ub-trace-batch.cc b/src/unified-bus/model/trace/ub-trace-batch.cc
+index 69a34bcde..8d283daad 100644
+--- a/src/unified-bus/model/trace/ub-trace-batch.cc
++++ b/src/unified-bus/model/trace/ub-trace-batch.cc
+@@ -64,6 +64,10 @@ WithRecord(UbTraceKind kind, const void* record, Function function)
+         return function(*static_cast<const UbTaskTraceRecord*>(record));
+     case UbTraceKind::PACKET:
+         return function(*static_cast<const UbPacketTraceRecord*>(record));
++    case UbTraceKind::ALL_PACKET:
++        return function(*static_cast<const UbAllPacketTraceRecord*>(record));
++    case UbTraceKind::TPG_PHASE:
++        return function(*static_cast<const UbTpgPhaseTraceRecord*>(record));
+     case UbTraceKind::PORT:
+         return function(*static_cast<const UbPortTraceRecord*>(record));
+     case UbTraceKind::QUEUE:
+@@ -123,14 +127,20 @@ Scalar(std::string& bytes, unsigned field, uint64_t value)
+     }
+ }
+ 
++void
++Text(std::string& bytes, unsigned field, const std::string& values)
++{
++    Varint(bytes, (uint64_t(field) << 3) | 2);
++    Varint(bytes, values.size());
++    bytes += values;
++}
++
+ void
+ Packed(std::string& bytes, unsigned field, const std::string& values)
+ {
+     if (!values.empty())
+     {
+-        Varint(bytes, (uint64_t(field) << 3) | 2);
+-        Varint(bytes, values.size());
+-        bytes += values;
++        Text(bytes, field, values);
+     }
+ }
+ #endif
+@@ -191,6 +201,97 @@ RawSize(const UbQueueTraceRecord& row)
+     optional(row.ingressOccupancyBytes);
+     return size;
+ }
++
++uint64_t
++NonzeroSize(uint64_t value)
++{
++    return value ? 1 + VarintSize(value) : 0;
++}
++
++uint64_t
++RawSize(const UbAllPacketTraceRecord& row)
++{
++    uint64_t size = NonzeroSize(static_cast<uint64_t>(row.timePs)) + NonzeroSize(row.packetUid) +
++                    NonzeroSize(row.src) + NonzeroSize(row.dst) + NonzeroSize(row.sizeBytes) +
++                    NonzeroSize(row.taskId) + 1 + VarintSize(row.type.size()) + row.type.size();
++    for (const auto& value : {row.psn, row.srcTpn, row.dstTpn})
++    {
++        if (value)
++        {
++            size += 1 + VarintSize(*value);
++        }
++    }
++    if (row.ackInfo)
++    {
++        size += 1 + VarintSize(row.ackInfo->size()) + row.ackInfo->size();
++    }
++    for (const auto& hop : row.path)
++    {
++        uint64_t bytes = NonzeroSize(hop.node);
++        for (const auto& value : {hop.recvPort, hop.sendPort})
++        {
++            if (value)
++            {
++                bytes += 1 + VarintSize(*value);
++            }
++        }
++        for (const auto& value : {hop.recvTimeNs, hop.sendTimeNs})
++        {
++            if (value)
++            {
++                bytes += 1 + VarintSize(static_cast<uint64_t>(*value));
++            }
++        }
++        size += 1 + VarintSize(bytes) + bytes;
++    }
++    return size;
++}
++
++uint64_t
++RawSize(const UbTpgPhaseTraceRecord& row)
++{
++    uint64_t members = 0;
++    for (const auto port : row.memberPorts)
++    {
++        members += VarintSize(port);
++    }
++    return NonzeroSize(static_cast<uint64_t>(row.timePs)) + NonzeroSize(row.srcNode) +
++           NonzeroSize(row.dstNode) + NonzeroSize(row.taskId) + NonzeroSize(row.memberCount) +
++           NonzeroSize(row.initialIndex) + NonzeroSize(row.initialPort) +
++           (row.strategy.empty() ? 0 : 1 + VarintSize(row.strategy.size()) + row.strategy.size()) +
++           (members ? 1 + VarintSize(members) + members : 0);
++}
++
++template <typename Record>
++std::size_t
++VariableBytes(const Record& row)
++{
++    if constexpr (std::is_same_v<Record, UbPortTraceRecord>)
++    {
++        return 0;
++    }
++    else if constexpr (std::is_same_v<Record, UbQueueTraceRecord>)
++    {
++        return row.event.size() + row.source.size();
++    }
++    else if constexpr (std::is_same_v<Record, UbPacketTraceRecord>)
++    {
++        return row.event.size() + row.transport.size();
++    }
++    else if constexpr (std::is_same_v<Record, UbAllPacketTraceRecord>)
++    {
++        return row.type.size() + (row.ackInfo ? row.ackInfo->size() : 0) +
++               row.path.size() * sizeof(UbTracePathHop);
++    }
++    else if constexpr (std::is_same_v<Record, UbTpgPhaseTraceRecord>)
++    {
++        return row.strategy.size() + row.memberPorts.size() * sizeof(uint16_t);
++    }
++    else
++    {
++        return row.event.size();
++    }
++}
+ } // namespace
+ 
+ struct UbTraceBatchEncoder::Impl
+@@ -275,7 +376,8 @@ bool
+ UbTraceBatchEncoder::Supports(UbTraceKind kind)
+ {
+     return kind == UbTraceKind::PORT || kind == UbTraceKind::QUEUE || kind == UbTraceKind::TASK ||
+-           kind == UbTraceKind::PACKET;
++           kind == UbTraceKind::PACKET || kind == UbTraceKind::ALL_PACKET ||
++           kind == UbTraceKind::TPG_PHASE;
+ }
+ 
+ UbTraceBatchEncoder::UbTraceBatchEncoder(UbTraceKind kind)
+@@ -301,7 +403,10 @@ UbTraceBatchEncoder::FlushBound() const
+ {
+     // Includes column output, original-message fallback and its temporary parser.
+     // WireBound <= retained allocation +128: dictionaries include node overhead.
+-    return m_impl ? 16 * m_impl->Memory() + 4096 : 0;
++    // Sparse zero-node paths can expand considerably when reconstructed as native
++    // hops for the original-message fallback. Reserve that scratch before flush.
++    const auto factor = m_kind == UbTraceKind::ALL_PACKET ? 96 : 16;
++    return m_impl ? factor * m_impl->Memory() + 4096 : 0;
+ }
+ 
+ std::size_t
+@@ -319,29 +424,13 @@ UbTraceBatchEncoder::PayloadBytes() const
+ std::size_t
+ UbTraceBatchEncoder::AppendBound(const void* record) const
+ {
+-    const auto labels = WithRecord(m_kind, record, [](const auto& row) -> std::size_t {
+-        using R = std::decay_t<decltype(row)>;
+-        if constexpr (std::is_same_v<R, UbPortTraceRecord>)
+-        {
+-            return 0;
+-        }
+-        else if constexpr (std::is_same_v<R, UbQueueTraceRecord>)
+-        {
+-            return row.event.size() + row.source.size();
+-        }
+-        else if constexpr (std::is_same_v<R, UbPacketTraceRecord>)
+-        {
+-            return row.event.size() + row.transport.size();
+-        }
+-        else
+-        {
+-            return row.event.size();
+-        }
+-    });
++    const auto variable =
++        WithRecord(m_kind, record, [](const auto& row) { return VariableBytes(row); });
+     // Old-block flush, geometric column growth, incoming labels, and the next
+     // flush reservation are covered before allocating. A single over-budget
+     // operation is drained synchronously rather than retained.
+-    return 32 * (RetainedBytes() + labels + 1024);
++    const auto factor = m_kind == UbTraceKind::ALL_PACKET ? 192 : 32;
++    return factor * (RetainedBytes() + variable + 1024);
+ }
+ 
+ std::string
+@@ -420,7 +509,9 @@ UbTraceBatchEncoder::Append(const void* record)
+         });
+         const auto old = frames.capacity();
+         frames += Raw(std::move(raw));
+-        m_peak = std::max(m_peak, old + 2 * frames.capacity() + 2);
++        const auto variable =
++            WithRecord(m_kind, record, [](const auto& row) { return VariableBytes(row); });
++        m_peak = std::max(m_peak, 8 * variable + old + 2 * frames.capacity() + 1024);
+         return frames;
+     }
+     if (!m_impl)
+@@ -474,6 +565,77 @@ UbTraceBatchEncoder::Append(const void* record)
+         }
+         state.Add(3, mask);
+     }
++    else if (m_kind == UbTraceKind::ALL_PACKET)
++    {
++        const auto& row = *static_cast<const UbAllPacketTraceRecord*>(record);
++        state.Add(1, row.packetUid);
++        state.Add(2, row.src);
++        state.Add(3, row.dst);
++        state.Add(4, state.Label(row.type, true));
++        state.Add(5, row.sizeBytes);
++        state.Add(6, row.taskId);
++        const unsigned mask =
++            unsigned(row.psn.has_value()) | (unsigned(row.srcTpn.has_value()) << 1) |
++            (unsigned(row.dstTpn.has_value()) << 2) | (unsigned(row.ackInfo.has_value()) << 3);
++        state.Add(7, mask);
++        if (row.psn)
++        {
++            state.Add(8, *row.psn);
++        }
++        if (row.srcTpn)
++        {
++            state.Add(9, *row.srcTpn);
++        }
++        if (row.dstTpn)
++        {
++            state.Add(10, *row.dstTpn);
++        }
++        if (row.ackInfo)
++        {
++            state.Add(11, state.Label(*row.ackInfo, false));
++        }
++        state.Add(12, row.path.size());
++        for (const auto& hop : row.path)
++        {
++            state.Add(13, hop.node);
++            state.Add(14,
++                      unsigned(hop.recvPort.has_value()) |
++                          (unsigned(hop.sendPort.has_value()) << 1) |
++                          (unsigned(hop.recvTimeNs.has_value()) << 2) |
++                          (unsigned(hop.sendTimeNs.has_value()) << 3));
++            if (hop.recvPort)
++            {
++                state.Add(15, *hop.recvPort);
++            }
++            if (hop.sendPort)
++            {
++                state.Add(16, *hop.sendPort);
++            }
++            if (hop.recvTimeNs)
++            {
++                state.Add(17, Zigzag(*hop.recvTimeNs));
++            }
++            if (hop.sendTimeNs)
++            {
++                state.Add(18, Zigzag(*hop.sendTimeNs));
++            }
++        }
++    }
++    else if (m_kind == UbTraceKind::TPG_PHASE)
++    {
++        const auto& row = *static_cast<const UbTpgPhaseTraceRecord*>(record);
++        state.Add(1, row.srcNode);
++        state.Add(2, row.dstNode);
++        state.Add(3, row.taskId);
++        state.Add(4, row.memberCount);
++        state.Add(5, row.initialIndex);
++        state.Add(6, row.initialPort);
++        state.Add(7, state.Label(row.strategy, true));
++        for (const auto port : row.memberPorts)
++        {
++            state.Add(8, port);
++        }
++    }
+     else
+     {
+         const auto& row = *static_cast<const UbQueueTraceRecord*>(record);
+@@ -577,6 +739,66 @@ UbTraceBatchEncoder::Flush()
+         }
+         Scalar(body, P::kCountFieldNumber, state.count);
+     }
++    else if (m_kind == UbTraceKind::ALL_PACKET)
++    {
++        using P = openusim::trace::AllPacketBatch;
++        Scalar(body, P::kFirstTimePsFieldNumber, Zigzag(state.first));
++        for (const auto* key : state.eventKeys)
++        {
++            Text(body, P::kTypeDictionaryFieldNumber, *key);
++        }
++        for (const auto* key : state.sourceKeys)
++        {
++            Text(body, P::kAckDictionaryFieldNumber, *key);
++        }
++        const unsigned fields[] = {P::kDeltaPsFieldNumber,
++                                   P::kPacketUidFieldNumber,
++                                   P::kSrcFieldNumber,
++                                   P::kDstFieldNumber,
++                                   P::kTypeIdFieldNumber,
++                                   P::kSizeBytesFieldNumber,
++                                   P::kTaskIdFieldNumber,
++                                   P::kPresenceFieldNumber,
++                                   P::kPsnFieldNumber,
++                                   P::kSrcTpnFieldNumber,
++                                   P::kDstTpnFieldNumber,
++                                   P::kAckIdFieldNumber,
++                                   P::kPathLengthFieldNumber,
++                                   P::kPathNodeFieldNumber,
++                                   P::kHopPresenceFieldNumber,
++                                   P::kRecvPortFieldNumber,
++                                   P::kSendPortFieldNumber,
++                                   P::kRecvTimeNsFieldNumber,
++                                   P::kSendTimeNsFieldNumber};
++        for (unsigned i = 0; i < 19; ++i)
++        {
++            Packed(body, fields[i], state.Column(i));
++        }
++        Scalar(body, P::kCountFieldNumber, state.count);
++    }
++    else if (m_kind == UbTraceKind::TPG_PHASE)
++    {
++        using P = openusim::trace::TpgPhaseBatch;
++        Scalar(body, P::kFirstTimePsFieldNumber, Zigzag(state.first));
++        for (const auto* key : state.eventKeys)
++        {
++            Text(body, P::kStrategyDictionaryFieldNumber, *key);
++        }
++        const unsigned fields[] = {P::kDeltaPsFieldNumber,
++                                   P::kSrcNodeFieldNumber,
++                                   P::kDstNodeFieldNumber,
++                                   P::kTaskIdFieldNumber,
++                                   P::kMemberCountFieldNumber,
++                                   P::kInitialIndexFieldNumber,
++                                   P::kInitialPortFieldNumber,
++                                   P::kStrategyIdFieldNumber,
++                                   P::kMemberPortsFieldNumber};
++        for (unsigned i = 0; i < 9; ++i)
++        {
++            Packed(body, fields[i], state.Column(i));
++        }
++        Scalar(body, P::kCountFieldNumber, state.count);
++    }
+     else
+     {
+         using Q = openusim::trace::QueueBatchExperiment;
+@@ -704,6 +926,109 @@ UbTraceBatchEncoder::Flush()
+             frames += Raw(EncodeTraceProtobuf(row, ignored));
+         }
+     }
++    else if (m_kind == UbTraceKind::ALL_PACKET)
++    {
++        openusim::trace::AllPacketBatch batch;
++        TraceRequire(batch.ParseFromString(body),
++                     UbTraceCode::ENCODING,
++                     "batch",
++                     "",
++                     "AllPacket columns");
++        std::array<unsigned, 8> indices{};
++        int64_t time = batch.first_time_ps();
++        unsigned offset = 0;
++        for (uint32_t i = 0; i < state.count; ++i)
++        {
++            if (i)
++            {
++                time += batch.delta_ps(i - 1);
++            }
++            UbAllPacketTraceRecord row;
++            row.timePs = time;
++            row.packetUid = batch.packet_uid(i);
++            row.src = batch.src(i);
++            row.dst = batch.dst(i);
++            row.type = batch.type_dictionary(batch.type_id(i));
++            row.sizeBytes = batch.size_bytes(i);
++            row.taskId = batch.task_id(i);
++            const auto mask = batch.presence(i);
++            if (mask & 1)
++            {
++                row.psn = batch.psn(indices[0]++);
++            }
++            if (mask & 2)
++            {
++                row.srcTpn = batch.src_tpn(indices[1]++);
++            }
++            if (mask & 4)
++            {
++                row.dstTpn = batch.dst_tpn(indices[2]++);
++            }
++            if (mask & 8)
++            {
++                row.ackInfo = batch.ack_dictionary(batch.ack_id(indices[3]++));
++            }
++            row.path.reserve(batch.path_length(i));
++            for (unsigned j = 0; j < batch.path_length(i); ++j, ++offset)
++            {
++                UbTracePathHop hop;
++                hop.node = batch.path_node(offset);
++                const auto presence = batch.hop_presence(offset);
++                if (presence & 1)
++                {
++                    hop.recvPort = batch.recv_port(indices[4]++);
++                }
++                if (presence & 2)
++                {
++                    hop.sendPort = batch.send_port(indices[5]++);
++                }
++                if (presence & 4)
++                {
++                    hop.recvTimeNs = batch.recv_time_ns(indices[6]++);
++                }
++                if (presence & 8)
++                {
++                    hop.sendTimeNs = batch.send_time_ns(indices[7]++);
++                }
++                row.path.push_back(hop);
++            }
++            uint64_t ignored = 0;
++            frames += Raw(EncodeTraceProtobuf(row, ignored));
++        }
++    }
++    else if (m_kind == UbTraceKind::TPG_PHASE)
++    {
++        openusim::trace::TpgPhaseBatch batch;
++        TraceRequire(batch.ParseFromString(body),
++                     UbTraceCode::ENCODING,
++                     "batch",
++                     "",
++                     "TPG columns");
++        int64_t time = batch.first_time_ps();
++        unsigned offset = 0;
++        for (uint32_t i = 0; i < state.count; ++i)
++        {
++            if (i)
++            {
++                time += batch.delta_ps(i - 1);
++            }
++            UbTpgPhaseTraceRecord row{time,
++                                      batch.src_node(i),
++                                      batch.dst_node(i),
++                                      batch.task_id(i),
++                                      batch.member_count(i),
++                                      batch.initial_index(i),
++                                      static_cast<uint16_t>(batch.initial_port(i)),
++                                      batch.strategy_dictionary(batch.strategy_id(i))};
++            row.memberPorts.reserve(row.memberCount);
++            for (uint32_t j = 0; j < row.memberCount; ++j)
++            {
++                row.memberPorts.push_back(batch.member_ports(offset++));
++            }
++            uint64_t ignored = 0;
++            frames += Raw(EncodeTraceProtobuf(row, ignored));
++        }
++    }
+     else
+     {
+         openusim::trace::QueueBatchExperiment batch;
+@@ -754,8 +1079,10 @@ UbTraceBatchEncoder::Flush()
+         }
+     }
+     // Parser/representation selection scratch has an explicit conservative charge.
+-    m_peak =
+-        std::max(m_peak, 4 * state.Memory() + 4 * body.capacity() + 2 * frames.capacity() + 1024);
++    const auto scratchFactor = m_kind == UbTraceKind::ALL_PACKET ? 64 : 4;
++    m_peak = std::max(m_peak,
++                      scratchFactor * state.Memory() + 4 * body.capacity() + 2 * frames.capacity() +
++                          1024);
+     m_impl.reset();
+     return frames;
+ #else
+diff --git a/src/unified-bus/model/ub-utils.h b/src/unified-bus/model/ub-utils.h
+index 7cd8029ab..62da48b88 100644
+--- a/src/unified-bus/model/ub-utils.h
++++ b/src/unified-bus/model/ub-utils.h
+@@ -56,6 +56,7 @@ class UbTraceWriterBoundedTest;
+ class UbTraceWriterDescriptorLruTest;
+ class UbQueueSamplerEventRetentionTest;
+ class UbLifecycleRunnerTeardownTest;
++class UbPathTraceCallbacksTest;
+ 
+ struct UbStructuredNodeConfig
+ {
+@@ -406,6 +407,7 @@ private:
+     friend class ::utils::UbTraceWriterDescriptorLruTest;
+     friend class ::utils::UbQueueSamplerEventRetentionTest;
+     friend class ::utils::UbLifecycleRunnerTeardownTest;
++    friend class ::utils::UbPathTraceCallbacksTest;
+     friend class ::UbLinkDelayOffsetTest;
+ 
+     static ns3::Time ResolveLinkDelayWithOffset(ns3::Time baseDelay,
+diff --git a/src/unified-bus/proto/ub-trace-batch.proto b/src/unified-bus/proto/ub-trace-batch.proto
+index d1336a53f..a5eca944a 100644
+--- a/src/unified-bus/proto/ub-trace-batch.proto
++++ b/src/unified-bus/proto/ub-trace-batch.proto
+@@ -57,3 +57,45 @@ message PacketBatch {
+   repeated uint32 traversal_node = 25 [packed = true];
+   uint32 count = 26;
+ }
++
++// Path lengths split ordered flat hop columns. Presence retains each endpoint.
++message AllPacketBatch {
++  sint64 first_time_ps = 1;
++  repeated sint64 delta_ps = 2 [packed = true];
++  repeated string type_dictionary = 3;
++  repeated string ack_dictionary = 4;
++  repeated uint64 packet_uid = 5 [packed = true];
++  repeated uint32 src = 6 [packed = true];
++  repeated uint32 dst = 7 [packed = true];
++  repeated uint32 type_id = 8 [packed = true];
++  repeated uint32 size_bytes = 9 [packed = true];
++  repeated uint32 task_id = 10 [packed = true];
++  repeated uint32 presence = 11 [packed = true];
++  repeated uint32 psn = 12 [packed = true];
++  repeated uint32 src_tpn = 13 [packed = true];
++  repeated uint32 dst_tpn = 14 [packed = true];
++  repeated uint32 ack_id = 15 [packed = true];
++  repeated uint32 path_length = 16 [packed = true];
++  repeated uint32 path_node = 17 [packed = true];
++  repeated uint32 hop_presence = 18 [packed = true];
++  repeated uint32 recv_port = 19 [packed = true];
++  repeated uint32 send_port = 20 [packed = true];
++  repeated sint64 recv_time_ns = 21 [packed = true];
++  repeated sint64 send_time_ns = 22 [packed = true];
++  uint32 count = 23;
++}
++
++message TpgPhaseBatch {
++  sint64 first_time_ps = 1;
++  repeated sint64 delta_ps = 2 [packed = true];
++  repeated string strategy_dictionary = 3;
++  repeated uint32 src_node = 4 [packed = true];
++  repeated uint32 dst_node = 5 [packed = true];
++  repeated uint32 task_id = 6 [packed = true];
++  repeated uint32 member_count = 7 [packed = true];
++  repeated uint32 initial_index = 8 [packed = true];
++  repeated uint32 initial_port = 9 [packed = true];
++  repeated uint32 strategy_id = 10 [packed = true];
++  repeated uint32 member_ports = 11 [packed = true];
++  uint32 count = 12;
++}
+diff --git a/src/unified-bus/test/ub-protobuf-trace-test.cc b/src/unified-bus/test/ub-protobuf-trace-test.cc
+index 32ec5f2e5..0037ba655 100644
+--- a/src/unified-bus/test/ub-protobuf-trace-test.cc
++++ b/src/unified-bus/test/ub-protobuf-trace-test.cc
+@@ -416,6 +416,91 @@ class UbTracePathValuesTest : public TestCase
+     }
+ };
+ 
++} // namespace
++
++namespace utils
++{
++class UbPathTraceCallbacksTest : public TestCase
++{
++  public:
++    UbPathTraceCallbacksTest()
++        : TestCase("Path and TPG callbacks preserve all three stream types across encodings")
++    {
++    }
++
++    void DoRun() override
++    {
++        // Reuse the existing algorithm-callback fixture's global save/restore boundary.
++        UbUtils::Get()->Destroy();
++        UbUtils::FinalizeTrace();
++        const std::vector<std::string> globals = {"UB_TRACE_FORMAT",
++                                                  "UB_TRACE_BATCH_DEVELOPMENT",
++                                                  "UB_TRACE_ENABLE",
++                                                  "UB_RECORD_PKT_TRACE",
++                                                  "UB_TPG_PHASE_TRACE_ENABLE"};
++        std::vector<std::pair<GlobalValue*, StringValue>> saved;
++        for (auto it = GlobalValue::Begin(); it != GlobalValue::End(); ++it)
++        {
++            if (std::find(globals.begin(), globals.end(), (*it)->GetName()) != globals.end())
++            {
++                StringValue value;
++                (*it)->GetValue(value);
++                saved.emplace_back(*it, value);
++            }
++        }
++        const char* destination = std::getenv("UB_PROTOBUF_PATH_CALLBACK_OUTPUT");
++        const auto root = destination
++                              ? std::filesystem::path(destination)
++                              : std::filesystem::path(CreateTempDirFilename("path-callbacks"));
++        for (const std::string encoding : {"csv", "protobuf", "protobuf-batch"})
++        {
++            if (encoding != "csv" && !UbTraceRecorder::ProtobufAvailable())
++            {
++                continue;
++            }
++            const auto caseDir = root / encoding;
++            std::filesystem::create_directories(caseDir / "runlog");
++            GlobalValue::Bind("UB_TRACE_FORMAT",
++                              StringValue(encoding == "csv" ? "csv" : "protobuf"));
++            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT",
++                              BooleanValue(encoding == "protobuf-batch"));
++            GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
++            GlobalValue::Bind("UB_RECORD_PKT_TRACE", BooleanValue(false));
++            GlobalValue::Bind("UB_TPG_PHASE_TRACE_ENABLE", BooleanValue(false));
++            UbUtils::SetTracePathForTest(caseDir.string());
++            UbUtils::TpgPhaseCreateNotify(7, 9, 0, 3, 2, 5, {5, 0, 5}, "free, strategy");
++            NS_TEST_ASSERT_MSG_EQ(std::filesystem::is_empty(caseDir / "runlog"),
++                                  true,
++                                  "Disabled TPG gate cannot create streams");
++            GlobalValue::Bind("UB_RECORD_PKT_TRACE", BooleanValue(true));
++            GlobalValue::Bind("UB_TPG_PHASE_TRACE_ENABLE", BooleanValue(true));
++            for (uint32_t i = 0; i < 1025; ++i)
++            {
++                UbPacketTraceTag tag;
++                if (i % 2)
++                {
++                    tag.AddPortSendTrace(7, 0, 0);
++                    tag.AddPortRecvTrace(9, 3, i);
++                }
++                UbUtils::TpRecvNotify(i, 0, 7, 9, 0, 0, PacketType::PACKET, 0, 0, "", tag);
++                UbUtils::TpRecvNotify(i, 0, 7, 9, 0, 0, PacketType::ACK, 0, 0, "free, ack", tag);
++                UbUtils::LdstRecvNotify(i, 7, 9, PacketType::CONTROL_FRAME, 0, 0, tag);
++                UbUtils::TpgPhaseCreateNotify(7, 9, i, 3, 2, 5, {5, 0, 5}, "free, strategy");
++            }
++            UbUtils::FinalizeTrace();
++        }
++        UbUtils::SetTracePathForTest("");
++        for (const auto& [global, value] : saved)
++        {
++            global->SetValue(value);
++        }
++    }
++};
++} // namespace utils
++
++namespace
++{
++
+ class UbAlgorithmTraceValuesTest : public TestCase
+ {
+   public:
+@@ -1019,6 +1104,7 @@ class UbProtobufTraceSuite : public TestSuite
+         AddTestCase(new UbCbfcFreeActionTest, TestCase::Duration::QUICK);
+         AddTestCase(new UbAlgorithmTraceValuesTest, TestCase::Duration::QUICK);
+         AddTestCase(new UbTracePathValuesTest, TestCase::Duration::QUICK);
++        AddTestCase(new UbPathTraceCallbacksTest, TestCase::Duration::QUICK);
+         AddTestCase(new UbProtobufPortTest, TestCase::Duration::QUICK);
+         AddTestCase(new UbTraceHandleLifetimeTest, TestCase::Duration::QUICK);
+         AddTestCase(new UbTraceReopenAndConcurrentTest, TestCase::Duration::QUICK);
+diff --git a/src/unified-bus/test/ub-trace-batch-test.cc b/src/unified-bus/test/ub-trace-batch-test.cc
+index 3cd0455c4..814593764 100644
+--- a/src/unified-bus/test/ub-trace-batch-test.cc
++++ b/src/unified-bus/test/ub-trace-batch-test.cc
+@@ -123,7 +123,7 @@ class BatchRecorderBudgetTest : public ns3::TestCase
+         // Four active writers require four descriptors; LRU still covers 32 streams.
+         config.writer = {4096, 16384, 8192, 4};
+         NS_TEST_ASSERT_MSG_EQ(bool(recorder.Initialize(config)), true, "initialize");
+-        const auto unsupported = recorder.GetStream<UbAllPacketTraceRecord>({0, {}, {}, "ACK"});
++        const auto unsupported = recorder.GetStream<UbPfcTraceRecord>({0, 0, {}, {}});
+         NS_TEST_ASSERT_MSG_EQ(bool(unsupported.status), false, "missing families fail explicitly");
+         std::vector<UbTraceHandle<UbQueueTraceRecord>> streams;
+         for (uint32_t i = 0; i < 32; ++i)
+@@ -272,6 +272,89 @@ class RepeatedLabelBudgetTest : public ns3::TestCase
+     }
+ };
+ 
++class VariableArrayBudgetTest : public ns3::TestCase
++{
++  public:
++    VariableArrayBudgetTest()
++        : TestCase("Variable arrays share the owner budget and oversized singletons drain")
++    {
++    }
++
++    template <typename Record>
++    void Check(Record row, Record large, const UbTraceOwner& owner, const std::string& name)
++    {
++        UbTraceWriter writer;
++        UbTraceRecorder recorder(writer);
++        UbTraceConfig config;
++        config.format = UbTraceFormat::PROTOBUF;
++        config.batchedProtobuf = true;
++        config.outputRoot = CreateTempDirFilename(name);
++        config.writer = {4096, 1024 * 1024, 512 * 1024, 1};
++        NS_TEST_ASSERT_MSG_EQ(bool(recorder.Initialize(config)), true, "initialize");
++        auto stream = recorder.GetStream<Record>(owner);
++        NS_TEST_ASSERT_MSG_EQ(bool(stream.status), true, "stream");
++        bool reserved = false;
++        for (unsigned i = 0; i < 1025; ++i)
++        {
++            row.timePs = i;
++            const auto status = recorder.Record(stream.value, row);
++            NS_TEST_ASSERT_MSG_EQ(bool(status), true, status.message);
++            if (!status)
++            {
++                return;
++            }
++            const auto storage = writer.GetTraceWriterStorageSnapshot();
++            reserved |= storage.reservedTemporaryBytes > 0;
++            NS_TEST_ASSERT_MSG_LT_OR_EQ(storage.maxOwnerBufferedBytes,
++                                        config.writer.highWaterBytes,
++                                        "normal arrays and reconstruction reserve fit");
++        }
++        auto storage = writer.GetTraceWriterStorageSnapshot();
++        NS_TEST_ASSERT_MSG_EQ(reserved, true, "array scratch is reserved in the owner ledger");
++        NS_TEST_ASSERT_MSG_GT(storage.pressureFlushCount, 0, "arrays cause early pressure drains");
++        NS_TEST_ASSERT_MSG_LT_OR_EQ(storage.peakBufferedBytes,
++                                    config.writer.highWaterBytes,
++                                    "normal array operation peaks fit");
++        const auto status = recorder.Record(stream.value, large);
++        NS_TEST_ASSERT_MSG_EQ(bool(status), true, status.message);
++        storage = writer.GetTraceWriterStorageSnapshot();
++        NS_TEST_ASSERT_MSG_EQ(storage.currentBufferedBytes, 0,
++                              "oversized singleton leaves no encoded payload");
++        NS_TEST_ASSERT_MSG_EQ(storage.reservedTemporaryBytes, 0,
++                              "oversized singleton leaves no reconstruction reservation");
++        NS_TEST_ASSERT_MSG_EQ(bool(recorder.Finalize().status), true, "finalize");
++        NS_TEST_ASSERT_MSG_EQ(writer.GetTraceWriterStorageSnapshot().currentBufferedBytes,
++                              0,
++                              "all columns, chunks and reservations released");
++        recorder.Release();
++    }
++
++    void DoRun() override
++    {
++        if (!UbTraceRecorder::ProtobufAvailable())
++        {
++            return;
++        }
++        UbAllPacketTraceRecord path;
++        path.type = "ACK";
++        path.path.assign(8, UbTracePathHop{0, 0, 0, INT64_MIN, INT64_MAX});
++        auto largePath = path;
++        largePath.path.assign(40000, UbTracePathHop{});
++        Check(path, largePath, {7, {}, {}, "ACK"}, "path-array-budget");
++        UbTpgPhaseTraceRecord phase{0, 7, 9, 0, 3, 2, 5, "future strategy", {5, 0, 5}};
++        phase.memberCount = 64;
++        phase.initialIndex = 63;
++        phase.memberPorts.assign(64, 5);
++        phase.memberPorts[1] = 0;
++        auto largePhase = phase;
++        largePhase.memberCount = 70000;
++        largePhase.initialIndex = 69999;
++        largePhase.initialPort = 65535;
++        largePhase.memberPorts.assign(70000, 65535);
++        Check(phase, largePhase, {}, "member-array-budget");
++    }
++};
++
+ class TraceBatchSuite : public ns3::TestSuite
+ {
+   public:
+@@ -282,6 +365,7 @@ class TraceBatchSuite : public ns3::TestSuite
+         AddTestCase(new BatchRecorderBudgetTest, Duration::QUICK);
+         AddTestCase(new DeferredFailureTest, Duration::QUICK);
+         AddTestCase(new RepeatedLabelBudgetTest, Duration::QUICK);
++        AddTestCase(new VariableArrayBudgetTest, Duration::QUICK);
+     }
+ } g_traceBatchSuite;
+ } // namespace
+diff --git a/tests/protobuf_trace/extract_typed_replay.py b/tests/protobuf_trace/extract_typed_replay.py
+index a00d88a2d..c6358b1d0 100644
+--- a/tests/protobuf_trace/extract_typed_replay.py
++++ b/tests/protobuf_trace/extract_typed_replay.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Extract a bounded real Task/Packet/Port/Queue prefix with the production Python reader.
++"""Extract a bounded real typed prefix with the production Python reader.
+ 
+ The private little-endian replay transport is not a .pbtrace decoder. It contains
+ typed values already checked by open_trace, for the C++ collection-side recorder.
+@@ -26,7 +26,7 @@ def extract(source, destination, count):
+     destination.mkdir(parents=True, exist_ok=False)
+     with open_trace(source) as reader:
+         kind = reader.stream.trace_kind
+-        if kind not in (1, 2, 3, 5):
++        if kind not in (1, 2, 3, 4, 5, 6):
+             raise ValueError("unsupported replay family")
+         owner = reader.stream.owner
+         with (destination / "input.bin").open("wb") as binary, (
+@@ -34,8 +34,11 @@ def extract(source, destination, count):
+         ).open("w", newline="", encoding="utf-8") as view, (
+             destination / "typed.jsonl"
+         ).open("w", encoding="utf-8") as typed:
+-            binary.write(b"UTRPLY1\0" + struct.pack("<IIII", kind, count, owner["node"],
++            binary.write(b"UTRPLY1\0" + struct.pack("<IIII", kind, count, owner["node"] or 0,
+                                                    owner["port"] or 0))
++            if kind == 4:
++                packet_type = owner["packet_type"].encode("utf-8")
++                binary.write(struct.pack("<I", len(packet_type)) + packet_type)
+             writer = csv.DictWriter(view, fieldnames=reader.columns, lineterminator="\n")
+             writer.writeheader()
+             for _ in range(count):
+@@ -67,6 +70,30 @@ def extract(source, destination, count):
+                 elif kind == 3:
+                     binary.write(struct.pack("<III", {"Port Tx": 1, "Port Rx": 2}[fields["event"]],
+                                              fields["port_id"], fields["packet_size_bytes"]))
++                elif kind == 4:
++                    binary.write(struct.pack("<Q", fields["packet_uid"]))
++                    optional("psn")
++                    binary.write(struct.pack("<II", fields["src"], fields["dst"]))
++                    optional("src_tpn")
++                    optional("dst_tpn")
++                    label("type")
++                    binary.write(struct.pack("<B", fields["ack_info"] is not None))
++                    if fields["ack_info"] is not None:
++                        label("ack_info")
++                    binary.write(struct.pack("<III", fields["size_bytes"], fields["task_id"],
++                                             len(fields["path_nodes"])))
++                    for values in zip(*(fields[name] for name in (
++                            "path_nodes", "recv_ports", "send_ports", "recv_times_ns", "send_times_ns"))):
++                        binary.write(struct.pack("<I", values[0]))
++                        for value, code in zip(values[1:], ("I", "I", "q", "q")):
++                            binary.write(struct.pack("<B" + code, value is not None,
++                                                     0 if value is None else value))
++                elif kind == 6:
++                    binary.write(struct.pack("<IIIIIH", *(fields[name] for name in (
++                        "src_node", "dst_node", "task_id", "member_count", "initial_index", "initial_port"))))
++                    label("strategy")
++                    for port in fields["member_ports"]:
++                        binary.write(struct.pack("<H", port))
+                 else:
+                     for name in ("event", "source"):
+                         value = fields[name].encode("utf-8")
+diff --git a/tests/protobuf_trace/run_typed_replay.py b/tests/protobuf_trace/run_typed_replay.py
+index acd4289c4..dfae081ee 100644
+--- a/tests/protobuf_trace/run_typed_replay.py
++++ b/tests/protobuf_trace/run_typed_replay.py
+@@ -16,6 +16,14 @@ import sys
+ from benchmark import digest, measured, save
+ 
+ ROOT = Path(__file__).resolve().parents[2]
++REPLAY_STREAMS = {
++    "Task": (1, "TaskTrace_node_0"), "Packet": (2, "PacketTrace_node_0"),
++    "Port": (3, "PortTrace_node_0_port_0"), "Queue": (5, "QueueTrace_node_0_port_0"),
++    "AllPacketPKT": (4, "AllPacketTrace_PKT_node_7"),
++    "AllPacketACK": (4, "AllPacketTrace_ACK_node_7"),
++    "AllPacketCONTROL": (4, "AllPacketTrace_CONTROL_node_7"),
++    "TPGPhase": (6, "TPGPhaseTrace"),
++}
+ 
+ 
+ def run(package, tools, original, formats=("csv", "protobuf"), families=("Port", "Queue"), rows=65536):
+@@ -51,9 +59,8 @@ def run(package, tools, original, formats=("csv", "protobuf"), families=("Port",
+     measured(compiler, ROOT, package, "compile", 120)
+     results = []
+     for prefix in families:
+-        kind = {"Task": 1, "Packet": 2, "Port": 3, "Queue": 5}[prefix]
++        kind, stem = REPLAY_STREAMS[prefix]
+         frozen = package / prefix / "input"
+-        stem = f"{prefix}Trace_node_0" + ("_port_0" if kind in (3, 5) else "")
+         source = original / (stem + ".pbtrace")
+         extract(source, frozen, rows)
+         for format in formats:
+@@ -94,7 +101,7 @@ def run(package, tools, original, formats=("csv", "protobuf"), families=("Port",
+                 repetitions.append(dict(case=case.name, csv_sha256=digest(path), records=count,
+                                         archive_bytes=sum(p.stat().st_size for p in files),
+                                         allocated_bytes=sum(p.stat().st_blocks * 512 for p in files)))
+-            results.append(dict(kind=kind, format=format, process_measurement=measurement,
++            results.append(dict(family=prefix, kind=kind, format=format, process_measurement=measurement,
+                                 encode_measurements=logs,
+                                 repetitions=repetitions))
+             save(package / "results.json", results)
+@@ -108,7 +115,7 @@ if __name__ == "__main__":
+     parser.add_argument("--original", type=Path, required=True)
+     parser.add_argument("--formats", nargs="+", choices=("csv", "protobuf", "protobuf-batch"),
+                         default=("csv", "protobuf"))
+-    parser.add_argument("--families", nargs="+", choices=("Task", "Packet", "Port", "Queue"),
++    parser.add_argument("--families", nargs="+", choices=tuple(REPLAY_STREAMS),
+                         default=("Port", "Queue"))
+     parser.add_argument("--rows", type=int, default=65536)
+     args = parser.parse_args()
+diff --git a/tests/protobuf_trace/test_paths.py b/tests/protobuf_trace/test_paths.py
+index d2e03c4ad..e18b61edf 100644
+--- a/tests/protobuf_trace/test_paths.py
++++ b/tests/protobuf_trace/test_paths.py
+@@ -8,17 +8,51 @@ import sys
+ import tempfile
+ import unittest
+ 
++import test_families
+ from test_families import PROGRAM, ROOT, TOOLS, prepare_case
+ 
+ 
+ @unittest.skipUnless(PROGRAM.is_file(), "Build ub-quick-example first")
+ class TracePathsTest(unittest.TestCase):
++    def test_actual_path_callbacks_all_stream_types(self):
++        sys.path.insert(0, str(TOOLS))
++        from trace_analysis.api import open_trace, export_trace
++
++        with tempfile.TemporaryDirectory() as temporary:
++            root = Path(os.environ.get("UB_TRACE_PATH_CALLBACK_FIXTURES", temporary)).resolve()
++            result = subprocess.run(
++                [str(ROOT / "build/utils/ns3.44-test-runner"),
++                 "--test-name=unified-bus-protobuf-trace", "--verbose"],
++                cwd=ROOT, capture_output=True, text=True, timeout=60,
++                env={**os.environ, "UB_PROTOBUF_PATH_CALLBACK_OUTPUT": str(root)})
++            root.mkdir(parents=True, exist_ok=True)
++            (root / "recorder.log").write_text(result.stdout + result.stderr)
++            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++            expected = {p.name: p.read_bytes() for p in (root / "csv/runlog").glob("*.csv")}
++            self.assertEqual(set(expected), {"AllPacketTrace_PKT_node_7.csv",
++                                             "AllPacketTrace_ACK_node_7.csv",
++                                             "AllPacketTrace_CONTROL_node_7.csv", "TPGPhaseTrace.csv"})
++            for fmt in ("protobuf", "protobuf-batch"):
++                view = root / ("view-" + fmt)
++                report = export_trace(root / fmt, output_dir=view)
++                self.assertEqual(report["records_exported"], 4100)
++                self.assertTrue(report["input_set_complete"])
++                self.assertEqual({p.name: p.read_bytes() for p in view.glob("*.csv")}, expected)
++            for path in (root / "protobuf/runlog/protobuf").glob("*.pbtrace"):
++                with open_trace(path) as old, open_trace(
++                        root / "protobuf-batch/runlog/protobuf" / path.name) as new:
++                    expected_rows = [r.fields for r in old]
++                    self.assertEqual(len(expected_rows), 1025)
++                    self.assertEqual([r.fields for r in new], expected_rows)
++                    self.assertEqual(new.status.state, "complete")
++                    self.assertEqual(new.stream.schema_version, 3)
++
+     def test_production_paths_queues_tpg(self):
+         with tempfile.TemporaryDirectory() as temporary:
+-            root = Path(os.environ.get("UB_TRACE_PATH_FIXTURES", temporary))
++            root = Path(os.environ.get("UB_TRACE_PATH_FIXTURES", temporary)).resolve()
+             for name in ("2nodes_multiple-tp", "2nodes_ldst-cfg7"):
+                 with self.subTest(case=name):
+-                    for format in ("csv", "protobuf"):
++                    for format in ("csv", "protobuf", "protobuf-batch"):
+                         case = root / name / format
+                         prepare_case(ROOT / "scratch" / name, case, format)
+                         with (case / "network_attribute.txt").open("a") as config:
+@@ -28,6 +62,8 @@ class TracePathsTest(unittest.TestCase):
+                                 "TPG_PHASE_TRACE_ENABLE",
+                             ):
+                                 config.write(f'global UB_{gate} "true"\n')
++                            config.write('global UB_PARSE_TRACE_ENABLE "true"\n')
++                            config.write(f'global UB_PYTHON_SCRIPT_PATH "{TOOLS / "trace_analysis/parse_trace.py"}"\n')
+                         result = subprocess.run(
+                             [
+                                 str(PROGRAM),
+@@ -41,30 +77,10 @@ class TracePathsTest(unittest.TestCase):
+                         )
+                         (case / "run.log").write_text(result.stdout + result.stderr)
+                         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+-                    export = root / name / "export"
+-                    result = subprocess.run(
+-                        [
+-                            sys.executable,
+-                            "ub_tools.py",
+-                            "trace",
+-                            "export",
+-                            str(root / name / "protobuf"),
+-                            "--output-dir",
+-                            str(export),
+-                            "--json",
+-                        ],
+-                        cwd=TOOLS,
+-                        capture_output=True,
+-                        text=True,
+-                        timeout=30,
+-                    )
+-                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+-                    expected = {
+-                        p.name: p.read_bytes()
+-                        for p in (root / name / "csv/runlog").glob("*.csv")
+-                    }
++                    for format in ("protobuf", "protobuf-batch"):
++                        test_families.TraceFamiliesTest.compare_format(self, root / name, format)
++                    export = root / name / "export-protobuf-batch"
+                     actual = {p.name: p.read_bytes() for p in export.glob("*.csv")}
+-                    self.assertEqual(actual, expected)
+                     for prefix in ("AllPacketTrace_", "QueueTrace_"):
+                         self.assertTrue(any(p.startswith(prefix) for p in actual), prefix)
+                     if name == "2nodes_multiple-tp":
+diff --git a/tests/protobuf_trace/typed_record_replay.cc b/tests/protobuf_trace/typed_record_replay.cc
+index ed1a0fb0e..e55167b25 100644
+--- a/tests/protobuf_trace/typed_record_replay.cc
++++ b/tests/protobuf_trace/typed_record_replay.cc
+@@ -153,13 +153,15 @@ main(int argc, char** argv)
+         const auto count = Unsigned<uint32_t>(input);
+         const auto node = Unsigned<uint32_t>(input);
+         const auto port = Unsigned<uint32_t>(input);
+-        Need((kind == 1 || kind == 2 || kind == 3 || kind == 5) && count > 0 && count <= 1000000,
+-             "invalid replay bounds");
++        Need(kind >= 1 && kind <= 6 && count > 0 && count <= 1000000, "invalid replay bounds");
+         Need((kind != 1 && kind != 2) || port == 0, "Task/Packet owner has no port");
+         std::vector<utils::UbTaskTraceRecord> tasks;
+         std::vector<utils::UbPacketTraceRecord> packets;
+         std::vector<utils::UbPortTraceRecord> ports;
+         std::vector<utils::UbQueueTraceRecord> queues;
++        std::vector<utils::UbAllPacketTraceRecord> paths;
++        std::vector<utils::UbTpgPhaseTraceRecord> phases;
++        const auto packetType = kind == 4 ? Label(input) : std::string{};
+         for (uint32_t i = 0; i < count; ++i)
+         {
+             if (kind == 1)
+@@ -211,7 +213,46 @@ main(int argc, char** argv)
+                 row.packetSizeBytes = Unsigned<uint32_t>(input);
+                 ports.push_back(row);
+             }
+-            else
++            else if (kind == 4)
++            {
++                utils::UbAllPacketTraceRecord row;
++                row.timePs = Time(input);
++                row.packetUid = Unsigned<uint64_t>(input);
++                row.psn = Optional<uint32_t>(input);
++                row.src = Unsigned<uint32_t>(input);
++                row.dst = Unsigned<uint32_t>(input);
++                row.srcTpn = Optional<uint32_t>(input);
++                row.dstTpn = Optional<uint32_t>(input);
++                row.type = Label(input);
++                const auto ack = Unsigned<uint8_t>(input);
++                Need(ack <= 1, "invalid private ack presence");
++                if (ack)
++                {
++                    row.ackInfo = Label(input);
++                }
++                row.sizeBytes = Unsigned<uint32_t>(input);
++                row.taskId = Unsigned<uint32_t>(input);
++                const auto hops = Unsigned<uint32_t>(input);
++                Need(hops <= 10000000, "private path fixture too large");
++                for (uint32_t j = 0; j < hops; ++j)
++                {
++                    utils::UbTracePathHop hop;
++                    hop.node = Unsigned<uint32_t>(input);
++                    hop.recvPort = Optional<uint32_t>(input);
++                    hop.sendPort = Optional<uint32_t>(input);
++                    if (const auto value = Optional<uint64_t>(input))
++                    {
++                        hop.recvTimeNs = std::bit_cast<int64_t>(*value);
++                    }
++                    if (const auto value = Optional<uint64_t>(input))
++                    {
++                        hop.sendTimeNs = std::bit_cast<int64_t>(*value);
++                    }
++                    row.path.push_back(hop);
++                }
++                paths.push_back(std::move(row));
++            }
++            else if (kind == 5)
+             {
+                 utils::UbQueueTraceRecord row;
+                 row.timePs = Time(input);
+@@ -226,6 +267,24 @@ main(int argc, char** argv)
+                 row.ingressOccupancyBytes = Optional<uint64_t>(input);
+                 queues.push_back(std::move(row));
+             }
++            else
++            {
++                utils::UbTpgPhaseTraceRecord row;
++                row.timePs = Time(input);
++                row.srcNode = Unsigned<uint32_t>(input);
++                row.dstNode = Unsigned<uint32_t>(input);
++                row.taskId = Unsigned<uint32_t>(input);
++                row.memberCount = Unsigned<uint32_t>(input);
++                row.initialIndex = Unsigned<uint32_t>(input);
++                row.initialPort = Unsigned<uint16_t>(input);
++                row.strategy = Label(input);
++                Need(row.memberCount <= 10000000, "private member fixture too large");
++                for (uint32_t j = 0; j < row.memberCount; ++j)
++                {
++                    row.memberPorts.push_back(Unsigned<uint16_t>(input));
++                }
++                phases.push_back(std::move(row));
++            }
+         }
+         Need(input.peek() == std::char_traits<char>::eof(), "trailing private replay input");
+         const auto selected =
+@@ -260,7 +319,17 @@ main(int argc, char** argv)
+                    format == "protobuf-batch-owner",
+                    repetitions);
+         }
+-        else
++        else if (kind == 4)
++        {
++            Replay(paths,
++                   {node, {}, {}, packetType},
++                   destination,
++                   selected,
++                   batched,
++                   format == "protobuf-batch-owner",
++                   repetitions);
++        }
++        else if (kind == 5)
+         {
+             Replay(queues,
+                    {node, port, {}, {}},
+@@ -270,6 +339,16 @@ main(int argc, char** argv)
+                    format == "protobuf-batch-owner",
+                    repetitions);
+         }
++        else
++        {
++            Replay(phases,
++                   {},
++                   destination,
++                   selected,
++                   batched,
++                   format == "protobuf-batch-owner",
++                   repetitions);
++        }
+     }
+     catch (const std::exception& error)
+     {

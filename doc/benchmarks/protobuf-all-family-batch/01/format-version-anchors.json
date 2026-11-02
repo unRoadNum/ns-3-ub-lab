@@ -1,0 +1,20 @@
+{
+  "1": {
+    "schema_container": [
+      1,
+      1
+    ],
+    "proto_sha256": "154c6a71dc81156be0c3afb58c0565627d9fc5bcd675a628b87e160e5f5f7686",
+    "descriptor_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b",
+    "source_proto": "/home/luosichen/workspace/worktree/trace-optimization/src/unified-bus/proto/ub-trace.proto"
+  },
+  "2": {
+    "schema_container": [
+      2,
+      2
+    ],
+    "proto_sha256": "932990b3101db77a56cf75083abc5e5fa35f2d2cf41be79530db24488ba6de7a",
+    "descriptor_sha256": "c9d69f13460bdc3629855dd54497909cebe5cc1125acbc830a334cb1fadf0f4b",
+    "source_proto": "/home/luosichen/.codex/worktrees/8d8d/trace-optimization/src/unified-bus/proto/ub-trace-queue-experiment.proto"
+  }
+}

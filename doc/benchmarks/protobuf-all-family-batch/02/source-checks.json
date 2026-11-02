@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "patch": "source-main.patch",
+      "base": "11431c03fac6a84cd2fcd9882d4fe857acf89a85",
+      "status": "applies to recorded starting tree"
+    },
+    {
+      "patch": "source-tools.patch",
+      "base": "2e107ba4910c3ad3689ff87797982306f1c67e0a",
+      "status": "applies to recorded starting tree"
+    }
+  ],
+  "replay_library_unchanged": true
+}

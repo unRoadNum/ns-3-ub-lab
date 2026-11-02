@@ -1,0 +1,1307 @@
+diff --git a/.agents/skills/openusim-references/trace-observability.md b/.agents/skills/openusim-references/trace-observability.md
+index 9720fd4fc..c751e3688 100644
+--- a/.agents/skills/openusim-references/trace-observability.md
++++ b/.agents/skills/openusim-references/trace-observability.md
+@@ -61,6 +61,8 @@ Do not hardcode switch names in experiment specs or agent logic.
+ - `UB_TRACE_CHUNK_BYTES`, `UB_TRACE_OWNER_HIGH_WATER_BYTES`,
+   `UB_TRACE_OWNER_LOW_WATER_BYTES`, and `UB_TRACE_MAX_OPEN_FILES` are host-I/O controls. Changing
+   them must not change simulation time, protocol state, trace record bytes, or parser inputs.
++- `UB_TRACE_CHUNK_BYTES` accepts positive values starting at1 (default64KiB). Value1 commits each
++  returned writer frame immediately; it does not force the v3 encoder to emit one row per block.
+ - These category gates default to `false`, so experiments must opt in explicitly when these files are needed.
+ 
+ The intermediate batched 3/3 development path shares the same execution-owner budget between
+@@ -72,6 +74,13 @@ continues for CSV and frozen 1/1. all18 families (Task through rerouting occupan
+ or temporary `UB_TRACE_BATCH_DEVELOPMENT=true` (false in every observability preset);
+ ordinary Protobuf remains 1/1. See `doc/protobuf-batch-development.md`; this is not release acceptance.
+ 
++Known legacy ordering limit: CSV/1/1 retain independent execution-owner chunks, so a worker-to-main
++stream transfer can place teardown summaries before buffered worker events. The accepted v3
++contract preserves reception order by draining the old owner. Four-mode exact cross-format tests
++use a common chunk size of1; normal-budget v3 order/pressure is tested separately. Changing chunk
++size does not alter record values or simulation semantics, but the legacy cross-owner physical
++order is not invariant. Frozen archives and legacy writers are unchanged. See ticket07 evidence.
++
+ ## Non-Implications
+ 
+ - Do not claim that `detailed` trace itself lowers simulated throughput.
+diff --git a/doc/adr/0034-adopt-all-family-batched-protobuf-traces.md b/doc/adr/0034-adopt-all-family-batched-protobuf-traces.md
+index efc16d975..497a738e7 100644
+--- a/doc/adr/0034-adopt-all-family-batched-protobuf-traces.md
++++ b/doc/adr/0034-adopt-all-family-batched-protobuf-traces.md
+@@ -54,3 +54,12 @@ tracker under `.scratch/protobuf-all-family-batch/`.
+ 
+ Reference: `codex/protobuf-queue-batch-experiment` at `87d6a74589365d207f16601d8e2dbb0227f7a3b5`,
+ `doc/benchmarks/protobuf-queue-batch-experiment/20261101/report.md`.
++
++On 2026-11-02 the user accepted a narrow legacy ordering exception: CSV/v1 execution-owner
++chunks may put main-thread teardown summaries before earlier buffered worker events in the same
++stream. V3 retains reception order by draining the previous owner first. Legacy writers and
++frozen archives stay unchanged. Exact four-mode cross-format comparisons use a common immediate
++writer chunk size of1; normal-budget v3 order, pressure and complete counts are independently
++verified without sorting. The runtime chunk lower bound is aligned with the writer's existing
++positive-size contract (1 rather than1024); its64KiB default and zero rejection are unchanged.
++This adds no ordering guarantee between independent producers or ranks.
+diff --git a/doc/benchmarks/protobuf-all-family-batch/README.md b/doc/benchmarks/protobuf-all-family-batch/README.md
+index 9f14ec0a3..8f1e27e18 100644
+--- a/doc/benchmarks/protobuf-all-family-batch/README.md
++++ b/doc/benchmarks/protobuf-all-family-batch/README.md
+@@ -4,7 +4,10 @@ This work extends lossless encoding to all 18 structured raw trace families. The
+ confirmed decision is [ADR0034](../../adr/0034-adopt-all-family-batched-protobuf-traces.md).
+ Implementation is in progress. The [complete Python baseline and real replay](01/report.md)
+ are verified. [Port/Queue development blocks](02/report.md) now pass their functional gates.
+-Other families, default switching and whole-simulation collection CPU acceptance remain pending.
++[The complete18-family audit](06/report.md) and [four-mode correctness/failure closure](07/report.md)
++also pass. Full new-format Python processing, default switching and whole-simulation collection
++CPU acceptance remain pending. Ticket07 documents the accepted legacy cross-owner physical-order
++exception; cross-format exact comparisons use common immediate writer chunks without sorting.
+ 
+ ## Frozen control
+ 
+diff --git a/doc/implementation/protobuf-all-family-batch-07.md b/doc/implementation/protobuf-all-family-batch-07.md
+new file mode 100644
+index 000000000..64a656b96
+--- /dev/null
++++ b/doc/implementation/protobuf-all-family-batch-07.md
+@@ -0,0 +1,44 @@
++# Four-mode recording and failure closure
++
++Main baseb2171f25f, unchanged paired tools54a23217. Ticket07 extends the existing actual parallel
++runner/fault fixtures and recorder budget/reopen/rank tests to all-family development3/3, keeping
++the old1/1 call paths. No protocol, recorder/writer/encoder, rank coordination or teardown algorithm
++is replaced. The only production adaptation aligns the runtime writer chunk lower bound with its
++already supported positive-size API:1 instead of1024;64KiB default and zero rejection remain.
++
++The user accepted a narrow legacy physical-order difference: independent CSV/1/1 owner chunks
++can place main-thread lifecycle summaries before earlier worker events. V3 preserves reception
++order by draining the previous owner first. All record fields/counts remain strict. Four-mode
++cross-format exact CSV/report/canonical comparisons use commonchunk1 without sorting; independent
++normal128KiB v3 tests verify full producer subsequences, owner movement, pressure and FD reopen.
++The old writer and frozen archives are unchanged. ADR0034 and the observability card record this
++boundary, including the legacy ordering limitation rather than promising global producer/rank order.
++
++Real local/MTP/MPI/hybrid runs, zero-event ranks, shared schema/same-basename rank ownership,
++all-rank-complete before exactly-one/disabled/failing analysis,28 actual I/O failure boundaries and
++two configuration disagreement checks pass. Faults must hit the requested operation/rank/thread,
++return nonzero before watchdog and leave no manifest/partial reports/orphans. Linux/libstdc++
++test-only flush instrumentation reaches actual ostream.flush writes; no production fault flags
++or new MPI calls were introduced. Actual OpenMPI4.1.6 reports level0 MPI and level2 hybrid.
++
++Native/Python stress verifies32 streams/four threads,16385 complete rows, caller input reuse,
++small and normal budgets including shared scratch, synchronous pressure, FD4, oversized singleton,
++Finalize/Release and one-producer-per-stream1025-row reopen/concurrent order. Finalize still
++requires stopped producers. Accounting snapshots are distinct from measured process RSS.
++
++FullON/OFF builds, affected native suites,104 unique Python tests (including separately activated
++12 optional native-helper cases),42 reference checks, preflight zero rejection and actual OFF
++capability rejection pass. Earlier failed aggregates and fixture assumptions remain visible, with
++separate selected retries and no rewriting of statuses. The original18-family coverage proof
++continues from06. Full large-case offline processing and formal collection CPU/space release remain08/09.
++
++[Results, limitations and exact evidence](../benchmarks/protobuf-all-family-batch/07/report.md),
++[validation](../benchmarks/protobuf-all-family-batch/07/validation.json),
++[reviews](../benchmarks/protobuf-all-family-batch/07/review.md) and provenance/inventory retain
++source patches, commands, launch/fault ledgers, failures, environment and storage/RSS observations.
++OrdinaryPB1/1 and CSV default remain. No push/merge/new worktree or delegated implementation.
++
++Knowledge sources: original writer AppendOwned/FlushAll, recorder owner transfer, actual runner
++runtime/Prepare/Finalize and communicator paths, public Python exporter/recovery, unchanged typed
++replay helper, ADR0033/0034, controlled-experiment-method and trace-observability. No new UB
++protocol interpretation or unavailable specification-PDF assumption.
+diff --git a/doc/protobuf-batch-development.md b/doc/protobuf-batch-development.md
+index b67b15bd1..6fd8fd011 100644
+--- a/doc/protobuf-batch-development.md
++++ b/doc/protobuf-batch-development.md
+@@ -79,6 +79,15 @@ Legacy native rerouting CSV does not escape delimiter-bearing labels. Its behavi
+ ordinary representable labels compare directly against native CSV, while comma/newline labels use
+ the existing v1 Python export as the exact CSV reference, with strict original binary fields.
+ 
++Legacy CSV/v1 buffers chunks by execution owner. When a stream moves from a worker to the main
++thread at teardown, flushing those chunks can put the main-thread summary ahead of earlier
++worker events. V3 drains the previous owner before transfer and preserves reception order. This
++specific physical-order difference was accepted on 2026-11-02; CSV/v1 behavior and frozen archives
++are unchanged. Four-mode exact cross-format comparisons use `UB_TRACE_CHUNK_BYTES=1` in every
++format, without sorting. Separate normal-budget v3 tests require every producer's actual ordered
++subsequence, complete counts, owner transfer, pressure and FD reopen. No global ordering between
++independent producers or ranks is promised.
++
+ 
+ 
+ The writer's execution-owner ledger includes retained chunk capacity plus terminator, the batch
+@@ -117,6 +126,6 @@ staged publication and the existing manifest/footer checks. No checksum or durab
+ is added. Exact v1/CSV bytes remain stable; 3/3 binary block boundaries can vary with pressure.
+ 
+ Validation and measured limits are recorded per ticket under
+-`doc/implementation/protobuf-all-family-batch-02.md`, `protobuf-all-family-batch-03.md`, `protobuf-all-family-batch-04.md`, `protobuf-all-family-batch-05.md`, `protobuf-all-family-batch-06.md` and
+-`doc/benchmarks/protobuf-all-family-batch/`. Four-mode
+-acceptance and the final collection CPU/space comparison belong to later tickets.
++`doc/implementation/protobuf-all-family-batch-02.md`, `protobuf-all-family-batch-03.md`, `protobuf-all-family-batch-04.md`, `protobuf-all-family-batch-05.md`, `protobuf-all-family-batch-06.md`, `protobuf-all-family-batch-07.md` and
++`doc/benchmarks/protobuf-all-family-batch/`. Four-mode correctness and failure evidence are in
++ticket07. Full Python processing and the final collection CPU/space comparison remain pending.
+diff --git a/src/unified-bus/model/ub-utils.h b/src/unified-bus/model/ub-utils.h
+index 62da48b88..d5130826e 100644
+--- a/src/unified-bus/model/ub-utils.h
++++ b/src/unified-bus/model/ub-utils.h
+@@ -601,7 +601,7 @@ private:
+         ns3::GlobalValue("UB_TRACE_CHUNK_BYTES",
+                          "Maximum unfinished trace bytes per execution owner and sink.",
+                          ns3::UintegerValue(64 * 1024),
+-                         ns3::MakeUintegerChecker<uint64_t>(1024));
++                         ns3::MakeUintegerChecker<uint64_t>(1));
+ 
+     ns3::GlobalValue g_trace_owner_high_water_bytes =
+         ns3::GlobalValue("UB_TRACE_OWNER_HIGH_WATER_BYTES",
+diff --git a/src/unified-bus/test/ub-protobuf-trace-test.cc b/src/unified-bus/test/ub-protobuf-trace-test.cc
+index d21a78139..e5c67ad26 100644
+--- a/src/unified-bus/test/ub-protobuf-trace-test.cc
++++ b/src/unified-bus/test/ub-protobuf-trace-test.cc
+@@ -258,78 +258,96 @@ class UbTraceReopenAndConcurrentTest : public TestCase
+             return;
+         }
+         const char* destination = std::getenv("UB_PROTOBUF_TEST_OUTPUT");
+-        for (const bool concurrent : {false, true})
++        for (const bool batched : {false, true})
+         {
+-            UbTraceWriter writer;
+-            UbTraceRecorder recorder(writer);
+-            UbTraceConfig config;
+-            config.format = UbTraceFormat::PROTOBUF;
+-            const std::string label = concurrent ? "concurrent" : "reopen";
+-            config.outputRoot = destination ? (std::filesystem::path(destination) / label).string()
+-                                            : CreateTempDirFilename(label);
+-            config.writer.chunkBytes = 1;
+-            config.writer.maxOpenFiles = concurrent ? 4 : 1;
+-            auto status = recorder.Initialize(config);
+-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+-            std::atomic<uint32_t> failures{0};
+-            const auto emit = [&](uint32_t owner, uint32_t sequence) {
+-                auto stream = recorder.GetStream<UbPortTraceRecord>({owner, 0, {}, {}});
+-                if (!stream.status ||
+-                    !recorder.Record(stream.value,
+-                                     {sequence, UbPortTraceEvent::TX, 0, sequence},
+-                                     owner))
+-                {
+-                    ++failures;
+-                }
+-            };
+-            if (concurrent)
++            for (const bool concurrent : {false, true})
+             {
+-                std::vector<std::thread> producers;
+-                for (uint32_t owner = 0; owner < 4; ++owner)
++                UbTraceWriter writer;
++                UbTraceRecorder recorder(writer);
++                UbTraceConfig config;
++                config.format = UbTraceFormat::PROTOBUF;
++                config.batchedProtobuf = batched;
++                const uint32_t records = batched ? 1025 : 200;
++                const std::string label = concurrent ? "concurrent" : "reopen";
++                auto output = destination ? std::filesystem::path(destination)
++                                          : std::filesystem::path(CreateTempDirFilename(
++                                                label + (batched ? "-batch" : "")));
++                if (batched)
+                 {
+-                    producers.emplace_back([&, owner] {
+-                        for (uint32_t i = 0; i < 200; ++i)
+-                        {
+-                            emit(owner, i);
+-                        }
+-                    });
++                    output /= "batch";
+                 }
+-                for (auto& producer : producers)
++                output /= label;
++                if (batched)
+                 {
+-                    producer.join();
++                    output /= "runlog";
+                 }
+-            }
+-            else
+-            {
+-                for (uint32_t i = 0; i < 200; ++i)
++                config.outputRoot = output.string();
++                config.writer.chunkBytes = 1;
++                config.writer.maxOpenFiles = concurrent ? 4 : 1;
++                auto status = recorder.Initialize(config);
++                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++                std::atomic<uint32_t> failures{0};
++                const auto emit = [&](uint32_t owner, uint32_t sequence) {
++                    auto stream = recorder.GetStream<UbPortTraceRecord>({owner, 0, {}, {}});
++                    if (!stream.status ||
++                        !recorder.Record(stream.value,
++                                         {sequence, UbPortTraceEvent::TX, 0, sequence},
++                                         owner))
++                    {
++                        ++failures;
++                    }
++                };
++                if (concurrent)
+                 {
++                    std::vector<std::thread> producers;
+                     for (uint32_t owner = 0; owner < 4; ++owner)
+                     {
+-                        emit(owner, i);
++                        producers.emplace_back([&, owner] {
++                            for (uint32_t i = 0; i < records; ++i)
++                            {
++                                emit(owner, i);
++                            }
++                        });
++                    }
++                    for (auto& producer : producers)
++                    {
++                        producer.join();
+                     }
+                 }
+-            }
+-            NS_TEST_ASSERT_MSG_EQ(failures.load(), 0u, "Every synchronous submission succeeds");
+-            const auto finished = recorder.Finalize();
+-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(finished.status),
+-                                  true,
+-                                  finished.status.message);
+-            NS_TEST_ASSERT_MSG_EQ(finished.value.size(), 4u, "Every stream is returned");
+-            for (const auto& file : finished.value)
+-            {
+-                NS_TEST_ASSERT_MSG_EQ(file.recordCount, 200u, "Every accepted record counted");
+-            }
+-            status = recorder.PublishLocalManifest();
+-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+-            const auto snapshot = writer.GetTraceWriterStorageSnapshot();
+-            NS_TEST_ASSERT_MSG_EQ((snapshot.peakOpenFiles <= config.writer.maxOpenFiles),
+-                                  true,
+-                                  "Descriptor budget is honored");
+-            if (!concurrent)
+-            {
+-                NS_TEST_ASSERT_MSG_EQ((snapshot.lruCloseCount > 700),
++                else
++                {
++                    for (uint32_t i = 0; i < records; ++i)
++                    {
++                        for (uint32_t owner = 0; owner < 4; ++owner)
++                        {
++                            emit(owner, i);
++                        }
++                    }
++                }
++                NS_TEST_ASSERT_MSG_EQ(failures.load(), 0u, "Every synchronous submission succeeds");
++                const auto finished = recorder.Finalize();
++                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(finished.status),
++                                      true,
++                                      finished.status.message);
++                NS_TEST_ASSERT_MSG_EQ(finished.value.size(), 4u, "Every stream is returned");
++                for (const auto& file : finished.value)
++                {
++                    NS_TEST_ASSERT_MSG_EQ(file.recordCount,
++                                          records,
++                                          "Every accepted record counted");
++                }
++                status = recorder.PublishLocalManifest();
++                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++                const auto snapshot = writer.GetTraceWriterStorageSnapshot();
++                NS_TEST_ASSERT_MSG_EQ((snapshot.peakOpenFiles <= config.writer.maxOpenFiles),
+                                       true,
+-                                      "Real LRU reopens exercised");
++                                      "Descriptor budget is honored");
++                if (!concurrent)
++                {
++                    NS_TEST_ASSERT_MSG_EQ((snapshot.lruCloseCount > (batched ? 3u : 700u)),
++                                          true,
++                                          "Real LRU reopens exercised");
++                }
+             }
+         }
+     }
+@@ -1090,73 +1108,95 @@ class UbTraceRankArchiveTest : public TestCase
+         {
+             return;
+         }
+-        const auto* destination = std::getenv("UB_PROTOBUF_RANK_OUTPUT");
+-        UbTraceConfig config;
+-        config.format = UbTraceFormat::PROTOBUF;
+-        config.outputRoot = destination ? destination : CreateTempDirFilename("rank-archive");
+-        config.worldSize = 3;
+-        std::array<UbTraceRecorder, 3> ranks;
+-        std::vector<std::string> reports;
+-        for (uint32_t rank = 0; rank < 3; ++rank)
++        for (const bool batched : {false, true})
+         {
+-            config.rank = rank;
+-            auto status = ranks[rank].Initialize(config);
+-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+-            const auto stream = ranks[rank].GetStream<UbPortTraceRecord>({7, 3, {}, {}});
+-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(stream.status), true, stream.status.message);
+-            if (rank != 1)
++            const auto* destination = std::getenv("UB_PROTOBUF_RANK_OUTPUT");
++            UbTraceConfig config;
++            config.format = UbTraceFormat::PROTOBUF;
++            config.batchedProtobuf = batched;
++            auto output = destination ? std::filesystem::path(destination)
++                                      : std::filesystem::path(CreateTempDirFilename(batched ? "rank-archive-batch" : "rank-archive"));
++            if (batched)
+             {
+-                status = ranks[rank].Record(stream.value, {42, UbPortTraceEvent::TX, 3, 7});
+-                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++                output /= "batch";
++                output /= "runlog";
+             }
+-            const auto result = ranks[rank].Finalize();
+-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(result.status), true, result.status.message);
+-            NS_TEST_ASSERT_MSG_EQ(result.value.size(), (rank == 1 ? 0u : 1u), "Lazy empty rank");
+-            if (rank != 1)
++            config.outputRoot = output.string();
++            config.worldSize = 3;
++            std::array<UbTraceRecorder, 3> ranks;
++            std::vector<std::string> reports;
++            for (uint32_t rank = 0; rank < 3; ++rank)
+             {
+-                NS_TEST_ASSERT_MSG_EQ(result.value[0].path,
+-                                      "rank_" + std::to_string(rank) +
+-                                          "/PortTrace_node_7_port_3.pbtrace",
+-                                      "Same basenames remain rank isolated");
++                config.rank = rank;
++                auto status = ranks[rank].Initialize(config);
++                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++                const auto stream = ranks[rank].GetStream<UbPortTraceRecord>({7, 3, {}, {}});
++                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(stream.status),
++                                      true,
++                                      stream.status.message);
++                if (rank != 1)
++                {
++                    status = ranks[rank].Record(stream.value, {42, UbPortTraceEvent::TX, 3, 7});
++                    NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++                }
++                const auto result = ranks[rank].Finalize();
++                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(result.status),
++                                      true,
++                                      result.status.message);
++                NS_TEST_ASSERT_MSG_EQ(result.value.size(),
++                                      (rank == 1 ? 0u : 1u),
++                                      "Lazy empty rank");
++                if (rank != 1)
++                {
++                    NS_TEST_ASSERT_MSG_EQ(result.value[0].path,
++                                          "rank_" + std::to_string(rank) +
++                                              "/PortTrace_node_7_port_3.pbtrace",
++                                          "Same basenames remain rank isolated");
++                }
++                const auto report = ranks[rank].FinalizedRankJson();
++                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(report.status),
++                                      true,
++                                      report.status.message);
++                reports.push_back(report.value);
+             }
+-            const auto report = ranks[rank].FinalizedRankJson();
+-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(report.status), true, report.status.message);
+-            reports.push_back(report.value);
+-        }
+-        const auto manifest = std::filesystem::path(config.outputRoot) / "protobuf/manifest.json";
+-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(manifest), false, "No premature manifest");
+-        auto status = ranks[0].PublishManifest(reports);
+-        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(manifest),
+-                              true,
+-                              "All-rank manifest published");
+-        const auto modified = std::filesystem::last_write_time(manifest);
+-        status = ranks[0].PublishManifest(reports);
+-        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+-        NS_TEST_ASSERT_MSG_EQ((std::filesystem::last_write_time(manifest) == modified),
+-                              true,
+-                              "Sequential publication is idempotent");
++            const auto manifest =
++                std::filesystem::path(config.outputRoot) / "protobuf/manifest.json";
++            NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(manifest),
++                                  false,
++                                  "No premature manifest");
++            auto status = ranks[0].PublishManifest(reports);
++            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++            NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(manifest),
++                                  true,
++                                  "All-rank manifest published");
++            const auto modified = std::filesystem::last_write_time(manifest);
++            status = ranks[0].PublishManifest(reports);
++            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++            NS_TEST_ASSERT_MSG_EQ((std::filesystem::last_write_time(manifest) == modified),
++                                  true,
++                                  "Sequential publication is idempotent");
+ 
+-        UbTraceRecorder leader, mismatched;
+-        config.outputRoot += "-schema-mismatch";
+-        config.rank = 0;
+-        config.worldSize = 2;
+-        status = leader.Initialize(config);
+-        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+-        const auto schema = std::filesystem::path(config.outputRoot) / "protobuf/schema.pb";
+-        {
+-            std::fstream edit(schema, std::ios::in | std::ios::out | std::ios::binary);
+-            edit.put('X');
++            UbTraceRecorder leader, mismatched;
++            config.outputRoot += "-schema-mismatch";
++            config.rank = 0;
++            config.worldSize = 2;
++            status = leader.Initialize(config);
++            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
++            const auto schema = std::filesystem::path(config.outputRoot) / "protobuf/schema.pb";
++            {
++                std::fstream edit(schema, std::ios::in | std::ios::out | std::ios::binary);
++                edit.put('X');
++            }
++            config.rank = 1;
++            status = mismatched.Initialize(config);
++            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status),
++                                  false,
++                                  "Rank rejects different shared schema");
++            NS_TEST_ASSERT_MSG_EQ(status.operation, "schema", "Schema disagreement is explicit");
++            NS_TEST_ASSERT_MSG_EQ((mismatched.GetState() == UbTraceRecorder::State::FAILED),
++                                  true,
++                                  "Schema failure remains latched");
+         }
+-        config.rank = 1;
+-        status = mismatched.Initialize(config);
+-        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status),
+-                              false,
+-                              "Rank rejects different shared schema");
+-        NS_TEST_ASSERT_MSG_EQ(status.operation, "schema", "Schema disagreement is explicit");
+-        NS_TEST_ASSERT_MSG_EQ((mismatched.GetState() == UbTraceRecorder::State::FAILED),
+-                              true,
+-                              "Schema failure remains latched");
+     }
+ };
+ 
+diff --git a/src/unified-bus/test/ub-trace-batch-test.cc b/src/unified-bus/test/ub-trace-batch-test.cc
+index ff984564f..2d8b12e98 100644
+--- a/src/unified-bus/test/ub-trace-batch-test.cc
++++ b/src/unified-bus/test/ub-trace-batch-test.cc
+@@ -4,6 +4,7 @@
+ #include "ns3/ub-trace-recorder.h"
+ #include "ns3/ub-trace-writer.h"
+ 
++#include <cstdlib>
+ #include <filesystem>
+ #include <fstream>
+ #include <iterator>
+@@ -115,87 +116,149 @@ class BatchRecorderBudgetTest : public ns3::TestCase
+         {
+             return;
+         }
+-        UbTraceWriter writer;
+-        UbTraceRecorder recorder(writer);
+-        UbTraceConfig config;
+-        config.format = UbTraceFormat::PROTOBUF;
+-        config.batchedProtobuf = true;
+-        config.outputRoot = CreateTempDirFilename("batch-recorder");
+-        // Four active writers require four descriptors; LRU still covers 32 streams.
+-        config.writer = {4096, 16384, 8192, 4};
+-        NS_TEST_ASSERT_MSG_EQ(bool(recorder.Initialize(config)), true, "initialize");
+-        NS_TEST_ASSERT_MSG_EQ(UbTraceBatchEncoder::Supports(static_cast<UbTraceKind>(19)),
+-                              false, "unknown families fail explicitly");
+-        std::vector<UbTraceHandle<UbQueueTraceRecord>> streams;
+-        for (uint32_t i = 0; i < 32; ++i)
+-        {
+-            auto stream = recorder.GetStream<UbQueueTraceRecord>({0, i, {}, {}});
+-            NS_TEST_ASSERT_MSG_EQ(bool(stream.status), true, "stream");
+-            streams.push_back(stream.value);
+-        }
+-        std::atomic<bool> good{true};
+-        std::vector<std::thread> threads;
+-        for (uint32_t thread = 0; thread < 4; ++thread)
++        for (const std::size_t highWater : {16384u, 131072u})
+         {
+-            threads.emplace_back([&, thread] {
+-                for (uint32_t i = 0; i < 4096; ++i)
+-                {
+-                    UbQueueTraceRecord row{int64_t(i), "future event", "future source", 99};
+-                    row.inPort = 0;
+-                    const auto stream = (i + thread) % streams.size();
+-                    if (!recorder.Record(streams[stream], row, (i / 31 + thread) % 4))
++            const bool normalBudget = highWater == 131072;
++            UbTraceWriter writer;
++            UbTraceRecorder recorder(writer);
++            UbTraceConfig config;
++            config.format = UbTraceFormat::PROTOBUF;
++            config.batchedProtobuf = true;
++            const auto* destination = std::getenv("UB_BATCH_BUDGET_OUTPUT");
++            const std::string label = normalBudget ? "normal" : "small";
++            const std::filesystem::path caseRoot =
++                destination
++                    ? std::filesystem::path(destination) / label
++                    : std::filesystem::path(CreateTempDirFilename("batch-recorder-" + label));
++            config.outputRoot = (caseRoot / "runlog").string();
++            // Four active writers require four descriptors; LRU still covers 32 streams.
++            config.writer = {4096, highWater, highWater / 2, 4};
++            NS_TEST_ASSERT_MSG_EQ(bool(recorder.Initialize(config)), true, "initialize");
++            NS_TEST_ASSERT_MSG_EQ(UbTraceBatchEncoder::Supports(static_cast<UbTraceKind>(19)),
++                                  false,
++                                  "unknown families fail explicitly");
++            std::vector<UbTraceHandle<UbQueueTraceRecord>> streams;
++            for (uint32_t i = 0; i < 32; ++i)
++            {
++                auto stream = recorder.GetStream<UbQueueTraceRecord>({0, i, {}, {}});
++                NS_TEST_ASSERT_MSG_EQ(bool(stream.status), true, "stream");
++                streams.push_back(stream.value);
++            }
++            std::atomic<bool> good{true}, bounded{true};
++            std::atomic<uint64_t> observedOwnerBytes{0};
++            std::vector<std::thread> threads;
++            for (uint32_t thread = 0; thread < 4; ++thread)
++            {
++                threads.emplace_back([&, thread] {
++                    for (uint32_t i = 0; i < 4096; ++i)
+                     {
+-                        good = false;
++                        UbQueueTraceRecord row{int64_t(i), "future event", "future source", 99};
++                        row.inPort = 0;
++                        row.priority = thread;
++                        const auto stream =
++                            normalBudget ? thread * 8 + i % 8 : (i + thread) % streams.size();
++                        const auto owner =
++                            normalBudget ? (i / 2048 + thread) % 4 : (i / 31 + thread) % 4;
++                        if (!recorder.Record(streams[stream], row, owner))
++                        {
++                            good = false;
++                        }
++                        if (i % 31 == 0)
++                        {
++                            const auto sample = writer.GetTraceWriterStorageSnapshot();
++                            if (sample.maxOwnerBufferedBytes > highWater)
++                            {
++                                bounded = false;
++                            }
++                            auto previous = observedOwnerBytes.load();
++                            while (previous < sample.maxOwnerBufferedBytes &&
++                                   !observedOwnerBytes.compare_exchange_weak(
++                                       previous,
++                                       sample.maxOwnerBufferedBytes))
++                            {
++                            }
++                        }
++                        row.event.assign(2048, 'x'); // No retained reference to caller storage.
+                     }
+-                    row.event.assign(2048, 'x'); // No retained reference to caller storage.
+-                }
+-            });
+-        }
+-        for (auto& thread : threads)
+-        {
+-            thread.join();
+-        }
+-        NS_TEST_ASSERT_MSG_EQ(good.load(), true, recorder.Status().message);
+-        auto storage = writer.GetTraceWriterStorageSnapshot();
+-        NS_TEST_ASSERT_MSG_LT(storage.maxOwnerBufferedBytes, 16384, "combined owner bound");
+-        NS_TEST_ASSERT_MSG_LT(storage.peakOpenFiles, 5, "deferred writes reuse descriptor cap");
+-        NS_TEST_ASSERT_MSG_GT(storage.pressureFlushCount, 0, "pressure exercised");
+-        UbQueueTraceRecord large{1, std::string(256 * 1024, 'x'), "future", 7};
+-        NS_TEST_ASSERT_MSG_EQ(bool(recorder.Record(streams.front(), large)),
+-                              true,
+-                              "legal oversized singleton");
+-        storage = writer.GetTraceWriterStorageSnapshot();
+-        NS_TEST_ASSERT_MSG_LT(storage.maxOwnerBufferedBytes, 16384, "large row not retained");
+-        const auto finalized = recorder.Finalize();
+-        NS_TEST_ASSERT_MSG_EQ(bool(finalized.status), true, "drain and footer");
+-        uint64_t total = 0;
+-        for (const auto& file : finalized.value)
+-        {
+-            total += file.recordCount;
++                });
++            }
++            for (auto& thread : threads)
++            {
++                thread.join();
++            }
++            NS_TEST_ASSERT_MSG_EQ(good.load(), true, recorder.Status().message);
++            auto storage = writer.GetTraceWriterStorageSnapshot();
++            NS_TEST_ASSERT_MSG_EQ(bounded.load(), true, "sampled execution-owner bounds");
++            NS_TEST_ASSERT_MSG_LT_OR_EQ(storage.maxOwnerBufferedBytes,
++                                        highWater,
++                                        "combined owner bound");
++            NS_TEST_ASSERT_MSG_LT(storage.peakOpenFiles, 5, "deferred writes reuse descriptor cap");
++            NS_TEST_ASSERT_MSG_GT(storage.pressureFlushCount, 0, "pressure exercised");
++            const auto normalStorage = storage;
++            if (normalBudget)
++            {
++                NS_TEST_ASSERT_MSG_GT(storage.currentBufferedBytes,
++                                      0,
++                                      "normal budget retains actual blocks");
++                NS_TEST_ASSERT_MSG_GT(storage.reservedTemporaryBytes,
++                                      0,
++                                      "pending blocks reserve scratch");
++                NS_TEST_ASSERT_MSG_LT_OR_EQ(storage.peakBufferedBytes,
++                                            4 * highWater,
++                                            "four owners bound normal operation peaks");
++            }
++            UbQueueTraceRecord large{1, std::string(256 * 1024, 'x'), "future", 7};
++            NS_TEST_ASSERT_MSG_EQ(bool(recorder.Record(streams.front(), large)),
++                                  true,
++                                  "legal oversized singleton");
++            storage = writer.GetTraceWriterStorageSnapshot();
++            NS_TEST_ASSERT_MSG_LT_OR_EQ(storage.maxOwnerBufferedBytes,
++                                        highWater,
++                                        "large row not retained");
++            const auto finalized = recorder.Finalize();
++            NS_TEST_ASSERT_MSG_EQ(bool(finalized.status), true, "drain and footer");
++            uint64_t total = 0;
++            for (const auto& file : finalized.value)
++            {
++                total += file.recordCount;
++            }
++            NS_TEST_ASSERT_MSG_EQ(total, 16385, "all accepted logical records counted");
++            NS_TEST_ASSERT_MSG_EQ(bool(recorder.Finalize().status), true, "idempotent finalize");
++            NS_TEST_ASSERT_MSG_EQ(bool(recorder.PublishLocalManifest()), true, "manifest");
++            NS_TEST_ASSERT_MSG_EQ(writer.GetTraceWriterStorageSnapshot().currentBufferedBytes,
++                                  0,
++                                  "no retained encoder or writer allocation after closure");
++            recorder.Release();
++            NS_TEST_ASSERT_MSG_EQ(writer.GetTraceWriterStorageSnapshot().fileCount,
++                                  0,
++                                  "release files");
++            std::ofstream evidence(caseRoot / "budget.json");
++            evidence << "{\"high_water_bytes\":" << highWater
++                     << ",\"sampled_owner_max_bytes\":" << observedOwnerBytes.load()
++                     << ",\"normal_current_bytes\":" << normalStorage.currentBufferedBytes
++                     << ",\"normal_reserved_bytes\":" << normalStorage.reservedTemporaryBytes
++                     << ",\"normal_peak_bytes\":" << normalStorage.peakBufferedBytes
++                     << ",\"pressure_flushes\":" << normalStorage.pressureFlushCount
++                     << ",\"lru_closes\":" << normalStorage.lruCloseCount
++                     << ",\"peak_open_files\":" << normalStorage.peakOpenFiles
++                     << ",\"final_current_bytes\":0,\"records\":" << total << "}\n";
++            evidence.close();
++            const auto partialRoot = (caseRoot / "partial-runlog").string();
++            config.outputRoot = partialRoot;
++            NS_TEST_ASSERT_MSG_EQ(bool(recorder.Initialize(config)), true, "reuse after release");
++            auto stream = recorder.GetStream<UbQueueTraceRecord>({0, 0, {}, {}});
++            NS_TEST_ASSERT_MSG_EQ(bool(recorder.Record(stream.value, {0, "future", "future", 0})),
++                                  true,
++                                  "pending tail");
++            recorder.Release();
++            NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(std::filesystem::path(partialRoot) /
++                                                          "protobuf/manifest.json"),
++                                  false,
++                                  "release never publishes incomplete manifest");
++            NS_TEST_ASSERT_MSG_EQ(writer.GetTraceWriterStorageSnapshot().currentBufferedBytes,
++                                  0,
++                                  "discard clears unfinished budget");
+         }
+-        NS_TEST_ASSERT_MSG_EQ(total, 16385, "all accepted logical records counted");
+-        NS_TEST_ASSERT_MSG_EQ(bool(recorder.Finalize().status), true, "idempotent finalize");
+-        NS_TEST_ASSERT_MSG_EQ(bool(recorder.PublishLocalManifest()), true, "manifest");
+-        NS_TEST_ASSERT_MSG_EQ(writer.GetTraceWriterStorageSnapshot().currentBufferedBytes,
+-                              0,
+-                              "no retained encoder or writer allocation after closure");
+-        recorder.Release();
+-        NS_TEST_ASSERT_MSG_EQ(writer.GetTraceWriterStorageSnapshot().fileCount, 0, "release files");
+-        const auto partialRoot = CreateTempDirFilename("batch-partial");
+-        config.outputRoot = partialRoot;
+-        NS_TEST_ASSERT_MSG_EQ(bool(recorder.Initialize(config)), true, "reuse after release");
+-        auto stream = recorder.GetStream<UbQueueTraceRecord>({0, 0, {}, {}});
+-        NS_TEST_ASSERT_MSG_EQ(bool(recorder.Record(stream.value, {0, "future", "future", 0})),
+-                              true,
+-                              "pending tail");
+-        recorder.Release();
+-        NS_TEST_ASSERT_MSG_EQ(
+-            std::filesystem::exists(std::filesystem::path(partialRoot) / "protobuf/manifest.json"),
+-            false,
+-            "release never publishes incomplete manifest");
+-        NS_TEST_ASSERT_MSG_EQ(writer.GetTraceWriterStorageSnapshot().currentBufferedBytes,
+-                              0,
+-                              "discard clears unfinished budget");
+     }
+ };
+ 
+@@ -380,7 +443,9 @@ class VariableArrayBudgetTest : public ns3::TestCase
+         auto largeRerouting = rerouting;
+         largeRerouting.owner.assign(300000, 'r');
+         Check(UbReliableReroutingTraceRecord{0, rerouting},
+-              UbReliableReroutingTraceRecord{0, largeRerouting}, {}, "rerouting-budget");
++              UbReliableReroutingTraceRecord{0, largeRerouting},
++              {},
++              "rerouting-budget");
+         ns3::UbRecoveryOccupancyEvent occupancy;
+         occupancy.stage = "retry";
+         occupancy.state = "RECOVERING";
+@@ -388,7 +453,9 @@ class VariableArrayBudgetTest : public ns3::TestCase
+         auto largeOccupancy = occupancy;
+         largeOccupancy.source.assign(300000, 's');
+         Check(UbRecoveryOccupancyTraceRecord{0, occupancy},
+-              UbRecoveryOccupancyTraceRecord{0, largeOccupancy}, {}, "occupancy-budget");
++              UbRecoveryOccupancyTraceRecord{0, largeOccupancy},
++              {},
++              "occupancy-budget");
+     }
+ };
+ 
+diff --git a/tests/protobuf_trace/io_fault_preload.cc b/tests/protobuf_trace/io_fault_preload.cc
+index bfa56ffc1..df8701633 100644
+--- a/tests/protobuf_trace/io_fault_preload.cc
++++ b/tests/protobuf_trace/io_fault_preload.cc
+@@ -8,13 +8,16 @@
+ #include <dlfcn.h>
+ #include <limits.h>
+ #include <mpi.h>
++#include <ostream>
+ #include <sys/stat.h>
+ #include <sys/syscall.h>
+ #include <unistd.h>
++#include <utility>
+ 
+ namespace
+ {
+ std::atomic<unsigned> matches{0};
++thread_local bool inStreamFlush{false};
+ 
+ int
+ Rank()
+@@ -107,7 +110,24 @@ write(int fd, const void* data, size_t size)
+ {
+     static auto original =
+         reinterpret_cast<ssize_t (*)(int, const void*, size_t)>(dlsym(RTLD_NEXT, "write"));
+-    return FailFd("write", fd) ? -1 : original(fd, data, size);
++    return ((inStreamFlush && FailFd("flush", fd)) || FailFd("write", fd))
++               ? -1 : original(fd, data, size);
++}
++
++// libstdc++ filebuf sync writes its own buffer, without calling C fflush.
++// Keep the real ostream flush and inject only its underlying matching write.
++extern "C" std::ostream& TraceStreamFlush(std::ostream* stream) asm("_ZNSo5flushEv");
++extern "C" std::ostream&
++TraceStreamFlush(std::ostream* stream)
++{
++    static auto original = reinterpret_cast<std::ostream& (*)(std::ostream*)>(
++        dlsym(RTLD_NEXT, "_ZNSo5flushEv"));
++    struct Restore
++    {
++        bool previous{std::exchange(inStreamFlush, true)};
++        ~Restore() { inStreamFlush = previous; }
++    } restore;
++    return original(stream);
+ }
+ 
+ extern "C" int
+diff --git a/tests/protobuf_trace/test_batch_parallel.py b/tests/protobuf_trace/test_batch_parallel.py
+new file mode 100644
+index 000000000..4b4581345
+--- /dev/null
++++ b/tests/protobuf_trace/test_batch_parallel.py
+@@ -0,0 +1,125 @@
++"""Production recorder stress: buffered owners, FD reopen and within-producer order."""
++
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import unittest
++
++from test_families import ROOT, TOOLS
++
++sys.path.insert(0, str(TOOLS))
++from trace_analysis.api import open_trace, export_trace
++from trace_analysis.batch_trace import envelope
++
++
++class BatchParallelRecorderTest(unittest.TestCase):
++    def test_batched_reopen_stream_order_and_rank_archive_contract(self):
++        with tempfile.TemporaryDirectory() as temporary:
++            root = Path(os.environ.get('UB_BATCH_PARALLEL_FIXTURES', temporary)) / 'layout'
++            result = subprocess.run(
++                [str(ROOT/'build/utils/ns3.44-test-runner'), '--test-name=unified-bus-protobuf-trace', '--verbose'],
++                env={**os.environ, 'UB_PROTOBUF_TEST_OUTPUT': str(root/'ports'),
++                     'UB_PROTOBUF_RANK_OUTPUT': str(root/'ranks')}, cwd=ROOT,
++                capture_output=True, text=True, timeout=90)
++            root.mkdir(parents=True, exist_ok=True)
++            (root/'recorder.log').write_text(result.stdout+result.stderr)
++            self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
++            for encoding in ('protobuf','protobuf-batch'):
++                for mode in ('reopen','concurrent'):
++                    case = root/'ports'/('batch' if encoding.endswith('batch') else '')/mode
++                    archive = case/('runlog/protobuf' if encoding.endswith('batch') else 'protobuf')
++                    files = sorted(archive.glob('*.pbtrace'))
++                    self.assertEqual(len(files), 4)
++                    for path in files:
++                        with open_trace(path) as reader:
++                            rows = [r.fields for r in reader]
++                            count = 1025 if encoding.endswith('batch') else 200
++                            self.assertEqual([r['time_ps'] for r in rows], list(range(count)))
++                            self.assertEqual([r['packet_size_bytes'] for r in rows], list(range(count)))
++                            self.assertTrue(all(r['event']=='Port Tx' and r['port_id']==0 for r in rows))
++                            self.assertEqual(reader.status.state,'complete')
++                    if encoding.endswith('batch'):
++                        self.assertEqual(export_trace(case,output_dir=case/'view')['records_exported'],4100)
++                case = root/'ranks'/('batch' if encoding.endswith('batch') else '')
++                archive = case/('runlog/protobuf' if encoding.endswith('batch') else 'protobuf')
++                manifest = json.loads((archive/'manifest.json').read_text())
++                self.assertEqual([r['rank'] for r in manifest['ranks']],[0,1,2])
++                self.assertEqual(manifest['ranks'][1]['files'],[])
++                paths = sorted(archive.glob('rank_*/*.pbtrace'))
++                self.assertEqual(len(paths),2)
++                self.assertEqual(paths[0].name,paths[1].name)
++                for path in paths:
++                    with open_trace(path) as reader:
++                        self.assertEqual([r.fields['time_ps'] for r in reader],[42])
++                        self.assertEqual(reader.status.state,'complete')
++                if encoding.endswith('batch'):
++                    self.assertEqual(export_trace(case,output_dir=case/'view')['records_exported'],2)
++
++    def test_buffered_owner_pressure_preserves_every_producer_sequence(self):
++        with tempfile.TemporaryDirectory() as temporary:
++            root = Path(os.environ.get('UB_BATCH_PARALLEL_FIXTURES', temporary)) / 'budget'
++            result = subprocess.run(
++                [str(ROOT/'build/utils/ns3.44-test-runner'), '--test-name=unified-bus-trace-batch', '--verbose'],
++                env={**os.environ, 'UB_BATCH_BUDGET_OUTPUT': str(root)}, cwd=ROOT,
++                capture_output=True, text=True, timeout=90)
++            root.mkdir(parents=True, exist_ok=True)
++            (root/'recorder.log').write_text(result.stdout+result.stderr)
++            self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
++            for mode in ('small', 'normal'):
++                case = root/mode
++                snapshot = json.loads((case/'budget.json').read_text())
++                self.assertEqual(snapshot['records'], 16385)
++                self.assertLessEqual(snapshot['sampled_owner_max_bytes'], snapshot['high_water_bytes'])
++                self.assertGreater(snapshot['pressure_flushes'], 0)
++                self.assertLessEqual(snapshot['peak_open_files'], 4)
++                self.assertEqual(snapshot['final_current_bytes'], 0)
++                if mode == 'normal':
++                    self.assertGreater(snapshot['normal_reserved_bytes'], 0)
++                    self.assertGreater(snapshot['normal_current_bytes'], 0)
++                    self.assertLessEqual(snapshot['normal_peak_bytes'], 4*snapshot['high_water_bytes'])
++                files = sorted((case/'runlog/protobuf').glob('*.pbtrace'))
++                self.assertEqual(len(files), 32)
++                count = 0
++                column_blocks = 0
++                for path in files:
++                    with open_trace(path) as reader:
++                        port = reader.stream.owner['port']
++                        groups = {}
++                        large = []
++                        for record in reader:
++                            row = record.fields
++                            if row['priority'] is None:
++                                self.assertEqual(sum(len(values) for values in groups.values()), 512)
++                                large.append(row)
++                            else:
++                                self.assertEqual(row['event'], 'future event')
++                                self.assertEqual(row['source'], 'future source')
++                                self.assertEqual(row['port_id'], 99)
++                                self.assertEqual(row['in_port'], 0)
++                                groups.setdefault(row['priority'], []).append(row['time_ps'])
++                            count += 1
++                        self.assertEqual(reader.status.state, 'complete')
++                    # Preserve actual order inside each producer's subsequence.
++                    # Do not sort records or assert a global order between producers.
++                    expected = ({port//8: list(range(port%8,4096,8))} if mode == 'normal' else
++                                {thread:list(range((port-thread)%32,4096,32)) for thread in range(4)})
++                    self.assertEqual(groups, expected, path.name)
++                    self.assertEqual(len(large), int(port == 0))
++                    if large: self.assertEqual(large[0]['event'], 'x'*(256*1024))
++                    with open_trace(path) as framing:
++                        while (length := framing._length()):
++                            representation, _, _ = envelope(framing._read(length-1))
++                            column_blocks += representation == 1
++                self.assertEqual(count, 16385)
++                if mode == 'normal': self.assertGreater(column_blocks, 0)
++                info = export_trace(case, output_dir=case/'view')
++                self.assertTrue(info['input_set_complete'])
++                self.assertEqual(info['records_exported'], count)
++                self.assertFalse((case/'partial-runlog/protobuf/manifest.json').exists())
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/tests/protobuf_trace/test_parallel.py b/tests/protobuf_trace/test_parallel.py
+index 2d50e40ad..a13c6f388 100644
+--- a/tests/protobuf_trace/test_parallel.py
++++ b/tests/protobuf_trace/test_parallel.py
+@@ -4,10 +4,12 @@ import csv
+ import json
+ import os
+ from pathlib import Path
++import re
+ import signal
+ import subprocess
+ import sys
+ import tempfile
++import time
+ import unittest
+ 
+ from test_families import PROGRAM, ROOT, TOOLS, prepare_case
+@@ -85,6 +87,7 @@ class ParallelTraceTest(unittest.TestCase):
+             f"--case-path={case}",
+             f"--mtp-threads={threads}",
+             f"--canonical-output={case / 'canonical'}",
++            f"--runtime-storage-snapshot={case / 'storage.csv'}",
+             *extra,
+         ]
+         if ranks > 1:
+@@ -100,6 +103,15 @@ class ParallelTraceTest(unittest.TestCase):
+         return self.run_command(command, [case], case / "run.log", success=success, env=env)
+ 
+     def run_command(self, command, cases, log_path, *, success=True, env=None):
++        ledger_path = self.root / "launch-ledger.json"
++        ledger = json.loads(ledger_path.read_text()) if ledger_path.exists() else []
++        row = dict(command=command, cases=[str(case) for case in cases], expected_success=success,
++                   watchdog_seconds=30, status="planned", started_ns=time.time_ns(),
++                   environment={key: value for key, value in (env or {}).items()
++                                if key == "LD_PRELOAD" or key.startswith("UB_TRACE_FAULT_")})
++        ledger.append(row)
++        def save(): ledger_path.write_text(json.dumps(ledger, indent=2) + "\n")
++        save()
+         process = subprocess.Popen(
+             command,
+             cwd=ROOT,
+@@ -109,6 +121,7 @@ class ParallelTraceTest(unittest.TestCase):
+             start_new_session=True,
+             env={**os.environ, **(env or {})},
+         )
++        row.update(status="running", pid=process.pid); save()
+         timed_out = False
+         try:
+             stdout, stderr = process.communicate(timeout=30)
+@@ -124,10 +137,18 @@ class ParallelTraceTest(unittest.TestCase):
+                 command_line = entry.read_bytes().split(b"\0")
+             except (FileNotFoundError, PermissionError, ProcessLookupError):
+                 continue
+-            if str(PROGRAM).encode() in command_line and any(
+-                f"--case-path={case}".encode() in command_line for case in cases
+-            ):
++            if any(str(case).encode() in command_line or
++                   f"--case-path={case}".encode() in command_line for case in cases):
+                 remaining.append(int(entry.parent.name))
++        row.update(returncode=result.returncode, timed_out=timed_out, ended_ns=time.time_ns(),
++                   remaining_processes=remaining, log=str(log_path),
++                   thread_levels=[dict(rank=int(rank), size=int(size), provided=int(level))
++                       for rank, size, level in re.findall(
++                           r"\[trace runtime\] MPI rank=(\d+) size=(\d+) thread_level=(\d+)",
++                           stdout + stderr)],
++                   status="passed" if not timed_out and not remaining and
++                       (result.returncode == 0) == success else "failed")
++        save()
+         self.assertEqual(remaining, [], "Launcher left simulation processes running")
+         self.assertFalse(
+             timed_out, "Parallel run exceeded 30-second watchdog; this is a failure"
+@@ -143,76 +164,99 @@ class ParallelTraceTest(unittest.TestCase):
+             ("hybrid", 2, 2),
+         ):
+             with self.subTest(mode=mode):
+-                for format in ("csv", "protobuf"):
++                for format in ("csv", "protobuf", "protobuf-batch"):
+                     # Concurrent independent births have run-dependent legacy Packet UIDs,
+                     # even CSV versus CSV. Preserve exact bytes with existing phase ordering;
+                     # the failure suite separately exercises concurrent worker writes.
+                     case = self.prepare(mode, format, ranks, pairs=2, ordered_pairs=True)
++                    # Legacy CSV/v1 flush separate execution-owner chunks in owner
++                    # order, including main-thread lifecycle summaries before a
++                    # worker's pending events. Compare exact bytes with immediate
++                    # writes in every format; normal buffered v3 order is tested
++                    # separately. See doc/protobuf-batch-development.md.
++                    with (case / "network_attribute.txt").open("a") as config:
++                        config.write('global UB_TRACE_CHUNK_BYTES "1"\n')
+                     self.run_case(case, ranks, threads)
+-                pair = self.root / mode
+-                view = pair / "view"
+-                info = export_trace(pair / "protobuf", output_dir=view)
+-                self.assertTrue(info["input_set_complete"])
+-                expected_paths = {path.name for path in (pair / "csv/runlog").glob("*.csv")}
+-                actual_paths = [Path(source["output_path"]).name for source in info["sources"]]
+-                self.assertEqual(len(actual_paths), len(set(actual_paths)))
+-                self.assertEqual(set(actual_paths), expected_paths, mode)
+-                for source in info["sources"]:
+-                    expected = pair / "csv/runlog" / Path(source["output_path"]).name
+-                    self.assertEqual(
+-                        (view / source["output_path"]).read_bytes(),
+-                        expected.read_bytes(),
+-                        f"{mode}: {expected.name}",
+-                    )
+-                for name in ("task_statistics.csv", "throughput.csv"):
+-                    self.assertEqual(
+-                        (pair / "csv/output" / name).read_bytes(),
+-                        (pair / "protobuf/output" / name).read_bytes(),
+-                        mode,
+-                    )
+-                canonical = {path.name for path in (pair / "csv").glob("canonical.rank*.txt")}
+-                self.assertTrue(canonical)
+-                self.assertEqual(
+-                    canonical,
+-                    {path.name for path in (pair / "protobuf").glob("canonical.rank*.txt")},
+-                )
+-                for name in canonical:
+-                    self.assertEqual(
+-                        (pair / "csv" / name).read_bytes(),
+-                        (pair / "protobuf" / name).read_bytes(),
+-                    )
+-
+-    def test_manifest_keeps_zero_event_ranks(self):
+-        case = self.prepare("empty-rank", "protobuf", ranks=3, detailed=False, analysis=False)
+-        with (case / "network_attribute.txt").open("a") as config:
+-            config.write('global UB_PACKET_TRACE_ENABLE "false"\n')
+-            config.write('global UB_PORT_TRACE_ENABLE "false"\n')
+-        self.run_case(case, ranks=3)
+-        manifest = json.loads((case / "runlog/protobuf/manifest.json").read_text())
+-        self.assertEqual([r["rank"] for r in manifest["ranks"]], [0, 1, 2])
+-        self.assertEqual(manifest["ranks"][2]["files"], [])
+-        self.assertTrue(manifest["ranks"][0]["files"])
+-        export_trace(case, output_dir=self.root / "empty-rank-view")
++                    if ranks > 1:
++                        levels = json.loads((self.root/'launch-ledger.json').read_text())[-1]['thread_levels']
++                        self.assertEqual({row['rank'] for row in levels}, set(range(ranks)))
++                        self.assertTrue(all(row['size'] == ranks and row['provided'] >=
++                                            (2 if threads > 1 else 0) for row in levels))
++                for format in ("protobuf", "protobuf-batch"):
++                    self.compare_mode(mode, format)
+ 
+-    def test_analysis_runs_once_disabled_never_and_failure_propagates(self):
+-        for enabled, fail in ((True, False), (False, False), (True, True)):
+-            name = f"analysis-{enabled}-{fail}"
+-            case = self.prepare(name, "protobuf", ranks=2, analysis=enabled)
+-            script = case / "analysis_probe.py"
+-            script.write_text(
+-                "from pathlib import Path\nimport sys\n"
+-                "with (Path(sys.argv[1])/'analysis-invocations').open('a') as out: out.write('one\\n')\n"
+-                f"raise SystemExit({7 if fail else 0})\n"
++    def compare_mode(self, mode, format):
++        pair = self.root / mode
++        view = pair / ("view-" + format)
++        info = export_trace(pair / format, output_dir=view)
++        self.assertTrue(info["input_set_complete"])
++        expected_paths = {path.name for path in (pair / "csv/runlog").glob("*.csv")}
++        actual_paths = [Path(source["output_path"]).name for source in info["sources"]]
++        self.assertEqual(len(actual_paths), len(set(actual_paths)))
++        self.assertEqual(set(actual_paths), expected_paths, mode)
++        for source in info["sources"]:
++            expected = pair / "csv/runlog" / Path(source["output_path"]).name
++            self.assertEqual(
++                (view / source["output_path"]).read_bytes(),
++                expected.read_bytes(),
++                f"{mode}/{format}: {expected.name}",
+             )
+-            with (case / "network_attribute.txt").open("a") as config:
+-                config.write(f'global UB_PYTHON_SCRIPT_PATH "{script}"\n')
+-            self.run_case(case, ranks=2, threads=2, success=not fail)
+-            marker = case / "analysis-invocations"
++        for name in ("task_statistics.csv", "throughput.csv"):
++            self.assertEqual(
++                (pair / "csv/output" / name).read_bytes(),
++                (pair / f"{format}/output" / name).read_bytes(),
++                mode,
++            )
++        canonical = {path.name for path in (pair / "csv").glob("canonical.rank*.txt")}
++        self.assertTrue(canonical)
++        self.assertEqual(
++            canonical,
++            {path.name for path in (pair / format).glob("canonical.rank*.txt")},
++        )
++        for name in canonical:
+             self.assertEqual(
+-                marker.read_text() if marker.exists() else "", "one\n" if enabled else ""
++                (pair / "csv" / name).read_bytes(),
++                (pair / format / name).read_bytes(),
+             )
+-            # Analysis failure does not invalidate the already finalized raw archive.
+-            export_trace(case, output_dir=self.root / (name + "-view"))
++
++    def test_manifest_keeps_zero_event_ranks(self):
++        for format in ("protobuf", "protobuf-batch"):
++            case = self.prepare("empty-rank", format, ranks=3, detailed=False, analysis=False)
++            with (case / "network_attribute.txt").open("a") as config:
++                config.write('global UB_PACKET_TRACE_ENABLE "false"\n')
++                config.write('global UB_PORT_TRACE_ENABLE "false"\n')
++            self.run_case(case, ranks=3)
++            manifest = json.loads((case / "runlog/protobuf/manifest.json").read_text())
++            self.assertEqual([r["rank"] for r in manifest["ranks"]], [0, 1, 2])
++            self.assertEqual(manifest["ranks"][2]["files"], [])
++            self.assertTrue(manifest["ranks"][0]["files"])
++            export_trace(case, output_dir=self.root / ("empty-rank-view-" + format))
++
++    def test_analysis_runs_once_disabled_never_and_failure_propagates(self):
++        for format in ("protobuf", "protobuf-batch"):
++            for enabled, fail in ((True, False), (False, False), (True, True)):
++                name = f"analysis-{enabled}-{fail}"
++                case = self.prepare(name, format, ranks=2, analysis=enabled)
++                script = case / "analysis_probe.py"
++                script.write_text(
++                    "from pathlib import Path\nimport sys\n"
++                    f"sys.path.insert(0, {str(TOOLS)!r})\n"
++                    "from trace_analysis.api import export_trace\n"
++                    "info=export_trace(Path(sys.argv[1]),output_dir=Path(sys.argv[1])/'analysis-validated-view')\n"
++                    "assert info['input_set_complete'] and info['records_exported']>0\n"
++                    "with (Path(sys.argv[1])/'analysis-invocations').open('a') as out: out.write('one\\n')\n"
++                    f"raise SystemExit({7 if fail else 0})\n"
++                )
++                with (case / "network_attribute.txt").open("a") as config:
++                    config.write(f'global UB_PYTHON_SCRIPT_PATH "{script}"\n')
++                self.run_case(case, ranks=2, threads=2, success=not fail)
++                marker = case / "analysis-invocations"
++                self.assertEqual(
++                    marker.read_text() if marker.exists() else "", "one\n" if enabled else ""
++                )
++                self.assertEqual((case/'analysis-validated-view').exists(), enabled)
++                # Analysis failure does not invalidate the already finalized raw archive.
++                export_trace(case, output_dir=self.root / (name + "-view-" + format))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/protobuf_trace/test_parallel_failures.py b/tests/protobuf_trace/test_parallel_failures.py
+index 16eae09f8..dbd660d04 100644
+--- a/tests/protobuf_trace/test_parallel_failures.py
++++ b/tests/protobuf_trace/test_parallel_failures.py
+@@ -25,6 +25,8 @@ class ParallelTraceFailureTest(unittest.TestCase):
+                 ("schema-read", 2, 1, 1, "open", "schema.pb", "main"),
+                 ("record-root", 2, 1, 0, "open", "PortTrace", "main"),
+                 ("record-peer", 2, 1, 1, "open", "PortTrace", "main"),
++                ("flush-root", 2, 1, 0, "flush", ".pbtrace", "main"),
++                ("flush-peer", 2, 1, 1, "flush", ".pbtrace", "main"),
+                 ("close-root", 2, 1, 0, "close", ".pbtrace", "main"),
+                 ("close-peer", 2, 1, 1, "close", ".pbtrace", "main"),
+                 ("manifest-publish", 2, 1, 0, "rename", "manifest.json", "main"),
+@@ -47,53 +49,67 @@ class ParallelTraceFailureTest(unittest.TestCase):
+         self.assertTrue(
+             library and Path(library).is_file(), "Build the I/O preload fixture first"
+         )
+-        evidence = []
+-        for name, ranks, threads, rank, operation, pattern, thread in matrix:
+-            if thread == "worker":
+-                case = self.prepare(
+-                    name, "protobuf", ranks, detailed=False, pairs=4, data_size=1048576
+-                )
+-            else:
+-                case = self.prepare(name, "protobuf", ranks, detailed=False)
+-            with (case / "network_attribute.txt").open("a") as config:
+-                config.write('global UB_TRACE_CHUNK_BYTES "1024"\n')
+-            env = dict(
+-                LD_PRELOAD=library,
+-                UB_TRACE_FAULT_OP=operation,
+-                UB_TRACE_FAULT_PATH=pattern,
+-                UB_TRACE_FAULT_RANK=str(rank),
+-                UB_TRACE_FAULT_THREAD=thread,
+-                UB_TRACE_FAULT_LOG_COLLECTIVES="1",
+-            )
+-            if name == "prepare-root":
+-                env["UB_TRACE_FAULT_DELAY_MS"] = "200"
+-            start = time.monotonic()
+-            result = self.run_case(case, ranks, threads, success=False, env=env)
+-            elapsed = time.monotonic() - start
+-            log = result.stdout + result.stderr
+-            match = re.search(rf"TRACE_FAULT {operation} rank={rank} pid=(\d+) tid=(\d+)", log)
+-            self.assertIsNotNone(match, f"{name}: requested real I/O boundary was not reached")
+-            self.assertEqual(match[1] == match[2], thread == "main", name)
+-            self.assertFalse((case / "runlog/protobuf/manifest.json").exists(), name)
+-            self.assertNotIn("[trace] Parse runlog", log, name)
+-            if name == "prepare-root":
+-                self.assertIn("TRACE_FAULT barrier-enter rank=1", log)
+-                peer_collectives = re.findall(r"TRACE_FAULT barrier-(enter|exit) rank=1", log)
+-                self.assertEqual(peer_collectives[-1], "enter")
+-            evidence.append(
+-                dict(
+-                    name=name,
+-                    ranks=ranks,
+-                    threads=threads,
+-                    failed_rank=rank,
+-                    operation=operation,
+-                    thread=thread,
+-                    exit_code=result.returncode,
+-                    elapsed_seconds=elapsed,
+-                    orphan_processes=[],
+-                )
++        evidence = [dict(name=name, format=format, ranks=ranks, threads=threads,
++                         failed_rank=rank, operation=operation, pattern=pattern, thread=thread,
++                         watchdog_seconds=30, status="planned")
++                    for format in ("protobuf", "protobuf-batch")
++                    for name,ranks,threads,rank,operation,pattern,thread in matrix]
++        ledger = self.root / ledger_name
++        def save(): ledger.write_text(json.dumps(evidence, indent=2) + "\n")
++        save()
++        for row in evidence:
++            row.update(status="running", started_ns=time.time_ns()); save()
++            try:
++                self.check_failure(row, library)
++            except BaseException:
++                row.update(status="failed", ended_ns=time.time_ns()); save(); raise
++            row.update(status="passed", ended_ns=time.time_ns()); save()
++
++    def check_failure(self, row, library):
++        name, format = row["name"], row["format"]
++        ranks, threads, rank = row["ranks"], row["threads"], row["failed_rank"]
++        operation, pattern, thread = row["operation"], row["pattern"], row["thread"]
++        if thread == "worker":
++            case = self.prepare(
++                name, format, ranks, detailed=False, pairs=4, data_size=1048576
+             )
+-            (self.root / ledger_name).write_text(json.dumps(evidence, indent=2))
++        else:
++            case = self.prepare(name, format, ranks, detailed=False)
++        with (case / "network_attribute.txt").open("a") as config:
++            config.write('global UB_TRACE_CHUNK_BYTES "1024"\n')
++            if thread == "worker":
++                # Batched small cases can otherwise retain every block until the
++                # main-thread teardown. A below-append-bound budget drains each
++                # admitted singleton synchronously on the actual worker.
++                config.write('global UB_TRACE_OWNER_HIGH_WATER_BYTES "16384"\n')
++                config.write('global UB_TRACE_OWNER_LOW_WATER_BYTES "8192"\n')
++        env = dict(
++            LD_PRELOAD=library,
++            UB_TRACE_FAULT_OP=operation,
++            UB_TRACE_FAULT_PATH=pattern,
++            UB_TRACE_FAULT_RANK=str(rank),
++            UB_TRACE_FAULT_THREAD=thread,
++            UB_TRACE_FAULT_LOG_COLLECTIVES="1",
++        )
++        if name == "prepare-root":
++            env["UB_TRACE_FAULT_DELAY_MS"] = "200"
++        start = time.monotonic()
++        result = self.run_case(case, ranks, threads, success=False, env=env)
++        elapsed = time.monotonic() - start
++        log = result.stdout + result.stderr
++        match = re.search(rf"TRACE_FAULT {operation} rank={rank} pid=(\d+) tid=(\d+)", log)
++        self.assertIsNotNone(match, f"{name}: requested real I/O boundary was not reached")
++        self.assertEqual(match[1] == match[2], thread == "main", name)
++        self.assertFalse((case / "runlog/protobuf/manifest.json").exists(), name)
++        self.assertNotIn("[trace] Parse runlog", log, name)
++        if name == "prepare-root":
++            self.assertIn("TRACE_FAULT barrier-enter rank=1", log)
++            peer_collectives = re.findall(r"TRACE_FAULT barrier-(enter|exit) rank=1", log)
++            self.assertEqual(peer_collectives[-1], "enter")
++        for report in ("task_statistics.csv", "throughput.csv"):
++            self.assertFalse((case/"output"/report).exists(), name)
++        row.update(case=str(case), exit_code=result.returncode, elapsed_seconds=elapsed,
++                   orphan_processes=[], requested_fault_observed=True)
+ 
+     def test_configuration_disagreement_preserves_previous_outputs(self):
+         left = self.prepare("configuration-left", "protobuf", ranks=2)
+@@ -121,6 +137,23 @@ class ParallelTraceFailureTest(unittest.TestCase):
+         for case in (left, right):
+             self.assertEqual((case / "runlog/old").read_text(), "preserve")
+ 
++    def test_same_case_codec_disagreement_preserves_previous_outputs(self):
++        case = self.prepare("codec-disagreement", "protobuf", ranks=2)
++        config = case / "network_attribute.txt"
++        config.write_text(''.join(line for line in config.read_text().splitlines(True)
++                                  if not line.startswith('global UB_TRACE_BATCH_DEVELOPMENT ')))
++        (case/'runlog').mkdir()
++        (case/'runlog/old').write_text('preserve')
++        command = ['mpiexec','--oversubscribe','-n','1','env',
++                   'NS_GLOBAL_VALUE=UB_TRACE_BATCH_DEVELOPMENT=false',str(production.PROGRAM),
++                   f'--case-path={case}',':','-n','1','env',
++                   'NS_GLOBAL_VALUE=UB_TRACE_BATCH_DEVELOPMENT=true',str(production.PROGRAM),
++                   f'--case-path={case}']
++        result = self.run_command(command,[case],self.root/'codec-disagreement.log',success=False)
++        self.assertIn('differs across ranks',result.stdout+result.stderr)
++        self.assertEqual((case/'runlog/old').read_text(),'preserve')
++        self.assertFalse((case/'runlog/protobuf/manifest.json').exists())
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/protobuf_trace/test_runner.py b/tests/protobuf_trace/test_runner.py
+index 9d6e9b5f5..fe7fe329c 100644
+--- a/tests/protobuf_trace/test_runner.py
++++ b/tests/protobuf_trace/test_runner.py
+@@ -57,6 +57,10 @@ class TracePreflightTest(unittest.TestCase):
+     def test_unknown_format_preserves_runlog(self):
+         self.reject({"UB_TRACE_FORMAT": "typo"}, "Expected csv or protobuf")
+ 
++    def test_zero_writer_chunk_preserves_previous_outputs(self):
++        self.reject({"UB_TRACE_CHUNK_BYTES": 0},
++                    "Invalid new value for global value: UB_TRACE_CHUNK_BYTES")
++
+     def test_development_batches_require_protobuf_before_runlog_changes(self):
+         self.reject({"UB_TRACE_FORMAT": "csv", "UB_TRACE_BATCH_DEVELOPMENT": "true"},
+                     "Development batches require protobuf format")

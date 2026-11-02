@@ -1,0 +1,103 @@
+{
+  "main_base": "11431c03fac6a84cd2fcd9882d4fe857acf89a85",
+  "tools_base": "2e107ba4910c3ad3689ff87797982306f1c67e0a",
+  "tools_commit": "400de0048c2d0ce5ca94bc1a8082568246ccda43",
+  "patches": {
+    "source-main.patch": "828b024925301f00394dfe18e36b12f99ecb4a88d21d81014ca8c58a88be0cc6",
+    "source-tools.patch": "519644f24b874b2260ea68389796f17523cdc70557e2b0d428069f66179af4ed"
+  },
+  "source_files": [
+    {
+      "path": ".agents/skills/openusim-references/spec-to-toolchain.md",
+      "sha256": "28dd0a9e4743fd78b1fab6f46e002a81fdabb2bfaf8988eadd71add8cd21eacc"
+    },
+    {
+      "path": ".agents/skills/openusim-references/throughput-evidence.md",
+      "sha256": "37ff4668f8249b79f27438b94589a36fee19fb1caece52eaeee540641a660128"
+    },
+    {
+      "path": ".agents/skills/openusim-references/trace-observability.md",
+      "sha256": "fb75ad18f3ae2455291aa5312b1a5a8ff12a8f1f5b8a93e9b73c99e9e53e9817"
+    },
+    {
+      "path": "doc/protobuf-batch-development.md",
+      "sha256": "0ebea7f43ab085dfab9bf03ee2efd92212428362ad34d869359e9e349c4c915e"
+    },
+    {
+      "path": "src/unified-bus/CMakeLists.txt",
+      "sha256": "17c0e904a872252c4db84baefc3224b909697364cb7e11db793f3279382846a3"
+    },
+    {
+      "path": "src/unified-bus/cmake/embed-trace-schema.cmake",
+      "sha256": "a022f5b131eb1a368f9ad771028acdfdfc75d6e4000ed5fd251aa1e11a603d84"
+    },
+    {
+      "path": "src/unified-bus/cmake/protobuf-trace.cmake",
+      "sha256": "61338774e452c9f5d3a009f017a937fd202b07f846de7d50d4b6f4afa03dc3a5"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-batch.cc",
+      "sha256": "d9481092df6f5756c68ad8654ef87a336c71084b36cb64ed5423268c36429c8e"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-batch.h",
+      "sha256": "22aa90db81df3223a0a07183fafb5b19ef88ab4a94fbf0d61050d8d776754547"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-protobuf.cc",
+      "sha256": "18673417f0ffcfabbcf145d6fe5c7350e80be8860157955c77097fe702246309"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-protobuf.h",
+      "sha256": "cdb94d2be3d229561479db5d6bedbf80578e2813f2936087f0b748800765cf4f"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-recorder.cc",
+      "sha256": "43c86db12ebcc4d5eb94b4ca61d171e22adcb408affbf3f0e66ddb7948de17fa"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-recorder.h",
+      "sha256": "bb53450d1183f7fa4e4e707019c0f964c15d16894deb501c400f6124c9171b55"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-writer.cc",
+      "sha256": "ea1864b38426b5d2e30a79688608c49ba2015ec3ba4ead6da5216a5142eb2ac2"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-writer.h",
+      "sha256": "66dcf418c6e82aab40bdde67855900876269c64fd8354a9cfac2afddd74b9735"
+    },
+    {
+      "path": "src/unified-bus/proto/ub-trace-batch.proto",
+      "sha256": "65a66aba9e46683b587decaea9231ec0e93a9973e3425392e5cc262b6364996a"
+    },
+    {
+      "path": "src/unified-bus/proto/ub-trace-queue-experiment.proto",
+      "sha256": "932990b3101db77a56cf75083abc5e5fa35f2d2cf41be79530db24488ba6de7a"
+    },
+    {
+      "path": "src/unified-bus/test/ub-protobuf-trace-test.cc",
+      "sha256": "3afd082c106ab74b9b1769ac01e4d21de4d93626aec0ebb3fcec847f0463c413"
+    },
+    {
+      "path": "src/unified-bus/test/ub-trace-batch-test.cc",
+      "sha256": "f42e57a49494af0f9caadd9cf4138a3b23017a912d7f74b2fa6fb6ca5ccd5016"
+    },
+    {
+      "path": "tests/protobuf_trace/batch_edge_replay.py",
+      "sha256": "4d2a6cd60895cff38d8ac424fa91557055973952707367037f13922c99b0c9e1"
+    },
+    {
+      "path": "tests/protobuf_trace/run_typed_replay.py",
+      "sha256": "6864be351b4f0ae4b929dbd9c177b3ef20b799d43b8edc24884fd0de41c9c082"
+    },
+    {
+      "path": "tests/protobuf_trace/typed_record_replay.cc",
+      "sha256": "f0a61b58f1d2687a30a1eaadd63db406bc81baa59e10b63f110716b1b61d9c83"
+    }
+  ],
+  "library_sha256": "cc44e940714bc6f7333847b1f523f34f41c941aa75e18d3db81dd83f5c036851",
+  "development_descriptor_sha256": "01521904f9fb56d3f0e6d71d443bd798b2f23793a8060de879eb70abbb1cddec",
+  "all_heavy_commands": "flock -x /tmp/openusim-trace-split-20261101/resource.lock",
+  "scope": "Port/Queue development only; ordinary PB1/1 and CSV default unchanged"
+}

@@ -1,0 +1,25 @@
+{
+  "created_utc": "2026-11-02T08:57:18.988511+00:00",
+  "reference": "/home/luosichen/.codex/worktrees/8d8d/trace-optimization",
+  "main": "87d6a74589365d207f16601d8e2dbb0227f7a3b5",
+  "tools": "e4167b16a10bdeec1df53cecc1a4ae299806f697",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "protobuf": "7.35.1",
+  "measurement_helper_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+  "host": "Linux luosichen-VMware-Virtual-Platform 7.0.0-38-generic #38~24.04.4-Ubuntu SMP PREEMPT_DYNAMIC Mon Sep 14 16:37:11 UTC 2 x86_64 x86_64 x86_64 GNU/Linux",
+  "tools_archive_sha256": "edab577f1589c21cb18633ecf0139bea3086a46abc418b7a8725ff60c4d62fb2",
+  "evidence_index_sha256": "0ec67a7387d79c4b92580bf7d880efaeb827840c877b43da88516a552252ee15",
+  "input_case": "/home/luosichen/.codex/worktrees/8d8d/trace-optimization/scratch/20261101-protobuf-queue-batch-experiment/cases/full-batch",
+  "initial_free_bytes": 276173692928,
+  "startup": "README/QUICK_START and required paths checked; no new build claimed",
+  "view_oracle_sha256": {
+    "full-batch-views.json": "763bde4454d74a8a1732455e0bec87e0cc27501f352e554c76117c17919a5694",
+    "full-v1-views.json": "0a71df05263c4114b582f7bed34b2cce324049a35e1cd5b8221197853d476519"
+  },
+  "baseline_driver_sha256": "11e37630094c784a0d4dcfb1c3e6d6bfa6ca81b5d4fafe7d8986c96153d909ad",
+  "supplemental_fields_after_launch": [
+    "view_oracle_sha256",
+    "baseline_driver_sha256"
+  ],
+  "supplemental_audit": "supplemental-launch-audit.json; original preflight metadata retained in provenance-as-prepared.json"
+}

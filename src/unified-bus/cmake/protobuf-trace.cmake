@@ -90,4 +90,26 @@ add_custom_command(
   VERBATIM)
 set(ub_trace_protobuf_sources "${ub_trace_generated}/ub-trace.pb.cc"
                               "${ub_trace_generated}/ub-trace-schema.cc")
+set(ub_trace_batch_proto "${CMAKE_CURRENT_SOURCE_DIR}/proto/ub-trace-batch.proto")
+set(ub_trace_queue_proto "${CMAKE_CURRENT_SOURCE_DIR}/proto/ub-trace-queue-experiment.proto")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+             "${ub_trace_batch_proto}" "${ub_trace_queue_proto}")
+add_custom_command(
+  OUTPUT "${ub_trace_generated}/ub-trace-batch.pb.cc" "${ub_trace_generated}/ub-trace-batch.pb.h"
+         "${ub_trace_generated}/ub-trace-queue-experiment.pb.cc"
+         "${ub_trace_generated}/ub-trace-queue-experiment.pb.h"
+         "${ub_trace_generated}/schema-batch.pb" "${ub_trace_generated}/ub-trace-batch-schema.cc"
+  COMMAND "${ub_trace_protoc}" "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}/proto"
+          "--cpp_out=${ub_trace_generated}"
+          "--descriptor_set_out=${ub_trace_generated}/schema-batch.pb" --include_imports
+          "${ub_trace_queue_proto}" "${ub_trace_batch_proto}"
+  COMMAND "${CMAKE_COMMAND}" "-DINPUT=${ub_trace_generated}/schema-batch.pb"
+          "-DOUTPUT=${ub_trace_generated}/ub-trace-batch-schema.cc" -DPREFIX=ubTraceBatchSchema
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed-trace-schema.cmake"
+  DEPENDS "${ub_trace_proto}" "${ub_trace_queue_proto}" "${ub_trace_batch_proto}"
+          "${ub_trace_protoc}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed-trace-schema.cmake"
+  VERBATIM)
+list(APPEND ub_trace_protobuf_sources "${ub_trace_generated}/ub-trace-batch.pb.cc"
+     "${ub_trace_generated}/ub-trace-queue-experiment.pb.cc"
+     "${ub_trace_generated}/ub-trace-batch-schema.cc")
 set(ub_trace_protobuf_libraries protobuf::libprotobuf-lite)

@@ -1,0 +1,2575 @@
+{
+  "status": "passed",
+  "helper_sha256": "478d8269372786209a9e1ad4561a2b54bc9f7ada8a39285cc078edbd78168aaa",
+  "library_sha256": "cc44e940714bc6f7333847b1f523f34f41c941aa75e18d3db81dd83f5c036851",
+  "cases": [
+    {
+      "name": "Port-single",
+      "count": 1,
+      "input_sha256": "e383ecd554d09abddec75c69c970927a29ebe5330ccdce961fb857ab2d38b875",
+      "formats": [
+        {
+          "format": "protobuf",
+          "timing": [
+            {
+              "repetition": 0,
+              "records": 1,
+              "archive_bytes": 8608,
+              "cpu_s": 0.000263,
+              "wall_s": 0.000265282
+            },
+            {
+              "repetition": 1,
+              "records": 1,
+              "archive_bytes": 8608,
+              "cpu_s": 8.6e-05,
+              "wall_s": 8.6357e-05
+            },
+            {
+              "repetition": 2,
+              "records": 1,
+              "archive_bytes": 8608,
+              "cpu_s": 6.4e-05,
+              "wall_s": 6.4802e-05
+            },
+            {
+              "repetition": 3,
+              "records": 1,
+              "archive_bytes": 8608,
+              "cpu_s": 0.000106,
+              "wall_s": 0.000106447
+            },
+            {
+              "repetition": 4,
+              "records": 1,
+              "archive_bytes": 8608,
+              "cpu_s": 6.5e-05,
+              "wall_s": 6.57e-05
+            }
+          ],
+          "process": {
+            "command": [
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-02/typed-record-replay",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Port-single.bin",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Port-single/protobuf",
+              "protobuf",
+              "5"
+            ],
+            "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+            "wall_s": 0.010553649000030418,
+            "returncode": 0,
+            "user_s": 0.0,
+            "system_s": 0.0,
+            "peak_rss_kib": 22252,
+            "time_wall_s": 0.0,
+            "timed_out": false
+          },
+          "csv_sha256": "ae7375fef662fd7b7d3556f1ddb51dc4ef00f222d9e22d1f2b29585cbcc3dcfd",
+          "frame_shapes": null
+        },
+        {
+          "format": "protobuf-batch",
+          "timing": [
+            {
+              "repetition": 0,
+              "records": 1,
+              "archive_bytes": 9729,
+              "cpu_s": 0.000268,
+              "wall_s": 0.000270558
+            },
+            {
+              "repetition": 1,
+              "records": 1,
+              "archive_bytes": 9729,
+              "cpu_s": 0.000118,
+              "wall_s": 0.000119003
+            },
+            {
+              "repetition": 2,
+              "records": 1,
+              "archive_bytes": 9729,
+              "cpu_s": 7.6e-05,
+              "wall_s": 7.6907e-05
+            },
+            {
+              "repetition": 3,
+              "records": 1,
+              "archive_bytes": 9729,
+              "cpu_s": 6.4e-05,
+              "wall_s": 6.5153e-05
+            },
+            {
+              "repetition": 4,
+              "records": 1,
+              "archive_bytes": 9729,
+              "cpu_s": 6.3e-05,
+              "wall_s": 6.3312e-05
+            }
+          ],
+          "process": {
+            "command": [
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-02/typed-record-replay",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Port-single.bin",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Port-single/protobuf-batch",
+              "protobuf-batch",
+              "5"
+            ],
+            "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+            "wall_s": 0.010244158000205061,
+            "returncode": 0,
+            "user_s": 0.0,
+            "system_s": 0.0,
+            "peak_rss_kib": 22384,
+            "time_wall_s": 0.0,
+            "timed_out": false
+          },
+          "csv_sha256": "ae7375fef662fd7b7d3556f1ddb51dc4ef00f222d9e22d1f2b29585cbcc3dcfd",
+          "frame_shapes": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Port-entropy",
+      "count": 257,
+      "input_sha256": "b7cf45841bfe189ac367fface8d0b9565e1128b8c2ee00a5540865c2d5535d9f",
+      "formats": [
+        {
+          "format": "protobuf",
+          "timing": [
+            {
+              "repetition": 0,
+              "records": 257,
+              "archive_bytes": 15116,
+              "cpu_s": 0.000228,
+              "wall_s": 0.000229737
+            },
+            {
+              "repetition": 1,
+              "records": 257,
+              "archive_bytes": 15116,
+              "cpu_s": 0.000117,
+              "wall_s": 0.00011725
+            },
+            {
+              "repetition": 2,
+              "records": 257,
+              "archive_bytes": 15116,
+              "cpu_s": 8.8e-05,
+              "wall_s": 8.877e-05
+            },
+            {
+              "repetition": 3,
+              "records": 257,
+              "archive_bytes": 15116,
+              "cpu_s": 8.9e-05,
+              "wall_s": 8.9895e-05
+            },
+            {
+              "repetition": 4,
+              "records": 257,
+              "archive_bytes": 15116,
+              "cpu_s": 9.6e-05,
+              "wall_s": 9.7021e-05
+            }
+          ],
+          "process": {
+            "command": [
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-02/typed-record-replay",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Port-entropy.bin",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Port-entropy/protobuf",
+              "protobuf",
+              "5"
+            ],
+            "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+            "wall_s": 0.010085979999530537,
+            "returncode": 0,
+            "user_s": 0.0,
+            "system_s": 0.0,
+            "peak_rss_kib": 22332,
+            "time_wall_s": 0.0,
+            "timed_out": false
+          },
+          "csv_sha256": "0a81551a7546e111c2964f08f23d06fba6b823d1c3658185b79783676c83f89c",
+          "frame_shapes": null
+        },
+        {
+          "format": "protobuf-batch",
+          "timing": [
+            {
+              "repetition": 0,
+              "records": 257,
+              "archive_bytes": 16749,
+              "cpu_s": 0.000359,
+              "wall_s": 0.00036111
+            },
+            {
+              "repetition": 1,
+              "records": 257,
+              "archive_bytes": 16749,
+              "cpu_s": 0.000159,
+              "wall_s": 0.000159264
+            },
+            {
+              "repetition": 2,
+              "records": 257,
+              "archive_bytes": 16749,
+              "cpu_s": 0.00016,
+              "wall_s": 0.000161142
+            },
+            {
+              "repetition": 3,
+              "records": 257,
+              "archive_bytes": 16749,
+              "cpu_s": 0.000137,
+              "wall_s": 0.00013842
+            },
+            {
+              "repetition": 4,
+              "records": 257,
+              "archive_bytes": 16749,
+              "cpu_s": 0.000226,
+              "wall_s": 0.000226386
+            }
+          ],
+          "process": {
+            "command": [
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-02/typed-record-replay",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Port-entropy.bin",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Port-entropy/protobuf-batch",
+              "protobuf-batch",
+              "5"
+            ],
+            "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+            "wall_s": 0.010731639000368887,
+            "returncode": 0,
+            "user_s": 0.0,
+            "system_s": 0.0,
+            "peak_rss_kib": 22204,
+            "time_wall_s": 0.0,
+            "timed_out": false
+          },
+          "csv_sha256": "0a81551a7546e111c2964f08f23d06fba6b823d1c3658185b79783676c83f89c",
+          "frame_shapes": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Queue-single",
+      "count": 1,
+      "input_sha256": "6d2ad69612ef1b915b665d2c171dffc6b935609529b1bc0ff2d7031e20c20047",
+      "formats": [
+        {
+          "format": "protobuf",
+          "timing": [
+            {
+              "repetition": 0,
+              "records": 1,
+              "archive_bytes": 8736,
+              "cpu_s": 0.000218,
+              "wall_s": 0.000220783
+            },
+            {
+              "repetition": 1,
+              "records": 1,
+              "archive_bytes": 8736,
+              "cpu_s": 7.5e-05,
+              "wall_s": 7.553e-05
+            },
+            {
+              "repetition": 2,
+              "records": 1,
+              "archive_bytes": 8736,
+              "cpu_s": 6.3e-05,
+              "wall_s": 6.3494e-05
+            },
+            {
+              "repetition": 3,
+              "records": 1,
+              "archive_bytes": 8736,
+              "cpu_s": 6.1e-05,
+              "wall_s": 6.1706e-05
+            },
+            {
+              "repetition": 4,
+              "records": 1,
+              "archive_bytes": 8736,
+              "cpu_s": 5.9e-05,
+              "wall_s": 6.0428e-05
+            }
+          ],
+          "process": {
+            "command": [
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-02/typed-record-replay",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Queue-single.bin",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Queue-single/protobuf",
+              "protobuf",
+              "5"
+            ],
+            "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+            "wall_s": 0.00993363700035843,
+            "returncode": 0,
+            "user_s": 0.0,
+            "system_s": 0.0,
+            "peak_rss_kib": 22276,
+            "time_wall_s": 0.0,
+            "timed_out": false
+          },
+          "csv_sha256": "12e5f977ed8a8d21f89d5baca3fa99f9c39f1eea41670296ea2c1b7eb6ceafb5",
+          "frame_shapes": null
+        },
+        {
+          "format": "protobuf-batch",
+          "timing": [
+            {
+              "repetition": 0,
+              "records": 1,
+              "archive_bytes": 9857,
+              "cpu_s": 0.000235,
+              "wall_s": 0.000236387
+            },
+            {
+              "repetition": 1,
+              "records": 1,
+              "archive_bytes": 9857,
+              "cpu_s": 7.9e-05,
+              "wall_s": 7.9377e-05
+            },
+            {
+              "repetition": 2,
+              "records": 1,
+              "archive_bytes": 9857,
+              "cpu_s": 7.2e-05,
+              "wall_s": 7.2125e-05
+            },
+            {
+              "repetition": 3,
+              "records": 1,
+              "archive_bytes": 9857,
+              "cpu_s": 6.7e-05,
+              "wall_s": 6.7253e-05
+            },
+            {
+              "repetition": 4,
+              "records": 1,
+              "archive_bytes": 9857,
+              "cpu_s": 0.000266,
+              "wall_s": 0.000267979
+            }
+          ],
+          "process": {
+            "command": [
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-02/typed-record-replay",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Queue-single.bin",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Queue-single/protobuf-batch",
+              "protobuf-batch",
+              "5"
+            ],
+            "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+            "wall_s": 0.009987328000534035,
+            "returncode": 0,
+            "user_s": 0.0,
+            "system_s": 0.0,
+            "peak_rss_kib": 22216,
+            "time_wall_s": 0.0,
+            "timed_out": false
+          },
+          "csv_sha256": "12e5f977ed8a8d21f89d5baca3fa99f9c39f1eea41670296ea2c1b7eb6ceafb5",
+          "frame_shapes": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Queue-entropy",
+      "count": 257,
+      "input_sha256": "0438a4c1d53bb1b7feb010512e3d7f60447d2fcf8059029bf194794b80e6370e",
+      "formats": [
+        {
+          "format": "protobuf",
+          "timing": [
+            {
+              "repetition": 0,
+              "records": 257,
+              "archive_bytes": 47251,
+              "cpu_s": 0.000309,
+              "wall_s": 0.000310447
+            },
+            {
+              "repetition": 1,
+              "records": 257,
+              "archive_bytes": 47251,
+              "cpu_s": 0.00013,
+              "wall_s": 0.000131093
+            },
+            {
+              "repetition": 2,
+              "records": 257,
+              "archive_bytes": 47251,
+              "cpu_s": 0.00017,
+              "wall_s": 0.000171077
+            },
+            {
+              "repetition": 3,
+              "records": 257,
+              "archive_bytes": 47251,
+              "cpu_s": 0.000124,
+              "wall_s": 0.000124852
+            },
+            {
+              "repetition": 4,
+              "records": 257,
+              "archive_bytes": 47251,
+              "cpu_s": 0.000115,
+              "wall_s": 0.000115549
+            }
+          ],
+          "process": {
+            "command": [
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-02/typed-record-replay",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Queue-entropy.bin",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Queue-entropy/protobuf",
+              "protobuf",
+              "5"
+            ],
+            "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+            "wall_s": 0.009839954000199214,
+            "returncode": 0,
+            "user_s": 0.0,
+            "system_s": 0.0,
+            "peak_rss_kib": 22524,
+            "time_wall_s": 0.0,
+            "timed_out": false
+          },
+          "csv_sha256": "e27e505709e694c2b5614f79ae51c7979bbc4439129d4df161ccdab4c08e549b",
+          "frame_shapes": null
+        },
+        {
+          "format": "protobuf-batch",
+          "timing": [
+            {
+              "repetition": 0,
+              "records": 257,
+              "archive_bytes": 48884,
+              "cpu_s": 0.000413,
+              "wall_s": 0.000415186
+            },
+            {
+              "repetition": 1,
+              "records": 257,
+              "archive_bytes": 48884,
+              "cpu_s": 0.000265,
+              "wall_s": 0.000265818
+            },
+            {
+              "repetition": 2,
+              "records": 257,
+              "archive_bytes": 48884,
+              "cpu_s": 0.000234,
+              "wall_s": 0.0002349
+            },
+            {
+              "repetition": 3,
+              "records": 257,
+              "archive_bytes": 48884,
+              "cpu_s": 0.000217,
+              "wall_s": 0.000217098
+            },
+            {
+              "repetition": 4,
+              "records": 257,
+              "archive_bytes": 48884,
+              "cpu_s": 0.000232,
+              "wall_s": 0.000231988
+            }
+          ],
+          "process": {
+            "command": [
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-02/typed-record-replay",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Queue-entropy.bin",
+              "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-02-edges-final/Queue-entropy/protobuf-batch",
+              "protobuf-batch",
+              "5"
+            ],
+            "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+            "wall_s": 0.01091104799979803,
+            "returncode": 0,
+            "user_s": 0.0,
+            "system_s": 0.0,
+            "peak_rss_kib": 22456,
+            "time_wall_s": 0.0,
+            "timed_out": false
+          },
+          "csv_sha256": "e27e505709e694c2b5614f79ae51c7979bbc4439129d4df161ccdab4c08e549b",
+          "frame_shapes": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -20,6 +20,15 @@ using namespace ns3;
 
 namespace utils
 {
+namespace
+{
+std::size_t
+BufferedCapacity(const std::string& bytes)
+{
+    return bytes.empty() ? 0 : bytes.capacity() + 1;
+}
+} // namespace
+
 UbTraceWriter::TraceFileState&
 UbTraceWriter::GetTraceFile(const std::string& fileName, bool binary)
 {
@@ -218,9 +227,10 @@ UbTraceWriter::GetTraceWriterStorageSnapshot()
     for (TraceOwnerState* owner : owners)
     {
         std::lock_guard<std::mutex> ownerGuard(owner->mutex);
-        snapshot.currentBufferedBytes += owner->bufferedBytes;
-        snapshot.maxOwnerBufferedBytes =
-            std::max<uint64_t>(snapshot.maxOwnerBufferedBytes, owner->bufferedBytes);
+        const auto budget = owner->bufferedBytes + owner->temporaryReserve;
+        snapshot.currentBufferedBytes += budget;
+        snapshot.reservedTemporaryBytes += owner->temporaryReserve;
+        snapshot.maxOwnerBufferedBytes = std::max<uint64_t>(snapshot.maxOwnerBufferedBytes, budget);
     }
     return snapshot;
 }
@@ -373,66 +383,317 @@ UbTraceWriter::AppendBytesImpl(const TraceSinkHandle& sink, std::string line, ui
     TraceOwnerState& owner = GetTraceOwner(ownerId);
     std::lock_guard<std::mutex> ownerGuard(owner.mutex);
 
-    const auto pressureFlush = [&](std::size_t incomingBytes) {
-        std::vector<std::pair<TraceFileState*, std::string*>> pending;
-        pending.reserve(owner.chunks.size());
-        for (auto& [state, buffered] : owner.chunks)
-        {
-            if (!buffered.empty())
-            {
-                pending.emplace_back(state, &buffered);
-            }
-        }
-        std::sort(pending.begin(), pending.end(), [](const auto& lhs, const auto& rhs) {
-            return lhs.second->size() > rhs.second->size();
-        });
-        const std::size_t target = trace_writer_config.lowWaterBytes > incomingBytes
-                                       ? trace_writer_config.lowWaterBytes - incomingBytes
-                                       : 0;
-        for (auto& [state, buffered] : pending)
-        {
-            if (owner.bufferedBytes <= target)
-            {
-                break;
-            }
-            const std::size_t bytes = buffered->size();
-            CommitTraceChunk(*state, *buffered);
-            owner.bufferedBytes -= bytes;
-        }
-        std::lock_guard<std::mutex> filesGuard(files_mutex);
-        ++trace_writer_stats.pressureFlushCount;
+    AppendOwned(fileState, owner, std::move(line));
+}
+
+void
+UbTraceWriter::AccountDeferred(TraceOwnerState& owner,
+                               std::size_t before,
+                               std::size_t after,
+                               std::size_t peak)
+{
+    TraceRequire(before <= owner.bufferedBytes,
+                 UbTraceCode::ENCODING,
+                 "budget",
+                 "",
+                 "Deferred buffer accounting underflow");
+    const auto others = owner.bufferedBytes - before;
+    owner.bufferedBytes = others + after;
+    std::lock_guard<std::mutex> filesGuard(files_mutex);
+    trace_writer_stats.peakBufferedBytes =
+        std::max(trace_writer_stats.peakBufferedBytes, others + std::max(after, peak));
+}
+
+void
+UbTraceWriter::ReserveDeferred(TraceOwnerState& owner, UbTraceDeferredBuffer& buffer)
+{
+    const auto retained = buffer.RetainedBytes();
+    const auto peak = buffer.FlushBound();
+    owner.temporaryReserve =
+        std::max(owner.temporaryReserve, peak > retained ? peak - retained : 0);
+    std::lock_guard<std::mutex> guard(files_mutex);
+    trace_writer_stats.peakBufferedBytes = std::max(trace_writer_stats.peakBufferedBytes,
+                                                    owner.bufferedBytes + owner.temporaryReserve);
+}
+
+void
+UbTraceWriter::RefreshDeferredReserve(TraceOwnerState& owner)
+{
+    owner.temporaryReserve = 0;
+    for (const auto& [buffer, file] : owner.deferred)
+    {
+        (void)file;
+        const auto retained = buffer->RetainedBytes();
+        const auto peak = buffer->FlushBound();
+        owner.temporaryReserve =
+            std::max(owner.temporaryReserve, peak > retained ? peak - retained : 0);
+    }
+}
+
+void
+UbTraceWriter::FlushDeferredOwned(TraceFileState& fileState,
+                                  TraceOwnerState& owner,
+                                  UbTraceDeferredBuffer& buffer)
+{
+    auto it = owner.chunks.find(&fileState);
+    if (it != owner.chunks.end() && !it->second.empty())
+    {
+        const auto bytes = BufferedCapacity(it->second);
+        CommitTraceChunk(fileState, it->second);
+        owner.bufferedBytes -= bytes;
+    }
+    const auto before = buffer.RetainedBytes();
+    const auto bound = buffer.FlushBound();
+    std::string bytes;
+    try
+    {
+        bytes = buffer.Flush();
+    }
+    catch (...)
+    {
+        AccountDeferred(owner, before, buffer.RetainedBytes(), buffer.OperationPeakBytes());
+        throw;
+    }
+    AccountDeferred(owner, before, buffer.RetainedBytes(), buffer.OperationPeakBytes());
+    TraceRequire(buffer.OperationPeakBytes() <= bound,
+                 UbTraceCode::ENCODING,
+                 "budget",
+                 fileState.fileName,
+                 "Deferred flush exceeded its declared allocation bound");
+    TraceRequire(buffer.RetainedBytes() == 0,
+                 UbTraceCode::ENCODING,
+                 "flush",
+                 fileState.fileName,
+                 "Deferred flush retained unregistered payload memory");
+    if (!bytes.empty())
+    {
+        CommitTraceChunk(fileState, bytes);
+    }
+}
+
+void
+UbTraceWriter::PressureFlush(TraceOwnerState& owner,
+                             std::size_t incomingBytes,
+                             bool includeDeferred)
+{
+    struct Pending
+    {
+        TraceFileState* file;
+        std::string* chunk;
+        UbTraceDeferredBuffer* buffer;
+        std::size_t bytes;
     };
 
-    if (owner.bufferedBytes + line.size() >= trace_writer_config.highWaterBytes)
+    std::vector<Pending> pending;
+    pending.reserve(owner.chunks.size() + (includeDeferred ? owner.deferred.size() : 0));
+    for (auto& [file, chunk] : owner.chunks)
     {
-        pressureFlush(line.size());
+        if (!chunk.empty())
+        {
+            pending.push_back({file, &chunk, nullptr, BufferedCapacity(chunk)});
+        }
     }
+    if (includeDeferred)
+    {
+        for (auto& [buffer, file] : owner.deferred)
+        {
+            const auto bytes = buffer->RetainedBytes();
+            if (bytes)
+            {
+                pending.push_back({file, nullptr, buffer, bytes});
+            }
+        }
+    }
+    std::sort(pending.begin(), pending.end(), [](const auto& a, const auto& b) {
+        return a.bytes > b.bytes;
+    });
+    const auto target = trace_writer_config.lowWaterBytes > incomingBytes
+                            ? trace_writer_config.lowWaterBytes - incomingBytes
+                            : 0;
+    for (const auto& item : pending)
+    {
+        if (owner.bufferedBytes + owner.temporaryReserve <= target)
+        {
+            break;
+        }
+        if (item.buffer)
+        {
+            FlushDeferredOwned(*item.file, owner, *item.buffer);
+        }
+        else if (!item.chunk->empty())
+        {
+            const auto bytes = BufferedCapacity(*item.chunk);
+            CommitTraceChunk(*item.file, *item.chunk);
+            owner.bufferedBytes -= bytes;
+        }
+    }
+    RefreshDeferredReserve(owner);
+    std::lock_guard<std::mutex> filesGuard(files_mutex);
+    ++trace_writer_stats.pressureFlushCount;
+}
 
+void
+UbTraceWriter::AppendOwned(TraceFileState& fileState,
+                           TraceOwnerState& owner,
+                           std::string line,
+                           bool includeDeferred)
+{
+    // The caller may hand us a heavily overallocated string. Charge the capacity
+    // retained by our chunk, rather than that unrelated input capacity.
+    std::size_t incoming = line.empty() ? 0 : std::max(line.size(), std::string{}.capacity()) + 1;
+    const auto prior = owner.chunks.find(&fileState);
+    if (prior != owner.chunks.end() && !prior->second.empty() &&
+        prior->second.size() + line.size() <= trace_writer_config.chunkBytes)
+    {
+        const auto& old = prior->second;
+        const auto needed = old.size() + line.size();
+        incoming = needed <= old.capacity()
+                       ? 0
+                       : std::max(needed, 2 * old.capacity()) + 1 - BufferedCapacity(old);
+    }
+    if (owner.bufferedBytes + owner.temporaryReserve + incoming >=
+        trace_writer_config.highWaterBytes)
+    {
+        PressureFlush(owner, incoming, includeDeferred);
+    }
     std::string& chunk = owner.chunks[&fileState];
     if (!chunk.empty() && chunk.size() + line.size() > trace_writer_config.chunkBytes)
     {
-        const std::size_t bytes = chunk.size();
+        const auto bytes = BufferedCapacity(chunk);
         CommitTraceChunk(fileState, chunk);
         owner.bufferedBytes -= bytes;
     }
     if (line.size() >= trace_writer_config.chunkBytes)
     {
+        if (!owner.deferred.empty())
+        {
+            std::lock_guard<std::mutex> guard(files_mutex);
+            trace_writer_stats.peakBufferedBytes =
+                std::max(trace_writer_stats.peakBufferedBytes,
+                         owner.bufferedBytes + BufferedCapacity(line));
+        }
         CommitTraceChunk(fileState, line);
         return;
     }
-
+    const auto before = BufferedCapacity(chunk);
     chunk += line;
-    owner.bufferedBytes += line.size();
+    owner.bufferedBytes += BufferedCapacity(chunk) - before;
     {
         std::lock_guard<std::mutex> filesGuard(files_mutex);
-        trace_writer_stats.peakBufferedBytes =
-            std::max(trace_writer_stats.peakBufferedBytes, owner.bufferedBytes);
+        trace_writer_stats.peakBufferedBytes = std::max(
+            trace_writer_stats.peakBufferedBytes,
+            owner.bufferedBytes + (owner.deferred.empty() ? 0 : before + BufferedCapacity(line)));
     }
     if (chunk.size() >= trace_writer_config.chunkBytes)
     {
-        const std::size_t bytes = chunk.size();
+        const auto bytes = BufferedCapacity(chunk);
         CommitTraceChunk(fileState, chunk);
         owner.bufferedBytes -= bytes;
+    }
+    if (includeDeferred &&
+        owner.bufferedBytes + owner.temporaryReserve >= trace_writer_config.highWaterBytes)
+    {
+        PressureFlush(owner, 0, true);
+    }
+}
+
+UbTraceStatus
+UbTraceWriter::AppendDeferred(const TraceSinkHandle& sink,
+                              UbTraceDeferredBuffer& buffer,
+                              const void* record,
+                              uint32_t ownerId)
+{
+    if (auto status = Status(); !status)
+    {
+        return status;
+    }
+    try
+    {
+        TraceRequire(record != nullptr,
+                     UbTraceCode::HANDLE,
+                     "append",
+                     "",
+                     "Null deferred trace record");
+        TraceRequire(sink.IsValid() && sink.instance == instance_id &&
+                         sink.epoch == trace_writer_epoch.load(std::memory_order_acquire),
+                     UbTraceCode::HANDLE,
+                     "append",
+                     "",
+                     "Stale deferred trace sink");
+        auto& file = *static_cast<TraceFileState*>(sink.state);
+        auto& owner = GetTraceOwner(ownerId);
+        std::lock_guard<std::mutex> lock(owner.mutex);
+        auto [it, inserted] = owner.deferred.emplace(&buffer, &file);
+        TraceRequire(inserted || it->second == &file,
+                     UbTraceCode::HANDLE,
+                     "append",
+                     file.fileName,
+                     "Deferred buffer changed trace sink");
+        const auto bound = buffer.AppendBound(record);
+        const auto budget = owner.bufferedBytes + owner.temporaryReserve;
+        if (budget >= trace_writer_config.highWaterBytes ||
+            bound >= trace_writer_config.highWaterBytes - budget)
+        {
+            PressureFlush(owner, bound, true);
+        }
+        const auto before = buffer.RetainedBytes();
+        std::string bytes;
+        try
+        {
+            bytes = buffer.Append(record);
+        }
+        catch (...)
+        {
+            AccountDeferred(owner, before, buffer.RetainedBytes(), buffer.OperationPeakBytes());
+            throw;
+        }
+        AccountDeferred(owner, before, buffer.RetainedBytes(), buffer.OperationPeakBytes());
+        TraceRequire(buffer.OperationPeakBytes() <= bound,
+                     UbTraceCode::ENCODING,
+                     "budget",
+                     file.fileName,
+                     "Deferred append exceeded its declared allocation bound");
+        ReserveDeferred(owner, buffer);
+        // Commit older returned frames before pressure can end the newly begun block.
+        if (!bytes.empty())
+        {
+            AppendOwned(file, owner, std::move(bytes), false);
+        }
+        if (owner.bufferedBytes + owner.temporaryReserve >= trace_writer_config.highWaterBytes)
+        {
+            PressureFlush(owner, 0, true);
+        }
+        return {};
+    }
+    catch (const UbTraceFailure& error)
+    {
+        return SaveFailure(error.status);
+    }
+}
+
+UbTraceStatus
+UbTraceWriter::FlushDeferred(UbTraceDeferredBuffer& buffer, uint32_t ownerId)
+{
+    if (auto status = Status(); !status)
+    {
+        return status;
+    }
+    try
+    {
+        auto& owner = GetTraceOwner(ownerId);
+        std::lock_guard<std::mutex> lock(owner.mutex);
+        const auto it = owner.deferred.find(&buffer);
+        if (it != owner.deferred.end())
+        {
+            FlushDeferredOwned(*it->second, owner, buffer);
+            owner.deferred.erase(it);
+            RefreshDeferredReserve(owner);
+        }
+        return {};
+    }
+    catch (const UbTraceFailure& error)
+    {
+        return SaveFailure(error.status);
     }
 }
 
@@ -455,7 +716,7 @@ UbTraceWriter::FlushTraceFile(TraceFileState& fileState)
         auto it = owner->chunks.find(&fileState);
         if (it != owner->chunks.end() && !it->second.empty())
         {
-            const std::size_t bytes = it->second.size();
+            const std::size_t bytes = BufferedCapacity(it->second);
             CommitTraceChunk(fileState, it->second);
             owner->bufferedBytes -= bytes;
         }
@@ -466,6 +727,10 @@ void
 UbTraceWriter::FlushTraceOwner(TraceOwnerState& owner)
 {
     std::lock_guard<std::mutex> ownerGuard(owner.mutex);
+    for (auto& [buffer, file] : owner.deferred)
+    {
+        FlushDeferredOwned(*file, owner, *buffer);
+    }
     for (auto& [fileState, chunk] : owner.chunks)
     {
         if (!chunk.empty())
@@ -474,6 +739,7 @@ UbTraceWriter::FlushTraceOwner(TraceOwnerState& owner)
         }
     }
     owner.bufferedBytes = 0;
+    owner.temporaryReserve = 0;
 }
 
 void
@@ -562,6 +828,30 @@ UbTraceWriter::AppendBytes(const TraceSinkHandle& sink, std::string bytes, uint3
     try
     {
         AppendBytesImpl(sink, std::move(bytes), ownerId);
+        return {};
+    }
+    catch (const UbTraceFailure& error)
+    {
+        return SaveFailure(error.status);
+    }
+}
+
+UbTraceStatus
+UbTraceWriter::FlushBytes(const TraceSinkHandle& sink)
+{
+    if (auto status = Status(); !status)
+    {
+        return status;
+    }
+    try
+    {
+        const uint64_t epoch = trace_writer_epoch.load(std::memory_order_acquire);
+        TraceRequire(sink.IsValid() && sink.instance == instance_id && sink.epoch == epoch,
+                     UbTraceCode::HANDLE,
+                     "flush",
+                     "",
+                     "Stale or invalid trace sink handle");
+        FlushTraceFile(*static_cast<TraceFileState*>(sink.state));
         return {};
     }
     catch (const UbTraceFailure& error)

@@ -41,7 +41,10 @@ def prepare_case(source, target, format):
             "PORT_TRACE_ENABLE",
         ):
             config.write(f'global UB_{name} "true"\n')
-        config.write(f'global UB_LIFECYCLE_TRACE_LEVEL "OFF"\nglobal UB_TRACE_FORMAT "{format}"\n')
+        encoding = "protobuf" if format.startswith("protobuf") else "csv"
+        development = "true" if format == "protobuf-batch" else "false"
+        config.write(f'global UB_LIFECYCLE_TRACE_LEVEL "OFF"\nglobal UB_TRACE_FORMAT "{encoding}"\n')
+        config.write(f'global UB_TRACE_BATCH_DEVELOPMENT "{development}"\n')
 
 
 @unittest.skipUnless(PROGRAM.is_file(), "Build ub-quick-example first")
@@ -51,7 +54,7 @@ class TraceFamiliesTest(unittest.TestCase):
             root = Path(os.environ.get("UB_TRACE_FAMILY_FIXTURES", temporary))
             for name in CASES:
                 with self.subTest(case=name):
-                    for format in ("csv", "protobuf"):
+                    for format in ("csv", "protobuf", "protobuf-batch"):
                         case = root / name / format
                         prepare_case(ROOT / "scratch" / name, case, format)
                         with (case / "network_attribute.txt").open("a") as config:
@@ -66,41 +69,47 @@ class TraceFamiliesTest(unittest.TestCase):
                         )
                         (case / "run.log").write_text(result.stdout + result.stderr)
                         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    export = root / name / "export"
-                    result = subprocess.run(
-                        [
-                            sys.executable,
-                            "ub_tools.py",
-                            "trace",
-                            "export",
-                            str(root / name / "protobuf"),
-                            "--output-dir",
-                            str(export),
-                            "--json",
-                        ],
-                        cwd=TOOLS,
-                        capture_output=True,
-                        text=True,
-                        timeout=30,
-                    )
-                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    expected = {
-                        p.name: p.read_bytes() for p in (root / name / "csv/runlog").glob("*.csv")
-                    }
-                    actual = {p.name: p.read_bytes() for p in export.glob("*.csv")}
-                    self.assertEqual(actual, expected)
-                    for report in ("task_statistics.csv", "throughput.csv"):
-                        self.assertEqual((root / name / "csv/output" / report).read_bytes(),
-                                         (root / name / "protobuf/output" / report).read_bytes())
-                    self.assertEqual((root / name / "csv/canonical.rank0.txt").read_bytes(),
-                                     (root / name / "protobuf/canonical.rank0.txt").read_bytes())
-                    self.assertFalse(list((root / name / "protobuf/runlog").rglob("*.csv")))
-                    for prefix in ("TaskTrace_", "PacketTrace_", "PortTrace_"):
-                        self.assertTrue(any(path.startswith(prefix) for path in actual), prefix)
-                    self.assertTrue(
-                        json.loads((export / "export-info.json").read_text())["input_set_complete"]
-                    )
+                    for format in ("protobuf", "protobuf-batch"):
+                        self.compare_format(root / name, format)
 
+    def compare_format(self, root, format):
+        manifest = json.loads((root / format / "runlog/protobuf/manifest.json").read_text())
+        self.assertEqual((manifest["container_version"], manifest["schema_version"]),
+                         (3, 3) if format == "protobuf-batch" else (1, 1))
+        export = root / ("export-" + format)
+        result = subprocess.run(
+            [
+                sys.executable,
+                "ub_tools.py",
+                "trace",
+                "export",
+                str(root / format),
+                "--output-dir",
+                str(export),
+                "--json",
+            ],
+            cwd=TOOLS,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        expected = {
+            p.name: p.read_bytes() for p in (root / "csv/runlog").glob("*.csv")
+        }
+        actual = {p.name: p.read_bytes() for p in export.glob("*.csv")}
+        self.assertEqual(actual, expected)
+        for report in ("task_statistics.csv", "throughput.csv"):
+            self.assertEqual((root / "csv/output" / report).read_bytes(),
+                             (root / format / "output" / report).read_bytes())
+        self.assertEqual((root / "csv/canonical.rank0.txt").read_bytes(),
+                         (root / format / "canonical.rank0.txt").read_bytes())
+        self.assertFalse(list((root / format / "runlog").rglob("*.csv")))
+        for prefix in ("TaskTrace_", "PacketTrace_", "PortTrace_"):
+            self.assertTrue(any(path.startswith(prefix) for path in actual), prefix)
+        self.assertTrue(
+            json.loads((export / "export-info.json").read_text())["input_set_complete"]
+        )
 
 if __name__ == "__main__":
     unittest.main()

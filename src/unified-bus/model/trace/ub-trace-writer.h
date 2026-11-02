@@ -33,6 +33,7 @@ struct UbTraceWriterStorageSnapshot
     uint64_t fileCount{0};
     uint64_t openFileCount{0};
     uint64_t currentBufferedBytes{0};
+    uint64_t reservedTemporaryBytes{0};
     uint64_t maxOwnerBufferedBytes{0};
     uint64_t openCount{0};
     uint64_t writeCount{0};
@@ -42,6 +43,26 @@ struct UbTraceWriterStorageSnapshot
     uint64_t pressureFlushCount{0};
     uint64_t peakOpenFiles{0};
     uint64_t peakBufferedBytes{0};
+};
+
+// Opaque, owner-locked encoding state. Implementations never perform file I/O or
+// acquire recorder/stream locks. A record pointer is borrowed only for Append.
+class UbTraceDeferredBuffer
+{
+  public:
+    virtual ~UbTraceDeferredBuffer() = default;
+    virtual std::string Append(const void* record) = 0;
+    virtual std::string Flush() = 0;
+    virtual std::size_t RetainedBytes() const = 0;
+
+    // Peak live bytes during Flush, including retained state and returned output.
+    virtual std::size_t FlushBound() const
+    {
+        return RetainedBytes();
+    }
+
+    virtual std::size_t AppendBound(const void* record) const = 0;
+    virtual std::size_t OperationPeakBytes() const = 0;
 };
 
 // Byte buffering and file ownership only. Callers supply encoded headers/payloads.
@@ -69,6 +90,14 @@ class UbTraceWriter
                             std::string_view header,
                             std::string_view suffix = {});
     UbTraceStatus AppendBytes(const TraceSinkHandle& sink, std::string bytes, uint32_t ownerId);
+    // Drain encoded chunks for this sink. The caller serializes producers of the sink;
+    // independent encoders must be drained first. Does not flush deferred encoder state.
+    UbTraceStatus FlushBytes(const TraceSinkHandle& sink);
+    UbTraceStatus AppendDeferred(const TraceSinkHandle& sink,
+                                 UbTraceDeferredBuffer& buffer,
+                                 const void* record,
+                                 uint32_t ownerId);
+    UbTraceStatus FlushDeferred(UbTraceDeferredBuffer& buffer, uint32_t ownerId);
     UbTraceWriterStorageSnapshot GetTraceWriterStorageSnapshot();
     UbTraceStatus Reset();
     UbTraceStatus Configure(const UbTraceWriterConfig& config);
@@ -100,7 +129,9 @@ class UbTraceWriter
     {
         std::mutex mutex;
         std::map<TraceFileState*, std::string> chunks;
+        std::map<UbTraceDeferredBuffer*, TraceFileState*> deferred;
         std::size_t bufferedBytes{0};
+        std::size_t temporaryReserve{0}; // Shared max; callbacks run serially under this owner.
     };
 
     struct TraceWriterStats
@@ -138,6 +169,20 @@ class UbTraceWriter
                        std::string_view header,
                        std::string_view suffix);
     void AppendBytesImpl(const TraceSinkHandle& sink, std::string bytes, uint32_t ownerId);
+    void AppendOwned(TraceFileState& fileState,
+                     TraceOwnerState& owner,
+                     std::string bytes,
+                     bool includeDeferred = true);
+    void PressureFlush(TraceOwnerState& owner, std::size_t incomingBytes, bool includeDeferred);
+    void FlushDeferredOwned(TraceFileState& fileState,
+                            TraceOwnerState& owner,
+                            UbTraceDeferredBuffer& buffer);
+    void AccountDeferred(TraceOwnerState& owner,
+                         std::size_t before,
+                         std::size_t after,
+                         std::size_t peak);
+    void ReserveDeferred(TraceOwnerState& owner, UbTraceDeferredBuffer& buffer);
+    void RefreshDeferredReserve(TraceOwnerState& owner);
     void ResolveDescriptorLimit();
     TraceFileState& GetTraceFile(const std::string& fileName, bool binary = false);
     TraceOwnerState& GetTraceOwner(uint32_t ownerId);

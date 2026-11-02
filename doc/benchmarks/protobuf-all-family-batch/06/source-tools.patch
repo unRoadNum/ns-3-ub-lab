@@ -1,0 +1,464 @@
+diff --git a/README.md b/README.md
+index 8d25c0d..b777b34 100644
+--- a/README.md
++++ b/README.md
+@@ -384,17 +384,18 @@ v1 fields. The public records, CSV columns and CLI syntax stay the same. The sep
+ `schemas/schema-2-experiment.pb` contract does not replace schema-1 or historical fixtures.
+ Recovery validates a complete block before exposing any of its rows and stops before a bad block.
+ 
+-Development 3/3 currently adds families1–15 (Task through TP debug) batching behind the paired main repository's
++Development 3/3 currently adds all18 families (Task through rerouting occupancy) batching behind the paired main repository's
+ `UbTraceConfig::batchedProtobuf` option or temporary `UB_TRACE_BATCH_DEVELOPMENT=true` selector
+-(default false, rejected with CSV). Ordinary recording still uses 1/1. Unimplemented development
+-families fail; this is not all-family release acceptance. The same public reader/export/recovery
++(default false, rejected with CSV). Ordinary recording still uses 1/1. Unknown development
++families fail; four-mode, full-processing and performance release gates remain. The same public reader/export/recovery
+ APIs validate raw-singleton/column envelopes, whole blocks, logical footer counts and all selected
+ input after filters/quotas. The coordinated `schemas/schema-3-development.pb` is not sealed history.
+-Scalar families7–15 use columns keyed by frozen original field numbers, per-field dictionaries,
+-CBFC optional masks, zigzag signed credits and raw IEEE fixed64 double bits. Missing/duplicate/extra
++Scalar families7–18 use columns keyed by frozen original field numbers, per-field dictionaries,
++CBFC/rerouting optional masks, zigzag signed counters and raw IEEE fixed64 double bits. Missing/duplicate/extra
+ columns, type/width/boolean/presence errors and old callback domains are checked for the whole block
+ before rows are returned. Public floating views retain original six-decimal rendering; storage is
+-not quantized. The remaining lifecycle/rerouting families are not yet supported by development3/3.
++not quantized. Lifecycle retains native ns columns and original owner/enum checks; rerouting
++retains sentinel presence, LastAck/ownership and all occupancy stages. Summaries remain separate.
+ See main-repository `doc/protobuf-batch-development.md` for exact limits and accounting.
+ 
+ AllPacket shared views return `path_nodes`, `recv_ports`, `send_ports`, `recv_times_ns`,
+diff --git a/trace_analysis/batch_trace.py b/trace_analysis/batch_trace.py
+index ae5fe45..b825fe4 100644
+--- a/trace_analysis/batch_trace.py
++++ b/trace_analysis/batch_trace.py
+@@ -37,9 +37,9 @@ def expand_port_batch(batch):
+             for time, event, size in zip(times, batch.events, batch.packet_size_bytes)]
+ 
+ 
+-def batch_times(batch, name):
+-    times = [batch.first_time_ps]
+-    for delta in batch.delta_ps:
++def batch_times(batch, name, first="first_time_ps", deltas="delta_ps"):
++    times = [getattr(batch, first)]
++    for delta in getattr(batch, deltas):
+         value = times[-1] + delta
+         if not -(2**63) <= value < 2**63:
+             raise TraceFormatError(f"{name} batch time overflow")
+diff --git a/trace_analysis/protobuf_reader.py b/trace_analysis/protobuf_reader.py
+index 13206fa..8c74071 100644
+--- a/trace_analysis/protobuf_reader.py
++++ b/trace_analysis/protobuf_reader.py
+@@ -600,7 +600,7 @@ class ProtobufReader(TraceReader):
+                 f"Trace family {header.trace_kind} is not supported yet", path=self.path
+             )
+         kind = header.trace_kind
+-        if schema == 3 and kind not in range(1, 16):
++        if schema == 3 and kind not in range(1, 19):
+             raise UnsupportedTraceError("Development batch family is not implemented", path=self.path)
+         if (
+             header.HasField("owner_node") != (kind not in (6, 17, 18))
+@@ -774,9 +774,9 @@ class ProtobufReader(TraceReader):
+                         rows = expand_task_packet_batch(batch, kind)
+                     elif kind in (4, 6):
+                         rows = expand_path_batch(batch, kind)
+-                    elif 7 <= kind <= 15:
++                    elif 7 <= kind <= 18:
+                         from .scalar_batch import expand_scalar_batch
+-                        rows = [normalize_record_fields(kind, fields)
++                        rows = [normalize_record_fields(kind, fields, self.stream.owner["node"])
+                                 for fields in expand_scalar_batch(batch, self.record_class)]
+                     else:
+                         rows = expand_port_batch(batch) if kind == 3 else expand_queue_batch(batch)
+diff --git a/trace_analysis/scalar_batch.py b/trace_analysis/scalar_batch.py
+index c4cfe20..4a743c3 100644
+--- a/trace_analysis/scalar_batch.py
++++ b/trace_analysis/scalar_batch.py
+@@ -8,7 +8,13 @@ from .trace_types import TraceFormatError
+ 
+ def expand_scalar_batch(batch, record_class):
+     count = batch.count
+-    if not 1 <= count <= 1024 or len(batch.delta_ps) != count - 1:
++    native_ns = record_class.DESCRIPTOR.fields[0].name == "time_ns"
++    time_name = "time_ns" if native_ns else "time_ps"
++    first, deltas = ("first_time_ns", "delta_ns") if native_ns else ("first_time_ps", "delta_ps")
++    if (not 1 <= count <= 1024 or len(getattr(batch, deltas)) != count - 1
++            or (native_ns and (batch.first_time_ps or batch.delta_ps))
++            or (not native_ns and (getattr(batch, "first_time_ns", 0)
++                                   or getattr(batch, "delta_ns", ())))):
+         raise TraceFormatError("Invalid scalar batch count/time columns")
+     fields = [field for field in record_class.DESCRIPTOR.fields if field.number != 1]
+     expected = {field.number for field in fields}
+@@ -56,10 +62,10 @@ def expand_scalar_batch(batch, record_class):
+             else:
+                 raise TraceFormatError("Unsupported original scalar field type")
+         values[field.number] = iter(decoded)
+-    times = batch_times(batch, "Scalar")
++    times = batch_times(batch, "Scalar", first, deltas)
+     # Presentation/old domain validation is shared with raw records by the caller
+     # and completes for this entire list before it can become pending public rows.
+-    return [dict(time_ps=time, **{
++    return [dict({time_name: time}, **{
+         field.name: (next(values[field.number])
+                      if not field.has_presence or mask & (1 << field.number) else None)
+         for field in fields}) for time, mask in zip(times, masks)]
+diff --git a/trace_analysis/schemas/README.md b/trace_analysis/schemas/README.md
+index dedbda5..1a5a370 100644
+--- a/trace_analysis/schemas/README.md
++++ b/trace_analysis/schemas/README.md
+@@ -14,9 +14,13 @@ exposure; recovery of malformed/truncated input stops before the affected block.
+ 
+ `schema-3-development.pb` is the coordinated, unsealed 3/3 development contract.
+ It imports the unchanged previous definitions and adds PortBatch, TaskBatch, PacketBatch, AllPacketBatch, TpgPhaseBatch and the tagged
+-ScalarBatch/ScalarColumn definitions for scalar families7–15. Data
++ScalarBatch/ScalarColumn definitions for scalar families7–18. Data
+ frames carry an explicit representation (raw singleton or family columns) and
+ logical count before the Protobuf body. Full blocks are checked before any row is
+ visible. Main-repository `doc/protobuf-batch-development.md` specifies framing,
+ limits, payload counts and the shared writer/encoder budget. Extend this snapshot
+ only with the coordinated main schema during development; do not alter history.
++
++Lifecycle uses separate first_time_ns/delta_ns columns; ps columns must be unused.
++Other scalar families retain ps columns and reject nonzero ns data. Native time units,
++original enum/owner validation and rerouting sentinel presence are preserved.
+diff --git a/trace_analysis/schemas/schema-3-development.pb b/trace_analysis/schemas/schema-3-development.pb
+index 5fbd6f050cda48772be49575796158e975fb2613..ca714b3e492a0424730aebd78980e7075866faaf 100644
+GIT binary patch
+delta 101
+zcmX>W+ZnfkOPTTSW^U#8TuhBjlmF=M^A}R$;!VpeDlUmH$;?fS&nuQ-Q()8(3gQL}
+vh5*I<iiKpkI8st`N)kcR><Y{pLQYHqj6v*RF~4FbCJ*K$wt}Mkl6+$TtCt@8
+
+delta 34
+qcmeB-I~KcvOPO)kW^U#8Tul2IC;!pi$K%B0!JNcaP?TSiZwvt8-V7oD
+
+diff --git a/trace_analysis/test_batch_trace.py b/trace_analysis/test_batch_trace.py
+index 02bf053..f870dc0 100644
+--- a/trace_analysis/test_batch_trace.py
++++ b/trace_analysis/test_batch_trace.py
+@@ -34,13 +34,13 @@ class BatchTraceTest(unittest.TestCase):
+     def archive(self, kind, frames, count=None):
+         from .protobuf_reader import FAMILIES
+         prefix = FAMILIES[kind][1].removesuffix("Trace")
+-        name = ("TPGPhaseTrace" if kind == 6 else f"{prefix}Trace" +
++        name = (FAMILIES[kind][1] if kind in (6, 17, 18) else f"{prefix}Trace" +
+                 ("_ACK" if kind == 4 else "") + "_node_7")
+         name += "_port_3" if kind in (3, 5, 7, 8, 9, 10) else ""
+         name += "_tpn_3" if 11 <= kind <= 15 else ""
+         path = self.root / (name + ".pbtrace")
+         header = self.classes["TraceFileHeader"](trace_kind=kind, relative_path=path.name)
+-        if kind != 6:
++        if kind not in (6, 17, 18):
+             header.owner_node = 7
+         if kind == 4:
+             header.packet_type = "ACK"
+diff --git a/trace_analysis/test_scalar_batch.py b/trace_analysis/test_scalar_batch.py
+index 45e316f..5d96451 100644
+--- a/trace_analysis/test_scalar_batch.py
++++ b/trace_analysis/test_scalar_batch.py
+@@ -49,8 +49,12 @@ def rows(classes, kind, count):
+ 
+ 
+ def columns(classes, messages):
+-    batch = classes['ScalarBatch'](count=len(messages), first_time_ps=messages[0].time_ps)
+-    batch.delta_ps.extend(b.time_ps-a.time_ps for a, b in zip(messages, messages[1:]))
++    time_name = messages[0].DESCRIPTOR.fields[0].name
++    ns = time_name == 'time_ns'
++    batch = classes['ScalarBatch'](count=len(messages))
++    setattr(batch, 'first_time_ns' if ns else 'first_time_ps', getattr(messages[0], time_name))
++    getattr(batch, 'delta_ns' if ns else 'delta_ps').extend(
++        getattr(b, time_name)-getattr(a, time_name) for a, b in zip(messages, messages[1:]))
+     fields = messages[0].DESCRIPTOR.fields
+     optional = [f for f in fields if f.has_presence]
+     if optional:
+@@ -79,6 +83,21 @@ def columns(classes, messages):
+     return batch
+ 
+ 
++def reject_bad_block(test, kind, good, bad, fault):
++    path = test.archive(kind, [(1, 2, good), (1, 2, bad)])
++    with test.subTest(kind=kind, fault=fault), open_trace(path) as reader:
++        next(reader); next(reader)
++        boundary = reader.status.bytes_read
++        with test.assertRaises(TraceFormatError):
++            next(reader)
++        test.assertEqual(reader.status.records_read, 2)
++    with open_recovery_trace(path) as reader:
++        test.assertEqual(len(list(reader)), 2)
++        test.assertEqual(reader.status.stop_offset, boundary)
++    with test.assertRaises(TraceFormatError):
++        export_trace(files=[path], output_dir=test.root/f'bad-{kind}-{fault}', max_records=1)
++
++
+ class ScalarBatchTest(unittest.TestCase):
+     setUp = foundation.BatchTraceTest.setUp
+     archive = foundation.BatchTraceTest.archive
+@@ -137,18 +156,7 @@ class ScalarBatchTest(unittest.TestCase):
+                     number = next(f.number for f in descriptor.fields if f.type == f.TYPE_UINT32)
+                     field = next(c for c in bad.columns if c.field_number == number)
+                     field.values[-1] = 2**64 - 1
+-                path = self.archive(kind, [(1, 2, good), (1, 2, bad)])
+-                with self.subTest(kind=kind, fault=fault), open_trace(path) as reader:
+-                    next(reader); next(reader)
+-                    boundary = reader.status.bytes_read
+-                    with self.assertRaises(TraceFormatError):
+-                        next(reader)
+-                    self.assertEqual(reader.status.records_read, 2)
+-                with open_recovery_trace(path) as reader:
+-                    self.assertEqual(len(list(reader)), 2)
+-                    self.assertEqual(reader.status.stop_offset, boundary)
+-                with self.assertRaises(TraceFormatError):
+-                    export_trace(files=[path], output_dir=self.root/f'bad-{kind}-{fault}', max_records=1)
++                reject_bad_block(self, kind, good, bad, fault)
+ 
+     def test_original_callback_widths_and_boolean_domain(self):
+         for kind, names in ((11, ('ecn', 'location')), (13, ('ce', 'ie', 'hint_e')),
+@@ -223,7 +231,7 @@ class ScalarBatchTest(unittest.TestCase):
+ def private_input(kind, messages):
+     data = bytearray(b'UTRPLY1\0' + struct.pack('<IIII', kind, len(messages), 7, 3))
+     for message in messages:
+-        data.extend(struct.pack('<q', message.time_ps))
++        data.extend(struct.pack('<q', getattr(message, message.DESCRIPTOR.fields[0].name)))
+         for field in message.DESCRIPTOR.fields:
+             if field.number == 1:
+                 continue
+@@ -254,16 +262,17 @@ class ScalarRecorderTest(unittest.TestCase):
+                     messages[1].time_ps = 2**63 - 1
+                 self.roundtrip(kind, messages, f'{kind}-{count}')
+ 
+-    def roundtrip(self, kind, messages, suffix):
++    def roundtrip(self, kind, messages, suffix,
++                  formats=('csv', 'protobuf', 'protobuf-batch', 'protobuf-batch-owner')):
+         # This only configures inspection of the old CSV counterpart; production
+         # reader defaults and the Protobuf body limit are not changed.
+         previous = csv.field_size_limit(2**31 - 1)
+         try:
+-            self._roundtrip(kind, messages, suffix)
++            self._roundtrip(kind, messages, suffix, formats)
+         finally:
+             csv.field_size_limit(previous)
+ 
+-    def _roundtrip(self, kind, messages, suffix):
++    def _roundtrip(self, kind, messages, suffix, formats):
+         count = len(messages)
+         old = self.archive(kind, [(0, 1, message) for message in messages])
+         with open_trace(old) as reader:
+@@ -272,14 +281,14 @@ class ScalarRecorderTest(unittest.TestCase):
+         source.write_bytes(private_input(kind, messages))
+         reference = None
+         legacy_view = None
+-        for fmt in ('csv', 'protobuf', 'protobuf-batch', 'protobuf-batch-owner'):
++        for fmt in formats:
+             destination = self.root/f'out-{suffix}-{fmt}'
+             result = subprocess.run([os.environ['BATCH_REPLAY_HELPER'], str(source),
+                                      str(destination), fmt, '1'], capture_output=True,
+                                     text=True, timeout=30)
+             self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+             case = destination/'run-0'
+-            raw = case/('runlog' if fmt == 'csv' else 'runlog/protobuf')
++            raw = case/(('output' if kind in (17,18) else 'runlog') if fmt == 'csv' else 'runlog/protobuf')
+             path = next(raw.glob('*.csv' if fmt == 'csv' else '*.pbtrace'))
+             with open_trace(path) as reader:
+                 actual = [row.fields for row in reader]
+@@ -293,7 +302,7 @@ class ScalarRecorderTest(unittest.TestCase):
+                 view = case/'view'
+                 report = export_trace(case, output_dir=view)
+                 self.assertEqual(report['records_exported'], count)
+-                if fmt == 'protobuf':
++                if fmt == 'protobuf' and legacy_view is not None:
+                     # The old CSV view can collapse optional empty text.
+                     # Reuse that actual view rather than inventing an oracle
+                     # that equates it with binary presence semantics.
+diff --git a/trace_analysis/test_scalar_probe.py b/trace_analysis/test_scalar_probe.py
+index 1e32cfb..65a2487 100644
+--- a/trace_analysis/test_scalar_probe.py
++++ b/trace_analysis/test_scalar_probe.py
+@@ -14,8 +14,8 @@ def scalar_values(path, limit):
+     if not 1 <= limit <= 1_000_000:
+         raise ValueError("invalid bounded scalar probe count")
+     with open_trace(path) as reader:
+-        if not 7 <= reader.stream.trace_kind <= 15:
+-            raise ValueError("scalar probe requires an algorithm family")
++        if not 7 <= reader.stream.trace_kind <= 18:
++            raise ValueError("scalar probe requires an implemented scalar family")
+         reader.validate_remaining()
+         if reader.status.records_read < limit:
+             raise ValueError("scalar probe source has fewer records than requested")
+diff --git a/trace_analysis/test_terminal_batch.py b/trace_analysis/test_terminal_batch.py
+new file mode 100644
+index 0000000..b620cff
+--- /dev/null
++++ b/trace_analysis/test_terminal_batch.py
+@@ -0,0 +1,174 @@
++"""Lifecycle native ns and rerouting raw observations through shared scalar blocks."""
++
++import os
++import unittest
++
++from . import test_batch_trace as foundation
++from . import test_scalar_batch as scalars
++from .api import open_trace, open_recovery_trace, export_trace
++from .trace_types import TraceFormatError
++
++
++def rows(classes, kind, count, csv_safe=False):
++    if kind == 16:
++        cls = classes['LifecycleRecord']
++        return [cls(time_ns=10 if i % 3 != 2 else -1, owner_node=7,
++                    owner_sequence=i, record_type=(1,2,4,5)[i%4], resource_kind=i%10+1,
++                    local_id=2**64-1, generation=i, subject_kind=(0,1,3,4)[i%4],
++                    subject_id=i, event=(1,110,121)[i%3], before=-(2**63), delta=-9,
++                    after=2**63-1, outcome=i%5, reason=i%7, site_id=(1,2,3,4,5,9)[i%6])
++                for i in range(count)]
++    messages = scalars.rows(classes, kind, count)
++    for message in messages:
++        for field in message.DESCRIPTOR.fields:
++            if field.type == field.TYPE_STRING and not getattr(message,field.name):
++                setattr(message,field.name,'未来,标签\n"q"')
++            if field.type == field.TYPE_STRING and csv_safe:
++                # Original rerouting model CSV does not escape delimiters. Its
++                # representable view is checked separately from v1 export below.
++                setattr(message,field.name,'未来标签'+field.name)
++    if kind == 17:
++        for i, message in enumerate(messages):
++            for field in message.DESCRIPTOR.fields:
++                if field.has_presence and message.HasField(field.name):
++                    setattr(message, field.name, 0 if i % 3 else 2**32-2)
++    return messages
++
++
++class TerminalReaderTest(unittest.TestCase):
++    setUp = foundation.BatchTraceTest.setUp
++    archive = foundation.BatchTraceTest.archive
++
++    def test_explicit_raw_observations_keep_original_validation(self):
++        for kind in (16,17,18):
++            with self.subTest(kind=kind):
++                path = self.archive(kind, [(0,1,m) for m in rows(self.classes,kind,3)])
++                with open_trace(path) as reader:
++                    self.assertEqual(len(list(reader)),3)
++                    self.assertEqual(reader.status.state,'complete')
++
++    def test_lifecycle_columns_keep_ns_order_and_signed_fields(self):
++        original = rows(self.classes,16,3)
++        batch = scalars.columns(self.classes,original)
++        path = self.archive(16,[(1,3,batch),*((0,1,m) for m in original)])
++        with open_trace(path) as reader:
++            actual = [row.fields for row in reader]
++            self.assertEqual(actual[:3],actual[3:])
++            self.assertEqual([r['time_ns'] for r in actual[:3]],[10,10,-1])
++            self.assertEqual([r['ownerSequence'] for r in actual[:3]],[0,1,2])
++            self.assertEqual(actual[0]['before'],-(2**63))
++
++    def test_lifecycle_bad_last_row_never_exposes_a_bad_block(self):
++        for fault in ('owner','enum','width','length','time','unit'):
++            good = scalars.columns(self.classes,rows(self.classes,16,2))
++            bad = scalars.columns(self.classes,rows(self.classes,16,2))
++            column = {c.field_number:c for c in bad.columns}
++            if fault == 'owner': column[2].values[-1] = 8
++            elif fault == 'enum': column[4].values[-1] = 3
++            elif fault == 'width': column[2].values[-1] = 2**32
++            elif fault == 'length': column[16].values.pop()
++            elif fault == 'time':
++                bad.first_time_ns = 2**63-1
++                bad.delta_ns[0] = 1
++            else: bad.first_time_ps = 1
++            path = self.archive(16,[(1,2,good),(1,2,bad)])
++            with self.subTest(fault=fault),open_trace(path) as reader:
++                next(reader); next(reader)
++                with self.assertRaises(TraceFormatError): next(reader)
++                self.assertEqual(reader.status.records_read,2)
++            with open_recovery_trace(path) as reader:
++                self.assertEqual(len(list(reader)),2)
++                self.assertEqual(reader.status.state,'partial')
++            destination = self.root/f'view-{fault}'
++            with self.assertRaises(TraceFormatError):
++                export_trace(files=[path],output_dir=destination,max_records=1)
++            self.assertFalse(destination.exists())
++
++    def test_rerouting_columns_keep_actual_fields_and_sentinel_presence(self):
++        for kind in (17,18):
++            original = rows(self.classes,kind,3)
++            path = self.archive(kind,[(1,3,scalars.columns(self.classes,original)),
++                                      *((0,1,m) for m in original)])
++            with open_trace(path) as reader:
++                actual = [row.fields for row in reader]
++                self.assertEqual(actual[:3],actual[3:])
++                if kind == 17:
++                    self.assertIsNone(actual[0]['old_output'])
++                    self.assertEqual(actual[1]['old_output'],0)
++                    self.assertEqual(actual[1]['node_id'],2**32-1)
++
++    def test_rerouting_bad_columns_preserve_prefix_and_validate_quota_suffix(self):
++        for kind in (17,18):
++            for fault in ('duplicate','missing','extra','storage','index','label','presence',
++                          'time','length','range','unit','sentinel'):
++                if fault == 'sentinel' and kind != 17: continue
++                good = scalars.columns(self.classes,rows(self.classes,kind,2))
++                bad = scalars.columns(self.classes,rows(self.classes,kind,2))
++                text = next(c for c in bad.columns if c.dictionary)
++                if fault == 'duplicate': bad.columns.add().CopyFrom(bad.columns[0])
++                elif fault == 'missing': bad.columns.pop()
++                elif fault == 'extra': bad.columns.add(field_number=999,values=[0,0])
++                elif fault == 'storage': text.values.append(0)
++                elif fault == 'index': text.string_id[-1] = 99
++                elif fault == 'label': text.dictionary[0] = ''
++                elif fault == 'presence': bad.presence.append(1<<63)
++                elif fault == 'time': bad.first_time_ps = -(2**63)
++                elif fault == 'length': bad.columns[0].values.pop()
++                elif fault == 'range': bad.columns[0].values[-1] = 2**32
++                elif fault == 'unit': bad.first_time_ns = 1
++                else: next(c for c in bad.columns if c.field_number == 6).values[-1] = 2**32-1
++                scalars.reject_bad_block(self,kind,good,bad,fault)
++
++    def test_each_terminal_family_truncated_block_stops_before_its_first_row(self):
++        for kind in (16,17,18):
++            good = scalars.columns(self.classes,rows(self.classes,kind,2))
++            path = self.archive(kind,[(1,2,good),(1,2,good)])
++            path.write_bytes(path.read_bytes()[:-30])
++            with open_recovery_trace(path) as reader:
++                self.assertEqual(len(list(reader)),2)
++                self.assertEqual(reader.status.state,'partial')
++
++
++@unittest.skipUnless(os.environ.get('BATCH_REPLAY_HELPER'),'collection helper not requested')
++class TerminalRecorderTest(unittest.TestCase):
++    setUp = foundation.BatchTraceTest.setUp
++    archive = foundation.BatchTraceTest.archive
++    roundtrip = scalars.ScalarRecorderTest.roundtrip
++    _roundtrip = scalars.ScalarRecorderTest._roundtrip
++
++    def test_lifecycle_native_ns_extremes_order_and_owner_transfer(self):
++        for count in (1,1024,1025):
++            messages = rows(self.classes,16,count)
++            messages[0].time_ns = -(2**63)
++            if count > 1: messages[1].time_ns = 2**63-1
++            self.roundtrip(16,messages,f'life-{count}')
++
++    def test_rerouting_native_fields_extremes_labels_and_owner_transfer(self):
++        for kind in (17,18):
++            for count in (1,1024,1025):
++                messages = rows(self.classes,kind,count,csv_safe=True)
++                messages[0].time_ps = -(2**63)
++                if count > 1: messages[1].time_ps = 2**63-1
++                self.roundtrip(kind,messages,f'reroute-{kind}-{count}')
++
++    def test_rerouting_large_owned_labels_keep_raw_singletons_and_a_valid_tail(self):
++        for kind in (17,18):
++            messages = rows(self.classes,kind,3,csv_safe=True)
++            messages[1].event = '大'*160000
++            self.roundtrip(kind,messages,f'large-{kind}')
++            from .test_scalar_probe import scalar_values
++            path = next((self.root/f'out-large-{kind}-protobuf-batch/run-0/runlog/protobuf').glob('*.pbtrace'))
++            _, representations = scalar_values(path,3)
++            self.assertEqual(representations,[0,0,0])
++
++    def test_native_open_labels_match_original_protobuf_csv_quoting(self):
++        # Native legacy rerouting CSV writes labels without delimiter escaping.
++        # Keep that old surface unchanged and use the existing v1 Python export
++        # for labels that its CSV writer cannot represent faithfully.
++        for kind in (17,18):
++            self.roundtrip(kind,rows(self.classes,kind,1025),f'quoted-{kind}',
++                           formats=('protobuf','protobuf-batch','protobuf-batch-owner'))
++
++
++if __name__ == '__main__':
++    unittest.main()

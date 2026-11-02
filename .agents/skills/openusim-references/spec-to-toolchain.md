@@ -473,6 +473,19 @@ for the same trace stream, avoiding double counting. Older tools at `2900917` on
 
 ## Optional Protobuf trace tools
 
+The tools also read historical QueueBatch 2/2 and development 3/3. The latter currently supports
+all18 families (Task through rerouting occupancy) behind explicit C++ configuration or temporary
+`UB_TRACE_BATCH_DEVELOPMENT=true`; unknown development families fail. The selector defaults
+false and CSV rejects true before runlog changes. Parameter catalogs invalidate on newer query
+executable/module artifacts so changed runtime globals are not hidden by an unchanged build-directory
+mtime. Presets keep the development selector false.
+The normal runtime selection remains unchanged. `doc/protobuf-batch-development.md` defines its
+envelope, combined budget (with independent Queue encoding state excluded), logical counters and
+full-block validation. Queue's completed writer chunks still obey writer watermarks; writer
+snapshots exclude its independent state, so total memory requires separate RSS measurement.
+Keep the paired development descriptor synchronized when extending its schema; never rewrite the
+frozen 1/1 or 2/2 artifacts.
+
 Use `doc/protobuf-trace-guide.md` for complete build/run/API/recovery commands and the current
 main-repository gitlink for its paired tools revision. `doc/protobuf-trace-acceptance.md` indexes
 the frozen support matrix, measured costs and unresolved broader-test limitations.
@@ -520,3 +533,10 @@ Metadata distinguishes whole_case, selected_files and discovered_files; only ord
 whole-case validation can claim input_set_complete=true. Recovered or filtered evidence must not be
 presented as unfiltered throughput or task-completion evidence. Public `open_recovery_trace` and
 `recover_trace` are available alongside `open_trace` / `export_trace`; see the trace format document.
+
+Protobuf readers also expose `iter_field_batches()` for already validated field dictionaries.
+It consumes the same cursor as row iteration, returns any unread part of the current frame,
+and checks the footer on exhaustion. `validate_remaining()` uses this shared decoder; early
+close remains unchecked. Production parse/export use batches while retaining full selected-input
+validation, quota-suffix checks and staging. Legacy CSV/text readers keep their row API. CLI
+arguments and output schema are unchanged; see `doc/protobuf-trace-guide.md` for the batch contract.

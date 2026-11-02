@@ -1,0 +1,1515 @@
+diff --git a/.agents/skills/openusim-references/spec-to-toolchain.md b/.agents/skills/openusim-references/spec-to-toolchain.md
+index 284ff6053..64f92036c 100644
+--- a/.agents/skills/openusim-references/spec-to-toolchain.md
++++ b/.agents/skills/openusim-references/spec-to-toolchain.md
+@@ -474,8 +474,8 @@ for the same trace stream, avoiding double counting. Older tools at `2900917` on
+ ## Optional Protobuf trace tools
+ 
+ The tools also read historical QueueBatch 2/2 and development 3/3. The latter currently supports
+-families1–15 (Task through TP debug) behind explicit C++ configuration or temporary
+-`UB_TRACE_BATCH_DEVELOPMENT=true`; unsupported development families fail. The selector defaults
++all18 families (Task through rerouting occupancy) behind explicit C++ configuration or temporary
++`UB_TRACE_BATCH_DEVELOPMENT=true`; unknown development families fail. The selector defaults
+ false and CSV rejects true before runlog changes. Parameter catalogs invalidate on newer query
+ executable/module artifacts so changed runtime globals are not hidden by an unchanged build-directory
+ mtime. Presets keep the development selector false.
+diff --git a/.agents/skills/openusim-references/throughput-evidence.md b/.agents/skills/openusim-references/throughput-evidence.md
+index 3db854df4..d4d74b92b 100644
+--- a/.agents/skills/openusim-references/throughput-evidence.md
++++ b/.agents/skills/openusim-references/throughput-evidence.md
+@@ -67,7 +67,7 @@ adds no optional Python dependency and does not change source-selection priority
+ 
+ ## Protobuf input boundary
+ 
+-Historical 2/2 QueueBatch and development 3/3 families1–15 (Task through TP debug) expand through the same public rows and
++Historical 2/2 QueueBatch and development 3/3 all18 families (Task through rerouting occupancy) expand through the same public rows and
+ existing metric adapters. A 3/3 block is fully validated before its first row is visible, including
+ filtered/quota reads. Recovery stops before a bad block, at most 1024 rows per block; unwritten
+ buffers are outside that bound. See `doc/protobuf-batch-development.md`. The ordinary writer remains
+diff --git a/.agents/skills/openusim-references/trace-observability.md b/.agents/skills/openusim-references/trace-observability.md
+index bef0d0905..9720fd4fc 100644
+--- a/.agents/skills/openusim-references/trace-observability.md
++++ b/.agents/skills/openusim-references/trace-observability.md
+@@ -68,7 +68,7 @@ encoder state/dictionaries/column capacity and writer chunks. A shared per-owner
+ reservation is included before allocation; snapshot `reservedTemporaryBytes` is a conservative reserve,
+ not process RSS. Pressure can change binary block boundaries, while logical values, order and exported
+ CSV stay fixed. The exact-byte invariant above
+-continues for CSV and frozen 1/1. families1–15 (Task through TP debug) development requires explicit C++ config
++continues for CSV and frozen 1/1. all18 families (Task through rerouting occupancy) development requires explicit C++ config
+ or temporary `UB_TRACE_BATCH_DEVELOPMENT=true` (false in every observability preset);
+ ordinary Protobuf remains 1/1. See `doc/protobuf-batch-development.md`; this is not release acceptance.
+ 
+diff --git a/doc/implementation/protobuf-all-family-batch-06.md b/doc/implementation/protobuf-all-family-batch-06.md
+new file mode 100644
+index 000000000..bf4ff16f6
+--- /dev/null
++++ b/doc/implementation/protobuf-all-family-batch-06.md
+@@ -0,0 +1,56 @@
++# Lifecycle, rerouting and the complete18-family audit
++
++Main base26c90bcb5, tools base3db0122. Ticket06 connects Lifecycle16 and rerouting17/18 to the
++existing scalar/deferred writer and Python paths. All18 development families now have nonempty
++production-boundary evidence with actual column blocks. OrdinaryPB1/1 and CSV default remain.
++
++Lifecycle retains native ns using explicit first_time_ns/delta_ns, rejects ps data, stores actual
++ownerNode/ownerSequence and retains original enum/owner validation. Signed counters preserve
++INT64_MIN. Other scalar families retain ps and reject ns data. Rerouting preserves original
++sentinel presence versus explicit0, LastAck/ownership and occupancy's four stage/counter views.
++Private owned rows only reconstruct selected raw messages through old serializers or load typed
++test input; production append keeps the original borrowed synchronous observations. No protocol,
++ledger, summary, sampling, gate, callback timing or native recorder API changed.
++
++The existing time and scalar seams were generalized and old76 Python/five batch tests passed
++before new callers. Original field maps now cover Lifecycle enums and rerouting sentinel members.
++Up to26 column slots and four independently owned label dictionaries enter the existing budget;
++normal pressure/reserve remains within1MiB, large rerouting strings leave exact zero payload/reserve
++immediately after append, and Finalize releases state. Lock/owner/FD/error paths remain shared.
++
++Actual before cases were saved. All five lifecycle level/sampling cases retain original CSV,
++metadata and canonical bytes. The real LastAck scenario retains raw CSV, occupancy summary,
++canonical and both reports, and its existing independent checker passes v1/v3 readable views.
++Existing callback bodies repeat1025 times: Lifecycle2051 rows including the final destroy event,
++rerouting2050 and occupancy4100; summary remains four original stage rows. Both production runtime
++teardown codecs preserve a last destroy event and idempotent footer/manifest publication.
++
++Native tests cover1/1024/1025, raw/tail/columns, native ns/ps extremes and overflow, same-time order,
++owner movement, enum/domain validation, signed counters, sentinel/zero, open UTF8 and large labels.
++Every malformed block is rejected before first exposure; recovery stops before it and quotas still
++validate bad suffixes. All18 unchanged historical anchors have verified original hashes/counts.
++
++Legacy native rerouting CSV does not escape comma/newline labels. Its production behavior is kept.
++Representable Unicode labels compare against actual native CSV; delimiter-bearing native fixtures
++compare strict binary values and complete CSV bytes against the existing v1 Python export. This
++records an old surface limitation without weakening the new codec or changing old output.
++
++Final ON/OFF targets, recorder/writer/five batch tests, lifecycle/lifecycle-trace/rerouting suites,
++90 Python checks,42 reference checks, every actual family fixture/scenario, two replay regressions,
++OFF suites and45 final replay repetitions pass. CMake/tools descriptors match; OFF links no
++libprotobuf. All18 current families have nonempty column blocks and exact original CSV references.
++Three1025-row real prefixes each use five repetitions in CSV/v1/v3; archive totals fall while all
++three bounded v3 CPU medians rise versus v1. These negative results remain visible and do not
++replace the final QueueBatch whole-simulation performance gate.
++
++[Evidence/results and the18-family table](../benchmarks/protobuf-all-family-batch/06/report.md),
++[machine-readable audit](../benchmarks/protobuf-all-family-batch/06/coverage-audit.json) and
++[independent reviews](../benchmarks/protobuf-all-family-batch/06/review.md) retain hashes, sources,
++patches, ledgers, failed attempts and measurements. Both review axes found no actionable defects
++in batchesA/B/C. Four-mode failure closure, full new Python processing and formal release remain
++tickets07–09. No push/merge/new worktree/delegated implementation occurred.
++
++Knowledge sources: original serializers/records/frozen tags, lifecycle Emit/EmitBatch/metadata/
++teardown, rerouting observations and existing checker, Python validators and shared recovery,
++ADR0033/0034 and updated observability/throughput/toolchain references. No new UB protocol
++interpretation or use of unavailable specification PDFs.
+diff --git a/doc/protobuf-batch-development.md b/doc/protobuf-batch-development.md
+index 4bc83bc49..b67b15bd1 100644
+--- a/doc/protobuf-batch-development.md
++++ b/doc/protobuf-batch-development.md
+@@ -1,21 +1,20 @@
+ # Batched trace development contract
+ 
+-Tickets02–05 implement Task (1), Packet (2), Port (3), AllPacket (4), Queue (5),
+-TPGPhase (6) and all nine flow-control/congestion/debug scalar families (7–15) through the C++
+-`UbTraceConfig::batchedProtobuf` option or temporary `UB_TRACE_BATCH_DEVELOPMENT=true`
++Tickets02–06 implement all18 families through the C++ `UbTraceConfig::batchedProtobuf`
++option or temporary `UB_TRACE_BATCH_DEVELOPMENT=true`
+ runtime selector. The selector defaults to false and is rejected with CSV before old output
+-can be removed. Other development families fail explicitly. The MPI configuration fingerprint
++can be removed. Unknown development families fail explicitly. The MPI configuration fingerprint
+ includes the selector and actual selected schema hash. This temporary selector must be handled
+ explicitly at final release; ordinary users will not need it after acceptance.
+ Ordinary Protobuf recording still writes 1/1; CSV remains the project default.
+-This is an intermediate implementation, not all-family or performance acceptance.
++This is an intermediate implementation; four-mode, full-processing and performance release gates remain.
+ 
+ The coordinated development container/schema pair is 3/3. Its authoritative schema is
+ `src/unified-bus/proto/ub-trace-batch.proto`, importing the unchanged v1 schema and the
+ frozen QueueBatch experiment definition. Generated descriptor bytes are embedded by CMake
+ and copied as `runlog/protobuf/schema.pb`. The tools retain matching
+-`trace_analysis/schemas/schema-3-development.pb`; this development contract will expand
+-in subsequent family tickets before the final freeze. Never replace the historical 1/1
++`trace_analysis/schemas/schema-3-development.pb`; this development contract stays unsealed
++until all release gates pass and the final freeze occurs. Never replace the historical 1/1
+ or 2/2 descriptor/fixtures. Both historical pairs remain readable; older readers reject 3/3.
+ 
+ The existing fixed header, `TraceFileHeader`, basename/owner/rank layout, zero marker and
+@@ -54,7 +53,7 @@ signed subtraction, 1024 rows or a 64 KiB original-body target ends a block. A l
+ singleton bypasses the target, is emitted immediately and retains no oversized batch allocation.
+ Header owners never substitute for actual values.
+ 
+-Scalar families7–15 use `ScalarBatch` with original frozen field-number keys. Every non-time field
++Scalar families7–18 use `ScalarBatch` with original frozen field-number keys. Every non-time field
+ has exactly one `ScalarColumn`; missing, duplicate, extra or incompatible storage is rejected.
+ Unsigned/bool values are packed integers, signed credit values are zigzag, and doubles are packed
+ fixed64 IEEE bits (including negative zero, subnormals, infinities and NaN payloads). Per-field
+@@ -67,6 +66,19 @@ Nested column framing has512B wire-bound slack. Scalar flush reservation covers
+ expansion even for one-byte values; the third CBFC dictionary is lazy and fully charged. These
+ changes reuse the same owner/failure/order paths as the first six families. Test/replay-only Python
+ raw-value probes validate the whole archive first and never participate in production analysis.
++Lifecycle uses explicit first_time_ns/delta_ns columns and rejects ps column data; other scalar
++families reject nonzero ns columns. Its original ownerNode/ownerSequence and enum validation stay
++active. Signed before/delta/after retain INT64_MIN and full range. Rerouting uses the original
++sentinel-to-presence mapping, preserving explicit0, ownership and LastAck values. Occupancy retains
++all four stages/labels and counters. A private owned reconstruction row projects back into the
++existing native serializer; production append continues to borrow only synchronously. Up to26
++column slots and four independently owned label dictionaries join the same budget. Original
++lifecycle and occupancy summaries, sampling and ledger code remain outside raw encoding.
++
++Legacy native rerouting CSV does not escape delimiter-bearing labels. Its behavior is unchanged;
++ordinary representable labels compare directly against native CSV, while comma/newline labels use
++the existing v1 Python export as the exact CSV reference, with strict original binary fields.
++
+ 
+ 
+ The writer's execution-owner ledger includes retained chunk capacity plus terminator, the batch
+@@ -105,6 +117,6 @@ staged publication and the existing manifest/footer checks. No checksum or durab
+ is added. Exact v1/CSV bytes remain stable; 3/3 binary block boundaries can vary with pressure.
+ 
+ Validation and measured limits are recorded per ticket under
+-`doc/implementation/protobuf-all-family-batch-02.md`, `protobuf-all-family-batch-03.md`, `protobuf-all-family-batch-04.md`, `protobuf-all-family-batch-05.md` and
+-`doc/benchmarks/protobuf-all-family-batch/`. Whole-case all-family coverage, four-mode
++`doc/implementation/protobuf-all-family-batch-02.md`, `protobuf-all-family-batch-03.md`, `protobuf-all-family-batch-04.md`, `protobuf-all-family-batch-05.md`, `protobuf-all-family-batch-06.md` and
++`doc/benchmarks/protobuf-all-family-batch/`. Four-mode
+ acceptance and the final collection CPU/space comparison belong to later tickets.
+diff --git a/scratch/ns-3-ub-tools b/scratch/ns-3-ub-tools
+index 3db012218..54a23217a 160000
+--- a/scratch/ns-3-ub-tools
++++ b/scratch/ns-3-ub-tools
+@@ -1 +1 @@
+-Subproject commit 3db0122180914c76681975ef5761d21900cfe7a9
++Subproject commit 54a23217a02c3e130c2b962a6851dc3e61d867b1
+diff --git a/src/unified-bus/model/trace/ub-trace-batch.cc b/src/unified-bus/model/trace/ub-trace-batch.cc
+index 5ff09d825..c1307ce5d 100644
+--- a/src/unified-bus/model/trace/ub-trace-batch.cc
++++ b/src/unified-bus/model/trace/ub-trace-batch.cc
+@@ -76,7 +76,9 @@ WithRecord(UbTraceKind kind, const void* record, Function function)
+         return function(*static_cast<const UbQueueTraceRecord*>(record));
+     default:
+         return trace_detail::WithScalarKind(kind, [&](auto type) {
+-            using R = typename decltype(type)::type;
++            using Storage = typename decltype(type)::type;
++            using R = std::remove_cvref_t<decltype(trace_detail::OriginalScalarRecord(
++                std::declval<const Storage&>()))>;
+             return function(*static_cast<const R*>(record));
+         });
+     }
+@@ -255,7 +257,7 @@ template <typename Record>
+ uint64_t
+ RawSize(const Record& row)
+ {
+-    uint64_t size = NonzeroSize(static_cast<uint64_t>(row.timePs));
++    uint64_t size = NonzeroSize(static_cast<uint64_t>(trace_detail::ScalarTime(row)));
+     trace_detail::VisitScalarFields(row, [&](unsigned field, const auto& value) {
+         using V = std::decay_t<decltype(value)>;
+         if constexpr (IsOptional<V>)
+@@ -408,7 +410,7 @@ struct UbTraceBatchEncoder::Impl
+     std::size_t heap{0};
+     std::size_t dictionaryWireBytes{0};
+     std::array<std::string, 10> columns;
+-    std::unique_ptr<std::array<std::string, 12>> extraColumns;
++    std::unique_ptr<std::array<std::string, 16>> extraColumns;
+     std::unordered_map<std::string, uint32_t> events, sources;
+     std::vector<const std::string*> eventKeys, sourceKeys;
+ 
+@@ -418,7 +420,7 @@ struct UbTraceBatchEncoder::Impl
+         std::vector<const std::string*> keys;
+     };
+ 
+-    std::unique_ptr<Dictionary> reasons; // Only CBFC has a third text field.
++    std::array<std::unique_ptr<Dictionary>, 2> extraDictionaries;
+ 
+     std::size_t Memory() const
+     {
+@@ -455,7 +457,7 @@ struct UbTraceBatchEncoder::Impl
+     {
+         if (column >= columns.size() && !extraColumns)
+         {
+-            extraColumns = std::make_unique<std::array<std::string, 12>>();
++            extraColumns = std::make_unique<std::array<std::string, 16>>();
+             heap += sizeof(*extraColumns);
+         }
+         auto& bytes =
+@@ -481,7 +483,10 @@ struct UbTraceBatchEncoder::Impl
+     const std::vector<const std::string*>& Keys(unsigned group) const
+     {
+         static const std::vector<const std::string*> empty;
+-        return group == 0 ? eventKeys : group == 1 ? sourceKeys : reasons ? reasons->keys : empty;
++        return group == 0                        ? eventKeys
++               : group == 1                      ? sourceKeys
++               : extraDictionaries.at(group - 2) ? extraDictionaries.at(group - 2)->keys
++                                                 : empty;
+     }
+ 
+     uint32_t ScalarLabel(unsigned group, const std::string& label)
+@@ -490,20 +495,21 @@ struct UbTraceBatchEncoder::Impl
+         {
+             return Label(label, group == 0);
+         }
+-        if (!reasons)
++        auto& dictionary = extraDictionaries.at(group - 2);
++        if (!dictionary)
+         {
+-            reasons = std::make_unique<Dictionary>();
++            dictionary = std::make_unique<Dictionary>();
+             heap += sizeof(Dictionary);
+         }
+-        return Intern(reasons->values, reasons->keys, label);
++        return Intern(dictionary->values, dictionary->keys, label);
+     }
+ 
+     template <typename Value>
+-    void AddScalar(unsigned field, const Value& value)
++    void AddScalar(unsigned field, const Value& value, UbTraceKind kind)
+     {
+         if constexpr (std::is_same_v<Value, std::string>)
+         {
+-            Add(field, ScalarLabel(field - 2, value));
++            Add(field, ScalarLabel(trace_detail::ScalarLabelGroup(kind, field), value));
+         }
+         else if constexpr (std::is_same_v<Value, double>)
+         {
+@@ -549,7 +555,7 @@ UbTraceBatchEncoder::Supports(UbTraceKind kind)
+     return kind == UbTraceKind::PORT || kind == UbTraceKind::QUEUE || kind == UbTraceKind::TASK ||
+            kind == UbTraceKind::PACKET || kind == UbTraceKind::ALL_PACKET ||
+            kind == UbTraceKind::TPG_PHASE ||
+-           (kind >= UbTraceKind::PFC && kind <= UbTraceKind::TP_DEBUG);
++           (kind >= UbTraceKind::PFC && kind <= UbTraceKind::RELIABLE_REROUTING_OCCUPANCY);
+ }
+ 
+ UbTraceBatchEncoder::UbTraceBatchEncoder(UbTraceKind kind)
+@@ -577,7 +583,8 @@ UbTraceBatchEncoder::FlushBound() const
+     // WireBound <= retained allocation +128: dictionaries include node overhead.
+     // Sparse zero-node paths can expand considerably when reconstructed as native
+     // hops for the original-message fallback. Reserve that scratch before flush.
+-    const bool scalar = m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::TP_DEBUG;
++    const bool scalar =
++        m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::RELIABLE_REROUTING_OCCUPANCY;
+     const auto factor = m_kind == UbTraceKind::ALL_PACKET ? 96 : scalar ? 32 : 16;
+     return m_impl ? factor * m_impl->Memory() + (scalar ? 8192 : 4096) : 0;
+ }
+@@ -602,7 +609,8 @@ UbTraceBatchEncoder::AppendBound(const void* record) const
+     // Old-block flush, geometric column growth, incoming labels, and the next
+     // flush reservation are covered before allocating. A single over-budget
+     // operation is drained synchronously rather than retained.
+-    const bool scalar = m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::TP_DEBUG;
++    const bool scalar =
++        m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::RELIABLE_REROUTING_OCCUPANCY;
+     const auto factor = m_kind == UbTraceKind::ALL_PACKET ? 192 : scalar ? 64 : 32;
+     return factor * (RetainedBytes() + variable + 1024);
+ }
+@@ -650,7 +658,8 @@ std::string
+ UbTraceBatchEncoder::Append(const void* record)
+ {
+     m_peak = RetainedBytes();
+-    const auto time = WithRecord(m_kind, record, [](const auto& row) { return row.timePs; });
++    const auto time =
++        WithRecord(m_kind, record, [](const auto& row) { return trace_detail::ScalarTime(row); });
+     const auto port = WithRecord(m_kind, record, [](const auto& row) -> uint32_t {
+         using R = std::decay_t<decltype(row)>;
+         if constexpr (std::is_same_v<R, UbPortTraceRecord> || std::is_same_v<R, UbQueueTraceRecord>)
+@@ -700,30 +709,34 @@ UbTraceBatchEncoder::Append(const void* record)
+         state.Add(0, Zigzag(time - state.previous));
+     }
+     state.previous = time;
+-    if (m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::TP_DEBUG)
++    if (m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::RELIABLE_REROUTING_OCCUPANCY)
+     {
+-        trace_detail::WithScalarKind(m_kind, [&](auto type) {
+-            using R = typename decltype(type)::type;
+-            const auto& row = *static_cast<const R*>(record);
+-            uint64_t mask = 0;
+-            trace_detail::VisitScalarFields(row, [&](unsigned field, const auto& value) {
+-                using V = std::decay_t<decltype(value)>;
+-                if constexpr (IsOptional<V>)
+-                {
+-                    if (value)
++        WithRecord(m_kind, record, [&](const auto& row) {
++            using R = std::decay_t<decltype(row)>;
++            if constexpr (trace_detail::IsScalarRecord<R>)
++            {
++                uint64_t mask = 0;
++                bool hasOptional = false;
++                trace_detail::VisitScalarFields(row, [&](unsigned field, const auto& value) {
++                    using V = std::decay_t<decltype(value)>;
++                    if constexpr (IsOptional<V>)
+                     {
+-                        mask |= uint64_t{1} << field;
+-                        state.AddScalar(field, *value);
++                        hasOptional = true;
++                        if (value)
++                        {
++                            mask |= uint64_t{1} << field;
++                            state.AddScalar(field, *value, m_kind);
++                        }
+                     }
+-                }
+-                else
++                    else
++                    {
++                        state.AddScalar(field, value, m_kind);
++                    }
++                });
++                if (hasOptional)
+                 {
+-                    state.AddScalar(field, value);
++                    state.Add(1, mask);
+                 }
+-            });
+-            if constexpr (R::KIND == UbTraceKind::CBFC)
+-            {
+-                state.Add(1, mask);
+             }
+         });
+     }
+@@ -884,19 +897,22 @@ UbTraceBatchEncoder::Flush()
+     std::string body;
+ #ifdef UB_HAVE_PROTOBUF_TRACE
+     auto& state = *m_impl;
+-    const bool scalar = m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::TP_DEBUG;
++    const bool scalar =
++        m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::RELIABLE_REROUTING_OCCUPANCY;
+     body.reserve(state.WireBound(scalar ? 512 : 128));
+     if (scalar)
+     {
+         using B = openusim::trace::ScalarBatch;
+         using C = openusim::trace::ScalarColumn;
+-        Scalar(body, B::kFirstTimePsFieldNumber, Zigzag(state.first));
+-        Packed(body, B::kDeltaPsFieldNumber, state.Column(0));
++        Scalar(body,
++               m_kind == UbTraceKind::LIFECYCLE ? B::kFirstTimeNsFieldNumber
++                                                : B::kFirstTimePsFieldNumber,
++               Zigzag(state.first));
++        Packed(body,
++               m_kind == UbTraceKind::LIFECYCLE ? B::kDeltaNsFieldNumber : B::kDeltaPsFieldNumber,
++               state.Column(0));
+         Scalar(body, B::kCountFieldNumber, state.count);
+-        if (m_kind == UbTraceKind::CBFC)
+-        {
+-            Packed(body, B::kPresenceFieldNumber, state.Column(1));
+-        }
++        Packed(body, B::kPresenceFieldNumber, state.Column(1));
+         trace_detail::WithScalarKind(m_kind, [&](auto type) {
+             using R = typename decltype(type)::type;
+             R row;
+@@ -907,7 +923,8 @@ UbTraceBatchEncoder::Flush()
+                 if constexpr (std::is_same_v<V, std::string> ||
+                               std::is_same_v<V, std::optional<std::string>>)
+                 {
+-                    for (const auto* key : state.Keys(field - 2))
++                    for (const auto* key :
++                         state.Keys(trace_detail::ScalarLabelGroup(m_kind, field)))
+                     {
+                         Text(column, C::kDictionaryFieldNumber, *key);
+                     }
+@@ -1083,23 +1100,25 @@ UbTraceBatchEncoder::Flush()
+                      "batch",
+                      "",
+                      "Scalar columns");
+-        std::array<const openusim::trace::ScalarColumn*, 22> columns{};
++        std::array<const openusim::trace::ScalarColumn*, 26> columns{};
+         for (const auto& column : batch.columns())
+         {
+             columns.at(column.field_number()) = &column;
+         }
+         trace_detail::WithScalarKind(m_kind, [&](auto type) {
+             using R = typename decltype(type)::type;
+-            std::array<unsigned, 22> indices{};
+-            int64_t time = batch.first_time_ps();
++            std::array<unsigned, 26> indices{};
++            int64_t time =
++                m_kind == UbTraceKind::LIFECYCLE ? batch.first_time_ns() : batch.first_time_ps();
+             for (uint32_t i = 0; i < state.count; ++i)
+             {
+                 if (i)
+                 {
+-                    time += batch.delta_ps(i - 1);
++                    time += m_kind == UbTraceKind::LIFECYCLE ? batch.delta_ns(i - 1)
++                                                             : batch.delta_ps(i - 1);
+                 }
+                 R row;
+-                row.timePs = time;
++                trace_detail::ScalarTime(row) = time;
+                 trace_detail::VisitScalarFields(row, [&](unsigned field, auto& value) {
+                     using V = std::decay_t<decltype(value)>;
+                     if constexpr (IsOptional<V>)
+@@ -1116,7 +1135,8 @@ UbTraceBatchEncoder::Flush()
+                     }
+                 });
+                 uint64_t ignored = 0;
+-                frames += Raw(EncodeTraceProtobuf(row, ignored));
++                frames +=
++                    Raw(EncodeTraceProtobuf(trace_detail::OriginalScalarRecord(row), ignored));
+             }
+         });
+     }
+diff --git a/src/unified-bus/model/trace/ub-trace-scalar-fields.h b/src/unified-bus/model/trace/ub-trace-scalar-fields.h
+index 747ec094f..445488e79 100644
+--- a/src/unified-bus/model/trace/ub-trace-scalar-fields.h
++++ b/src/unified-bus/model/trace/ub-trace-scalar-fields.h
+@@ -4,6 +4,9 @@
+ 
+ #include "ub-trace-records.h"
+ 
++#include "ns3/ub-lifecycle-trace.h"
++#include "ns3/ub-reliable-rerouting.h"
++
+ #include <type_traits>
+ #ifdef UB_HAVE_PROTOBUF_TRACE
+ #include "ub-trace.pb.h"
+@@ -11,12 +14,112 @@
+ 
+ namespace utils::trace_detail
+ {
++// Only selected-raw reconstruction and collection tests need owned observations.
++// Production append still borrows the unchanged native callback record.
++template <typename Event, UbTraceKind Kind>
++struct OwnedScalarObservation
++{
++    static constexpr UbTraceKind KIND = Kind;
++    int64_t timePs{};
++    Event value{};
++};
++
++using OwnedReroutingRecord =
++    OwnedScalarObservation<ns3::UbReliableReroutingEvent, UbTraceKind::RELIABLE_REROUTING>;
++using OwnedOccupancyRecord = OwnedScalarObservation<ns3::UbRecoveryOccupancyEvent,
++                                                    UbTraceKind::RELIABLE_REROUTING_OCCUPANCY>;
++
++template <typename Record>
++auto&
++ScalarTime(Record& row)
++{
++    if constexpr (std::is_same_v<std::remove_cv_t<Record>, ns3::UbLifecycleTraceRecord>)
++    {
++        return row.timeNs;
++    }
++    else
++    {
++        return row.timePs;
++    }
++}
++
++template <typename Record>
++const Record&
++OriginalScalarRecord(const Record& row)
++{
++    return row;
++}
++
++template <typename Event, UbTraceKind Kind>
++auto
++OriginalScalarRecord(const OwnedScalarObservation<Event, Kind>& row)
++{
++    if constexpr (Kind == UbTraceKind::RELIABLE_REROUTING)
++    {
++        return UbReliableReroutingTraceRecord{row.timePs, row.value};
++    }
++    else
++    {
++        return UbRecoveryOccupancyTraceRecord{row.timePs, row.value};
++    }
++}
++
++inline unsigned
++ScalarLabelGroup(UbTraceKind kind, unsigned field)
++{
++    if (kind == UbTraceKind::RELIABLE_REROUTING)
++    {
++        return field == 4 ? 0 : 1; // event, owner
++    }
++    if (kind == UbTraceKind::RELIABLE_REROUTING_OCCUPANCY)
++    {
++        switch (field)
++        {
++        case 4:
++            return 0; // stage
++        case 9:
++            return 1; // state
++        case 10:
++            return 2; // event
++        case 11:
++            return 3; // source
++        default:
++            throw UbTraceFailure(UbTraceStatus::Error(UbTraceCode::CONFIG,
++                                                      "batch",
++                                                      "",
++                                                      "Unmapped occupancy label field"));
++        }
++    }
++    return field - 2;
++}
++
++template <typename Field, typename Function>
++void
++VisitReroutingOptional(Field& field, unsigned number, Function function)
++{
++    std::optional<uint32_t> value;
++    if (field != ns3::UB_REROUTING_NO_OUTPUT)
++    {
++        value = field;
++    }
++    function(number, value);
++    if constexpr (!std::is_const_v<Field>)
++    {
++        field = value.value_or(ns3::UB_REROUTING_NO_OUTPUT);
++    }
++}
++
+ #ifdef UB_HAVE_PROTOBUF_TRACE
+ #define UB_SCALAR_FIELD(proto, member, token, number)                                              \
+     static_assert(openusim::trace::proto::k##token##FieldNumber == number);                        \
+     function(number, row.member)
++#define UB_SENTINEL_FIELD(proto, member, token, number)                                            \
++    static_assert(openusim::trace::proto::k##token##FieldNumber == number);                        \
++    VisitReroutingOptional(row.member, number, function)
+ #else
+ #define UB_SCALAR_FIELD(proto, member, token, number) function(number, row.member)
++#define UB_SENTINEL_FIELD(proto, member, token, number)                                            \
++    VisitReroutingOptional(row.member, number, function)
+ #endif
+ 
+ // Mapped from the existing typed EncodeTraceProtobuf setters. The same bindings
+@@ -121,13 +224,79 @@ VisitScalarFields(Record& row, Function function)
+         UB_SCALAR_FIELD(TpDebugRecord, ackQueueLen, AckQueueLen, 13);
+         UB_SCALAR_FIELD(TpDebugRecord, cnpQueueLen, CnpQueueLen, 14);
+     }
++    else if constexpr (std::is_same_v<R, ns3::UbLifecycleTraceRecord>)
++    {
++        UB_SCALAR_FIELD(LifecycleRecord, ownerNode, OwnerNode, 2);
++        UB_SCALAR_FIELD(LifecycleRecord, ownerSequence, OwnerSequence, 3);
++        UB_SCALAR_FIELD(LifecycleRecord, recordType, RecordType, 4);
++        UB_SCALAR_FIELD(LifecycleRecord, resourceKind, ResourceKind, 5);
++        UB_SCALAR_FIELD(LifecycleRecord, localId, LocalId, 6);
++        UB_SCALAR_FIELD(LifecycleRecord, generation, Generation, 7);
++        UB_SCALAR_FIELD(LifecycleRecord, subjectKind, SubjectKind, 8);
++        UB_SCALAR_FIELD(LifecycleRecord, subjectId, SubjectId, 9);
++        UB_SCALAR_FIELD(LifecycleRecord, event, Event, 10);
++        UB_SCALAR_FIELD(LifecycleRecord, before, Before, 11);
++        UB_SCALAR_FIELD(LifecycleRecord, delta, Delta, 12);
++        UB_SCALAR_FIELD(LifecycleRecord, after, After, 13);
++        UB_SCALAR_FIELD(LifecycleRecord, outcome, Outcome, 14);
++        UB_SCALAR_FIELD(LifecycleRecord, reason, Reason, 15);
++        UB_SCALAR_FIELD(LifecycleRecord, site, SiteId, 16);
++    }
++    else if constexpr (TraceKindFor<R> == UbTraceKind::RELIABLE_REROUTING)
++    {
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.nodeId, NodeId, 2);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.portId, PortId, 3);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.event, Event, 4);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.attemptId, AttemptId, 5);
++        UB_SENTINEL_FIELD(ReliableReroutingRecord, value.oldOutput, OldOutput, 6);
++        UB_SENTINEL_FIELD(ReliableReroutingRecord, value.newOutput, NewOutput, 7);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.retryPackets, RetryPackets, 8);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.retryBytes, RetryBytes, 9);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.pendingPackets, PendingPackets, 10);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.pendingBytes, PendingBytes, 11);
++        UB_SENTINEL_FIELD(ReliableReroutingRecord, value.sourceNode, SourceNode, 12);
++        UB_SENTINEL_FIELD(ReliableReroutingRecord, value.sourcePort, SourcePort, 13);
++        UB_SENTINEL_FIELD(ReliableReroutingRecord, value.destinationNode, DestinationNode, 14);
++        UB_SENTINEL_FIELD(ReliableReroutingRecord, value.destinationPort, DestinationPort, 15);
++        UB_SENTINEL_FIELD(ReliableReroutingRecord, value.receiveNext, ReceiveNext, 16);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.copy, Copy, 17);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.owner, Owner, 18);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.processingPackets, ProcessingPackets, 19);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.inFlightPackets, InFlightPackets, 20);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.inFlightBytes, InFlightBytes, 21);
++        UB_SCALAR_FIELD(ReliableReroutingRecord,
++                        value.failedEgressPackets,
++                        FailedEgressPackets,
++                        22);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.failedEgressBytes, FailedEgressBytes, 23);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.recoveryVoqPackets, RecoveryVoqPackets, 24);
++        UB_SCALAR_FIELD(ReliableReroutingRecord, value.recoveryVoqBytes, RecoveryVoqBytes, 25);
++    }
++    else if constexpr (TraceKindFor<R> == UbTraceKind::RELIABLE_REROUTING_OCCUPANCY)
++    {
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord, value.nodeId, NodeId, 2);
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord, value.portId, FailedPort, 3);
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord, value.stage, Stage, 4);
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord, value.occupancy.packets, Packets, 5);
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord, value.occupancy.bytes, Bytes, 6);
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord,
++                        value.occupancy.peakPackets,
++                        PeakPackets,
++                        7);
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord, value.occupancy.peakBytes, PeakBytes, 8);
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord, value.state, State, 9);
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord, value.event, Event, 10);
++        UB_SCALAR_FIELD(ReliableReroutingOccupancyRecord, value.source, Source, 11);
++    }
+ }
+ 
+ #undef UB_SCALAR_FIELD
++#undef UB_SENTINEL_FIELD
+ 
+ template <typename Record>
+ inline constexpr bool IsScalarRecord =
+-    Record::KIND >= UbTraceKind::PFC && Record::KIND <= UbTraceKind::TP_DEBUG;
++    TraceKindFor<Record> >= UbTraceKind::PFC &&
++    TraceKindFor<Record> <= UbTraceKind::RELIABLE_REROUTING_OCCUPANCY;
+ 
+ template <typename Function>
+ auto
+@@ -153,6 +322,12 @@ WithScalarKind(UbTraceKind kind, Function function)
+         return function(std::type_identity<UbCaqmSenderTraceRecord>{});
+     case UbTraceKind::TP_DEBUG:
+         return function(std::type_identity<UbTpDebugTraceRecord>{});
++    case UbTraceKind::LIFECYCLE:
++        return function(std::type_identity<ns3::UbLifecycleTraceRecord>{});
++    case UbTraceKind::RELIABLE_REROUTING:
++        return function(std::type_identity<OwnedReroutingRecord>{});
++    case UbTraceKind::RELIABLE_REROUTING_OCCUPANCY:
++        return function(std::type_identity<OwnedOccupancyRecord>{});
+     default:
+         throw UbTraceFailure(UbTraceStatus::Error(UbTraceCode::CONFIG,
+                                                   "batch",
+diff --git a/src/unified-bus/proto/ub-trace-batch.proto b/src/unified-bus/proto/ub-trace-batch.proto
+index 3b11b0960..5601af2cf 100644
+--- a/src/unified-bus/proto/ub-trace-batch.proto
++++ b/src/unified-bus/proto/ub-trace-batch.proto
+@@ -118,4 +118,6 @@ message ScalarBatch {
+   uint32 count = 3;
+   repeated uint64 presence = 4 [packed = true]; // bit = original optional field number
+   repeated ScalarColumn columns = 5;
++  sint64 first_time_ns = 6; // Lifecycle only; ps columns must be unused.
++  repeated sint64 delta_ns = 7 [packed = true];
+ }
+diff --git a/src/unified-bus/test/ub-protobuf-trace-test.cc b/src/unified-bus/test/ub-protobuf-trace-test.cc
+index 00528b0e0..d21a78139 100644
+--- a/src/unified-bus/test/ub-protobuf-trace-test.cc
++++ b/src/unified-bus/test/ub-protobuf-trace-test.cc
+@@ -716,26 +716,38 @@ class UbReroutingTraceValuesTest : public TestCase
+ 
+     void DoRun() override
+     {
++        const char* requested = std::getenv("UB_PROTOBUF_TERMINAL_REPETITIONS");
++        const auto repetitions = requested ? std::stoul(requested) : 1;
++        NS_TEST_ASSERT_MSG_EQ((repetitions >= 1 && repetitions <= 2048),
++                              true,
++                              "Bounded callback repetitions");
++        if (repetitions < 1 || repetitions > 2048)
++        {
++            return;
++        }
+         UbUtils::Get()->Destroy();
+         UbUtils::FinalizeTrace();
+         StringValue oldFormat;
+-        BooleanValue oldMaster, oldPacket;
++        BooleanValue oldMaster, oldPacket, oldBatch;
+         GlobalValue::GetValueByName("UB_TRACE_FORMAT", oldFormat);
++        GlobalValue::GetValueByName("UB_TRACE_BATCH_DEVELOPMENT", oldBatch);
+         GlobalValue::GetValueByName("UB_TRACE_ENABLE", oldMaster);
+         GlobalValue::GetValueByName("UB_PACKET_TRACE_ENABLE", oldPacket);
+         const char* destination = std::getenv("UB_PROTOBUF_REROUTING_OUTPUT");
+         const auto root = destination ? std::filesystem::path(destination)
+                                       : std::filesystem::path(CreateTempDirFilename("rerouting"));
+-        for (const std::string format : {"csv", "protobuf"})
++        for (const std::string format : {"csv", "protobuf", "protobuf-batch"})
+         {
+-            if (format == "protobuf" &&
++            if (format != "csv" &&
+                 (!UbTraceRecorder::ProtobufAvailable() || std::getenv("UB_REROUTING_CSV_BASELINE")))
+             {
+                 continue;
+             }
+             const auto caseDir = root / format;
+             std::filesystem::create_directories(caseDir / "runlog");
+-            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue(format));
++            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue(format == "csv" ? "csv" : "protobuf"));
++            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT",
++                              BooleanValue(format == "protobuf-batch"));
+             GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(false));
+             GlobalValue::Bind("UB_PACKET_TRACE_ENABLE", BooleanValue(true));
+             UbUtils::SetTracePathForTest(caseDir.string());
+@@ -775,11 +787,16 @@ class UbReroutingTraceValuesTest : public TestCase
+                 false,
+                 "Packet gate also suppresses CSV output");
+             GlobalValue::Bind("UB_PACKET_TRACE_ENABLE", BooleanValue(true));
+-            UbUtils::ReliableReroutingNotify(record);
+-            record.event = "ownership_transfer";
+-            record.oldOutput = UB_REROUTING_NO_OUTPUT;
+-            record.newOutput = UB_REROUTING_NO_OUTPUT;
+-            UbUtils::ReliableReroutingNotify(record);
++            const auto original = record;
++            for (unsigned repetition = 0; repetition < repetitions; ++repetition)
++            {
++                record = original;
++                UbUtils::ReliableReroutingNotify(record);
++                record.event = "ownership_transfer";
++                record.oldOutput = UB_REROUTING_NO_OUTPUT;
++                record.newOutput = UB_REROUTING_NO_OUTPUT;
++                UbUtils::ReliableReroutingNotify(record);
++            }
+             GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(false));
+             GlobalValue::Bind("UB_PACKET_TRACE_ENABLE", BooleanValue(false));
+             for (uint32_t index = 0; index < static_cast<uint32_t>(UbRecoveryStage::COUNT); ++index)
+@@ -793,7 +810,10 @@ class UbReroutingTraceValuesTest : public TestCase
+                 occupancy.event = "voq_handoff";
+                 occupancy.source = "failed_egress";
+                 occupancy.occupancy = {0, UINT64_MAX, UINT64_MAX, UINT64_MAX};
+-                UbUtils::ReliableReroutingOccupancyNotify(occupancy, false);
++                for (unsigned repetition = 0; repetition < repetitions; ++repetition)
++                {
++                    UbUtils::ReliableReroutingOccupancyNotify(occupancy, false);
++                }
+                 occupancy.event = "summary";
+                 UbUtils::ReliableReroutingOccupancyNotify(occupancy, true);
+             }
+@@ -806,6 +826,7 @@ class UbReroutingTraceValuesTest : public TestCase
+                                   "Summary remains CSV independently of raw format and gates");
+         }
+         GlobalValue::Bind("UB_TRACE_FORMAT", oldFormat);
++        GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT", oldBatch);
+         GlobalValue::Bind("UB_TRACE_ENABLE", oldMaster);
+         GlobalValue::Bind("UB_PACKET_TRACE_ENABLE", oldPacket);
+         UbUtils::SetTracePathForTest("");
+@@ -822,6 +843,15 @@ class UbLifecycleTraceValuesTest : public TestCase
+ 
+     void DoRun() override
+     {
++        const char* requested = std::getenv("UB_PROTOBUF_TERMINAL_REPETITIONS");
++        const auto repetitions = requested ? std::stoul(requested) : 1;
++        NS_TEST_ASSERT_MSG_EQ((repetitions >= 1 && repetitions <= 2048),
++                              true,
++                              "Bounded callback repetitions");
++        if (repetitions < 1 || repetitions > 2048)
++        {
++            return;
++        }
+         // Reuse the summary record shape from UbLifecycleTraceBatchEncodingTest.
+         UbLifecycleTraceRecord first{10,
+                                      7,
+@@ -853,8 +883,9 @@ class UbLifecycleTraceValuesTest : public TestCase
+         const char* destination = std::getenv("UB_PROTOBUF_LIFECYCLE_OUTPUT");
+         const auto root = destination ? std::filesystem::path(destination)
+                                       : std::filesystem::path(CreateTempDirFilename("lifecycle"));
+-        for (const auto format : {UbTraceFormat::CSV, UbTraceFormat::PROTOBUF})
++        for (const std::string encoding : {"csv", "protobuf", "protobuf-batch"})
+         {
++            const auto format = encoding == "csv" ? UbTraceFormat::CSV : UbTraceFormat::PROTOBUF;
+             if (format == UbTraceFormat::PROTOBUF && !UbTraceRecorder::ProtobufAvailable())
+             {
+                 continue;
+@@ -862,8 +893,8 @@ class UbLifecycleTraceValuesTest : public TestCase
+             UbTraceRecorder recorder;
+             UbTraceConfig config;
+             config.format = format;
+-            config.outputRoot =
+-                (root / (format == UbTraceFormat::CSV ? "csv" : "protobuf") / "runlog").string();
++            config.batchedProtobuf = encoding == "protobuf-batch";
++            config.outputRoot = (root / encoding / "runlog").string();
+             auto status = recorder.Initialize(config);
+             NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+             const auto handle = recorder.GetStream<UbLifecycleTraceRecord>({7, {}, {}, {}});
+@@ -881,7 +912,10 @@ class UbLifecycleTraceValuesTest : public TestCase
+                     NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(result), true, result.message);
+                 });
+             UbLifecycleTrace::PrepareOwner(7);
+-            UbLifecycleTrace::EmitBatch({first, second});
++            for (unsigned repetition = 0; repetition < repetitions; ++repetition)
++            {
++                UbLifecycleTrace::EmitBatch({first, second});
++            }
+             // A real simulator destroy callback must be observed before the caller finalizes.
+             Simulator::ScheduleDestroy([last] { UbLifecycleTrace::Emit(last); });
+             Simulator::Run();
+@@ -893,7 +927,7 @@ class UbLifecycleTraceValuesTest : public TestCase
+                                   finished.status.message);
+             NS_TEST_ASSERT_MSG_EQ(finished.value.size(), 1u, "One lazy owner stream");
+             NS_TEST_ASSERT_MSG_EQ(finished.value.front().recordCount,
+-                                  3u,
++                                  2 * repetitions + 1,
+                                   "Destroy callback retained");
+             const auto path =
+                 std::filesystem::path(config.outputRoot) / finished.value.front().path;
+@@ -924,10 +958,13 @@ class UbLifecycleTraceValuesTest : public TestCase
+             {
+                 std::ifstream input(actualPath);
+                 const std::string actual((std::istreambuf_iterator<char>(input)), {});
+-                const std::string expected = std::string(UbLifecycleTrace::GetRecordHeader()) +
+-                                             '\n' + UbLifecycleTrace::EncodeRecord(first) + '\n' +
+-                                             UbLifecycleTrace::EncodeRecord(second) + '\n' +
+-                                             UbLifecycleTrace::EncodeRecord(last) + '\n';
++                std::string expected = std::string(UbLifecycleTrace::GetRecordHeader()) + '\n';
++                for (unsigned repetition = 0; repetition < repetitions; ++repetition)
++                {
++                    expected += UbLifecycleTrace::EncodeRecord(first) + '\n' +
++                                UbLifecycleTrace::EncodeRecord(second) + '\n';
++                }
++                expected += UbLifecycleTrace::EncodeRecord(last) + '\n';
+                 NS_TEST_ASSERT_MSG_EQ(actual, expected, "Existing lifecycle encoder is the oracle");
+             }
+             recorder.Release();
+@@ -967,56 +1004,71 @@ class UbLifecycleRunnerTeardownTest : public TestCase
+         {
+             return;
+         }
+-        auto* runtime = UbUtils::Get();
+-        runtime->Destroy();
+-        UbUtils::FinalizeTrace();
+-        StringValue oldFormat, oldLevel;
+-        BooleanValue oldEnable;
+-        GlobalValue::GetValueByName("UB_TRACE_FORMAT", oldFormat);
+-        GlobalValue::GetValueByName("UB_LIFECYCLE_TRACE_LEVEL", oldLevel);
+-        GlobalValue::GetValueByName("UB_TRACE_ENABLE", oldEnable);
+-        const auto oldPath = runtime->g_config_path;
+-        GlobalValue::Bind("UB_TRACE_FORMAT", StringValue("protobuf"));
+-        GlobalValue::Bind("UB_LIFECYCLE_TRACE_LEVEL", StringValue("DETAIL"));
+-        GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
+-        const std::filesystem::path caseDir = CreateTempDirFilename("lifecycle-runner");
+-        std::filesystem::create_directories(caseDir);
+-        runtime->g_config_path = (caseDir / "network_attribute.txt").string();
+-        runtime->CreateTraceDir();
+-        UbLifecycleTraceRecord record;
+-        record.ownerNode = 7;
+-        record.ownerSequence = 1;
+-        Simulator::ScheduleDestroy([record] { UbLifecycleTrace::Emit(record); });
+-        Simulator::Run();
+-        runtime->Destroy();
+-        const auto root = caseDir / "runlog/protobuf";
+-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(root / "manifest.json"),
+-                              false,
+-                              "Destroy must leave recorder live for simulator callbacks");
+-        Simulator::Destroy();
+-        UbUtils::FinalizeTrace();
+-        const auto path = root / "LifecycleTrace_node_7.pbtrace";
+-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(path), true, "Destroy callback was recorded");
+-        const auto size = std::filesystem::file_size(path);
+-        const auto modified = std::filesystem::last_write_time(path);
+-        const auto manifestTime = std::filesystem::last_write_time(root / "manifest.json");
+-        UbUtils::FinalizeTrace();
+-        runtime->Destroy();
+-        UbLifecycleTrace::Emit(
+-            record); // Reset trace level prevents disconnected callbacks reopening.
+-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::file_size(path), size, "No post-finalize records");
+-        NS_TEST_ASSERT_MSG_EQ((std::filesystem::last_write_time(path) == modified),
+-                              true,
+-                              "No repeated writes");
+-        NS_TEST_ASSERT_MSG_EQ(
+-            (std::filesystem::last_write_time(root / "manifest.json") == manifestTime),
+-            true,
+-            "No repeated manifest publication");
+-        GlobalValue::Bind("UB_TRACE_FORMAT", oldFormat);
+-        GlobalValue::Bind("UB_LIFECYCLE_TRACE_LEVEL", oldLevel);
+-        GlobalValue::Bind("UB_TRACE_ENABLE", oldEnable);
+-        runtime->g_config_path = oldPath;
+-        UbUtils::SetTracePathForTest("");
++        for (const bool batch : {false, true})
++        {
++            auto* runtime = UbUtils::Get();
++            runtime->Destroy();
++            UbUtils::FinalizeTrace();
++            StringValue oldFormat, oldLevel;
++            BooleanValue oldEnable, oldBatch;
++            GlobalValue::GetValueByName("UB_TRACE_FORMAT", oldFormat);
++            GlobalValue::GetValueByName("UB_TRACE_BATCH_DEVELOPMENT", oldBatch);
++            GlobalValue::GetValueByName("UB_LIFECYCLE_TRACE_LEVEL", oldLevel);
++            GlobalValue::GetValueByName("UB_TRACE_ENABLE", oldEnable);
++            const auto oldPath = runtime->g_config_path;
++            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue("protobuf"));
++            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT", BooleanValue(batch));
++            GlobalValue::Bind("UB_LIFECYCLE_TRACE_LEVEL", StringValue("DETAIL"));
++            GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
++            const auto* destination = std::getenv("UB_PROTOBUF_TEARDOWN_OUTPUT");
++            const std::string encoding = batch ? "protobuf-batch" : "protobuf";
++            const std::filesystem::path caseDir =
++                destination
++                    ? std::filesystem::path(destination) / encoding
++                    : std::filesystem::path(CreateTempDirFilename("lifecycle-runner-" + encoding));
++            std::filesystem::create_directories(caseDir);
++            runtime->g_config_path = (caseDir / "network_attribute.txt").string();
++            runtime->CreateTraceDir();
++            UbLifecycleTraceRecord record;
++            record.ownerNode = 7;
++            record.ownerSequence = 1;
++            Simulator::ScheduleDestroy([record] { UbLifecycleTrace::Emit(record); });
++            Simulator::Run();
++            runtime->Destroy();
++            const auto root = caseDir / "runlog/protobuf";
++            NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(root / "manifest.json"),
++                                  false,
++                                  "Destroy must leave recorder live for simulator callbacks");
++            Simulator::Destroy();
++            UbUtils::FinalizeTrace();
++            const auto path = root / "LifecycleTrace_node_7.pbtrace";
++            NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(path),
++                                  true,
++                                  "Destroy callback was recorded");
++            const auto size = std::filesystem::file_size(path);
++            const auto modified = std::filesystem::last_write_time(path);
++            const auto manifestTime = std::filesystem::last_write_time(root / "manifest.json");
++            UbUtils::FinalizeTrace();
++            runtime->Destroy();
++            UbLifecycleTrace::Emit(
++                record); // Reset trace level prevents disconnected callbacks reopening.
++            NS_TEST_ASSERT_MSG_EQ(std::filesystem::file_size(path),
++                                  size,
++                                  "No post-finalize records");
++            NS_TEST_ASSERT_MSG_EQ((std::filesystem::last_write_time(path) == modified),
++                                  true,
++                                  "No repeated writes");
++            NS_TEST_ASSERT_MSG_EQ(
++                (std::filesystem::last_write_time(root / "manifest.json") == manifestTime),
++                true,
++                "No repeated manifest publication");
++            GlobalValue::Bind("UB_TRACE_FORMAT", oldFormat);
++            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT", oldBatch);
++            GlobalValue::Bind("UB_LIFECYCLE_TRACE_LEVEL", oldLevel);
++            GlobalValue::Bind("UB_TRACE_ENABLE", oldEnable);
++            runtime->g_config_path = oldPath;
++            UbUtils::SetTracePathForTest("");
++        }
+     }
+ };
+ 
+diff --git a/src/unified-bus/test/ub-trace-batch-test.cc b/src/unified-bus/test/ub-trace-batch-test.cc
+index 0402b026b..ff984564f 100644
+--- a/src/unified-bus/test/ub-trace-batch-test.cc
++++ b/src/unified-bus/test/ub-trace-batch-test.cc
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: GPL-2.0-only
+ #include "ns3/test.h"
++#include "ns3/ub-reliable-rerouting.h"
+ #include "ns3/ub-trace-recorder.h"
+ #include "ns3/ub-trace-writer.h"
+ 
+@@ -123,8 +124,8 @@ class BatchRecorderBudgetTest : public ns3::TestCase
+         // Four active writers require four descriptors; LRU still covers 32 streams.
+         config.writer = {4096, 16384, 8192, 4};
+         NS_TEST_ASSERT_MSG_EQ(bool(recorder.Initialize(config)), true, "initialize");
+-        const auto unsupported = recorder.GetStream<ns3::UbLifecycleTraceRecord>({0, {}, {}, {}});
+-        NS_TEST_ASSERT_MSG_EQ(bool(unsupported.status), false, "missing families fail explicitly");
++        NS_TEST_ASSERT_MSG_EQ(UbTraceBatchEncoder::Supports(static_cast<UbTraceKind>(19)),
++                              false, "unknown families fail explicitly");
+         std::vector<UbTraceHandle<UbQueueTraceRecord>> streams;
+         for (uint32_t i = 0; i < 32; ++i)
+         {
+@@ -373,6 +374,21 @@ class VariableArrayBudgetTest : public ns3::TestCase
+         auto largeDebug = debug;
+         largeDebug.reason = std::string(300000, 'y');
+         Check(debug, largeDebug, {7, {}, 3, {}}, "scalar-debug-budget");
++        ns3::UbReliableReroutingEvent rerouting;
++        rerouting.event = "future event";
++        rerouting.oldOutput = 0;
++        auto largeRerouting = rerouting;
++        largeRerouting.owner.assign(300000, 'r');
++        Check(UbReliableReroutingTraceRecord{0, rerouting},
++              UbReliableReroutingTraceRecord{0, largeRerouting}, {}, "rerouting-budget");
++        ns3::UbRecoveryOccupancyEvent occupancy;
++        occupancy.stage = "retry";
++        occupancy.state = "RECOVERING";
++        occupancy.event = "future event";
++        auto largeOccupancy = occupancy;
++        largeOccupancy.source.assign(300000, 's');
++        Check(UbRecoveryOccupancyTraceRecord{0, occupancy},
++              UbRecoveryOccupancyTraceRecord{0, largeOccupancy}, {}, "occupancy-budget");
+     }
+ };
+ 
+diff --git a/tests/protobuf_trace/extract_typed_replay.py b/tests/protobuf_trace/extract_typed_replay.py
+index a654a3f79..3b9eeabe5 100644
+--- a/tests/protobuf_trace/extract_typed_replay.py
++++ b/tests/protobuf_trace/extract_typed_replay.py
+@@ -26,10 +26,10 @@ def extract(source, destination, count):
+     destination.mkdir(parents=True, exist_ok=False)
+     with open_trace(source) as reader:
+         kind = reader.stream.trace_kind
+-        if kind not in range(1, 16):
++        if kind not in range(1, 19):
+             raise ValueError("unsupported replay family")
+         raw_scalars = None
+-        if 7 <= kind <= 15:
++        if 7 <= kind <= 18:
+             from trace_analysis.test_scalar_probe import scalar_values
+             raw_scalars, _ = scalar_values(source, count)
+         owner = reader.stream.owner
+@@ -51,7 +51,7 @@ def extract(source, destination, count):
+                 fields = record.fields
+                 writer.writerow(_csv_fields(record))
+                 typed.write(json.dumps(fields, ensure_ascii=False, separators=(",", ":")) + "\n")
+-                binary.write(struct.pack("<q", fields["time_ps"]))
++                binary.write(struct.pack("<q", fields["time_ns" if kind == 16 else "time_ps"]))
+                 def label(name):
+                     value = fields[name].encode("utf-8")
+                     binary.write(struct.pack("<I", len(value)) + value)
+@@ -61,7 +61,7 @@ def extract(source, destination, count):
+                     binary.write(struct.pack("<B" + code, value is not None,
+                                              0 if value is None else value))
+ 
+-                if 7 <= kind <= 15:
++                if 7 <= kind <= 18:
+                     # Public fields retain their historical six-decimal view;
+                     # private replay input uses the validated unrounded message.
+                     values = raw_scalars[index]
+diff --git a/tests/protobuf_trace/run_typed_replay.py b/tests/protobuf_trace/run_typed_replay.py
+index 5850229b6..98f5ecdcf 100644
+--- a/tests/protobuf_trace/run_typed_replay.py
++++ b/tests/protobuf_trace/run_typed_replay.py
+@@ -33,6 +33,9 @@ REPLAY_STREAMS = {
+     "CaqmAck": (13, "CaqmAckTrace_node_5_tpn_9"),
+     "CaqmSender": (14, "CaqmSenderTrace_node_5_tpn_9"),
+     "TpDebug": (15, "TpDebugTrace_node_5_tpn_9"),
++    "Lifecycle": (16, "LifecycleTrace_node_7"),
++    "ReliableRerouting": (17, "reliable_rerouting"),
++    "ReliableReroutingOccupancy": (18, "reliable_rerouting_occupancy_events"),
+ }
+ 
+ 
+@@ -57,9 +60,9 @@ def run(package, tools, original, formats=("csv", "protobuf"), families=("Port",
+     source = Path(__file__).with_name("typed_record_replay.cc")
+     helper = package / "typed-record-replay"
+     compiler = ["g++", "-std=c++20", "-O3", "-Wall", "-Wextra", "-Werror",
+-                "-I" + str(ROOT / "build/include"), str(source),
++                "-isystem", str(ROOT / "build/include"), str(source),
+                 "-L" + str(ROOT / "build/lib"), "-Wl,-rpath," + str(ROOT / "build/lib"),
+-                "-lns3.44-unified-bus", "-o", str(helper)]
++                "-lns3.44-unified-bus", "-lns3.44-core", "-o", str(helper)]
+     save(package / "provenance.json", dict(
+         library_sha256=digest(library), source_sha256=digest(source),
+         cmake_cache_sha256=digest(ROOT / "cmake-cache/CMakeCache.txt"),
+@@ -100,12 +103,12 @@ def run(package, tools, original, formats=("csv", "protobuf"), families=("Port",
+                     if not info["input_set_complete"] or info["records_exported"] != rows:
+                         raise RuntimeError("incomplete replay export")
+                 else:
+-                    view = case / "runlog"
++                    view = case / ("output" if kind in (17, 18) else "runlog")
+                 path = view / (stem + ".csv")
+                 if digest(path) != digest(frozen / "expected.csv"):
+                     raise RuntimeError(f"replay CSV differs from original production view: {path}")
+                 is_pb = format.startswith("protobuf")
+-                raw = case / "runlog/protobuf" if is_pb else case / "runlog"
++                raw = case / "runlog/protobuf" if is_pb else view
+                 read_path = raw / f"{stem}.{'pbtrace' if is_pb else 'csv'}"
+                 with open_trace(read_path) as reader, (frozen / "typed.jsonl").open() as typed:
+                     count = 0
+@@ -119,7 +122,7 @@ def run(package, tools, original, formats=("csv", "protobuf"), families=("Port",
+                         count += 1
+                     if count != rows or (is_pb and reader.status.state != "complete"):
+                         raise RuntimeError("replay record count or closure mismatch")
+-                if is_pb and 7 <= kind <= 15:
++                if is_pb and 7 <= kind <= 18:
+                     import struct
+                     from trace_analysis.test_scalar_probe import scalar_values
+                     unrounded, _ = scalar_values(read_path, rows)
+diff --git a/tests/protobuf_trace/test_lifecycle.py b/tests/protobuf_trace/test_lifecycle.py
+index 7269e1f0f..45dab26ca 100644
+--- a/tests/protobuf_trace/test_lifecycle.py
++++ b/tests/protobuf_trace/test_lifecycle.py
+@@ -28,28 +28,37 @@ class TraceLifecycleTest(unittest.TestCase):
+                 capture_output=True,
+                 text=True,
+                 timeout=60,
+-                env={**os.environ, "UB_PROTOBUF_LIFECYCLE_OUTPUT": str(root)},
++                env={**os.environ, "UB_PROTOBUF_LIFECYCLE_OUTPUT": str(root),
++                     "UB_PROTOBUF_TEARDOWN_OUTPUT": str(root / "teardown")},
+             )
+             (root / "recorder.log").write_text(result.stdout + result.stderr)
+             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+             from trace_analysis.api import export_trace
+ 
+-            output = root / "export"
+-            export_trace(root / "protobuf", output_dir=output)
+             filename = "LifecycleTrace_node_7.csv"
+-            self.assertEqual(
+-                (root / "csv/runlog" / filename).read_bytes(), (output / filename).read_bytes()
+-            )
+-            with open_trace(
+-                root / "protobuf/runlog/protobuf/LifecycleTrace_node_7.pbtrace"
+-            ) as reader:
+-                records = [record.fields for record in reader]
+-            self.assertEqual(
+-                [record["ownerSequence"] for record in records], [41, 42, 2**64 - 1]
+-            )
+-            self.assertEqual(records[-1]["time_ns"], -(2**63))
+-            self.assertEqual(records[-1]["delta"], -9)
+-            self.assertEqual(records[-1]["after"], 2**63 - 1)
++            repetitions = int(os.environ.get("UB_PROTOBUF_TERMINAL_REPETITIONS", "1"))
++            original = None
++            for format in ("protobuf", "protobuf-batch"):
++                output = root / ("export-" + format)
++                export_trace(root / format, output_dir=output)
++                self.assertEqual((root / "csv/runlog" / filename).read_bytes(),
++                                 (output / filename).read_bytes())
++                with open_trace(root / format / "runlog/protobuf/LifecycleTrace_node_7.pbtrace") as reader:
++                    records = [record.fields for record in reader]
++                    self.assertEqual(reader.status.state, "complete")
++                    self.assertEqual(reader.stream.container_version, 3 if format.endswith("batch") else 1)
++                self.assertEqual([r["ownerSequence"] for r in records],
++                                 [41, 42] * repetitions + [2**64 - 1])
++                self.assertEqual(records[-1]["time_ns"], -(2**63))
++                self.assertEqual(records[-1]["delta"], -9)
++                self.assertEqual(records[-1]["after"], 2**63 - 1)
++                if original is None: original = records
++                else: self.assertEqual(records, original)
++                with open_trace(root / "teardown" / format /
++                                "runlog/protobuf/LifecycleTrace_node_7.pbtrace") as reader:
++                    self.assertEqual([r.fields["ownerSequence"] for r in reader], [1])
++                    self.assertEqual(reader.status.state, "complete")
++                    self.assertEqual(reader.stream.container_version, 3 if format.endswith("batch") else 1)
+ 
+     def test_levels_and_sampling(self):
+         with tempfile.TemporaryDirectory() as temporary:
+@@ -63,7 +72,7 @@ class TraceLifecycleTest(unittest.TestCase):
+             ):
+                 name = f"{level}-{stride}-{offset}"
+                 with self.subTest(configuration=name):
+-                    for format in ("csv", "protobuf"):
++                    for format in ("csv", "protobuf", "protobuf-batch"):
+                         case = root / name / format
+                         prepare_case(ROOT / "scratch/2nodes_single-tp", case, format)
+                         with (case / "network_attribute.txt").open("a") as config:
+@@ -87,58 +96,62 @@ class TraceLifecycleTest(unittest.TestCase):
+                         )
+                         (case / "run.log").write_text(result.stdout + result.stderr)
+                         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+-                    export = root / name / "export"
+-                    result = subprocess.run(
+-                        [
+-                            sys.executable,
+-                            "ub_tools.py",
+-                            "trace",
+-                            "export",
+-                            str(root / name / "protobuf"),
+-                            "--output-dir",
+-                            str(export),
+-                            "--json",
+-                        ],
+-                        cwd=TOOLS,
+-                        capture_output=True,
+-                        text=True,
+-                        timeout=30,
+-                    )
+-                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+-                    expected = {
+-                        p.name: p.read_bytes()
+-                        for p in (root / name / "csv/runlog").glob("*.csv")
+-                    }
+-                    actual = {p.name: p.read_bytes() for p in export.glob("*.csv")}
+-                    self.assertEqual(actual, expected)
+-                    lifecycle = sorted(p for p in expected if p.startswith("LifecycleTrace_"))
+-                    self.assertEqual(bool(lifecycle), level != "OFF")
+-                    for filename in lifecycle:
+-                        with open_trace(root / name / "csv/runlog" / filename) as csv_reader:
+-                            csv_records = [record.fields for record in csv_reader]
+-                        with open_trace(
+-                            root
+-                            / name
+-                            / "protobuf/runlog/protobuf"
+-                            / filename.replace(".csv", ".pbtrace")
+-                        ) as pb_reader:
+-                            pb_records = [record.fields for record in pb_reader]
+-                        self.assertEqual(csv_records, pb_records)
+-                    self.assertEqual(
+-                        {
+-                            p.name: p.read_bytes()
+-                            for p in (root / name / "csv/runlog").glob("*.json")
+-                        },
+-                        {
+-                            p.name: p.read_bytes()
+-                            for p in (root / name / "protobuf/runlog").glob("*.json")
+-                        },
+-                    )
+-                    self.assertEqual(
+-                        (root / name / "csv/canonical.rank0.txt").read_bytes(),
+-                        (root / name / "protobuf/canonical.rank0.txt").read_bytes(),
+-                    )
+-                    self.assertFalse(list((root / name / "protobuf/runlog").rglob("*.csv")))
++                    for format in ("protobuf", "protobuf-batch"):
++                        self.compare_level(root, name, level, format)
++
++    def compare_level(self, root, name, level, format):
++        export = root / name / ("export-" + format)
++        result = subprocess.run(
++            [
++                sys.executable,
++                "ub_tools.py",
++                "trace",
++                "export",
++                str(root / name / format),
++                "--output-dir",
++                str(export),
++                "--json",
++            ],
++            cwd=TOOLS,
++            capture_output=True,
++            text=True,
++            timeout=30,
++        )
++        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++        expected = {
++            p.name: p.read_bytes()
++            for p in (root / name / "csv/runlog").glob("*.csv")
++        }
++        actual = {p.name: p.read_bytes() for p in export.glob("*.csv")}
++        self.assertEqual(actual, expected)
++        lifecycle = sorted(p for p in expected if p.startswith("LifecycleTrace_"))
++        self.assertEqual(bool(lifecycle), level != "OFF")
++        for filename in lifecycle:
++            with open_trace(root / name / "csv/runlog" / filename) as csv_reader:
++                csv_records = [record.fields for record in csv_reader]
++            with open_trace(
++                root
++                / name
++                / f"{format}/runlog/protobuf"
++                / filename.replace(".csv", ".pbtrace")
++            ) as pb_reader:
++                pb_records = [record.fields for record in pb_reader]
++            self.assertEqual(csv_records, pb_records)
++        self.assertEqual(
++            {
++                p.name: p.read_bytes()
++                for p in (root / name / "csv/runlog").glob("*.json")
++            },
++            {
++                p.name: p.read_bytes()
++                for p in (root / name / f"{format}/runlog").glob("*.json")
++            },
++        )
++        self.assertEqual(
++            (root / name / "csv/canonical.rank0.txt").read_bytes(),
++            (root / name / f"{format}/canonical.rank0.txt").read_bytes(),
++        )
++        self.assertFalse(list((root / name / f"{format}/runlog").rglob("*.csv")))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/protobuf_trace/test_rerouting.py b/tests/protobuf_trace/test_rerouting.py
+index bca9fa9c0..1dc6f8a72 100644
+--- a/tests/protobuf_trace/test_rerouting.py
++++ b/tests/protobuf_trace/test_rerouting.py
+@@ -36,17 +36,28 @@ class TraceReroutingTest(unittest.TestCase):
+             )
+             (root / "recorder.log").write_text(result.stdout + result.stderr)
+             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+-            export_trace(root / "protobuf", output_dir=root / "export")
+-            for name in RAW:
+-                self.assertEqual(
+-                    (root / "csv/output" / name).read_bytes(),
+-                    (root / "export" / name).read_bytes(),
+-                )
+-            summary = "reliable_rerouting_occupancy_summary.csv"
+-            self.assertEqual(
+-                (root / "csv/output" / summary).read_bytes(),
+-                (root / "protobuf/output" / summary).read_bytes(),
+-            )
++            repetitions = int(os.environ.get("UB_PROTOBUF_TERMINAL_REPETITIONS", "1"))
++            for format in ("protobuf", "protobuf-batch"):
++                export = root / ("export-" + format)
++                export_trace(root / format, output_dir=export)
++                for name in RAW:
++                    self.assertEqual((root / "csv/output" / name).read_bytes(),
++                                     (export / name).read_bytes())
++                    with open_trace(root / "csv/output" / name) as reader:
++                        original = [r.fields for r in reader]
++                    with open_trace(root / format / "runlog/protobuf" /
++                                    name.replace('.csv', '.pbtrace')) as reader:
++                        self.assertEqual([r.fields for r in reader], original)
++                        self.assertEqual(reader.status.state, 'complete')
++                    self.assertEqual(len(original), (4 if 'occupancy' in name else 2) * repetitions)
++                    if 'occupancy' in name:
++                        self.assertEqual(len({r['stage'] for r in original}), 4)
++                    else:
++                        self.assertEqual(original[0]['old_output'], 0)
++                        self.assertIsNone(original[1]['old_output'])
++                summary = "reliable_rerouting_occupancy_summary.csv"
++                self.assertEqual((root / "csv/output" / summary).read_bytes(),
++                                 (root / format / "output" / summary).read_bytes())
+ 
+     def test_production_gate_independence(self):
+         with tempfile.TemporaryDirectory() as temporary:
+@@ -57,7 +68,7 @@ class TraceReroutingTest(unittest.TestCase):
+                 ("detail-off", True, True, False, True),
+                 ("unarmed", True, True, True, False),
+             ):
+-                for format in ("csv", "protobuf"):
++                for format in ("csv", "protobuf", "protobuf-batch"):
+                     with self.subTest(mode=name, format=format):
+                         case = root / name / format
+                         prepare_case(SOURCE, case, format)
+@@ -103,7 +114,7 @@ class TraceReroutingTest(unittest.TestCase):
+     def test_production_recovery(self):
+         with tempfile.TemporaryDirectory() as temporary:
+             root = Path(os.environ.get("UB_TRACE_REROUTING_FIXTURES", temporary))
+-            for format in ("csv", "protobuf"):
++            for format in ("csv", "protobuf", "protobuf-batch"):
+                 case = root / format
+                 prepare_case(SOURCE, case, format)
+                 with (case / "network_attribute.txt").open("a") as config:
+@@ -137,47 +148,51 @@ class TraceReroutingTest(unittest.TestCase):
+                 )
+                 (case / "run.log").write_text(result.stdout + result.stderr)
+                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+-            output = root / "export"
+-            export_trace(root / "protobuf", output_dir=output)
+-            old = {p.name: p.read_bytes() for p in (root / "csv/runlog").glob("*.csv")}
+-            old.update({name: (root / "csv/output" / name).read_bytes() for name in RAW})
+-            self.assertEqual({p.name: p.read_bytes() for p in output.glob("*.csv")}, old)
+-            for name in RAW:
+-                self.assertFalse((root / "protobuf/output" / name).exists())
+-                with open_trace(root / "csv/output" / name) as reader:
+-                    csv_rows = [record.fields for record in reader]
+-                with open_trace(
+-                    root / "protobuf/runlog/protobuf" / name.replace(".csv", ".pbtrace")
+-                ) as reader:
+-                    self.assertEqual([record.fields for record in reader], csv_rows)
+-            for name in (
+-                "reliable_rerouting_occupancy_summary.csv",
+-                "task_statistics.csv",
+-                "throughput.csv",
+-            ):
+-                self.assertEqual(
+-                    (root / "csv/output" / name).read_bytes(),
+-                    (root / "protobuf/output" / name).read_bytes(),
+-                )
++            for format in ("protobuf", "protobuf-batch"):
++                self.compare_recovery(root, format)
++
++    def compare_recovery(self, root, format):
++        output = root / ("export-" + format)
++        export_trace(root / format, output_dir=output)
++        old = {p.name: p.read_bytes() for p in (root / "csv/runlog").glob("*.csv")}
++        old.update({name: (root / "csv/output" / name).read_bytes() for name in RAW})
++        self.assertEqual({p.name: p.read_bytes() for p in output.glob("*.csv")}, old)
++        for name in RAW:
++            self.assertFalse((root / f"{format}/output" / name).exists())
++            with open_trace(root / "csv/output" / name) as reader:
++                csv_rows = [record.fields for record in reader]
++            with open_trace(
++                root / f"{format}/runlog/protobuf" / name.replace(".csv", ".pbtrace")
++            ) as reader:
++                self.assertEqual([record.fields for record in reader], csv_rows)
++        for name in (
++            "reliable_rerouting_occupancy_summary.csv",
++            "task_statistics.csv",
++            "throughput.csv",
++        ):
+             self.assertEqual(
+-                (root / "csv/canonical.rank0.txt").read_bytes(),
+-                (root / "protobuf/canonical.rank0.txt").read_bytes(),
++                (root / "csv/output" / name).read_bytes(),
++                (root / f"{format}/output" / name).read_bytes(),
+             )
+-            self.assertFalse(list((root / "protobuf/runlog").rglob("*.csv")))
+-            # Reuse the scenario's independent protocol checker on a separate readable view.
+-            view = root / "readable-case"
+-            shutil.copytree(root / "protobuf", view, ignore=shutil.ignore_patterns("runlog"))
+-            for name in RAW:
+-                shutil.copy2(output / name, view / "output" / name)
+-            result = subprocess.run(
+-                [sys.executable, str(SOURCE / "check_results.py"), str(view)],
+-                cwd=ROOT,
+-                capture_output=True,
+-                text=True,
+-                timeout=30,
+-            )
+-            (root / "checker.log").write_text(result.stdout + result.stderr)
+-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++        self.assertEqual(
++            (root / "csv/canonical.rank0.txt").read_bytes(),
++            (root / f"{format}/canonical.rank0.txt").read_bytes(),
++        )
++        self.assertFalse(list((root / f"{format}/runlog").rglob("*.csv")))
++        # Reuse the scenario's independent protocol checker on a separate readable view.
++        view = root / ("readable-case-" + format)
++        shutil.copytree(root / format, view, ignore=shutil.ignore_patterns("runlog"))
++        for name in RAW:
++            shutil.copy2(output / name, view / "output" / name)
++        result = subprocess.run(
++            [sys.executable, str(SOURCE / "check_results.py"), str(view)],
++            cwd=ROOT,
++            capture_output=True,
++            text=True,
++            timeout=30,
++        )
++        (root / ("checker-" + format + ".log")).write_text(result.stdout + result.stderr)
++        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/protobuf_trace/typed_record_replay.cc b/tests/protobuf_trace/typed_record_replay.cc
+index 92b236a49..4ec61b6b6 100644
+--- a/tests/protobuf_trace/typed_record_replay.cc
++++ b/tests/protobuf_trace/typed_record_replay.cc
+@@ -12,6 +12,7 @@
+ #include <filesystem>
+ #include <fstream>
+ #include <iostream>
++#include <limits>
+ #include <stdexcept>
+ 
+ namespace
+@@ -98,6 +99,13 @@ ScalarInput(std::istream& input)
+         Need(value <= 1, "invalid private scalar bool");
+         return value;
+     }
++    else if constexpr (std::is_enum_v<Value>)
++    {
++        const auto value = Unsigned<uint32_t>(input);
++        Need(value <= std::numeric_limits<std::underlying_type_t<Value>>::max(),
++             "private enum exceeds native width");
++        return static_cast<Value>(value);
++    }
+     else if constexpr (std::is_signed_v<Value>)
+     {
+         return Time(input);
+@@ -133,12 +141,16 @@ Replay(const std::vector<Record>& rows,
+         const auto cpu = std::clock();
+         utils::UbTraceRecorder recorder;
+         Check(recorder.Initialize(config));
+-        const auto stream = recorder.GetStream<Record>(owner);
++        using NativeRecord = std::remove_cvref_t<decltype(utils::trace_detail::OriginalScalarRecord(
++            std::declval<const Record&>()))>;
++        const auto stream = recorder.GetStream<NativeRecord>(owner);
+         Check(stream.status);
+         size_t index = 0;
+         for (const auto& row : rows)
+         {
+-            Check(recorder.Record(stream.value, row, changingOwner ? (index++ / 23) % 2 : 0));
++            Check(recorder.Record(stream.value,
++                                  utils::trace_detail::OriginalScalarRecord(row),
++                                  changingOwner ? (index++ / 23) % 2 : 0));
+         }
+         Check(recorder.Finalize().status);
+         if (format == utils::UbTraceFormat::PROTOBUF)
+@@ -150,7 +162,7 @@ Replay(const std::vector<Record>& rows,
+         const double wall =
+             std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+         uint64_t bytes = 0;
+-        for (const auto& entry : std::filesystem::recursive_directory_iterator(root))
++        for (const auto& entry : std::filesystem::recursive_directory_iterator(root.parent_path()))
+         {
+             if (entry.is_regular_file())
+             {
+@@ -183,7 +195,7 @@ main(int argc, char** argv)
+         const auto count = Unsigned<uint32_t>(input);
+         const auto node = Unsigned<uint32_t>(input);
+         const auto port = Unsigned<uint32_t>(input);
+-        Need(kind >= 1 && kind <= 15 && count > 0 && count <= 1000000, "invalid replay bounds");
++        Need(kind >= 1 && kind <= 18 && count > 0 && count <= 1000000, "invalid replay bounds");
+         Need((kind != 1 && kind != 2) || port == 0, "Task/Packet owner has no port");
+         if (kind >= 7)
+         {
+@@ -195,7 +207,7 @@ main(int argc, char** argv)
+                     for (uint32_t i = 0; i < count; ++i)
+                     {
+                         R row;
+-                        row.timePs = Time(input);
++                        utils::trace_detail::ScalarTime(row) = Time(input);
+                         utils::trace_detail::VisitScalarFields(row, [&](unsigned, auto& value) {
+                             using V = std::decay_t<decltype(value)>;
+                             if constexpr (requires { value.has_value(); })
+@@ -219,9 +231,11 @@ main(int argc, char** argv)
+                     }
+                     Need(input.peek() == std::char_traits<char>::eof(),
+                          "trailing scalar replay input");
+-                    const utils::UbTraceOwner owner = kind <= 10
+-                                                          ? utils::UbTraceOwner{node, port, {}, {}}
+-                                                          : utils::UbTraceOwner{node, {}, port, {}};
++                    const utils::UbTraceOwner owner =
++                        kind >= 17   ? utils::UbTraceOwner{}
++                        : kind == 16 ? utils::UbTraceOwner{node, {}, {}, {}}
++                        : kind <= 10 ? utils::UbTraceOwner{node, port, {}, {}}
++                                     : utils::UbTraceOwner{node, {}, port, {}};
+                     Replay(rows,
+                            owner,
+                            destination,

@@ -1,0 +1,246 @@
+[
+  {
+    "case_id": "A",
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A",
+    "role": "control",
+    "status": "passed",
+    "changed_variable": "none",
+    "input_sha256": {
+      "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+      "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+      "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+      "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+      "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6",
+      "resolution.json": "1c0b5b4c4a0ed70b530ffe0ca53454fccf04064cd22f30e9db64dc2b08755a87"
+    },
+    "block_id": "queue-integration",
+    "routing_provenance": {
+      "routeGeneration": "structured",
+      "effectiveRoutingMode": "rule",
+      "ruleCoverage": 1.0
+    },
+    "started_ns": 1793704024869298428,
+    "measurement": {
+      "command": [
+        "env",
+        "LD_LIBRARY_PATH=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/build/A",
+        "taskset",
+        "-c",
+        "15",
+        "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/build/A/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A",
+        "--RngSeed=1",
+        "--RngRun=1",
+        "--mtp-threads=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A/canonical",
+        "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A/storage.csv",
+        "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A/structured_topology.txt",
+        "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A/compressed_routing.bin",
+        "--route-runtime-mode=compressed-table-lookup"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "wall_s": 334.59074347700516,
+      "returncode": 0,
+      "user_s": 322.06,
+      "system_s": 11.95,
+      "peak_rss_kib": 147140,
+      "time_wall_s": 334.58,
+      "timed_out": false
+    },
+    "cpu_s": 334.01,
+    "raw_bytes": 2779521076,
+    "families": {
+      "16": {
+        "streams": 80,
+        "records": 3073344,
+        "bytes": 139737525
+      },
+      "2": {
+        "streams": 80,
+        "records": 4546304,
+        "bytes": 104537160
+      },
+      "3": {
+        "streams": 256,
+        "records": 61486882,
+        "bytes": 319614013
+      },
+      "5": {
+        "streams": 256,
+        "records": 195886882,
+        "bytes": 2205649640
+      },
+      "1": {
+        "streams": 64,
+        "records": 959616,
+        "bytes": 9878684
+      }
+    },
+    "storage_before_finalize": {
+      "owner_count": 1,
+      "file_count": 656,
+      "open_file_count": 656,
+      "current_buffered_bytes": 524862,
+      "max_owner_buffered_bytes": 524862,
+      "open_count": 656,
+      "write_count": 5307524,
+      "flush_count": 5307524,
+      "close_count": 0,
+      "lru_close_count": 0,
+      "pressure_flush_count": 18201,
+      "peak_open_files": 656,
+      "peak_buffered_bytes": 953948
+    },
+    "logical_validation": {
+      "status": "passed",
+      "streams": 736,
+      "records": 265953028,
+      "csv_bytes": 11736029548,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/processing-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/views/A"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 578.5923816269933,
+        "returncode": 0,
+        "user_s": 570.17,
+        "system_s": 7.7,
+        "peak_rss_kib": 45540,
+        "time_wall_s": 578.59,
+        "timed_out": false
+      }
+    },
+    "ended_ns": 1793705226682515232
+  },
+  {
+    "case_id": "B",
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B",
+    "role": "treatment",
+    "status": "passed",
+    "changed_variable": "integrated Queue rollback",
+    "input_sha256": {
+      "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+      "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+      "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+      "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+      "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6",
+      "resolution.json": "1c0b5b4c4a0ed70b530ffe0ca53454fccf04064cd22f30e9db64dc2b08755a87"
+    },
+    "block_id": "queue-integration",
+    "routing_provenance": {
+      "routeGeneration": "structured",
+      "effectiveRoutingMode": "rule",
+      "ruleCoverage": 1.0
+    },
+    "started_ns": 1793704360554142103,
+    "measurement": {
+      "command": [
+        "env",
+        "LD_LIBRARY_PATH=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/build/B",
+        "taskset",
+        "-c",
+        "15",
+        "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/build/B/ns3.44-ub-quick-example",
+        "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B",
+        "--RngSeed=1",
+        "--RngRun=1",
+        "--mtp-threads=1",
+        "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B/canonical",
+        "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B/storage.csv",
+        "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B/structured_topology.txt",
+        "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B/compressed_routing.bin",
+        "--route-runtime-mode=compressed-table-lookup"
+      ],
+      "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+      "wall_s": 274.9134135679924,
+      "returncode": 0,
+      "user_s": 270.96,
+      "system_s": 3.43,
+      "peak_rss_kib": 154556,
+      "time_wall_s": 274.91,
+      "timed_out": false
+    },
+    "cpu_s": 274.39,
+    "raw_bytes": 2423001025,
+    "families": {
+      "16": {
+        "streams": 80,
+        "records": 3073344,
+        "bytes": 139737552
+      },
+      "2": {
+        "streams": 80,
+        "records": 4546304,
+        "bytes": 76196055
+      },
+      "3": {
+        "streams": 256,
+        "records": 61486882,
+        "bytes": 315593405
+      },
+      "5": {
+        "streams": 256,
+        "records": 195886882,
+        "bytes": 1882988755
+      },
+      "1": {
+        "streams": 64,
+        "records": 959616,
+        "bytes": 8381429
+      }
+    },
+    "storage_before_finalize": {
+      "owner_count": 1,
+      "file_count": 656,
+      "open_file_count": 656,
+      "current_buffered_bytes": 709836,
+      "max_owner_buffered_bytes": 709836,
+      "open_count": 656,
+      "write_count": 990047,
+      "flush_count": 990047,
+      "close_count": 0,
+      "lru_close_count": 0,
+      "pressure_flush_count": 5513,
+      "peak_open_files": 656,
+      "peak_buffered_bytes": 982179
+    },
+    "logical_validation": {
+      "status": "passed",
+      "streams": 736,
+      "records": 265953028,
+      "csv_bytes": 11736029548,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/processing-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/views/B"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 508.14582558500115,
+        "returncode": 0,
+        "user_s": 483.79,
+        "system_s": 6.79,
+        "peak_rss_kib": 45444,
+        "time_wall_s": 508.14,
+        "timed_out": false
+      }
+    },
+    "ended_ns": 1793705746118968288
+  }
+]

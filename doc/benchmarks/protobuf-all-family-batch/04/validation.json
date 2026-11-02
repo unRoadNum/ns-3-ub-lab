@@ -1,0 +1,859 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "label": "retry2-final-python",
+      "argv": [
+        "python3.12",
+        "-m",
+        "unittest",
+        "trace_analysis.test_protobuf_trace",
+        "trace_analysis.test_trace_recovery",
+        "trace_analysis.test_historical_trace",
+        "trace_analysis.test_queue_batch_experiment",
+        "trace_analysis.test_batch_trace",
+        "trace_analysis.test_task_packet_batch",
+        "trace_analysis.test_path_reader",
+        "trace_analysis.test_path_batch",
+        "-v"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627562750608469,
+      "measurement": {
+        "command": [
+          "python3.12",
+          "-m",
+          "unittest",
+          "trace_analysis.test_protobuf_trace",
+          "trace_analysis.test_trace_recovery",
+          "trace_analysis.test_historical_trace",
+          "trace_analysis.test_queue_batch_experiment",
+          "trace_analysis.test_batch_trace",
+          "trace_analysis.test_task_packet_batch",
+          "trace_analysis.test_path_reader",
+          "trace_analysis.test_path_batch",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 3.4691399469993485,
+        "returncode": 0,
+        "user_s": 2.92,
+        "system_s": 0.54,
+        "peak_rss_kib": 43036,
+        "time_wall_s": 3.46,
+        "timed_out": false
+      },
+      "ended_ns": 1793627566220310795
+    },
+    {
+      "label": "retry2-final-reference-parameters",
+      "argv": [
+        "python3.12",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/openusim_skills",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627566220460998,
+      "measurement": {
+        "command": [
+          "python3.12",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/openusim_skills",
+          "-p",
+          "test_*.py",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.05804079399968032,
+        "returncode": 0,
+        "user_s": 0.04,
+        "system_s": 0.01,
+        "peak_rss_kib": 23692,
+        "time_wall_s": 0.05,
+        "timed_out": false
+      },
+      "ended_ns": 1793627566279421481
+    },
+    {
+      "label": "retry2-final-off-unified-bus-protobuf-trace",
+      "argv": [
+        ".scratch/protobuf-all-family-batch/off-build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-protobuf-trace",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627566279575463,
+      "measurement": {
+        "command": [
+          ".scratch/protobuf-all-family-batch/off-build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-protobuf-trace",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.022644174001470674,
+        "returncode": 0,
+        "user_s": 0.01,
+        "system_s": 0.0,
+        "peak_rss_kib": 37268,
+        "time_wall_s": 0.02,
+        "timed_out": false
+      },
+      "ended_ns": 1793627566302806873
+    },
+    {
+      "label": "retry2-final-off-unified-bus-trace-batch",
+      "argv": [
+        ".scratch/protobuf-all-family-batch/off-build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-trace-batch",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627566302957885,
+      "measurement": {
+        "command": [
+          ".scratch/protobuf-all-family-batch/off-build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-batch",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.019171746000210987,
+        "returncode": 0,
+        "user_s": 0.01,
+        "system_s": 0.0,
+        "peak_rss_kib": 36252,
+        "time_wall_s": 0.01,
+        "timed_out": false
+      },
+      "ended_ns": 1793627566322752612
+    },
+    {
+      "label": "retry2-final-replay",
+      "argv": [
+        "python3.12",
+        "tests/protobuf_trace/run_typed_replay.py",
+        "--package",
+        ".scratch/protobuf-all-family-batch/replay-04-final",
+        "--tools",
+        "scratch/ns-3-ub-tools",
+        "--original",
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-04/final-callbacks/protobuf/runlog/protobuf",
+        "--formats",
+        "csv",
+        "protobuf",
+        "protobuf-batch",
+        "--families",
+        "AllPacketPKT",
+        "AllPacketACK",
+        "AllPacketCONTROL",
+        "TPGPhase",
+        "--rows",
+        "1025"
+      ],
+      "timeout": 180,
+      "status": "passed",
+      "started_ns": 1793627566322921310,
+      "measurement": {
+        "command": [
+          "python3.12",
+          "tests/protobuf_trace/run_typed_replay.py",
+          "--package",
+          ".scratch/protobuf-all-family-batch/replay-04-final",
+          "--tools",
+          "scratch/ns-3-ub-tools",
+          "--original",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-04/final-callbacks/protobuf/runlog/protobuf",
+          "--formats",
+          "csv",
+          "protobuf",
+          "protobuf-batch",
+          "--families",
+          "AllPacketPKT",
+          "AllPacketACK",
+          "AllPacketCONTROL",
+          "TPGPhase",
+          "--rows",
+          "1025"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 2.8417294819992094,
+        "returncode": 0,
+        "user_s": 2.65,
+        "system_s": 0.18,
+        "peak_rss_kib": 247032,
+        "time_wall_s": 2.84,
+        "timed_out": false
+      },
+      "ended_ns": 1793627569165285726
+    }
+  ],
+  "callback_streams": [
+    {
+      "stream": "AllPacketTrace_ACK_node_7.pbtrace",
+      "records": 1025,
+      "frames": [
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1096
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1133
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1181
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1196
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1196
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1196
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1196
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1196
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1196
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1196
+        },
+        {
+          "representation": 1,
+          "count": 49,
+          "body_bytes": 965
+        }
+      ],
+      "sha256": "8ada09cbac2e02296add813f7bf69c59e8ce5ffbe322ee19016dcc0a791274f3"
+    },
+    {
+      "stream": "AllPacketTrace_CONTROL_node_7.pbtrace",
+      "records": 1025,
+      "frames": [
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 837
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 874
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 922
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 937
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 928
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 937
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 928
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 937
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 928
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 937
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 928
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 937
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 928
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 937
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 928
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 937
+        },
+        {
+          "representation": 1,
+          "count": 49,
+          "body_bytes": 754
+        }
+      ],
+      "sha256": "a369c6373f37235b93d4db1b73edc03d41a8a8b0047777f19ef94cfa29bf9690"
+    },
+    {
+      "stream": "AllPacketTrace_PKT_node_7.pbtrace",
+      "records": 1025,
+      "frames": [
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1087
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1124
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1172
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1178
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1178
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1178
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1178
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1178
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1178
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 1187
+        },
+        {
+          "representation": 1,
+          "count": 49,
+          "body_bytes": 956
+        }
+      ],
+      "sha256": "08c186a09a43019d5d240307e2098ad0143837a6de9905f3db157834bf0fd4d5"
+    },
+    {
+      "stream": "TPGPhaseTrace.pbtrace",
+      "records": 1025,
+      "frames": [
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 707
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 707
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 762
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 61,
+          "body_bytes": 768
+        },
+        {
+          "representation": 1,
+          "count": 49,
+          "body_bytes": 624
+        }
+      ],
+      "sha256": "2b490e2e7261604b61a6f91a292164ed5ef4a83c1decbcf8b6351b5263eff468"
+    }
+  ],
+  "prior_passed_checks": [
+    {
+      "label": "final-on-build",
+      "argv": [
+        "python3.12",
+        "./ns3",
+        "build",
+        "-j2"
+      ],
+      "timeout": 1800,
+      "status": "passed",
+      "started_ns": 1793627206536421013,
+      "measurement": {
+        "command": [
+          "python3.12",
+          "./ns3",
+          "build",
+          "-j2"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 4.504673497998738,
+        "returncode": 0,
+        "user_s": 4.49,
+        "system_s": 0.44,
+        "peak_rss_kib": 568892,
+        "time_wall_s": 4.5,
+        "timed_out": false
+      },
+      "ended_ns": 1793627211041587976
+    },
+    {
+      "label": "final-off-build",
+      "argv": [
+        "ninja",
+        "-C",
+        ".scratch/protobuf-all-family-batch/off-cache",
+        "-j2"
+      ],
+      "timeout": 1800,
+      "status": "passed",
+      "started_ns": 1793627211041748520,
+      "measurement": {
+        "command": [
+          "ninja",
+          "-C",
+          ".scratch/protobuf-all-family-batch/off-cache",
+          "-j2"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 123.5729157479982,
+        "returncode": 0,
+        "user_s": 202.83,
+        "system_s": 8.93,
+        "peak_rss_kib": 3314856,
+        "time_wall_s": 123.57,
+        "timed_out": false
+      },
+      "ended_ns": 1793627334615312143
+    },
+    {
+      "label": "final-unified-bus-trace-batch",
+      "argv": [
+        "build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-trace-batch",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627334615477604,
+      "measurement": {
+        "command": [
+          "build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-batch",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.17741626600036398,
+        "returncode": 0,
+        "user_s": 0.12,
+        "system_s": 0.08,
+        "peak_rss_kib": 46164,
+        "time_wall_s": 0.17,
+        "timed_out": false
+      },
+      "ended_ns": 1793627334793518923
+    },
+    {
+      "label": "final-unified-bus-protobuf-trace",
+      "argv": [
+        "build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-protobuf-trace",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627334793685454,
+      "measurement": {
+        "command": [
+          "build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-protobuf-trace",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.03277138900011778,
+        "returncode": 0,
+        "user_s": 0.02,
+        "system_s": 0.0,
+        "peak_rss_kib": 39800,
+        "time_wall_s": 0.03,
+        "timed_out": false
+      },
+      "ended_ns": 1793627334827048996
+    },
+    {
+      "label": "final-unified-bus-trace-writer",
+      "argv": [
+        "build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-trace-writer",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627334827237938,
+      "measurement": {
+        "command": [
+          "build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-writer",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 5.369334486000298,
+        "returncode": 0,
+        "user_s": 0.04,
+        "system_s": 0.03,
+        "peak_rss_kib": 38820,
+        "time_wall_s": 5.36,
+        "timed_out": false
+      },
+      "ended_ns": 1793627340197267738
+    },
+    {
+      "label": "retry-review-assertion-on-build",
+      "argv": [
+        "ninja",
+        "-C",
+        "cmake-cache",
+        "-j2",
+        "test-runner"
+      ],
+      "timeout": 1800,
+      "status": "passed",
+      "started_ns": 1793627419702780218,
+      "measurement": {
+        "command": [
+          "ninja",
+          "-C",
+          "cmake-cache",
+          "-j2",
+          "test-runner"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 2.1406822240023757,
+        "returncode": 0,
+        "user_s": 1.88,
+        "system_s": 0.25,
+        "peak_rss_kib": 242060,
+        "time_wall_s": 2.13,
+        "timed_out": false
+      },
+      "ended_ns": 1793627421843992225
+    },
+    {
+      "label": "retry-review-assertion-off-build",
+      "argv": [
+        "ninja",
+        "-C",
+        ".scratch/protobuf-all-family-batch/off-cache",
+        "-j2",
+        "test-runner"
+      ],
+      "timeout": 1800,
+      "status": "passed",
+      "started_ns": 1793627421844159594,
+      "measurement": {
+        "command": [
+          "ninja",
+          "-C",
+          ".scratch/protobuf-all-family-batch/off-cache",
+          "-j2",
+          "test-runner"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 2.0948725679991185,
+        "returncode": 0,
+        "user_s": 1.87,
+        "system_s": 0.21,
+        "peak_rss_kib": 242524,
+        "time_wall_s": 2.09,
+        "timed_out": false
+      },
+      "ended_ns": 1793627423939676357
+    },
+    {
+      "label": "retry-final-unified-bus-trace-batch",
+      "argv": [
+        "build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-trace-batch",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627423939843638,
+      "measurement": {
+        "command": [
+          "build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-batch",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.1798214789996564,
+        "returncode": 0,
+        "user_s": 0.11,
+        "system_s": 0.08,
+        "peak_rss_kib": 46164,
+        "time_wall_s": 0.17,
+        "timed_out": false
+      },
+      "ended_ns": 1793627424120345273
+    },
+    {
+      "label": "retry-final-unified-bus-protobuf-trace",
+      "argv": [
+        "build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-protobuf-trace",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627424120521317,
+      "measurement": {
+        "command": [
+          "build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-protobuf-trace",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.033752538001863286,
+        "returncode": 0,
+        "user_s": 0.02,
+        "system_s": 0.0,
+        "peak_rss_kib": 39816,
+        "time_wall_s": 0.03,
+        "timed_out": false
+      },
+      "ended_ns": 1793627424154885374
+    },
+    {
+      "label": "retry-final-unified-bus-trace-writer",
+      "argv": [
+        "build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-trace-writer",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793627424155054521,
+      "measurement": {
+        "command": [
+          "build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-writer",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 5.379554192000796,
+        "returncode": 0,
+        "user_s": 0.04,
+        "system_s": 0.03,
+        "peak_rss_kib": 38960,
+        "time_wall_s": 5.37,
+        "timed_out": false
+      },
+      "ended_ns": 1793627429535358335
+    }
+  ],
+  "before_after_csv_canonical_unchanged": true,
+  "descriptor_bytes_identical": true,
+  "off_library_without_protobuf": true
+}

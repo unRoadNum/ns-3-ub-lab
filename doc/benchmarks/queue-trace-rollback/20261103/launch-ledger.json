@@ -1,0 +1,2575 @@
+[
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703722480865318,
+    "environment": {},
+    "pid": 407311,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703722949799130,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703722960650862,
+    "environment": {},
+    "pid": 407326,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703723354659970,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703723366268098,
+    "environment": {},
+    "pid": 407343,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703724775820960,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf-batch"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703724787330001,
+    "environment": {},
+    "pid": 407428,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703725238275149,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-False/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf-batch"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703725249340468,
+    "environment": {},
+    "pid": 407447,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703725642045289,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-False-False/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703725653310426,
+    "environment": {},
+    "pid": 407457,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703727059354428,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/analysis-True-True/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "3",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703727070522277,
+    "environment": {},
+    "pid": 407483,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703727479702667,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 3,
+        "provided": 0
+      },
+      {
+        "rank": 2,
+        "size": 3,
+        "provided": 0
+      },
+      {
+        "rank": 0,
+        "size": 3,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "3",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf-batch"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703727484204186,
+    "environment": {},
+    "pid": 407496,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703727889835472,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/empty-rank/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 3,
+        "provided": 0
+      },
+      {
+        "rank": 2,
+        "size": 3,
+        "provided": 0
+      },
+      {
+        "rank": 0,
+        "size": 3,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/csv",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/csv/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/csv/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/csv"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703727895626212,
+    "environment": {},
+    "pid": 407509,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703728311535311,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/csv/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703728315484993,
+    "environment": {},
+    "pid": 407525,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703728746348650,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf-batch"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703728750135292,
+    "environment": {},
+    "pid": 407534,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703729185830585,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/local/protobuf-batch/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/csv",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/csv/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/csv/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/csv"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703729217935811,
+    "environment": {},
+    "pid": 407550,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703729626367328,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/csv/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703729630421149,
+    "environment": {},
+    "pid": 407560,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703730065645610,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf-batch"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703730069961964,
+    "environment": {},
+    "pid": 407577,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703730503789181,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp/protobuf-batch/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/csv",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/csv/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/csv/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/csv"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703730536023824,
+    "environment": {},
+    "pid": 407587,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703730960394969,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/csv/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703730964364911,
+    "environment": {},
+    "pid": 407599,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703731423819932,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf-batch"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703731427949000,
+    "environment": {},
+    "pid": 407622,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703731884938341,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mpi/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/csv",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/csv/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/csv/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/csv"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703731923610326,
+    "environment": {},
+    "pid": 407634,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703732351701575,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/csv/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703732355611965,
+    "environment": {},
+    "pid": 407655,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703732814090183,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf-batch"
+    ],
+    "expected_success": true,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703732817977416,
+    "environment": {},
+    "pid": 407671,
+    "returncode": 0,
+    "timed_out": false,
+    "ended_ns": 1793703733271323086,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "-n",
+      "1",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/configuration-left/protobuf",
+      ":",
+      "-n",
+      "1",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/configuration-right/protobuf"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/configuration-left/protobuf",
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/configuration-right/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703733312771447,
+    "environment": {},
+    "pid": 407693,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703735639584259,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/configuration-mismatch.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703735643592220,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407717,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703736997791736,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703737001850705,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407735,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703738353965809,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703738358824117,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407759,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703738735339856,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703738739809007,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407767,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703740102687346,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703740107496722,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407794,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703741462357277,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703741466122838,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407829,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703742819062934,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-root/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703742823066245,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407855,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703744183046586,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-tail-peer/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703744187898742,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407879,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703744580188329,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-mtp-worker/protobuf-batch/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703744584568985,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407887,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703745978289035,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-root/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703745982616726,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": "QueueTrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407906,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703747382571812,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/queue-hybrid-peer/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703747386690689,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "mkdir",
+      "UB_TRACE_FAULT_PATH": "runlog/protobuf",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1",
+      "UB_TRACE_FAULT_DELAY_MS": "200"
+    },
+    "pid": 407932,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703748934673923,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703748938920317,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "mkdir",
+      "UB_TRACE_FAULT_PATH": "rank_1",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407949,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703750289478446,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703750294199205,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "rename",
+      "UB_TRACE_FAULT_PATH": "schema.pb",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407974,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703751643748901,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703751647836672,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "open",
+      "UB_TRACE_FAULT_PATH": "schema.pb",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 407993,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703752997045972,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703753001292301,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "open",
+      "UB_TRACE_FAULT_PATH": "PortTrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408012,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703754357355875,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703754362119665,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "open",
+      "UB_TRACE_FAULT_PATH": "PortTrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408036,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703755716017189,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703755720096031,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "flush",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408053,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703757074549330,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703757078630312,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "flush",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408077,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703758430130479,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703758434884173,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "close",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408094,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703759792926129,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703759797280628,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "close",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408124,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703761155772518,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703761160041025,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "rename",
+      "UB_TRACE_FAULT_PATH": "manifest.json",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408172,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703762513203426,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703762517120496,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "mkdir",
+      "UB_TRACE_FAULT_PATH": "runlog/protobuf",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1",
+      "UB_TRACE_FAULT_DELAY_MS": "200"
+    },
+    "pid": 408194,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703764064669213,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-root/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703764068755743,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "mkdir",
+      "UB_TRACE_FAULT_PATH": "rank_1",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408225,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703765417708903,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/prepare-peer/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703765422060340,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "rename",
+      "UB_TRACE_FAULT_PATH": "schema.pb",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408245,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703766766992267,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-publish/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703766771215416,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "open",
+      "UB_TRACE_FAULT_PATH": "schema.pb",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408262,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703768118111065,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/schema-read/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703768122628868,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "open",
+      "UB_TRACE_FAULT_PATH": "PortTrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408349,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703769475878825,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-root/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703769480116875,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "open",
+      "UB_TRACE_FAULT_PATH": "PortTrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408366,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703770838511634,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/record-peer/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703770843150764,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "flush",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408385,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703772197473437,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-root/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703772201959756,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "flush",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408410,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703773553630899,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/flush-peer/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703773557971099,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "close",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408427,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703774912311075,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-root/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703774916543250,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "close",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408448,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703776271499810,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/close-peer/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf-batch",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703776276560830,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "rename",
+      "UB_TRACE_FAULT_PATH": "manifest.json",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "main",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408472,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703777636028172,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/manifest-publish/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "-n",
+      "1",
+      "env",
+      "NS_GLOBAL_VALUE=UB_TRACE_BATCH_DEVELOPMENT=false",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/codec-disagreement/protobuf",
+      ":",
+      "-n",
+      "1",
+      "env",
+      "NS_GLOBAL_VALUE=UB_TRACE_BATCH_DEVELOPMENT=true",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/codec-disagreement/protobuf"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/codec-disagreement/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703777640126085,
+    "environment": {},
+    "pid": 408489,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703779971570951,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/codec-disagreement.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 0
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 0
+      }
+    ]
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703779976486874,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408515,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703780356530460,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703780361565153,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408530,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703781717569196,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703781722301896,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408550,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703783078195852,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703783083727145,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408572,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703783463043867,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/mtp-worker/protobuf-batch/run.log",
+    "thread_levels": []
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703783467907236,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "0",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408587,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703784823717485,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-root-worker/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  },
+  {
+    "command": [
+      "mpiexec",
+      "--oversubscribe",
+      "--bind-to",
+      "none",
+      "-n",
+      "2",
+      "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf-batch",
+      "--mtp-threads=2",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf-batch/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf-batch/storage.csv"
+    ],
+    "cases": [
+      "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf-batch"
+    ],
+    "expected_success": false,
+    "watchdog_seconds": 30,
+    "status": "passed",
+    "started_ns": 1793703784828596889,
+    "environment": {
+      "LD_PRELOAD": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/io-fault.so",
+      "UB_TRACE_FAULT_OP": "write",
+      "UB_TRACE_FAULT_PATH": ".pbtrace",
+      "UB_TRACE_FAULT_RANK": "1",
+      "UB_TRACE_FAULT_THREAD": "worker",
+      "UB_TRACE_FAULT_LOG_COLLECTIVES": "1"
+    },
+    "pid": 408612,
+    "returncode": 1,
+    "timed_out": false,
+    "ended_ns": 1793703786187888348,
+    "remaining_processes": [],
+    "log": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/queue-rollback-integration-20261103/parallel/hybrid-peer-worker/protobuf-batch/run.log",
+    "thread_levels": [
+      {
+        "rank": 1,
+        "size": 2,
+        "provided": 2
+      },
+      {
+        "rank": 0,
+        "size": 2,
+        "provided": 2
+      }
+    ]
+  }
+]

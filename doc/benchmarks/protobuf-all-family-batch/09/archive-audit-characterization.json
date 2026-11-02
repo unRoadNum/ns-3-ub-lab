@@ -1,0 +1,14 @@
+{
+  "scope": "Delivered metadata auditor only; no simulation, raw decode or new performance sample",
+  "fixture": "Copy only delivered09 artifact directory into temporary root without .scratch; remove temporary root after each run",
+  "argv": [
+    "python3.12",
+    "doc/benchmarks/protobuf-all-family-batch/09/archive-audit.py"
+  ],
+  "red_returncode": 1,
+  "red_log": "Traceback (most recent call last):\n  File \"/tmp/trace09-delivered-audit-red-zsmsvjgf/doc/benchmarks/protobuf-all-family-batch/09/archive-audit.py\", line 51, in <module>\n    shutil.copy2(failure, output / failure.name)\n  File \"/usr/lib/python3.12/shutil.py\", line 475, in copy2\n    copyfile(src, dst, follow_symlinks=follow_symlinks)\n  File \"/usr/lib/python3.12/shutil.py\", line 260, in copyfile\n    with open(src, 'rb') as fsrc:\n         ^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '.scratch/protobuf-all-family-batch/archive09-audit-first-failure.json'\n",
+  "green_returncode": 0,
+  "green_log": "{\"status\": \"passed\", \"artifact_hashes_verified\": 13, \"archive_members\": 1368, \"fresh_complete_view_inventories_verified\": 6, \"streams_per_view\": 736, \"records_per_view\": 265953028, \"csv_bytes_per_view\": 11736029548, \"payload_exclusions_verified\": true, \"failed_and_superseded_histories_present\": true, \"placeholders_absent\": true, \"initial_audit_failure_retained\": true, \"oracle_projection\": \"Same raw-to-CSV path and field projection as original full-view verifier\", \"audit_script_sha256\": \"ca0073d34e51afc0d43423bfc8577327f6d1b1beb757fdf0574ef042c90239c9\", \"scope\": \"Compact artifact audit after generation; no new simulation or performance sample\"}\n",
+  "final_script_sha256": "ca0073d34e51afc0d43423bfc8577327f6d1b1beb757fdf0574ef042c90239c9",
+  "fix": "Read delivered failure JSON directly; no ignored scratch dependency or same-file copy"
+}

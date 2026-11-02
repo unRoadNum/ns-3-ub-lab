@@ -1,0 +1,256 @@
+{
+  "main_base": "c8d5c62efe0dde569bfd44d58d9b41f9109d99e0",
+  "tools_commit": "a8eb060794baa92c5b42fabe728b2c2303bedd83",
+  "tools_unchanged": true,
+  "frozen_control_main": "87d6a74589365d207f16601d8e2dbb0227f7a3b5",
+  "frozen_control_tools": "e4167b16a10bdeec1df53cecc1a4ae299806f697",
+  "measured_package": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1",
+  "private_control_source_and_build": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-09",
+  "launch_bindings_sha256": "5b5a84f6a7b62653ca2bf8a59c837b99fe2b61ac9a9610ce4e24b2ed72c9674c",
+  "prelaunch_seal": {
+    "status": "sealed",
+    "previous_launch_sha256": "99845ae28d28fd58b488399ee048b9f45e02b998429a0f794c1171d074811e03",
+    "final_launch_sha256": "5b5a84f6a7b62653ca2bf8a59c837b99fe2b61ac9a9610ce4e24b2ed72c9674c",
+    "changed_sources": [],
+    "no_sample_executed": true,
+    "reviews": {
+      "standards": "Logical validation and proof retention reviewed; oracle-copy binding and inter-run hashing disclosure fixed",
+      "spec": "Actual oracle copies bound; hashing explicitly preregistered; final review before launch"
+    },
+    "created_ns": 1793668933635271287
+  },
+  "environment": {
+    "lscpu": {
+      "lscpu": [
+        {
+          "field": "Architecture:",
+          "data": "x86_64"
+        },
+        {
+          "field": "CPU op-mode(s):",
+          "data": "32-bit, 64-bit"
+        },
+        {
+          "field": "Address sizes:",
+          "data": "45 bits physical, 48 bits virtual"
+        },
+        {
+          "field": "Byte Order:",
+          "data": "Little Endian"
+        },
+        {
+          "field": "CPU(s):",
+          "data": "16"
+        },
+        {
+          "field": "On-line CPU(s) list:",
+          "data": "0-15"
+        },
+        {
+          "field": "Vendor ID:",
+          "data": "GenuineIntel"
+        },
+        {
+          "field": "Model name:",
+          "data": "Intel(R) Core(TM) Ultra 7 270K Plus"
+        },
+        {
+          "field": "CPU family:",
+          "data": "6"
+        },
+        {
+          "field": "Model:",
+          "data": "198"
+        },
+        {
+          "field": "Thread(s) per core:",
+          "data": "1"
+        },
+        {
+          "field": "Core(s) per socket:",
+          "data": "16"
+        },
+        {
+          "field": "Socket(s):",
+          "data": "1"
+        },
+        {
+          "field": "Stepping:",
+          "data": "2"
+        },
+        {
+          "field": "BogoMIPS:",
+          "data": "7372.79"
+        },
+        {
+          "field": "Flags:",
+          "data": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch pti ssbd ibrs ibpb stibp fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves avx_vnni arat umip gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize flush_l1d arch_capabilities"
+        },
+        {
+          "field": "Hypervisor vendor:",
+          "data": "VMware"
+        },
+        {
+          "field": "Virtualization type:",
+          "data": "full"
+        },
+        {
+          "field": "L1d cache:",
+          "data": "768 KiB (16 instances)"
+        },
+        {
+          "field": "L1i cache:",
+          "data": "1 MiB (16 instances)"
+        },
+        {
+          "field": "L2 cache:",
+          "data": "48 MiB (16 instances)"
+        },
+        {
+          "field": "L3 cache:",
+          "data": "36 MiB (1 instance)"
+        },
+        {
+          "field": "NUMA node(s):",
+          "data": "1"
+        },
+        {
+          "field": "NUMA node0 CPU(s):",
+          "data": "0-15"
+        },
+        {
+          "field": "Vulnerability Gather data sampling:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Ghostwrite:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Indirect target selection:",
+          "data": "Mitigation; Aligned branch/return thunks"
+        },
+        {
+          "field": "Vulnerability Itlb multihit:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability L1tf:",
+          "data": "Mitigation; PTE Inversion"
+        },
+        {
+          "field": "Vulnerability Mds:",
+          "data": "Mitigation; Clear CPU buffers; SMT Host state unknown"
+        },
+        {
+          "field": "Vulnerability Meltdown:",
+          "data": "Mitigation; PTI"
+        },
+        {
+          "field": "Vulnerability Mmio stale data:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Old microcode:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Reg file data sampling:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Retbleed:",
+          "data": "Mitigation; IBRS"
+        },
+        {
+          "field": "Vulnerability Spec rstack overflow:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Spec store bypass:",
+          "data": "Mitigation; Speculative Store Bypass disabled via prctl"
+        },
+        {
+          "field": "Vulnerability Spectre v1:",
+          "data": "Mitigation; usercopy/swapgs barriers and __user pointer sanitization"
+        },
+        {
+          "field": "Vulnerability Spectre v2:",
+          "data": "Mitigation; IBRS; IBPB conditional; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI SW loop, KVM SW loop"
+        },
+        {
+          "field": "Vulnerability Srbds:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Tsa:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Tsx async abort:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Vmscape:",
+          "data": "Not affected"
+        }
+      ]
+    },
+    "process_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "load_average": [
+      0.82275390625,
+      0.78955078125,
+      0.9814453125
+    ],
+    "cpu15_cpufreq": {},
+    "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "mpi": "mpiexec (OpenRTE) 4.1.6\n\nReport bugs to http://www.open-mpi.org/community/help/",
+    "filesystem": "Filesystem     Type 1K-blocks      Used Available Use% Mounted on\n/dev/nvme0n1p2 ext4 514936820 265813076 224990560  55% /\n"
+  },
+  "source_files": [
+    {
+      "path": "doc/benchmarks/protobuf-all-family-batch/README.md",
+      "sha256": "900bea09ca7e67c600f5f123fad1cf97093816920b3a51417f05aeaf5be39390"
+    },
+    {
+      "path": "doc/implementation/protobuf-all-family-batch-09.md",
+      "sha256": "74d3e5a0ce86356716176bb7e6fc3ec970002b7e674e5d8d0637705bc66d4775"
+    },
+    {
+      "path": "tests/protobuf_trace/all_family_collection.py",
+      "sha256": "9f942d8c53cac775b2da0e5b2a72513fd868a16262b85655371fbfdc565351e7"
+    },
+    {
+      "path": "tests/protobuf_trace/test_collection_acceptance.py",
+      "sha256": "56a42c23558f8a193037231d2fd5ac06eaff03bff3c1aafd3fec8dee0b50433d"
+    }
+  ],
+  "patches": {
+    "source-main.patch": "a67f16c0e831d7105a329ca7312bdad66701988ca2e6bbaad1efdc54d94f0f9c",
+    "source-tools.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "artifact_boundary": {
+    "included": "Exact metadata/inputs/catalogs/schema/manifests/canonical/reports/metrics/logs/source/patches/reviews",
+    "excluded": "All full *.pbtrace payloads; full diagnostic CSV view; privatecontrol source/build/cache and source tar files; private toolchain",
+    "retained_locally": "All matrix raw; original01/08 and full failed-warmupB diagnostic CSV; source/build/tar/toolchain paths and hashes in retained metadata"
+  },
+  "resource_lock": "One continuous flock -x /tmp/openusim-trace-split-20261101/resource.lock for all12collections AND logical validations",
+  "status": "Measurement prerequisite completed; ticket09 blocked by negative acceptance, no default release"
+}

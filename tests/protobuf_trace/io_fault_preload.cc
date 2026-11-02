@@ -8,13 +8,16 @@
 #include <dlfcn.h>
 #include <limits.h>
 #include <mpi.h>
+#include <ostream>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+#include <utility>
 
 namespace
 {
 std::atomic<unsigned> matches{0};
+thread_local bool inStreamFlush{false};
 
 int
 Rank()
@@ -107,7 +110,24 @@ write(int fd, const void* data, size_t size)
 {
     static auto original =
         reinterpret_cast<ssize_t (*)(int, const void*, size_t)>(dlsym(RTLD_NEXT, "write"));
-    return FailFd("write", fd) ? -1 : original(fd, data, size);
+    return ((inStreamFlush && FailFd("flush", fd)) || FailFd("write", fd))
+               ? -1 : original(fd, data, size);
+}
+
+// libstdc++ filebuf sync writes its own buffer, without calling C fflush.
+// Keep the real ostream flush and inject only its underlying matching write.
+extern "C" std::ostream& TraceStreamFlush(std::ostream* stream) asm("_ZNSo5flushEv");
+extern "C" std::ostream&
+TraceStreamFlush(std::ostream* stream)
+{
+    static auto original = reinterpret_cast<std::ostream& (*)(std::ostream*)>(
+        dlsym(RTLD_NEXT, "_ZNSo5flushEv"));
+    struct Restore
+    {
+        bool previous{std::exchange(inStreamFlush, true)};
+        ~Restore() { inStreamFlush = previous; }
+    } restore;
+    return original(stream);
 }
 
 extern "C" int

@@ -1,0 +1,49 @@
+{
+  "frozen_tools_compatibility": {
+    "tests": 49,
+    "status": "passed",
+    "tools": "e4167b16a10bdeec1df53cecc1a4ae299806f697"
+  },
+  "resource_supervisor": {
+    "tests": 3,
+    "status": "passed on retry",
+    "failed_attempt": "test-only procfs ESRCH disappearance; guard-tests.log retained"
+  },
+  "benchmark_summary": {
+    "tests": 2,
+    "status": "passed"
+  },
+  "replay": {
+    "status": "passed",
+    "families": [
+      3,
+      5
+    ],
+    "formats": [
+      "csv",
+      "protobuf-v1"
+    ],
+    "repetitions_each": 5,
+    "rows_each": 65536
+  },
+  "main_control_patch_apply_check": {
+    "status": "passed",
+    "base": "ca3bd5b44e5f6f0f2a2628bd7a6512d61495b576",
+    "excluded_gitlink": true
+  },
+  "tools_control_patch_apply_check": {
+    "status": "passed",
+    "base": "2e107ba4910c3ad3689ff87797982306f1c67e0a"
+  },
+  "review": {
+    "standards": "no code findings remain; stale docs fixed",
+    "spec": "no code findings remain; stale docs fixed"
+  },
+  "unrun_not_claimed": [
+    "new encoding",
+    "four execution modes",
+    "Protobuf OFF build",
+    "collection CPU comparison",
+    "default switch"
+  ]
+}

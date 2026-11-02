@@ -1,4 +1,6 @@
 import tempfile
+import json
+import os
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -96,6 +98,26 @@ class OpenUSimRunScriptsTest(unittest.TestCase):
             cache_path = Path(temp_dir) / "parameter-catalog.json"
             cache_path.write_text('{"entries": []}\n', encoding="utf-8")
             self.assertTrue(network_attribute_writer._cache_is_stale(cache_path))
+
+    def test_rebuilt_query_artifact_invalidates_catalog_without_build_directory_change(self):
+        for relative in ("build/scratch/ns3.44-ub-quick-example",
+                         "build/lib/libns3.44-unified-bus.so",
+                         "build/lib/libns3.44-unified-bus-default.so",
+                         "build/lib/libns3.44-unified-bus-debug.so",
+                         "build/lib/libns3.44-unified-bus-optimized.so"):
+            with self.subTest(artifact=relative), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                artifact = root / relative
+                artifact.parent.mkdir(parents=True)
+                artifact.write_bytes(b"rebuilt query artifact")
+                cache = root / "catalog.json"
+                cache.write_text(json.dumps({"extractor_version": "runtime-query-v2",
+                                             "entries": [{"parameter_key": "UB_TRACE_ENABLE"}]}))
+                os.utime(root / "build", (100, 100))
+                os.utime(cache, (200, 200))
+                os.utime(artifact, (300, 300))
+                with mock.patch.object(network_attribute_writer, "repo_root", return_value=root):
+                    self.assertTrue(network_attribute_writer._cache_is_stale(cache))
 
     def test_parameter_catalog_query_rejects_empty_results(self):
         with tempfile.TemporaryDirectory() as temp_dir:

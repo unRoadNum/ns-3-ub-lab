@@ -1,0 +1,92 @@
+{
+  "native_batch_cases": 7,
+  "python_integration_tests": 13,
+  "python_boundary_tests": 10,
+  "skill_doc_tests": 20,
+  "main_rank_fault_cases": 22,
+  "existing_worker_fault_cases": 6,
+  "queue_fault_cases": 10,
+  "configured_on_build": "passed",
+  "configured_off_build": "passed",
+  "off_csv_and_capability_checks": "passed",
+  "matrix_pending": false,
+  "validation_logs": {
+    "red-build.log": "60338091318666b79c055c1bf0a475b7f49913187c1eba87fcf39bd16f19ec3d",
+    "red-test.log": "33f8bc0610c3879bfaaeb923ca9a4c44700d0f9256dac17da9e6281ef2113354",
+    "green-build.log": "44f29e7ada5fb3edf15876317c7a130d07c5e4d9067a8757de1e51cf453fecb6",
+    "green-test.log": "eee52c7eb7f5c401bc0517b8b1ef28738e70145cddb473f36e7e6f0e04e47bf1",
+    "final-on-build.log": "bfd5ae0130e60e77e0d8f9dcad989be9490216f554faf3d6e2297460bbdf7008",
+    "off-build.log": "43896d6b1e99b333c325bfd9deb45fa527bec0004c6d83927c1b8d1fd71255ab",
+    "unified-bus-trace-writer.log": "d4b057656826ce5ea58ab1476d67dd72b6820dc7054be4b5e4fc23b24dcd13b4",
+    "unified-bus-protobuf-trace.log": "071d9bf9b54f61f2cc5b34861d1ee235b773359a607a23f8b7498056a3e7cbc0",
+    "unified-bus-lifecycle-trace.log": "fee24c34435832240e4c40581a363539ab0a2a38bfd072207e434bb939fd222b",
+    "python-integration.log": "f24a8074e27263a1654f6d0dff3a6b3b7ff5832e5df55c953a72ed2435cc6265",
+    "python-boundaries.log": "c3ca23ed9b3b969b54dfdf3d65c95d103d0375ae533bd002230cbf82a40a917f",
+    "skill-docs.log": "daab51fae380d4fe2abbf3effb9e2b2e9c60d97627c70aa4d43e669a294e81a6",
+    "off-unified-bus-trace-writer.log": "96ddacf0de63e69ebe70c63805c6fa1bf358c2b90bee96c3dc90d5218b6fb8ca",
+    "off-unified-bus-protobuf-trace.log": "2bb5ca410e52a001b093f84e2683767ba88af7bb0cb54693820e7643e487b72c",
+    "off-unified-bus-trace-batch.log": "1d0a7dd8e302d7e5b61abcfadf2654c0ac03638d4cdc0b45c6b175fdf623ece6",
+    "validate.sh": "e61105febdbefdaac819abe61bd1e0bb64d182b08a2e5ffc7d3111a4b8517e0f"
+  },
+  "matrix_status": "complete",
+  "logical_proofs": [
+    {
+      "case": "A",
+      "status": "passed",
+      "streams": 736,
+      "records": 265953028,
+      "csv_bytes": 11736029548,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/processing-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/views/A"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 578.5923816269933,
+        "returncode": 0,
+        "user_s": 570.17,
+        "system_s": 7.7,
+        "peak_rss_kib": 45540,
+        "time_wall_s": 578.59,
+        "timed_out": false
+      }
+    },
+    {
+      "case": "B",
+      "status": "passed",
+      "streams": 736,
+      "records": 265953028,
+      "csv_bytes": 11736029548,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "python3.12",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/processing-tools/ub_tools.py",
+          "trace",
+          "export",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B",
+          "--output-dir",
+          "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/views/B"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 508.14582558500115,
+        "returncode": 0,
+        "user_s": 483.79,
+        "system_s": 6.79,
+        "peak_rss_kib": 45444,
+        "time_wall_s": 508.14,
+        "timed_out": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,573 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "label": "final-on-build",
+      "argv": [
+        "ninja",
+        "-C",
+        "cmake-cache",
+        "-j2",
+        "test-runner",
+        "scratch_ub-quick-example"
+      ],
+      "timeout": 1800,
+      "status": "passed",
+      "started_ns": 1793631159987762914,
+      "measurement": {
+        "command": [
+          "ninja",
+          "-C",
+          "cmake-cache",
+          "-j2",
+          "test-runner",
+          "scratch_ub-quick-example"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 5.545406486999127,
+        "returncode": 0,
+        "user_s": 5.14,
+        "system_s": 0.4,
+        "peak_rss_kib": 601408,
+        "time_wall_s": 5.54,
+        "timed_out": false
+      },
+      "ended_ns": 1793631165533659967
+    },
+    {
+      "label": "final-off-build",
+      "argv": [
+        "ninja",
+        "-C",
+        ".scratch/protobuf-all-family-batch/off-cache",
+        "-j2",
+        "test-runner",
+        "scratch_ub-quick-example"
+      ],
+      "timeout": 1800,
+      "status": "passed",
+      "started_ns": 1793631165533849490,
+      "measurement": {
+        "command": [
+          "ninja",
+          "-C",
+          ".scratch/protobuf-all-family-batch/off-cache",
+          "-j2",
+          "test-runner",
+          "scratch_ub-quick-example"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 5.5598613010006375,
+        "returncode": 0,
+        "user_s": 8.27,
+        "system_s": 0.68,
+        "peak_rss_kib": 602140,
+        "time_wall_s": 5.55,
+        "timed_out": false
+      },
+      "ended_ns": 1793631171094320350
+    },
+    {
+      "label": "final-unified-bus-trace-batch",
+      "argv": [
+        "build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-trace-batch",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793631171094514110,
+      "measurement": {
+        "command": [
+          "build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-batch",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.18433023800025694,
+        "returncode": 0,
+        "user_s": 0.12,
+        "system_s": 0.09,
+        "peak_rss_kib": 46176,
+        "time_wall_s": 0.18,
+        "timed_out": false
+      },
+      "ended_ns": 1793631171279552995
+    },
+    {
+      "label": "final-unified-bus-protobuf-trace",
+      "argv": [
+        "build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-protobuf-trace",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793631171279735319,
+      "measurement": {
+        "command": [
+          "build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-protobuf-trace",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.034242950001498684,
+        "returncode": 0,
+        "user_s": 0.02,
+        "system_s": 0.0,
+        "peak_rss_kib": 39956,
+        "time_wall_s": 0.03,
+        "timed_out": false
+      },
+      "ended_ns": 1793631171314589016
+    },
+    {
+      "label": "final-unified-bus-trace-writer",
+      "argv": [
+        "build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-trace-writer",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793631171314803550,
+      "measurement": {
+        "command": [
+          "build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-writer",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 5.378049602000829,
+        "returncode": 0,
+        "user_s": 0.04,
+        "system_s": 0.02,
+        "peak_rss_kib": 38968,
+        "time_wall_s": 5.37,
+        "timed_out": false
+      },
+      "ended_ns": 1793631176693541659
+    },
+    {
+      "label": "final-python",
+      "argv": [
+        "python3.12",
+        "-m",
+        "unittest",
+        "trace_analysis.test_protobuf_trace",
+        "trace_analysis.test_trace_recovery",
+        "trace_analysis.test_historical_trace",
+        "trace_analysis.test_queue_batch_experiment",
+        "trace_analysis.test_batch_trace",
+        "trace_analysis.test_task_packet_batch",
+        "trace_analysis.test_path_reader",
+        "trace_analysis.test_path_batch",
+        "trace_analysis.test_scalar_batch",
+        "-v"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793631176693748527,
+      "measurement": {
+        "command": [
+          "python3.12",
+          "-m",
+          "unittest",
+          "trace_analysis.test_protobuf_trace",
+          "trace_analysis.test_trace_recovery",
+          "trace_analysis.test_historical_trace",
+          "trace_analysis.test_queue_batch_experiment",
+          "trace_analysis.test_batch_trace",
+          "trace_analysis.test_task_packet_batch",
+          "trace_analysis.test_path_reader",
+          "trace_analysis.test_path_batch",
+          "trace_analysis.test_scalar_batch",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 6.542505421999522,
+        "returncode": 0,
+        "user_s": 5.48,
+        "system_s": 1.07,
+        "peak_rss_kib": 42904,
+        "time_wall_s": 6.54,
+        "timed_out": false
+      },
+      "ended_ns": 1793631183236902238
+    },
+    {
+      "label": "final-reference-parameters",
+      "argv": [
+        "python3.12",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/openusim_skills",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793631183237110853,
+      "measurement": {
+        "command": [
+          "python3.12",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/openusim_skills",
+          "-p",
+          "test_*.py",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.06456448099925183,
+        "returncode": 0,
+        "user_s": 0.05,
+        "system_s": 0.0,
+        "peak_rss_kib": 23756,
+        "time_wall_s": 0.06,
+        "timed_out": false
+      },
+      "ended_ns": 1793631183302242431
+    },
+    {
+      "label": "final-callbacks",
+      "argv": [
+        "env",
+        "UB_TRACE_ALGORITHM_FIXTURES=/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-05/final-callbacks",
+        "UB_PROTOBUF_ALGORITHM_REPETITIONS=1025",
+        "python3.12",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/protobuf_trace",
+        "-p",
+        "test_algorithms.py",
+        "-v"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793631183302462723,
+      "measurement": {
+        "command": [
+          "env",
+          "UB_TRACE_ALGORITHM_FIXTURES=/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-05/final-callbacks",
+          "UB_PROTOBUF_ALGORITHM_REPETITIONS=1025",
+          "python3.12",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/protobuf_trace",
+          "-p",
+          "test_algorithms.py",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 2.2665288979987963,
+        "returncode": 0,
+        "user_s": 2.14,
+        "system_s": 0.12,
+        "peak_rss_kib": 79492,
+        "time_wall_s": 2.26,
+        "timed_out": false
+      },
+      "ended_ns": 1793631185569645635
+    },
+    {
+      "label": "final-production",
+      "argv": [
+        "env",
+        "UB_TRACE_FAMILY_FIXTURES=/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-05/final-production",
+        "python3.12",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/protobuf_trace",
+        "-p",
+        "test_families.py",
+        "-v"
+      ],
+      "timeout": 180,
+      "status": "passed",
+      "started_ns": 1793631185569914118,
+      "measurement": {
+        "command": [
+          "env",
+          "UB_TRACE_FAMILY_FIXTURES=/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-05/final-production",
+          "python3.12",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/protobuf_trace",
+          "-p",
+          "test_families.py",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 4.674946791001275,
+        "returncode": 0,
+        "user_s": 1.54,
+        "system_s": 0.55,
+        "peak_rss_kib": 42596,
+        "time_wall_s": 4.67,
+        "timed_out": false
+      },
+      "ended_ns": 1793631190245594472
+    },
+    {
+      "label": "final-replay-oracle",
+      "argv": [
+        "python3.12",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/protobuf_trace",
+        "-p",
+        "test_replay_fields.py",
+        "-v"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793631190245827670,
+      "measurement": {
+        "command": [
+          "python3.12",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/protobuf_trace",
+          "-p",
+          "test_replay_fields.py",
+          "-v"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 4.1346838120007305,
+        "returncode": 0,
+        "user_s": 3.83,
+        "system_s": 0.3,
+        "peak_rss_kib": 276232,
+        "time_wall_s": 4.13,
+        "timed_out": false
+      },
+      "ended_ns": 1793631194381252703
+    },
+    {
+      "label": "final-off-unified-bus-protobuf-trace",
+      "argv": [
+        ".scratch/protobuf-all-family-batch/off-build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-protobuf-trace",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793631194381493622,
+      "measurement": {
+        "command": [
+          ".scratch/protobuf-all-family-batch/off-build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-protobuf-trace",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.023564111997984583,
+        "returncode": 0,
+        "user_s": 0.01,
+        "system_s": 0.0,
+        "peak_rss_kib": 36992,
+        "time_wall_s": 0.02,
+        "timed_out": false
+      },
+      "ended_ns": 1793631194405529008
+    },
+    {
+      "label": "final-off-unified-bus-trace-batch",
+      "argv": [
+        ".scratch/protobuf-all-family-batch/off-build/utils/ns3.44-test-runner",
+        "--test-name=unified-bus-trace-batch",
+        "--verbose"
+      ],
+      "timeout": 120,
+      "status": "passed",
+      "started_ns": 1793631194405763586,
+      "measurement": {
+        "command": [
+          ".scratch/protobuf-all-family-batch/off-build/utils/ns3.44-test-runner",
+          "--test-name=unified-bus-trace-batch",
+          "--verbose"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 0.01864441900033853,
+        "returncode": 0,
+        "user_s": 0.01,
+        "system_s": 0.0,
+        "peak_rss_kib": 36276,
+        "time_wall_s": 0.01,
+        "timed_out": false
+      },
+      "ended_ns": 1793631194424895572
+    },
+    {
+      "label": "final-replay",
+      "argv": [
+        "python3.12",
+        "tests/protobuf_trace/run_typed_replay.py",
+        "--package",
+        ".scratch/protobuf-all-family-batch/replay-05-final",
+        "--tools",
+        "scratch/ns-3-ub-tools",
+        "--original",
+        "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-05/final-callbacks/protobuf/runlog/protobuf",
+        "--formats",
+        "csv",
+        "protobuf",
+        "protobuf-batch",
+        "--families",
+        "Pfc",
+        "PfcDynamic",
+        "Cbfc",
+        "DcqcnMark",
+        "DcqcnCnp",
+        "DcqcnSender",
+        "CaqmAck",
+        "CaqmSender",
+        "TpDebug",
+        "--rows",
+        "1025"
+      ],
+      "timeout": 180,
+      "status": "passed",
+      "started_ns": 1793631194425137497,
+      "measurement": {
+        "command": [
+          "python3.12",
+          "tests/protobuf_trace/run_typed_replay.py",
+          "--package",
+          ".scratch/protobuf-all-family-batch/replay-05-final",
+          "--tools",
+          "scratch/ns-3-ub-tools",
+          "--original",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-05/final-callbacks/protobuf/runlog/protobuf",
+          "--formats",
+          "csv",
+          "protobuf",
+          "protobuf-batch",
+          "--families",
+          "Pfc",
+          "PfcDynamic",
+          "Cbfc",
+          "DcqcnMark",
+          "DcqcnCnp",
+          "DcqcnSender",
+          "CaqmAck",
+          "CaqmSender",
+          "TpDebug",
+          "--rows",
+          "1025"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 4.851501508001093,
+        "returncode": 0,
+        "user_s": 4.55,
+        "system_s": 0.29,
+        "peak_rss_kib": 276140,
+        "time_wall_s": 4.85,
+        "timed_out": false
+      },
+      "ended_ns": 1793631199277516843
+    }
+  ],
+  "callback_streams": [
+    {
+      "stream": "CaqmAckTrace_node_5_tpn_9.pbtrace",
+      "kind": 13,
+      "records": 1025,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "9100ec268ded1dfc4443f35ea0b4c87c245cf2187919a68d5a4322c0c8f48396"
+    },
+    {
+      "stream": "CaqmSenderTrace_node_5_tpn_9.pbtrace",
+      "kind": 14,
+      "records": 1025,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "110c9062e3db0fc644ebc771d80cd236529d91ebb49689214c20d700b01474aa"
+    },
+    {
+      "stream": "CbfcTrace_node_5_port_0.pbtrace",
+      "kind": 9,
+      "records": 8200,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "587a703ba4d09dc48bf3bc5a430af21599821df9ba66ce14bd5dca1c83317cf8"
+    },
+    {
+      "stream": "CbfcTrace_node_5_port_1.pbtrace",
+      "kind": 9,
+      "records": 3075,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "b4c49a32acc7ef7ee23d296bd9a26f54a7aa4a61ff12a857989c55a71c597095"
+    },
+    {
+      "stream": "DcqcnCnpTrace_node_5_tpn_9.pbtrace",
+      "kind": 11,
+      "records": 2050,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "24f11542c3929d963d1236cd18d9eeaae325c0abd91c7264b0e24f25612f2d85"
+    },
+    {
+      "stream": "DcqcnMarkTrace_node_5_port_0.pbtrace",
+      "kind": 10,
+      "records": 12300,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "bdb3a6e0665b0eb422ce97ffe4449fb3144d1e0563a84e358e9f118c62794b30"
+    },
+    {
+      "stream": "DcqcnSenderTrace_node_5_tpn_9.pbtrace",
+      "kind": 12,
+      "records": 12300,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "b9feb8d9065b9d56c6722a1728b62ce05bc406df110f5e04e593aeacd3ad00ab"
+    },
+    {
+      "stream": "PfcDynamicTrace_node_5_port_0.pbtrace",
+      "kind": 8,
+      "records": 2050,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "1067c8d5801e0652d3bdfeb867229cfe575bc4734c0f9c372648a6ae26eadcd0"
+    },
+    {
+      "stream": "PfcTrace_node_5_port_0.pbtrace",
+      "kind": 7,
+      "records": 1025,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "469cf289f256e4f1df3bec3c52fa4ad89cefc63fe1875ba926471d080bab7902"
+    },
+    {
+      "stream": "TpDebugTrace_node_5_tpn_9.pbtrace",
+      "kind": 15,
+      "records": 1025,
+      "column_blocks": 64,
+      "raw_blocks": 0,
+      "sha256": "cb41a3ef390b0477e31587cf78f892b7eac91d8b6a911310afb5df192661e969"
+    }
+  ],
+  "before_after_default_callback_csv_unchanged": true,
+  "descriptor_bytes_identical": true,
+  "off_library_without_protobuf": true
+}

@@ -367,11 +367,12 @@ def render_ledger(package):
     (package / "run-ledger.md").write_text("\n".join(lines) + "\n")
 
 
-def measured(command, cwd, case, label, timeout):
+def measured(command, cwd, case, label, timeout, *, resource_guard=None):
     resource = case / f"{label}-resource.txt"
     wrapped = ["/usr/bin/time", "-f", "%U %S %M %e", "-o", str(resource), *command]
     start = time.perf_counter()
     timed_out = False
+    resource_error = None
     with (case / f"{label}.log").open("w") as log:
         process = subprocess.Popen(
             wrapped, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
@@ -388,6 +389,26 @@ def measured(command, cwd, case, label, timeout):
 
         watchdog = threading.Timer(timeout, terminate)
         watchdog.start()
+        finished = threading.Event()
+
+        def check_resources():
+            nonlocal resource_error
+            while not finished.wait(1):
+                try:
+                    reason = resource_guard()
+                except Exception as error:
+                    reason = f"resource monitor failed: {error}"
+                if reason and process.poll() is None:
+                    resource_error = reason
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    return
+
+        monitor = threading.Thread(target=check_resources) if resource_guard else None
+        if monitor:
+            monitor.start()
         try:
             # Blocking wait avoids the up-to-50ms polling delay of wait(timeout=...).
             code = process.wait()
@@ -395,6 +416,16 @@ def measured(command, cwd, case, label, timeout):
         finally:
             watchdog.cancel()
             watchdog.join()
+            finished.set()
+            if monitor:
+                monitor.join()
+        if code:
+            # An inner foreground timeout can exit before a grandchild. Keep the
+            # failed invocation's remaining group inside this supervisor's lifetime.
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
     result = dict(command=command, cwd=str(cwd), wall_s=elapsed, returncode=code)
     if resource.exists():
         lines = resource.read_text().splitlines()
@@ -407,7 +438,11 @@ def measured(command, cwd, case, label, timeout):
                 time_wall_s=float(fields[3]),
             )
     result["timed_out"] = timed_out
+    if resource_error:
+        result["resource_error"] = resource_error
     save(case / f"{label}-measurement.json", result)
+    if resource_error:
+        raise RuntimeError(f"{label}: {resource_error}")
     if timed_out:
         raise RuntimeError(f"{label} timed out after {timeout}s")
     if code:

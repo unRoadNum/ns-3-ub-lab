@@ -1,0 +1,135 @@
+{
+  "main_base": "9521b806a11f4a4cfbae73c782195208251d9ca8",
+  "tools_base": "54a23217a02c3e130c2b962a6851dc3e61d867b1",
+  "tools_commit": "a8eb060794baa92c5b42fabe728b2c2303bedd83",
+  "source_files": [
+    {
+      "path": ".agents/skills/openusim-references/spec-to-toolchain.md",
+      "sha256": "24bf822117edfa10d8e778aff1c49b2023f361899540c60446fd9cd315729237"
+    },
+    {
+      "path": ".agents/skills/openusim-references/throughput-evidence.md",
+      "sha256": "903b5935e1bba147684579c023ab739eb9347437ea491228b9b941056e7a8cbc"
+    },
+    {
+      "path": "doc/benchmarks/protobuf-all-family-batch/README.md",
+      "sha256": "8d2e1e7c2ae187243638aac9f39bbd3fb4d71fe8e29064e1ad917f478354c200"
+    },
+    {
+      "path": "doc/implementation/protobuf-all-family-batch-08.md",
+      "sha256": "b718e1856068aa91b76c616c51c0d82c34f5e88c51abfdbbece93ea373ea8dbd"
+    },
+    {
+      "path": "doc/protobuf-trace-guide.md",
+      "sha256": "a497c6f7a4d516554290d6dfe8f97957d2f36637da86864c7003cc3b6eecdc7c"
+    },
+    {
+      "path": "tests/protobuf_trace/all_family_baseline.py",
+      "sha256": "d33c89bc47788e16863510a1f52aa8b4d27c109d2b65c322b170513d3cd8861f"
+    },
+    {
+      "path": "tests/protobuf_trace/test_python_blocks.py",
+      "sha256": "6c48ff62648b608b982926f7820bbb3c5d0d5affe8a0cc5f7764a4136a8114cf"
+    },
+    {
+      "path": "tests/protobuf_trace/test_python_metrics.py",
+      "sha256": "8f6b17b1b7b2ad7b049ea517bd5e47a79131489dd177d0f74cb940822f1dd750"
+    }
+  ],
+  "tools_changed_files": [
+    {
+      "path": "README.md",
+      "sha256": "20a06f55c9f0cebc738b41f97cd4abe0e5eaf49bce1ef0b6b0eb0794a523f31d"
+    },
+    {
+      "path": "trace_analysis/api.py",
+      "sha256": "33d8fdf1d0882f41e53aa64f11052ca7a631a0aa789402a6bb0dcba84fab9f52"
+    },
+    {
+      "path": "trace_analysis/cal_throughput.py",
+      "sha256": "f4c4d56a12651b8fe205f544115c49c22b919c4a64f16532f5c7fb3f859dea8b"
+    },
+    {
+      "path": "trace_analysis/protobuf_reader.py",
+      "sha256": "c3644a1e4f5b81dde34ccb4887f1e7ade97b9bf2d91d5e7b7770cdc31f56a550"
+    },
+    {
+      "path": "trace_analysis/queue_batch_experiment.py",
+      "sha256": "a2df2d6501d479fb88f8968ba92e57181bfda3bfb766b605d0129912a6190d07"
+    },
+    {
+      "path": "trace_analysis/trace_export.py",
+      "sha256": "3acb5497fb3dee3f7c882fc04314c4e0bf9d1271fb840758bcd74376f34f5552"
+    }
+  ],
+  "production_source": {
+    "main_base": "9521b806a11f4a4cfbae73c782195208251d9ca8",
+    "tools_base": "54a23217a02c3e130c2b962a6851dc3e61d867b1",
+    "tools_working_patch_sha256": "15f72249d2a8a03951febb4403303c395c01306a0c683769e1f32629130e6811",
+    "tools_snapshot": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-full-python-retry-1/processing-tools",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "protobuf": "7.35.1",
+    "baseline_reference": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/baseline-01-retry-1",
+    "generation": "736 streams,265953028 rows,canonical matches; descriptive only, not09formal"
+  },
+  "post_launch_audit": {
+    "audit_kind": "post-launch supplemental audit; NOT a launch-time source binding",
+    "recorded_utc": "2026-11-03T00:06:01.733090+00:00",
+    "phase_at_audit": "running",
+    "sources": {
+      "run-full.py": {
+        "source": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-08/run-full.py",
+        "sha256": "4fe0ec28c256a10d2f68f301673ce5fc39380770ab32a6672de7d213362447c2",
+        "bytes": 6457
+      },
+      "all_family_baseline.py": {
+        "source": "/home/luosichen/workspace/worktree/trace-optimization/tests/protobuf_trace/all_family_baseline.py",
+        "sha256": "d33c89bc47788e16863510a1f52aa8b4d27c109d2b65c322b170513d3cd8861f",
+        "bytes": 16883
+      },
+      "benchmark.py": {
+        "source": "/home/luosichen/workspace/worktree/trace-optimization/tests/protobuf_trace/benchmark.py",
+        "sha256": "aa692602d745a95e8b8741b46d3f7a42ca9f490d7837690e895b3c5fae9511d5",
+        "bytes": 29256
+      },
+      "prepare-large-generation-run.py": {
+        "source": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-08/prepare-large.py",
+        "sha256": "cce99b76b035a3c0b4fdf8fea77c18d9494f3307f86baf43767a2a689c183fe4",
+        "bytes": 7975
+      }
+    },
+    "main_base": "9521b806a11f4a4cfbae73c782195208251d9ca8",
+    "baseline_oracles": {
+      "full-batch-views.json": "763bde4454d74a8a1732455e0bec87e0cc27501f352e554c76117c17919a5694",
+      "complete.json": "210783a6797d31278f7c9c80e70930c41e30139094cf85f0925424f0f414edbf",
+      "verified-views.json": "c333e3e7aab4e75c46a73b247d16c837522918454ae9e265bfac26945c294670",
+      "reports/task_statistics.csv": "939ab24ee14da6854554ffba1fd2fcddb39f3491eb12d55f33a72814bc8f1e85",
+      "reports/throughput.csv": "a15f3874924d66d3398b1174ddd3ad4487761b06e91cb4fd77a02991e2dfbb18"
+    },
+    "baseline_measurement_helper_matches": false,
+    "limitation": "These snapshots and oracle hashes were recorded after parse began; no claim of pre-launch attestation. Production tools were frozen and inventoried before launch. Sources are preserved for reproduction and will be rechecked after completion."
+  },
+  "catalog_at_packaging": {
+    "path": "/home/luosichen/workspace/worktree/trace-optimization/.openusim/project/parameter-catalog.json",
+    "sha256": "11c7957f8161794485ea08b041d03dbc6e3ee87a8d1536bd7b6ed5b2b89483b6",
+    "note": "Packaging-time copy; actual executed full resolved snapshot is cases/full-current/network_attribute.txt"
+  },
+  "raw_and_actual_csv_retained_at": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-full-python-retry-1",
+  "baseline_retained_at": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/baseline-01-retry-1",
+  "reference": "/home/luosichen/.codex/worktrees/8d8d/trace-optimization",
+  "reference_main": "87d6a74589365d207f16601d8e2dbb0227f7a3b5",
+  "reference_tools": "e4167b16a10bdeec1df53cecc1a4ae299806f697",
+  "library_sha256": "1a55ef4bfdbe351c2491a04e17b3a6d088af6aa744c01af4b5f7ca9ea7e26e3b",
+  "program_sha256": "954b6ff56a9e4ca76817cb07ca6f5f2bc7a3bb8eb5255adb252f69034052d0c2",
+  "descriptor_sha256": "53a2648348f6965ba4b5260001cc556803413798f20297d424d2e5240462225c",
+  "patches": {
+    "source-main.patch": "69add297d58cb3b9b56a1848e3508fbe095cb7674e874d34f191280705ff6cb0",
+    "source-tools.patch": "15f72249d2a8a03951febb4403303c395c01306a0c683769e1f32629130e6811"
+  },
+  "payload_exclusions": [
+    "complete-full-python/view 11,736,029,548 real CSV bytes",
+    "complete-full-python/cases/full-current/runlog/protobuf/*.pbtrace; full raw inventory retained",
+    "validation readonly symlink targets and private .so/toolchain/build"
+  ],
+  "all_heavy_commands": "flock -x /tmp/openusim-trace-split-20261101/resource.lock"
+}

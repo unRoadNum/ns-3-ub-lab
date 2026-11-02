@@ -1,0 +1,1554 @@
+{
+  "execution": {
+    "execution_status": "complete",
+    "integrity_status": "passed",
+    "performance_status": "not_met",
+    "samples": 12,
+    "formal_pairs": 5,
+    "warmup_pairs": 1,
+    "source_input_build_oracle_bindings_unchanged": true,
+    "ended_ns": 1793676302024144138
+  },
+  "acceptance": {
+    "status": "not_met",
+    "cpu_passed": false,
+    "space_passed": true,
+    "pairs": [
+      {
+        "repetition": 1,
+        "control_cpu_s": 276.75,
+        "treatment_cpu_s": 315.62,
+        "cpu_delta_s": 38.87,
+        "cpu_delta_percent": 14.045167118337849,
+        "cpu_lower_beyond_rounding": false,
+        "control_raw_bytes": 3086992999,
+        "treatment_raw_bytes": 2779529830,
+        "raw_delta_bytes": -307463169,
+        "raw_strictly_lower": true
+      },
+      {
+        "repetition": 2,
+        "control_cpu_s": 262.63,
+        "treatment_cpu_s": 324.26,
+        "cpu_delta_s": 61.63,
+        "cpu_delta_percent": 23.466473746335147,
+        "cpu_lower_beyond_rounding": false,
+        "control_raw_bytes": 3086992999,
+        "treatment_raw_bytes": 2779549506,
+        "raw_delta_bytes": -307443493,
+        "raw_strictly_lower": true
+      },
+      {
+        "repetition": 3,
+        "control_cpu_s": 264.88,
+        "treatment_cpu_s": 319.17,
+        "cpu_delta_s": 54.29,
+        "cpu_delta_percent": 20.496073693748112,
+        "cpu_lower_beyond_rounding": false,
+        "control_raw_bytes": 3086992999,
+        "treatment_raw_bytes": 2779369371,
+        "raw_delta_bytes": -307623628,
+        "raw_strictly_lower": true
+      },
+      {
+        "repetition": 4,
+        "control_cpu_s": 282.48,
+        "treatment_cpu_s": 314.46,
+        "cpu_delta_s": 31.98,
+        "cpu_delta_percent": 11.321155480033983,
+        "cpu_lower_beyond_rounding": false,
+        "control_raw_bytes": 3086992999,
+        "treatment_raw_bytes": 2779455615,
+        "raw_delta_bytes": -307537384,
+        "raw_strictly_lower": true
+      },
+      {
+        "repetition": 5,
+        "control_cpu_s": 263.55,
+        "treatment_cpu_s": 318.39,
+        "cpu_delta_s": 54.84,
+        "cpu_delta_percent": 20.80819578827547,
+        "cpu_lower_beyond_rounding": false,
+        "control_raw_bytes": 3086992999,
+        "treatment_raw_bytes": 2779561661,
+        "raw_delta_bytes": -307431338,
+        "raw_strictly_lower": true
+      }
+    ],
+    "median_cpu_s": {
+      "A": 264.88,
+      "B": 318.39
+    },
+    "median_lower_beyond_rounding": false,
+    "rounding_uncertainty_s": 0.02,
+    "warmup_excluded": true,
+    "default_release_authorized": false
+  },
+  "main_base": "c8d5c62ef",
+  "tools_commit": "a8eb060794baa92c5b42fabe728b2c2303bedd83",
+  "ticket09_complete": false,
+  "default_release_executed": false,
+  "default_release_blocker": "Fresh matched CPU/space gate not met",
+  "tests": {
+    "collection_gate_logical_pending_and_rename_guard": 8,
+    "scope": "Only new measurement harness changed;08 production Python and07 full builds retained unchanged"
+  },
+  "source_oracle_input_build_bindings_unchanged": true,
+  "all_samples": [
+    {
+      "case_id": "warmup-A",
+      "repetition": "warmup",
+      "variant": "A",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-A",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "e7568547f8935ab43d79ddfba3e2db15762e7267c927f12dd4726c850c638659"
+      },
+      "role": "control",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793669086953579105,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-09/control-build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-A",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-A/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-A/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-A/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-A/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 268.985705253006,
+        "returncode": 0,
+        "user_s": 265.22,
+        "system_s": 3.25,
+        "peak_rss_kib": 156232,
+        "time_wall_s": 268.98,
+        "timed_out": false
+      },
+      "cpu_s": 268.47,
+      "raw_bytes": 3086992999,
+      "raw_allocated_bytes": 3089629184,
+      "full_case_bytes": 3087518168,
+      "full_case_allocated_bytes": 3090182144,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 184741766,
+          "allocated_bytes": 184909824,
+          "payload_bytes": 181659392
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 203779637,
+          "allocated_bytes": 204042240,
+          "payload_bytes": 199224543
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 785173448,
+          "allocated_bytes": 785813504,
+          "payload_bytes": 723656576
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 1881661466,
+          "allocated_bytes": 1883037696,
+          "payload_bytes": 1880746341
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 31535776,
+          "allocated_bytes": 31719424,
+          "payload_bytes": 30569258
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": true,
+      "evidence_matched": true,
+      "metadata_bytes": 100906,
+      "collection_ended_ns": 1793669357110379538,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "exact_raw_matches_full_python_anchor",
+        "source_anchor": "01",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "validation_command_status": "skipped_cache_hit"
+      },
+      "ended_ns": 1793672668418973083
+    },
+    {
+      "case_id": "warmup-B",
+      "repetition": "warmup",
+      "variant": "B",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-B",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6"
+      },
+      "role": "treatment",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793669357176194496,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-B",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-B/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-B/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-B/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-B/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 346.8726963719964,
+        "returncode": 0,
+        "user_s": 334.31,
+        "system_s": 11.99,
+        "peak_rss_kib": 147404,
+        "time_wall_s": 346.87,
+        "timed_out": false
+      },
+      "cpu_s": 346.3,
+      "raw_bytes": 2779460264,
+      "raw_allocated_bytes": 2782093312,
+      "full_case_bytes": 2779985315,
+      "full_case_allocated_bytes": 2782646272,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 139737525,
+          "allocated_bytes": 139919360,
+          "payload_bytes": 139691469
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 104513752,
+          "allocated_bytes": 104722432,
+          "payload_bytes": 103468276
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 319621930,
+          "allocated_bytes": 320516096,
+          "payload_bytes": 318352388
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 2205592860,
+          "allocated_bytes": 2206556160,
+          "payload_bytes": 2197435822
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 9890143,
+          "allocated_bytes": 10272768,
+          "payload_bytes": 9802751
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": false,
+      "evidence_matched": true,
+      "metadata_bytes": 104054,
+      "collection_ended_ns": 1793669705150339092,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "fresh_full_production_csv",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "measurement": {
+          "command": [
+            "taskset",
+            "-c",
+            "15",
+            "python3.12",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/processing-tools/ub_tools.py",
+            "trace",
+            "export",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/warmup-B",
+            "--output-dir",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/temporary-views/warmup-B",
+            "--json"
+          ],
+          "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+          "wall_s": 578.9352218999993,
+          "returncode": 0,
+          "user_s": 568.07,
+          "system_s": 7.93,
+          "peak_rss_kib": 46688,
+          "time_wall_s": 578.93,
+          "timed_out": false
+        },
+        "validation_command_status": "passed",
+        "view_retention": "Removed after successful full verification",
+        "temporary_view_removed": true
+      },
+      "ended_ns": 1793673261360017216
+    },
+    {
+      "case_id": "1-A",
+      "repetition": 1,
+      "variant": "A",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-A",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "e7568547f8935ab43d79ddfba3e2db15762e7267c927f12dd4726c850c638659"
+      },
+      "role": "control",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793669705218377947,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-09/control-build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-A",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-A/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-A/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-A/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-A/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 277.26638366899715,
+        "returncode": 0,
+        "user_s": 273.58,
+        "system_s": 3.17,
+        "peak_rss_kib": 156060,
+        "time_wall_s": 277.26,
+        "timed_out": false
+      },
+      "cpu_s": 276.75,
+      "raw_bytes": 3086992999,
+      "raw_allocated_bytes": 3088834560,
+      "full_case_bytes": 3087518130,
+      "full_case_allocated_bytes": 3089387520,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 184741766,
+          "allocated_bytes": 184909824,
+          "payload_bytes": 181659392
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 203779637,
+          "allocated_bytes": 203902976,
+          "payload_bytes": 199224543
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 785173448,
+          "allocated_bytes": 785756160,
+          "payload_bytes": 723656576
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 1881661466,
+          "allocated_bytes": 1882439680,
+          "payload_bytes": 1880746341
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 31535776,
+          "allocated_bytes": 31719424,
+          "payload_bytes": 30569258
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": true,
+      "evidence_matched": true,
+      "metadata_bytes": 100906,
+      "collection_ended_ns": 1793669983720107682,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "exact_raw_matches_full_python_anchor",
+        "source_anchor": "01",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "validation_command_status": "skipped_cache_hit"
+      },
+      "ended_ns": 1793673264320643833
+    },
+    {
+      "case_id": "1-B",
+      "repetition": 1,
+      "variant": "B",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-B",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6"
+      },
+      "role": "treatment",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793669983786771307,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-B",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-B/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-B/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-B/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-B/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 316.16436641100154,
+        "returncode": 0,
+        "user_s": 303.9,
+        "system_s": 11.72,
+        "peak_rss_kib": 147344,
+        "time_wall_s": 316.16,
+        "timed_out": false
+      },
+      "cpu_s": 315.62,
+      "raw_bytes": 2779529830,
+      "raw_allocated_bytes": 2781978624,
+      "full_case_bytes": 2780054841,
+      "full_case_allocated_bytes": 2782531584,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 139737525,
+          "allocated_bytes": 139919360,
+          "payload_bytes": 139691469
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 104530408,
+          "allocated_bytes": 104722432,
+          "payload_bytes": 103484659
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 319611593,
+          "allocated_bytes": 320483328,
+          "payload_bytes": 318342802
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 2205658411,
+          "allocated_bytes": 2206490624,
+          "payload_bytes": 2197500126
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 9887839,
+          "allocated_bytes": 10256384,
+          "payload_bytes": 9800526
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": false,
+      "evidence_matched": true,
+      "metadata_bytes": 104054,
+      "collection_ended_ns": 1793670301114366997,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "fresh_full_production_csv",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "measurement": {
+          "command": [
+            "taskset",
+            "-c",
+            "15",
+            "python3.12",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/processing-tools/ub_tools.py",
+            "trace",
+            "export",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/1-B",
+            "--output-dir",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/temporary-views/1-B",
+            "--json"
+          ],
+          "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+          "wall_s": 577.3208681529941,
+          "returncode": 0,
+          "user_s": 568.75,
+          "system_s": 7.98,
+          "peak_rss_kib": 46872,
+          "time_wall_s": 577.31,
+          "timed_out": false
+        },
+        "validation_command_status": "passed",
+        "view_retention": "Removed after successful full verification",
+        "temporary_view_removed": true
+      },
+      "ended_ns": 1793673855722120031
+    },
+    {
+      "case_id": "2-B",
+      "repetition": 2,
+      "variant": "B",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-B",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6"
+      },
+      "role": "treatment",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793670301182339967,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-B",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-B/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-B/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-B/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-B/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 324.8374205880027,
+        "returncode": 0,
+        "user_s": 312.47,
+        "system_s": 11.79,
+        "peak_rss_kib": 147180,
+        "time_wall_s": 324.83,
+        "timed_out": false
+      },
+      "cpu_s": 324.26,
+      "raw_bytes": 2779549506,
+      "raw_allocated_bytes": 2782953472,
+      "full_case_bytes": 2780074517,
+      "full_case_allocated_bytes": 2783506432,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 139737525,
+          "allocated_bytes": 139919360,
+          "payload_bytes": 139691469
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 104520131,
+          "allocated_bytes": 104714240,
+          "payload_bytes": 103474741
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 319622531,
+          "allocated_bytes": 320958464,
+          "payload_bytes": 318352881
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 2205674865,
+          "allocated_bytes": 2206973952,
+          "payload_bytes": 2197516190
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 9890400,
+          "allocated_bytes": 10280960,
+          "payload_bytes": 9802922
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": false,
+      "evidence_matched": true,
+      "metadata_bytes": 104054,
+      "collection_ended_ns": 1793670627155744854,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "fresh_full_production_csv",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "measurement": {
+          "command": [
+            "taskset",
+            "-c",
+            "15",
+            "python3.12",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/processing-tools/ub_tools.py",
+            "trace",
+            "export",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-B",
+            "--output-dir",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/temporary-views/2-B",
+            "--json"
+          ],
+          "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+          "wall_s": 606.2579470690034,
+          "returncode": 0,
+          "user_s": 567.46,
+          "system_s": 8.21,
+          "peak_rss_kib": 46868,
+          "time_wall_s": 606.25,
+          "timed_out": false
+        },
+        "validation_command_status": "passed",
+        "view_retention": "Removed after successful full verification",
+        "temporary_view_removed": true
+      },
+      "ended_ns": 1793674476272465303
+    },
+    {
+      "case_id": "2-A",
+      "repetition": 2,
+      "variant": "A",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-A",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "e7568547f8935ab43d79ddfba3e2db15762e7267c927f12dd4726c850c638659"
+      },
+      "role": "control",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793670627221811627,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-09/control-build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-A",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-A/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-A/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-A/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/2-A/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 263.16528222800116,
+        "returncode": 0,
+        "user_s": 259.27,
+        "system_s": 3.36,
+        "peak_rss_kib": 156116,
+        "time_wall_s": 263.16,
+        "timed_out": false
+      },
+      "cpu_s": 262.63,
+      "raw_bytes": 3086992999,
+      "raw_allocated_bytes": 3088461824,
+      "full_case_bytes": 3087518130,
+      "full_case_allocated_bytes": 3089014784,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 184741766,
+          "allocated_bytes": 184909824,
+          "payload_bytes": 181659392
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 203779637,
+          "allocated_bytes": 203870208,
+          "payload_bytes": 199224543
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 785173448,
+          "allocated_bytes": 785543168,
+          "payload_bytes": 723656576
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 1881661466,
+          "allocated_bytes": 1882312704,
+          "payload_bytes": 1880746341
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 31535776,
+          "allocated_bytes": 31719424,
+          "payload_bytes": 30569258
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": true,
+      "evidence_matched": true,
+      "metadata_bytes": 100906,
+      "collection_ended_ns": 1793670891609541259,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "exact_raw_matches_full_python_anchor",
+        "source_anchor": "01",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "validation_command_status": "skipped_cache_hit"
+      },
+      "ended_ns": 1793674479277141338
+    },
+    {
+      "case_id": "3-A",
+      "repetition": 3,
+      "variant": "A",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-A",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "e7568547f8935ab43d79ddfba3e2db15762e7267c927f12dd4726c850c638659"
+      },
+      "role": "control",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793670891676292197,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-09/control-build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-A",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-A/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-A/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-A/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-A/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 265.3608663799969,
+        "returncode": 0,
+        "user_s": 261.55,
+        "system_s": 3.33,
+        "peak_rss_kib": 156112,
+        "time_wall_s": 265.35,
+        "timed_out": false
+      },
+      "cpu_s": 264.88,
+      "raw_bytes": 3086992999,
+      "raw_allocated_bytes": 3088457728,
+      "full_case_bytes": 3087518129,
+      "full_case_allocated_bytes": 3089010688,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 184741766,
+          "allocated_bytes": 184909824,
+          "payload_bytes": 181659392
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 203779637,
+          "allocated_bytes": 203870208,
+          "payload_bytes": 199224543
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 785173448,
+          "allocated_bytes": 785539072,
+          "payload_bytes": 723656576
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 1881661466,
+          "allocated_bytes": 1882312704,
+          "payload_bytes": 1880746341
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 31535776,
+          "allocated_bytes": 31719424,
+          "payload_bytes": 30569258
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": true,
+      "evidence_matched": true,
+      "metadata_bytes": 100906,
+      "collection_ended_ns": 1793671158292630974,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "exact_raw_matches_full_python_anchor",
+        "source_anchor": "01",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "validation_command_status": "skipped_cache_hit"
+      },
+      "ended_ns": 1793674482297821208
+    },
+    {
+      "case_id": "3-B",
+      "repetition": 3,
+      "variant": "B",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-B",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6"
+      },
+      "role": "treatment",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793671158359499065,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-B",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-B/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-B/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-B/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-B/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 319.7219982030001,
+        "returncode": 0,
+        "user_s": 307.43,
+        "system_s": 11.74,
+        "peak_rss_kib": 147300,
+        "time_wall_s": 319.72,
+        "timed_out": false
+      },
+      "cpu_s": 319.17,
+      "raw_bytes": 2779369371,
+      "raw_allocated_bytes": 2781683712,
+      "full_case_bytes": 2779894382,
+      "full_case_allocated_bytes": 2782236672,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 139737525,
+          "allocated_bytes": 139919360,
+          "payload_bytes": 139691469
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 104515085,
+          "allocated_bytes": 104706048,
+          "payload_bytes": 103469428
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 319614889,
+          "allocated_bytes": 320413696,
+          "payload_bytes": 318345552
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 2205508009,
+          "allocated_bytes": 2206269440,
+          "payload_bytes": 2197353140
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 9889809,
+          "allocated_bytes": 10268672,
+          "payload_bytes": 9802343
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": false,
+      "evidence_matched": true,
+      "metadata_bytes": 104054,
+      "collection_ended_ns": 1793671479233362692,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "fresh_full_production_csv",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "measurement": {
+          "command": [
+            "taskset",
+            "-c",
+            "15",
+            "python3.12",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/processing-tools/ub_tools.py",
+            "trace",
+            "export",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/3-B",
+            "--output-dir",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/temporary-views/3-B",
+            "--json"
+          ],
+          "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+          "wall_s": 571.2162466449954,
+          "returncode": 0,
+          "user_s": 562.71,
+          "system_s": 7.94,
+          "peak_rss_kib": 47020,
+          "time_wall_s": 571.21,
+          "timed_out": false
+        },
+        "validation_command_status": "passed",
+        "view_retention": "Removed after successful full verification",
+        "temporary_view_removed": true
+      },
+      "ended_ns": 1793675067563432735
+    },
+    {
+      "case_id": "4-B",
+      "repetition": 4,
+      "variant": "B",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-B",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6"
+      },
+      "role": "treatment",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793671479300520010,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-B",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-B/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-B/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-B/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-B/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 315.00298584900156,
+        "returncode": 0,
+        "user_s": 302.75,
+        "system_s": 11.71,
+        "peak_rss_kib": 147116,
+        "time_wall_s": 315.0,
+        "timed_out": false
+      },
+      "cpu_s": 314.46,
+      "raw_bytes": 2779455615,
+      "raw_allocated_bytes": 2783207424,
+      "full_case_bytes": 2779980626,
+      "full_case_allocated_bytes": 2783760384,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 139737525,
+          "allocated_bytes": 139919360,
+          "payload_bytes": 139691469
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 104514620,
+          "allocated_bytes": 104689664,
+          "payload_bytes": 103469082
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 319617904,
+          "allocated_bytes": 321146880,
+          "payload_bytes": 318348542
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 2205594428,
+          "allocated_bytes": 2207080448,
+          "payload_bytes": 2197437720
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 9887084,
+          "allocated_bytes": 10264576,
+          "payload_bytes": 9799785
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": false,
+      "evidence_matched": true,
+      "metadata_bytes": 104054,
+      "collection_ended_ns": 1793671795490296280,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "fresh_full_production_csv",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "measurement": {
+          "command": [
+            "taskset",
+            "-c",
+            "15",
+            "python3.12",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/processing-tools/ub_tools.py",
+            "trace",
+            "export",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-B",
+            "--output-dir",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/temporary-views/4-B",
+            "--json"
+          ],
+          "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+          "wall_s": 595.0355254879978,
+          "returncode": 0,
+          "user_s": 569.76,
+          "system_s": 7.79,
+          "peak_rss_kib": 46972,
+          "time_wall_s": 595.03,
+          "timed_out": false
+        },
+        "validation_command_status": "passed",
+        "view_retention": "Removed after successful full verification",
+        "temporary_view_removed": true
+      },
+      "ended_ns": 1793675676769546077
+    },
+    {
+      "case_id": "4-A",
+      "repetition": 4,
+      "variant": "A",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-A",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "e7568547f8935ab43d79ddfba3e2db15762e7267c927f12dd4726c850c638659"
+      },
+      "role": "control",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793671795556622013,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-09/control-build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-A",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-A/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-A/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-A/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/4-A/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 282.9889994460027,
+        "returncode": 0,
+        "user_s": 279.16,
+        "system_s": 3.32,
+        "peak_rss_kib": 156064,
+        "time_wall_s": 282.98,
+        "timed_out": false
+      },
+      "cpu_s": 282.48,
+      "raw_bytes": 3086992999,
+      "raw_allocated_bytes": 3088498688,
+      "full_case_bytes": 3087518129,
+      "full_case_allocated_bytes": 3089051648,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 184741766,
+          "allocated_bytes": 184909824,
+          "payload_bytes": 181659392
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 203779637,
+          "allocated_bytes": 203882496,
+          "payload_bytes": 199224543
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 785173448,
+          "allocated_bytes": 785559552,
+          "payload_bytes": 723656576
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 1881661466,
+          "allocated_bytes": 1882320896,
+          "payload_bytes": 1880746341
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 31535776,
+          "allocated_bytes": 31719424,
+          "payload_bytes": 30569258
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": true,
+      "evidence_matched": true,
+      "metadata_bytes": 100906,
+      "collection_ended_ns": 1793672079736815721,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "exact_raw_matches_full_python_anchor",
+        "source_anchor": "01",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "validation_command_status": "skipped_cache_hit"
+      },
+      "ended_ns": 1793675679761178126
+    },
+    {
+      "case_id": "5-A",
+      "repetition": 5,
+      "variant": "A",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-A",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "e7568547f8935ab43d79ddfba3e2db15762e7267c927f12dd4726c850c638659"
+      },
+      "role": "control",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793672079804620876,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/ticket-09/control-build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-A",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-A/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-A/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-A/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-A/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 264.0388628770015,
+        "returncode": 0,
+        "user_s": 260.34,
+        "system_s": 3.21,
+        "peak_rss_kib": 156116,
+        "time_wall_s": 264.03,
+        "timed_out": false
+      },
+      "cpu_s": 263.55,
+      "raw_bytes": 3086992999,
+      "raw_allocated_bytes": 3089715200,
+      "full_case_bytes": 3087518129,
+      "full_case_allocated_bytes": 3090268160,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 184741766,
+          "allocated_bytes": 184909824,
+          "payload_bytes": 181659392
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 203779637,
+          "allocated_bytes": 204173312,
+          "payload_bytes": 199224543
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 785173448,
+          "allocated_bytes": 786096128,
+          "payload_bytes": 723656576
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 1881661466,
+          "allocated_bytes": 1882710016,
+          "payload_bytes": 1880746341
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 31535776,
+          "allocated_bytes": 31719424,
+          "payload_bytes": 30569258
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": true,
+      "evidence_matched": true,
+      "metadata_bytes": 100906,
+      "collection_ended_ns": 1793672345096910927,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "exact_raw_matches_full_python_anchor",
+        "source_anchor": "01",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "validation_command_status": "skipped_cache_hit"
+      },
+      "ended_ns": 1793675682706950616
+    },
+    {
+      "case_id": "5-B",
+      "repetition": 5,
+      "variant": "B",
+      "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-B",
+      "status": "passed",
+      "input_sha256": {
+        "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+        "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+        "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+        "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+        "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6"
+      },
+      "role": "treatment",
+      "changed_variable": "whole trace recording implementation QueueBatch vs all-family3/3",
+      "prediction": "equal logical evidence, lower totalraw and collectionCPU",
+      "falsification_signal": "any evidence mismatch or CPU/space gate failure",
+      "expected_artifacts": [
+        "runlog/protobuf",
+        "canonical.rank0.txt",
+        "storage.csv"
+      ],
+      "checkpoint_policy": "continue_full_matrix on safe performance negatives; stop on integrity/resource/failure",
+      "started_ns": 1793672345163562797,
+      "measurement": {
+        "command": [
+          "taskset",
+          "-c",
+          "15",
+          "/home/luosichen/workspace/worktree/trace-optimization/build/scratch/ns3.44-ub-quick-example",
+          "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-B",
+          "--RngSeed=1",
+          "--RngRun=1",
+          "--mtp-threads=1",
+          "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-B/canonical",
+          "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-B/storage.csv",
+          "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-B/structured_topology.txt",
+          "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-B/compressed_routing.bin",
+          "--route-runtime-mode=compressed-table-lookup"
+        ],
+        "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+        "wall_s": 318.9451159059972,
+        "returncode": 0,
+        "user_s": 306.6,
+        "system_s": 11.79,
+        "peak_rss_kib": 147424,
+        "time_wall_s": 318.94,
+        "timed_out": false
+      },
+      "cpu_s": 318.39,
+      "raw_bytes": 2779561661,
+      "raw_allocated_bytes": 2782167040,
+      "full_case_bytes": 2780086671,
+      "full_case_allocated_bytes": 2782720000,
+      "families": {
+        "16": {
+          "streams": 80,
+          "records": 3073344,
+          "bytes": 139737525,
+          "allocated_bytes": 139919360,
+          "payload_bytes": 139691469
+        },
+        "2": {
+          "streams": 80,
+          "records": 4546304,
+          "bytes": 104518567,
+          "allocated_bytes": 104697856,
+          "payload_bytes": 103473030
+        },
+        "3": {
+          "streams": 256,
+          "records": 61486882,
+          "bytes": 319612711,
+          "allocated_bytes": 320536576,
+          "payload_bytes": 318343775
+        },
+        "5": {
+          "streams": 256,
+          "records": 195886882,
+          "bytes": 2205703151,
+          "allocated_bytes": 2206642176,
+          "payload_bytes": 2197543863
+        },
+        "1": {
+          "streams": 64,
+          "records": 959616,
+          "bytes": 9885653,
+          "allocated_bytes": 10264576,
+          "payload_bytes": 9798355
+        }
+      },
+      "streams": 736,
+      "records": 265953028,
+      "raw_matches_anchor": false,
+      "evidence_matched": true,
+      "metadata_bytes": 104054,
+      "collection_ended_ns": 1793672665252095837,
+      "logical_proof": {
+        "status": "passed",
+        "mode": "fresh_full_production_csv",
+        "streams": 736,
+        "records": 265953028,
+        "view_bytes": 11736029548,
+        "measurement": {
+          "command": [
+            "taskset",
+            "-c",
+            "15",
+            "python3.12",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/processing-tools/ub_tools.py",
+            "trace",
+            "export",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/cases/5-B",
+            "--output-dir",
+            "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261102-protobuf-all-family-matched-collection-logical-retry-1/temporary-views/5-B",
+            "--json"
+          ],
+          "cwd": "/home/luosichen/workspace/worktree/trace-optimization",
+          "wall_s": 605.0790200780029,
+          "returncode": 0,
+          "user_s": 571.73,
+          "system_s": 8.17,
+          "peak_rss_kib": 46868,
+          "time_wall_s": 605.07,
+          "timed_out": false
+        },
+        "validation_command_status": "passed",
+        "view_retention": "Removed after successful full verification",
+        "temporary_view_removed": true
+      },
+      "ended_ns": 1793676301956682815
+    }
+  ],
+  "full_python_evidence": {
+    "anchor": "01/08 complete actual CSV/report/hash/count",
+    "proof_counts": {
+      "exact_raw_matches_full_python_anchor": 6,
+      "fresh_full_production_csv": 6
+    },
+    "method": "Exact raw cache match OR registered normal production Python full actual CSV export plus all736 ordered hashes/counts/bytes",
+    "fresh_view_retention": "Declared temporary; removed only after full proof saved; raw and proof metadata retained"
+  },
+  "unexecuted": [
+    "conditional default switch",
+    "final default-release ON/OFF integration",
+    "final schema freeze",
+    "09 completion closeout"
+  ]
+}

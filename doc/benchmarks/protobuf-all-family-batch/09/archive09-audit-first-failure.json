@@ -1,0 +1,7 @@
+{
+  "status": "failed",
+  "stage": "compact archive audit after successful matrix/package",
+  "reason": "Audit expected metadata-correction.json at wrong root; actual retained member path is being resolved",
+  "assertion": "validation/metadata-correction.json",
+  "measurement_and_logical_outcomes_unchanged": true
+}

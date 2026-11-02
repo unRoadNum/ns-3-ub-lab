@@ -1475,6 +1475,14 @@ ReadTraceWriterConfig()
 }
 } // namespace
 
+bool
+UbUtils::IsBatchTraceDevelopment()
+{
+    BooleanValue value;
+    Get()->g_trace_batch_development.GetValue(value);
+    return value.Get();
+}
+
 void
 UbUtils::EnsureTraceRecorder()
 {
@@ -1484,6 +1492,7 @@ UbUtils::EnsureTraceRecorder()
     }
     UbTraceConfig config;
     config.format = GetTraceFormat();
+    config.batchedProtobuf = IsBatchTraceDevelopment();
     config.outputRoot = (std::filesystem::path(trace_path) / "runlog").string();
     config.writer = ReadTraceWriterConfig();
     config.rank = trace_rank;
@@ -1498,6 +1507,13 @@ UbUtils::ValidateTraceConfiguration()
     // Validate budgets without opening files, before PrepareTraceDir removes old output.
     UbTraceWriter probe;
     CheckTraceStatus(probe.Configure(ReadTraceWriterConfig()));
+    if (IsBatchTraceDevelopment() && format != UbTraceFormat::PROTOBUF)
+    {
+        CheckTraceStatus(UbTraceStatus::Error(UbTraceCode::CONFIG,
+                                              "configure",
+                                              "UB_TRACE_BATCH_DEVELOPMENT",
+                                              "Development batches require protobuf format"));
+    }
     if (format != UbTraceFormat::PROTOBUF)
     {
         return;

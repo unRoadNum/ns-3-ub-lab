@@ -31,16 +31,34 @@ class UbTraceFailureStatusTest : public TestCase
         {
             return;
         }
-        for (const std::string operation : {"write", "flush", "close", "manifest"})
+        for (const auto& [operation, batched] :
+             std::vector<std::pair<std::string, bool>>{{"write", false},
+                                                       {"flush", false},
+                                                       {"close", false},
+                                                       {"manifest", false},
+                                                       {"write", true},
+                                                       {"flush", true},
+                                                       {"close", true},
+                                                       {"manifest", true}})
         {
             UbTraceWriter writer;
             UbTraceRecorder recorder(writer);
             UbTraceConfig config;
             config.format = UbTraceFormat::PROTOBUF;
-            config.outputRoot = CreateTempDirFilename(operation);
+            config.outputRoot = CreateTempDirFilename(operation + (batched ? "-batch" : "-v1"));
+            config.batchedProtobuf = batched;
             config.writer.chunkBytes = 1;
+            if (batched)
+            {
+                config.writer.highWaterBytes = 256;
+                config.writer.lowWaterBytes = 128;
+            }
             auto status = recorder.Initialize(config);
             NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+            if (!status)
+            {
+                return;
+            }
             auto handle = recorder.GetStream<UbPortTraceRecord>({7, 3, {}, {}});
             status = recorder.Record(handle.value, {1, UbPortTraceEvent::TX, 3, 9});
             NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
@@ -240,78 +258,96 @@ class UbTraceReopenAndConcurrentTest : public TestCase
             return;
         }
         const char* destination = std::getenv("UB_PROTOBUF_TEST_OUTPUT");
-        for (const bool concurrent : {false, true})
+        for (const bool batched : {false, true})
         {
-            UbTraceWriter writer;
-            UbTraceRecorder recorder(writer);
-            UbTraceConfig config;
-            config.format = UbTraceFormat::PROTOBUF;
-            const std::string label = concurrent ? "concurrent" : "reopen";
-            config.outputRoot = destination ? (std::filesystem::path(destination) / label).string()
-                                            : CreateTempDirFilename(label);
-            config.writer.chunkBytes = 1;
-            config.writer.maxOpenFiles = concurrent ? 4 : 1;
-            auto status = recorder.Initialize(config);
-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
-            std::atomic<uint32_t> failures{0};
-            const auto emit = [&](uint32_t owner, uint32_t sequence) {
-                auto stream = recorder.GetStream<UbPortTraceRecord>({owner, 0, {}, {}});
-                if (!stream.status ||
-                    !recorder.Record(stream.value,
-                                     {sequence, UbPortTraceEvent::TX, 0, sequence},
-                                     owner))
-                {
-                    ++failures;
-                }
-            };
-            if (concurrent)
+            for (const bool concurrent : {false, true})
             {
-                std::vector<std::thread> producers;
-                for (uint32_t owner = 0; owner < 4; ++owner)
+                UbTraceWriter writer;
+                UbTraceRecorder recorder(writer);
+                UbTraceConfig config;
+                config.format = UbTraceFormat::PROTOBUF;
+                config.batchedProtobuf = batched;
+                const uint32_t records = batched ? 1025 : 200;
+                const std::string label = concurrent ? "concurrent" : "reopen";
+                auto output = destination ? std::filesystem::path(destination)
+                                          : std::filesystem::path(CreateTempDirFilename(
+                                                label + (batched ? "-batch" : "")));
+                if (batched)
                 {
-                    producers.emplace_back([&, owner] {
-                        for (uint32_t i = 0; i < 200; ++i)
+                    output /= "batch";
+                }
+                output /= label;
+                if (batched)
+                {
+                    output /= "runlog";
+                }
+                config.outputRoot = output.string();
+                config.writer.chunkBytes = 1;
+                config.writer.maxOpenFiles = concurrent ? 4 : 1;
+                auto status = recorder.Initialize(config);
+                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+                std::atomic<uint32_t> failures{0};
+                const auto emit = [&](uint32_t owner, uint32_t sequence) {
+                    auto stream = recorder.GetStream<UbPortTraceRecord>({owner, 0, {}, {}});
+                    if (!stream.status ||
+                        !recorder.Record(stream.value,
+                                         {sequence, UbPortTraceEvent::TX, 0, sequence},
+                                         owner))
+                    {
+                        ++failures;
+                    }
+                };
+                if (concurrent)
+                {
+                    std::vector<std::thread> producers;
+                    for (uint32_t owner = 0; owner < 4; ++owner)
+                    {
+                        producers.emplace_back([&, owner] {
+                            for (uint32_t i = 0; i < records; ++i)
+                            {
+                                emit(owner, i);
+                            }
+                        });
+                    }
+                    for (auto& producer : producers)
+                    {
+                        producer.join();
+                    }
+                }
+                else
+                {
+                    for (uint32_t i = 0; i < records; ++i)
+                    {
+                        for (uint32_t owner = 0; owner < 4; ++owner)
                         {
                             emit(owner, i);
                         }
-                    });
-                }
-                for (auto& producer : producers)
-                {
-                    producer.join();
-                }
-            }
-            else
-            {
-                for (uint32_t i = 0; i < 200; ++i)
-                {
-                    for (uint32_t owner = 0; owner < 4; ++owner)
-                    {
-                        emit(owner, i);
                     }
                 }
-            }
-            NS_TEST_ASSERT_MSG_EQ(failures.load(), 0u, "Every synchronous submission succeeds");
-            const auto finished = recorder.Finalize();
-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(finished.status),
-                                  true,
-                                  finished.status.message);
-            NS_TEST_ASSERT_MSG_EQ(finished.value.size(), 4u, "Every stream is returned");
-            for (const auto& file : finished.value)
-            {
-                NS_TEST_ASSERT_MSG_EQ(file.recordCount, 200u, "Every accepted record counted");
-            }
-            status = recorder.PublishLocalManifest();
-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
-            const auto snapshot = writer.GetTraceWriterStorageSnapshot();
-            NS_TEST_ASSERT_MSG_EQ((snapshot.peakOpenFiles <= config.writer.maxOpenFiles),
-                                  true,
-                                  "Descriptor budget is honored");
-            if (!concurrent)
-            {
-                NS_TEST_ASSERT_MSG_EQ((snapshot.lruCloseCount > 700),
+                NS_TEST_ASSERT_MSG_EQ(failures.load(), 0u, "Every synchronous submission succeeds");
+                const auto finished = recorder.Finalize();
+                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(finished.status),
                                       true,
-                                      "Real LRU reopens exercised");
+                                      finished.status.message);
+                NS_TEST_ASSERT_MSG_EQ(finished.value.size(), 4u, "Every stream is returned");
+                for (const auto& file : finished.value)
+                {
+                    NS_TEST_ASSERT_MSG_EQ(file.recordCount,
+                                          records,
+                                          "Every accepted record counted");
+                }
+                status = recorder.PublishLocalManifest();
+                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+                const auto snapshot = writer.GetTraceWriterStorageSnapshot();
+                NS_TEST_ASSERT_MSG_EQ((snapshot.peakOpenFiles <= config.writer.maxOpenFiles),
+                                      true,
+                                      "Descriptor budget is honored");
+                if (!concurrent)
+                {
+                    NS_TEST_ASSERT_MSG_EQ((snapshot.lruCloseCount > (batched ? 3u : 700u)),
+                                          true,
+                                          "Real LRU reopens exercised");
+                }
             }
         }
     }
@@ -398,6 +434,91 @@ class UbTracePathValuesTest : public TestCase
     }
 };
 
+} // namespace
+
+namespace utils
+{
+class UbPathTraceCallbacksTest : public TestCase
+{
+  public:
+    UbPathTraceCallbacksTest()
+        : TestCase("Path and TPG callbacks preserve all three stream types across encodings")
+    {
+    }
+
+    void DoRun() override
+    {
+        // Reuse the existing algorithm-callback fixture's global save/restore boundary.
+        UbUtils::Get()->Destroy();
+        UbUtils::FinalizeTrace();
+        const std::vector<std::string> globals = {"UB_TRACE_FORMAT",
+                                                  "UB_TRACE_BATCH_DEVELOPMENT",
+                                                  "UB_TRACE_ENABLE",
+                                                  "UB_RECORD_PKT_TRACE",
+                                                  "UB_TPG_PHASE_TRACE_ENABLE"};
+        std::vector<std::pair<GlobalValue*, StringValue>> saved;
+        for (auto it = GlobalValue::Begin(); it != GlobalValue::End(); ++it)
+        {
+            if (std::find(globals.begin(), globals.end(), (*it)->GetName()) != globals.end())
+            {
+                StringValue value;
+                (*it)->GetValue(value);
+                saved.emplace_back(*it, value);
+            }
+        }
+        const char* destination = std::getenv("UB_PROTOBUF_PATH_CALLBACK_OUTPUT");
+        const auto root = destination
+                              ? std::filesystem::path(destination)
+                              : std::filesystem::path(CreateTempDirFilename("path-callbacks"));
+        for (const std::string encoding : {"csv", "protobuf", "protobuf-batch"})
+        {
+            if (encoding != "csv" && !UbTraceRecorder::ProtobufAvailable())
+            {
+                continue;
+            }
+            const auto caseDir = root / encoding;
+            std::filesystem::create_directories(caseDir / "runlog");
+            GlobalValue::Bind("UB_TRACE_FORMAT",
+                              StringValue(encoding == "csv" ? "csv" : "protobuf"));
+            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT",
+                              BooleanValue(encoding == "protobuf-batch"));
+            GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
+            GlobalValue::Bind("UB_RECORD_PKT_TRACE", BooleanValue(false));
+            GlobalValue::Bind("UB_TPG_PHASE_TRACE_ENABLE", BooleanValue(false));
+            UbUtils::SetTracePathForTest(caseDir.string());
+            UbUtils::TpgPhaseCreateNotify(7, 9, 0, 3, 2, 5, {5, 0, 5}, "free, strategy");
+            NS_TEST_ASSERT_MSG_EQ(std::filesystem::is_empty(caseDir / "runlog"),
+                                  true,
+                                  "Disabled TPG gate cannot create streams");
+            GlobalValue::Bind("UB_RECORD_PKT_TRACE", BooleanValue(true));
+            GlobalValue::Bind("UB_TPG_PHASE_TRACE_ENABLE", BooleanValue(true));
+            for (uint32_t i = 0; i < 1025; ++i)
+            {
+                UbPacketTraceTag tag;
+                if (i % 2)
+                {
+                    tag.AddPortSendTrace(7, 0, 0);
+                    tag.AddPortRecvTrace(9, 3, i);
+                }
+                UbUtils::TpRecvNotify(i, 0, 7, 9, 0, 0, PacketType::PACKET, 0, 0, "", tag);
+                UbUtils::TpRecvNotify(i, 0, 7, 9, 0, 0, PacketType::ACK, 0, 0, "free, ack", tag);
+                UbUtils::LdstRecvNotify(i, 7, 9, PacketType::CONTROL_FRAME, 0, 0, tag);
+                UbUtils::TpgPhaseCreateNotify(7, 9, i, 3, 2, 5, {5, 0, 5}, "free, strategy");
+            }
+            UbUtils::FinalizeTrace();
+        }
+        UbUtils::SetTracePathForTest("");
+        for (const auto& [global, value] : saved)
+        {
+            global->SetValue(value);
+        }
+    }
+};
+} // namespace utils
+
+namespace
+{
+
 class UbAlgorithmTraceValuesTest : public TestCase
 {
   public:
@@ -408,9 +529,19 @@ class UbAlgorithmTraceValuesTest : public TestCase
 
     void DoRun() override
     {
+        const char* requested = std::getenv("UB_PROTOBUF_ALGORITHM_REPETITIONS");
+        const auto repetitions = requested ? std::stoul(requested) : 1;
+        NS_TEST_ASSERT_MSG_EQ((repetitions >= 1 && repetitions <= 2048),
+                              true,
+                              "Bounded callback repetitions");
+        if (repetitions < 1 || repetitions > 2048)
+        {
+            return;
+        }
         UbUtils::Get()->Destroy(); // Instantiate the existing runtime globals first.
         UbUtils::FinalizeTrace();
         const std::vector<std::string> globals = {"UB_TRACE_FORMAT",
+                                                  "UB_TRACE_BATCH_DEVELOPMENT",
                                                   "UB_TRACE_ENABLE",
                                                   "UB_FLOW_CONTROL_TRACE_ENABLE",
                                                   "UB_CONGESTION_CONTROL_TRACE_ENABLE",
@@ -441,15 +572,17 @@ class UbAlgorithmTraceValuesTest : public TestCase
                                                   "CaqmAckTrace_node_5_tpn_9",
                                                   "CaqmSenderTrace_node_5_tpn_9",
                                                   "TpDebugTrace_node_5_tpn_9"};
-        for (const std::string format : {"csv", "protobuf"})
+        for (const std::string format : {"csv", "protobuf", "protobuf-batch"})
         {
-            if (format == "protobuf" && !UbTraceRecorder::ProtobufAvailable())
+            if (format != "csv" && !UbTraceRecorder::ProtobufAvailable())
             {
                 continue;
             }
             const auto caseDir = root / format;
             std::filesystem::create_directories(caseDir / "runlog");
-            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue(format));
+            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue(format == "csv" ? "csv" : "protobuf"));
+            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT",
+                              BooleanValue(format == "protobuf-batch"));
             GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
             GlobalValue::Bind("UB_FLOW_CONTROL_TRACE_ENABLE", BooleanValue(false));
             GlobalValue::Bind("UB_CONGESTION_CONTROL_TRACE_ENABLE", BooleanValue(false));
@@ -467,70 +600,75 @@ class UbAlgorithmTraceValuesTest : public TestCase
             GlobalValue::Bind("UB_TP_DEBUG_TPN", UintegerValue(9));
             GlobalValue::Bind("UB_TP_DEBUG_START_NS", UintegerValue(0));
             GlobalValue::Bind("UB_TP_DEBUG_END_NS", UintegerValue(0));
-            UbUtils::PfcStateNotify(5, 0, "free, \"action\"", 7, UINT64_MAX);
-            UbUtils::PfcDynamicStateNotify(5, 0, 7, 0, 1, 2, 3, 4, true);
-            UbUtils::PfcDynamicStateNotify(5, 0, 7, 0, 0, 0, 0, 0, false);
-            UbUtils::CbfcStateNotify(5, 0, "BLOCK", 7, -1, 320, 160);
-            for (const std::string action : {"CREDIT_LEVEL", "CREDIT_RESTORE", "CONTROL_SEND"})
+            for (unsigned repetition = 0; repetition < repetitions; ++repetition)
             {
-                UbUtils::CbfcStateNotify(5, 1, action, 0, -1, 320, 160);
+                GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
+                UbUtils::PfcStateNotify(5, 0, "free, \"action\"", 7, UINT64_MAX);
+                UbUtils::PfcDynamicStateNotify(5, 0, 7, 0, 1, 2, 3, 4, true);
+                UbUtils::PfcDynamicStateNotify(5, 0, 7, 0, 0, 0, 0, 0, false);
+                UbUtils::CbfcStateNotify(5, 0, "BLOCK", 7, -1, 320, 160);
+                for (const std::string action : {"CREDIT_LEVEL", "CREDIT_RESTORE", "CONTROL_SEND"})
+                {
+                    UbUtils::CbfcStateNotify(5, 1, action, 0, -1, 320, 160);
+                }
+                UbUtils::CbfcCreditRestoreTraceNotify(5, 0, {INT32_MIN, 0, INT32_MAX}, 80);
+                UbUtils::CbfcCreditLevelNotify(5, 0, "free, reason", 0, -2, -3, 160);
+                UbUtils::CbfcControlSendNotify(5, 0, "return", -1, 0, {-2, 0}, {1, 2, 3}, 1);
+                for (const double value : {0.0,
+                                           -0.0,
+                                           0.0000005,
+                                           std::nextafter(0.0000005, 0.0),
+                                           std::nextafter(0.0000005, 1.0),
+                                           0.1234565,
+                                           std::nextafter(0.1234565, 0.0),
+                                           std::nextafter(0.1234565, 1.0),
+                                           0.9999995,
+                                           1.0,
+                                           1e-300,
+                                           -0.0000005})
+                {
+                    UbUtils::DcqcnMarkNotify(5, 0, UINT64_MAX, value);
+                    UbUtils::DcqcnSenderStateNotify(5,
+                                                    9,
+                                                    "free, reason",
+                                                    value,
+                                                    UINT64_MAX,
+                                                    0,
+                                                    UINT64_MAX,
+                                                    UINT32_MAX,
+                                                    0);
+                }
+                UbUtils::DcqcnCnpNotify(5, 9, "receive", 255, true);
+                UbUtils::DcqcnCnpNotify(5, 9, "send", 0, false);
+                UbUtils::CaqmAckNotify(5, 9, 0, UINT32_MAX, 255, 255, UINT16_MAX);
+                UbUtils::CaqmAckNotify(5, 9, 0, 0, 0, 0, 0); // Existing suppression.
+                UbUtils::CaqmSenderStateNotify(5, 9, 0, UINT32_MAX, 0, 0, 255, false, UINT16_MAX);
+                UbUtils::CaqmSenderStateNotify(5, 9, 0, 0, 0, 0, 0, true, 0); // Existing
+                                                                              // suppression.
+                GlobalValue::Bind("UB_TRACE_ENABLE",
+                                  BooleanValue(false)); // Debug independent of master.
+                UbUtils::TpDebugStateNotify(5,
+                                            9,
+                                            "free, debug",
+                                            UINT64_MAX,
+                                            0,
+                                            UINT64_MAX,
+                                            0,
+                                            true,
+                                            false,
+                                            true,
+                                            UINT32_MAX,
+                                            0,
+                                            0,
+                                            UINT32_MAX);
             }
-            UbUtils::CbfcCreditRestoreTraceNotify(5, 0, {INT32_MIN, 0, INT32_MAX}, 80);
-            UbUtils::CbfcCreditLevelNotify(5, 0, "free, reason", 0, -2, -3, 160);
-            UbUtils::CbfcControlSendNotify(5, 0, "return", -1, 0, {-2, 0}, {1, 2, 3}, 1);
-            for (const double value : {0.0,
-                                       -0.0,
-                                       0.0000005,
-                                       std::nextafter(0.0000005, 0.0),
-                                       std::nextafter(0.0000005, 1.0),
-                                       0.1234565,
-                                       std::nextafter(0.1234565, 0.0),
-                                       std::nextafter(0.1234565, 1.0),
-                                       0.9999995,
-                                       1.0,
-                                       1e-300,
-                                       -0.0000005})
-            {
-                UbUtils::DcqcnMarkNotify(5, 0, UINT64_MAX, value);
-                UbUtils::DcqcnSenderStateNotify(5,
-                                                9,
-                                                "free, reason",
-                                                value,
-                                                UINT64_MAX,
-                                                0,
-                                                UINT64_MAX,
-                                                UINT32_MAX,
-                                                0);
-            }
-            UbUtils::DcqcnCnpNotify(5, 9, "receive", 255, true);
-            UbUtils::DcqcnCnpNotify(5, 9, "send", 0, false);
-            UbUtils::CaqmAckNotify(5, 9, 0, UINT32_MAX, 255, 255, UINT16_MAX);
-            UbUtils::CaqmAckNotify(5, 9, 0, 0, 0, 0, 0); // Existing suppression.
-            UbUtils::CaqmSenderStateNotify(5, 9, 0, UINT32_MAX, 0, 0, 255, false, UINT16_MAX);
-            UbUtils::CaqmSenderStateNotify(5, 9, 0, 0, 0, 0, 0, true, 0); // Existing suppression.
-            GlobalValue::Bind("UB_TRACE_ENABLE",
-                              BooleanValue(false)); // Debug independent of master.
-            UbUtils::TpDebugStateNotify(5,
-                                        9,
-                                        "free, debug",
-                                        UINT64_MAX,
-                                        0,
-                                        UINT64_MAX,
-                                        0,
-                                        true,
-                                        false,
-                                        true,
-                                        UINT32_MAX,
-                                        0,
-                                        0,
-                                        UINT32_MAX);
             UbUtils::FinalizeTrace();
-            const auto directory = caseDir / "runlog" / (format == "protobuf" ? "protobuf" : "");
+            const auto directory = caseDir / "runlog" / (format != "csv" ? "protobuf" : "");
             for (const auto& stream : streams)
             {
                 NS_TEST_ASSERT_MSG_EQ(
-                    std::filesystem::exists(
-                        directory / (stream + (format == "protobuf" ? ".pbtrace" : ".csv"))),
+                    std::filesystem::exists(directory /
+                                            (stream + (format != "csv" ? ".pbtrace" : ".csv"))),
                     true,
                     "Every callback family is recorded");
             }
@@ -596,26 +734,38 @@ class UbReroutingTraceValuesTest : public TestCase
 
     void DoRun() override
     {
+        const char* requested = std::getenv("UB_PROTOBUF_TERMINAL_REPETITIONS");
+        const auto repetitions = requested ? std::stoul(requested) : 1;
+        NS_TEST_ASSERT_MSG_EQ((repetitions >= 1 && repetitions <= 2048),
+                              true,
+                              "Bounded callback repetitions");
+        if (repetitions < 1 || repetitions > 2048)
+        {
+            return;
+        }
         UbUtils::Get()->Destroy();
         UbUtils::FinalizeTrace();
         StringValue oldFormat;
-        BooleanValue oldMaster, oldPacket;
+        BooleanValue oldMaster, oldPacket, oldBatch;
         GlobalValue::GetValueByName("UB_TRACE_FORMAT", oldFormat);
+        GlobalValue::GetValueByName("UB_TRACE_BATCH_DEVELOPMENT", oldBatch);
         GlobalValue::GetValueByName("UB_TRACE_ENABLE", oldMaster);
         GlobalValue::GetValueByName("UB_PACKET_TRACE_ENABLE", oldPacket);
         const char* destination = std::getenv("UB_PROTOBUF_REROUTING_OUTPUT");
         const auto root = destination ? std::filesystem::path(destination)
                                       : std::filesystem::path(CreateTempDirFilename("rerouting"));
-        for (const std::string format : {"csv", "protobuf"})
+        for (const std::string format : {"csv", "protobuf", "protobuf-batch"})
         {
-            if (format == "protobuf" &&
+            if (format != "csv" &&
                 (!UbTraceRecorder::ProtobufAvailable() || std::getenv("UB_REROUTING_CSV_BASELINE")))
             {
                 continue;
             }
             const auto caseDir = root / format;
             std::filesystem::create_directories(caseDir / "runlog");
-            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue(format));
+            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue(format == "csv" ? "csv" : "protobuf"));
+            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT",
+                              BooleanValue(format == "protobuf-batch"));
             GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(false));
             GlobalValue::Bind("UB_PACKET_TRACE_ENABLE", BooleanValue(true));
             UbUtils::SetTracePathForTest(caseDir.string());
@@ -655,11 +805,16 @@ class UbReroutingTraceValuesTest : public TestCase
                 false,
                 "Packet gate also suppresses CSV output");
             GlobalValue::Bind("UB_PACKET_TRACE_ENABLE", BooleanValue(true));
-            UbUtils::ReliableReroutingNotify(record);
-            record.event = "ownership_transfer";
-            record.oldOutput = UB_REROUTING_NO_OUTPUT;
-            record.newOutput = UB_REROUTING_NO_OUTPUT;
-            UbUtils::ReliableReroutingNotify(record);
+            const auto original = record;
+            for (unsigned repetition = 0; repetition < repetitions; ++repetition)
+            {
+                record = original;
+                UbUtils::ReliableReroutingNotify(record);
+                record.event = "ownership_transfer";
+                record.oldOutput = UB_REROUTING_NO_OUTPUT;
+                record.newOutput = UB_REROUTING_NO_OUTPUT;
+                UbUtils::ReliableReroutingNotify(record);
+            }
             GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(false));
             GlobalValue::Bind("UB_PACKET_TRACE_ENABLE", BooleanValue(false));
             for (uint32_t index = 0; index < static_cast<uint32_t>(UbRecoveryStage::COUNT); ++index)
@@ -673,7 +828,10 @@ class UbReroutingTraceValuesTest : public TestCase
                 occupancy.event = "voq_handoff";
                 occupancy.source = "failed_egress";
                 occupancy.occupancy = {0, UINT64_MAX, UINT64_MAX, UINT64_MAX};
-                UbUtils::ReliableReroutingOccupancyNotify(occupancy, false);
+                for (unsigned repetition = 0; repetition < repetitions; ++repetition)
+                {
+                    UbUtils::ReliableReroutingOccupancyNotify(occupancy, false);
+                }
                 occupancy.event = "summary";
                 UbUtils::ReliableReroutingOccupancyNotify(occupancy, true);
             }
@@ -686,6 +844,7 @@ class UbReroutingTraceValuesTest : public TestCase
                                   "Summary remains CSV independently of raw format and gates");
         }
         GlobalValue::Bind("UB_TRACE_FORMAT", oldFormat);
+        GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT", oldBatch);
         GlobalValue::Bind("UB_TRACE_ENABLE", oldMaster);
         GlobalValue::Bind("UB_PACKET_TRACE_ENABLE", oldPacket);
         UbUtils::SetTracePathForTest("");
@@ -702,6 +861,15 @@ class UbLifecycleTraceValuesTest : public TestCase
 
     void DoRun() override
     {
+        const char* requested = std::getenv("UB_PROTOBUF_TERMINAL_REPETITIONS");
+        const auto repetitions = requested ? std::stoul(requested) : 1;
+        NS_TEST_ASSERT_MSG_EQ((repetitions >= 1 && repetitions <= 2048),
+                              true,
+                              "Bounded callback repetitions");
+        if (repetitions < 1 || repetitions > 2048)
+        {
+            return;
+        }
         // Reuse the summary record shape from UbLifecycleTraceBatchEncodingTest.
         UbLifecycleTraceRecord first{10,
                                      7,
@@ -733,8 +901,9 @@ class UbLifecycleTraceValuesTest : public TestCase
         const char* destination = std::getenv("UB_PROTOBUF_LIFECYCLE_OUTPUT");
         const auto root = destination ? std::filesystem::path(destination)
                                       : std::filesystem::path(CreateTempDirFilename("lifecycle"));
-        for (const auto format : {UbTraceFormat::CSV, UbTraceFormat::PROTOBUF})
+        for (const std::string encoding : {"csv", "protobuf", "protobuf-batch"})
         {
+            const auto format = encoding == "csv" ? UbTraceFormat::CSV : UbTraceFormat::PROTOBUF;
             if (format == UbTraceFormat::PROTOBUF && !UbTraceRecorder::ProtobufAvailable())
             {
                 continue;
@@ -742,8 +911,8 @@ class UbLifecycleTraceValuesTest : public TestCase
             UbTraceRecorder recorder;
             UbTraceConfig config;
             config.format = format;
-            config.outputRoot =
-                (root / (format == UbTraceFormat::CSV ? "csv" : "protobuf") / "runlog").string();
+            config.batchedProtobuf = encoding == "protobuf-batch";
+            config.outputRoot = (root / encoding / "runlog").string();
             auto status = recorder.Initialize(config);
             NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
             const auto handle = recorder.GetStream<UbLifecycleTraceRecord>({7, {}, {}, {}});
@@ -761,7 +930,10 @@ class UbLifecycleTraceValuesTest : public TestCase
                     NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(result), true, result.message);
                 });
             UbLifecycleTrace::PrepareOwner(7);
-            UbLifecycleTrace::EmitBatch({first, second});
+            for (unsigned repetition = 0; repetition < repetitions; ++repetition)
+            {
+                UbLifecycleTrace::EmitBatch({first, second});
+            }
             // A real simulator destroy callback must be observed before the caller finalizes.
             Simulator::ScheduleDestroy([last] { UbLifecycleTrace::Emit(last); });
             Simulator::Run();
@@ -773,7 +945,7 @@ class UbLifecycleTraceValuesTest : public TestCase
                                   finished.status.message);
             NS_TEST_ASSERT_MSG_EQ(finished.value.size(), 1u, "One lazy owner stream");
             NS_TEST_ASSERT_MSG_EQ(finished.value.front().recordCount,
-                                  3u,
+                                  2 * repetitions + 1,
                                   "Destroy callback retained");
             const auto path =
                 std::filesystem::path(config.outputRoot) / finished.value.front().path;
@@ -804,10 +976,13 @@ class UbLifecycleTraceValuesTest : public TestCase
             {
                 std::ifstream input(actualPath);
                 const std::string actual((std::istreambuf_iterator<char>(input)), {});
-                const std::string expected = std::string(UbLifecycleTrace::GetRecordHeader()) +
-                                             '\n' + UbLifecycleTrace::EncodeRecord(first) + '\n' +
-                                             UbLifecycleTrace::EncodeRecord(second) + '\n' +
-                                             UbLifecycleTrace::EncodeRecord(last) + '\n';
+                std::string expected = std::string(UbLifecycleTrace::GetRecordHeader()) + '\n';
+                for (unsigned repetition = 0; repetition < repetitions; ++repetition)
+                {
+                    expected += UbLifecycleTrace::EncodeRecord(first) + '\n' +
+                                UbLifecycleTrace::EncodeRecord(second) + '\n';
+                }
+                expected += UbLifecycleTrace::EncodeRecord(last) + '\n';
                 NS_TEST_ASSERT_MSG_EQ(actual, expected, "Existing lifecycle encoder is the oracle");
             }
             recorder.Release();
@@ -847,56 +1022,71 @@ class UbLifecycleRunnerTeardownTest : public TestCase
         {
             return;
         }
-        auto* runtime = UbUtils::Get();
-        runtime->Destroy();
-        UbUtils::FinalizeTrace();
-        StringValue oldFormat, oldLevel;
-        BooleanValue oldEnable;
-        GlobalValue::GetValueByName("UB_TRACE_FORMAT", oldFormat);
-        GlobalValue::GetValueByName("UB_LIFECYCLE_TRACE_LEVEL", oldLevel);
-        GlobalValue::GetValueByName("UB_TRACE_ENABLE", oldEnable);
-        const auto oldPath = runtime->g_config_path;
-        GlobalValue::Bind("UB_TRACE_FORMAT", StringValue("protobuf"));
-        GlobalValue::Bind("UB_LIFECYCLE_TRACE_LEVEL", StringValue("DETAIL"));
-        GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
-        const std::filesystem::path caseDir = CreateTempDirFilename("lifecycle-runner");
-        std::filesystem::create_directories(caseDir);
-        runtime->g_config_path = (caseDir / "network_attribute.txt").string();
-        runtime->CreateTraceDir();
-        UbLifecycleTraceRecord record;
-        record.ownerNode = 7;
-        record.ownerSequence = 1;
-        Simulator::ScheduleDestroy([record] { UbLifecycleTrace::Emit(record); });
-        Simulator::Run();
-        runtime->Destroy();
-        const auto root = caseDir / "runlog/protobuf";
-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(root / "manifest.json"),
-                              false,
-                              "Destroy must leave recorder live for simulator callbacks");
-        Simulator::Destroy();
-        UbUtils::FinalizeTrace();
-        const auto path = root / "LifecycleTrace_node_7.pbtrace";
-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(path), true, "Destroy callback was recorded");
-        const auto size = std::filesystem::file_size(path);
-        const auto modified = std::filesystem::last_write_time(path);
-        const auto manifestTime = std::filesystem::last_write_time(root / "manifest.json");
-        UbUtils::FinalizeTrace();
-        runtime->Destroy();
-        UbLifecycleTrace::Emit(
-            record); // Reset trace level prevents disconnected callbacks reopening.
-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::file_size(path), size, "No post-finalize records");
-        NS_TEST_ASSERT_MSG_EQ((std::filesystem::last_write_time(path) == modified),
-                              true,
-                              "No repeated writes");
-        NS_TEST_ASSERT_MSG_EQ(
-            (std::filesystem::last_write_time(root / "manifest.json") == manifestTime),
-            true,
-            "No repeated manifest publication");
-        GlobalValue::Bind("UB_TRACE_FORMAT", oldFormat);
-        GlobalValue::Bind("UB_LIFECYCLE_TRACE_LEVEL", oldLevel);
-        GlobalValue::Bind("UB_TRACE_ENABLE", oldEnable);
-        runtime->g_config_path = oldPath;
-        UbUtils::SetTracePathForTest("");
+        for (const bool batch : {false, true})
+        {
+            auto* runtime = UbUtils::Get();
+            runtime->Destroy();
+            UbUtils::FinalizeTrace();
+            StringValue oldFormat, oldLevel;
+            BooleanValue oldEnable, oldBatch;
+            GlobalValue::GetValueByName("UB_TRACE_FORMAT", oldFormat);
+            GlobalValue::GetValueByName("UB_TRACE_BATCH_DEVELOPMENT", oldBatch);
+            GlobalValue::GetValueByName("UB_LIFECYCLE_TRACE_LEVEL", oldLevel);
+            GlobalValue::GetValueByName("UB_TRACE_ENABLE", oldEnable);
+            const auto oldPath = runtime->g_config_path;
+            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue("protobuf"));
+            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT", BooleanValue(batch));
+            GlobalValue::Bind("UB_LIFECYCLE_TRACE_LEVEL", StringValue("DETAIL"));
+            GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
+            const auto* destination = std::getenv("UB_PROTOBUF_TEARDOWN_OUTPUT");
+            const std::string encoding = batch ? "protobuf-batch" : "protobuf";
+            const std::filesystem::path caseDir =
+                destination
+                    ? std::filesystem::path(destination) / encoding
+                    : std::filesystem::path(CreateTempDirFilename("lifecycle-runner-" + encoding));
+            std::filesystem::create_directories(caseDir);
+            runtime->g_config_path = (caseDir / "network_attribute.txt").string();
+            runtime->CreateTraceDir();
+            UbLifecycleTraceRecord record;
+            record.ownerNode = 7;
+            record.ownerSequence = 1;
+            Simulator::ScheduleDestroy([record] { UbLifecycleTrace::Emit(record); });
+            Simulator::Run();
+            runtime->Destroy();
+            const auto root = caseDir / "runlog/protobuf";
+            NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(root / "manifest.json"),
+                                  false,
+                                  "Destroy must leave recorder live for simulator callbacks");
+            Simulator::Destroy();
+            UbUtils::FinalizeTrace();
+            const auto path = root / "LifecycleTrace_node_7.pbtrace";
+            NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(path),
+                                  true,
+                                  "Destroy callback was recorded");
+            const auto size = std::filesystem::file_size(path);
+            const auto modified = std::filesystem::last_write_time(path);
+            const auto manifestTime = std::filesystem::last_write_time(root / "manifest.json");
+            UbUtils::FinalizeTrace();
+            runtime->Destroy();
+            UbLifecycleTrace::Emit(
+                record); // Reset trace level prevents disconnected callbacks reopening.
+            NS_TEST_ASSERT_MSG_EQ(std::filesystem::file_size(path),
+                                  size,
+                                  "No post-finalize records");
+            NS_TEST_ASSERT_MSG_EQ((std::filesystem::last_write_time(path) == modified),
+                                  true,
+                                  "No repeated writes");
+            NS_TEST_ASSERT_MSG_EQ(
+                (std::filesystem::last_write_time(root / "manifest.json") == manifestTime),
+                true,
+                "No repeated manifest publication");
+            GlobalValue::Bind("UB_TRACE_FORMAT", oldFormat);
+            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT", oldBatch);
+            GlobalValue::Bind("UB_LIFECYCLE_TRACE_LEVEL", oldLevel);
+            GlobalValue::Bind("UB_TRACE_ENABLE", oldEnable);
+            runtime->g_config_path = oldPath;
+            UbUtils::SetTracePathForTest("");
+        }
     }
 };
 
@@ -918,73 +1108,95 @@ class UbTraceRankArchiveTest : public TestCase
         {
             return;
         }
-        const auto* destination = std::getenv("UB_PROTOBUF_RANK_OUTPUT");
-        UbTraceConfig config;
-        config.format = UbTraceFormat::PROTOBUF;
-        config.outputRoot = destination ? destination : CreateTempDirFilename("rank-archive");
-        config.worldSize = 3;
-        std::array<UbTraceRecorder, 3> ranks;
-        std::vector<std::string> reports;
-        for (uint32_t rank = 0; rank < 3; ++rank)
+        for (const bool batched : {false, true})
         {
-            config.rank = rank;
-            auto status = ranks[rank].Initialize(config);
-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
-            const auto stream = ranks[rank].GetStream<UbPortTraceRecord>({7, 3, {}, {}});
-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(stream.status), true, stream.status.message);
-            if (rank != 1)
+            const auto* destination = std::getenv("UB_PROTOBUF_RANK_OUTPUT");
+            UbTraceConfig config;
+            config.format = UbTraceFormat::PROTOBUF;
+            config.batchedProtobuf = batched;
+            auto output = destination ? std::filesystem::path(destination)
+                                      : std::filesystem::path(CreateTempDirFilename(batched ? "rank-archive-batch" : "rank-archive"));
+            if (batched)
             {
-                status = ranks[rank].Record(stream.value, {42, UbPortTraceEvent::TX, 3, 7});
+                output /= "batch";
+                output /= "runlog";
+            }
+            config.outputRoot = output.string();
+            config.worldSize = 3;
+            std::array<UbTraceRecorder, 3> ranks;
+            std::vector<std::string> reports;
+            for (uint32_t rank = 0; rank < 3; ++rank)
+            {
+                config.rank = rank;
+                auto status = ranks[rank].Initialize(config);
                 NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+                const auto stream = ranks[rank].GetStream<UbPortTraceRecord>({7, 3, {}, {}});
+                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(stream.status),
+                                      true,
+                                      stream.status.message);
+                if (rank != 1)
+                {
+                    status = ranks[rank].Record(stream.value, {42, UbPortTraceEvent::TX, 3, 7});
+                    NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+                }
+                const auto result = ranks[rank].Finalize();
+                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(result.status),
+                                      true,
+                                      result.status.message);
+                NS_TEST_ASSERT_MSG_EQ(result.value.size(),
+                                      (rank == 1 ? 0u : 1u),
+                                      "Lazy empty rank");
+                if (rank != 1)
+                {
+                    NS_TEST_ASSERT_MSG_EQ(result.value[0].path,
+                                          "rank_" + std::to_string(rank) +
+                                              "/PortTrace_node_7_port_3.pbtrace",
+                                          "Same basenames remain rank isolated");
+                }
+                const auto report = ranks[rank].FinalizedRankJson();
+                NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(report.status),
+                                      true,
+                                      report.status.message);
+                reports.push_back(report.value);
             }
-            const auto result = ranks[rank].Finalize();
-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(result.status), true, result.status.message);
-            NS_TEST_ASSERT_MSG_EQ(result.value.size(), (rank == 1 ? 0u : 1u), "Lazy empty rank");
-            if (rank != 1)
-            {
-                NS_TEST_ASSERT_MSG_EQ(result.value[0].path,
-                                      "rank_" + std::to_string(rank) +
-                                          "/PortTrace_node_7_port_3.pbtrace",
-                                      "Same basenames remain rank isolated");
-            }
-            const auto report = ranks[rank].FinalizedRankJson();
-            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(report.status), true, report.status.message);
-            reports.push_back(report.value);
-        }
-        const auto manifest = std::filesystem::path(config.outputRoot) / "protobuf/manifest.json";
-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(manifest), false, "No premature manifest");
-        auto status = ranks[0].PublishManifest(reports);
-        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
-        NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(manifest),
-                              true,
-                              "All-rank manifest published");
-        const auto modified = std::filesystem::last_write_time(manifest);
-        status = ranks[0].PublishManifest(reports);
-        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
-        NS_TEST_ASSERT_MSG_EQ((std::filesystem::last_write_time(manifest) == modified),
-                              true,
-                              "Sequential publication is idempotent");
+            const auto manifest =
+                std::filesystem::path(config.outputRoot) / "protobuf/manifest.json";
+            NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(manifest),
+                                  false,
+                                  "No premature manifest");
+            auto status = ranks[0].PublishManifest(reports);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+            NS_TEST_ASSERT_MSG_EQ(std::filesystem::exists(manifest),
+                                  true,
+                                  "All-rank manifest published");
+            const auto modified = std::filesystem::last_write_time(manifest);
+            status = ranks[0].PublishManifest(reports);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+            NS_TEST_ASSERT_MSG_EQ((std::filesystem::last_write_time(manifest) == modified),
+                                  true,
+                                  "Sequential publication is idempotent");
 
-        UbTraceRecorder leader, mismatched;
-        config.outputRoot += "-schema-mismatch";
-        config.rank = 0;
-        config.worldSize = 2;
-        status = leader.Initialize(config);
-        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
-        const auto schema = std::filesystem::path(config.outputRoot) / "protobuf/schema.pb";
-        {
-            std::fstream edit(schema, std::ios::in | std::ios::out | std::ios::binary);
-            edit.put('X');
+            UbTraceRecorder leader, mismatched;
+            config.outputRoot += "-schema-mismatch";
+            config.rank = 0;
+            config.worldSize = 2;
+            status = leader.Initialize(config);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status), true, status.message);
+            const auto schema = std::filesystem::path(config.outputRoot) / "protobuf/schema.pb";
+            {
+                std::fstream edit(schema, std::ios::in | std::ios::out | std::ios::binary);
+                edit.put('X');
+            }
+            config.rank = 1;
+            status = mismatched.Initialize(config);
+            NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status),
+                                  false,
+                                  "Rank rejects different shared schema");
+            NS_TEST_ASSERT_MSG_EQ(status.operation, "schema", "Schema disagreement is explicit");
+            NS_TEST_ASSERT_MSG_EQ((mismatched.GetState() == UbTraceRecorder::State::FAILED),
+                                  true,
+                                  "Schema failure remains latched");
         }
-        config.rank = 1;
-        status = mismatched.Initialize(config);
-        NS_TEST_ASSERT_MSG_EQ(static_cast<bool>(status),
-                              false,
-                              "Rank rejects different shared schema");
-        NS_TEST_ASSERT_MSG_EQ(status.operation, "schema", "Schema disagreement is explicit");
-        NS_TEST_ASSERT_MSG_EQ((mismatched.GetState() == UbTraceRecorder::State::FAILED),
-                              true,
-                              "Schema failure remains latched");
     }
 };
 
@@ -1001,6 +1213,7 @@ class UbProtobufTraceSuite : public TestSuite
         AddTestCase(new UbCbfcFreeActionTest, TestCase::Duration::QUICK);
         AddTestCase(new UbAlgorithmTraceValuesTest, TestCase::Duration::QUICK);
         AddTestCase(new UbTracePathValuesTest, TestCase::Duration::QUICK);
+        AddTestCase(new UbPathTraceCallbacksTest, TestCase::Duration::QUICK);
         AddTestCase(new UbProtobufPortTest, TestCase::Duration::QUICK);
         AddTestCase(new UbTraceHandleLifetimeTest, TestCase::Duration::QUICK);
         AddTestCase(new UbTraceReopenAndConcurrentTest, TestCase::Duration::QUICK);

@@ -1,0 +1,71 @@
+{
+  "main_base": "85bd0adbd7763a5c325f05e863d8b37e8d466d84",
+  "tools_base": "6b01ab4",
+  "tools_commit": "88fb077a852a56a104df5bf615af638e89aec23d",
+  "source_files": [
+    {
+      "path": ".agents/skills/openusim-references/spec-to-toolchain.md",
+      "sha256": "ccf3c172a6aa87ff267d0690142de4c69a1f7c1969f75a8724a5e2f79651fcb7"
+    },
+    {
+      "path": ".agents/skills/openusim-references/throughput-evidence.md",
+      "sha256": "72876ce682a838f6d46829f52e5c64d4326eb8b5008f8518cca4cd2cc1806fc7"
+    },
+    {
+      "path": ".agents/skills/openusim-references/trace-observability.md",
+      "sha256": "336b85e4b61308e7d5049196cc9da01cb2661e80d7811a5f2dcb4d0cab2745a5"
+    },
+    {
+      "path": "doc/implementation/protobuf-all-family-batch-04.md",
+      "sha256": "ca3ac49ee8359aa5b64d184f456abf1ec6088b6a0552140eba38cbadcbdfc573"
+    },
+    {
+      "path": "doc/protobuf-batch-development.md",
+      "sha256": "e1506cc6d14e10d7beea0d9bedcea99bb95d3e435de16eb6952d30e90436925c"
+    },
+    {
+      "path": "src/unified-bus/model/trace/ub-trace-batch.cc",
+      "sha256": "107ddf347a41e3732f010f5eba2d992af33570184a13f8071d2ce512b9940d2c"
+    },
+    {
+      "path": "src/unified-bus/model/ub-utils.h",
+      "sha256": "d0bf42197abe4ec823ae5193a11f1ef353aaaded89e0f7d60baa8b23d82aac52"
+    },
+    {
+      "path": "src/unified-bus/proto/ub-trace-batch.proto",
+      "sha256": "476927bfe84b9bfdb0b9ad02365bf514f08480752dc9efe050d65abbd6f306d1"
+    },
+    {
+      "path": "src/unified-bus/test/ub-protobuf-trace-test.cc",
+      "sha256": "84b462a04e0dca197db7fbf37c92bfd3bca9ef682e7778ce544263a89328b4a6"
+    },
+    {
+      "path": "src/unified-bus/test/ub-trace-batch-test.cc",
+      "sha256": "51c02f03903e85e9f0d16162220af0be4d32a7309a64faa5e3086b25fb509956"
+    },
+    {
+      "path": "tests/protobuf_trace/extract_typed_replay.py",
+      "sha256": "1ac6f6db06c582b166294a1dbc846a3e0ab199e90c6197027435b5d48c065dc8"
+    },
+    {
+      "path": "tests/protobuf_trace/run_typed_replay.py",
+      "sha256": "cbe0cb9590be5fc77eef8fa3697351551851405fab9ee17edd0b4cf46c491e9a"
+    },
+    {
+      "path": "tests/protobuf_trace/test_paths.py",
+      "sha256": "dad3a9e9cf8855ce87df7c504f22e5166056fcd0bf09dab200a325fb50133d46"
+    },
+    {
+      "path": "tests/protobuf_trace/typed_record_replay.cc",
+      "sha256": "523d8361faf781968a677ab905912e6996f6cf8655cf9862c76e310f54378a6b"
+    }
+  ],
+  "patches": {
+    "source-main.patch": "4e6da20f4fbc04308ea376e503f8652c1381453419aa7eb040ed49478c998a97",
+    "source-tools.patch": "c28f2417fb8b89a41840bcaabd7af498dddbdb79478aa9438027b4ba4f4781e8"
+  },
+  "library_sha256": "92623735f30dd1d6ad869bde69f1606cd448893bddfd6f0fb89c6133c3e89c2e",
+  "development_descriptor_sha256": "3ede6b7e084e254f126888c07e675ac73bd697e794a7ab2bf7856185cad63a42",
+  "all_heavy_commands": "flock -x /tmp/openusim-trace-split-20261101/resource.lock",
+  "scope": "AllPacket/TPG development; six families supported; ordinary PB1/1 and CSV default unchanged"
+}

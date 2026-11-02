@@ -1,0 +1,90 @@
+{
+  "1": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "2": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "3": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "4": {
+    "status": "not_met",
+    "evidence": "09 fresh matched collection acceptance"
+  },
+  "5": {
+    "status": "pending_gate",
+    "evidence": "Default remains1/1; no release"
+  },
+  "6": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "7": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "8": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "9": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "10": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "11": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "12": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "13": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "14": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "15": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "16": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "17": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "18": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "19": {
+    "status": "verified_development",
+    "evidence": "01\u201308 implementation/validation reports"
+  },
+  "20": {
+    "status": "measured",
+    "evidence": "Per-family/all-sample tables and retained negative results"
+  },
+  "21": {
+    "status": "measured",
+    "evidence": "01/08 offline processing plus09 complete collection boundary"
+  },
+  "22": {
+    "status": "pending_gate",
+    "evidence": "No schema/default release or09complete claim"
+  }
+}

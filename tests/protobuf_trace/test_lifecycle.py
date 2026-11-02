@@ -28,28 +28,37 @@ class TraceLifecycleTest(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 timeout=60,
-                env={**os.environ, "UB_PROTOBUF_LIFECYCLE_OUTPUT": str(root)},
+                env={**os.environ, "UB_PROTOBUF_LIFECYCLE_OUTPUT": str(root),
+                     "UB_PROTOBUF_TEARDOWN_OUTPUT": str(root / "teardown")},
             )
             (root / "recorder.log").write_text(result.stdout + result.stderr)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             from trace_analysis.api import export_trace
 
-            output = root / "export"
-            export_trace(root / "protobuf", output_dir=output)
             filename = "LifecycleTrace_node_7.csv"
-            self.assertEqual(
-                (root / "csv/runlog" / filename).read_bytes(), (output / filename).read_bytes()
-            )
-            with open_trace(
-                root / "protobuf/runlog/protobuf/LifecycleTrace_node_7.pbtrace"
-            ) as reader:
-                records = [record.fields for record in reader]
-            self.assertEqual(
-                [record["ownerSequence"] for record in records], [41, 42, 2**64 - 1]
-            )
-            self.assertEqual(records[-1]["time_ns"], -(2**63))
-            self.assertEqual(records[-1]["delta"], -9)
-            self.assertEqual(records[-1]["after"], 2**63 - 1)
+            repetitions = int(os.environ.get("UB_PROTOBUF_TERMINAL_REPETITIONS", "1"))
+            original = None
+            for format in ("protobuf", "protobuf-batch"):
+                output = root / ("export-" + format)
+                export_trace(root / format, output_dir=output)
+                self.assertEqual((root / "csv/runlog" / filename).read_bytes(),
+                                 (output / filename).read_bytes())
+                with open_trace(root / format / "runlog/protobuf/LifecycleTrace_node_7.pbtrace") as reader:
+                    records = [record.fields for record in reader]
+                    self.assertEqual(reader.status.state, "complete")
+                    self.assertEqual(reader.stream.container_version, 3 if format.endswith("batch") else 1)
+                self.assertEqual([r["ownerSequence"] for r in records],
+                                 [41, 42] * repetitions + [2**64 - 1])
+                self.assertEqual(records[-1]["time_ns"], -(2**63))
+                self.assertEqual(records[-1]["delta"], -9)
+                self.assertEqual(records[-1]["after"], 2**63 - 1)
+                if original is None: original = records
+                else: self.assertEqual(records, original)
+                with open_trace(root / "teardown" / format /
+                                "runlog/protobuf/LifecycleTrace_node_7.pbtrace") as reader:
+                    self.assertEqual([r.fields["ownerSequence"] for r in reader], [1])
+                    self.assertEqual(reader.status.state, "complete")
+                    self.assertEqual(reader.stream.container_version, 3 if format.endswith("batch") else 1)
 
     def test_levels_and_sampling(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -63,7 +72,7 @@ class TraceLifecycleTest(unittest.TestCase):
             ):
                 name = f"{level}-{stride}-{offset}"
                 with self.subTest(configuration=name):
-                    for format in ("csv", "protobuf"):
+                    for format in ("csv", "protobuf", "protobuf-batch"):
                         case = root / name / format
                         prepare_case(ROOT / "scratch/2nodes_single-tp", case, format)
                         with (case / "network_attribute.txt").open("a") as config:
@@ -87,58 +96,62 @@ class TraceLifecycleTest(unittest.TestCase):
                         )
                         (case / "run.log").write_text(result.stdout + result.stderr)
                         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    export = root / name / "export"
-                    result = subprocess.run(
-                        [
-                            sys.executable,
-                            "ub_tools.py",
-                            "trace",
-                            "export",
-                            str(root / name / "protobuf"),
-                            "--output-dir",
-                            str(export),
-                            "--json",
-                        ],
-                        cwd=TOOLS,
-                        capture_output=True,
-                        text=True,
-                        timeout=30,
-                    )
-                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    expected = {
-                        p.name: p.read_bytes()
-                        for p in (root / name / "csv/runlog").glob("*.csv")
-                    }
-                    actual = {p.name: p.read_bytes() for p in export.glob("*.csv")}
-                    self.assertEqual(actual, expected)
-                    lifecycle = sorted(p for p in expected if p.startswith("LifecycleTrace_"))
-                    self.assertEqual(bool(lifecycle), level != "OFF")
-                    for filename in lifecycle:
-                        with open_trace(root / name / "csv/runlog" / filename) as csv_reader:
-                            csv_records = [record.fields for record in csv_reader]
-                        with open_trace(
-                            root
-                            / name
-                            / "protobuf/runlog/protobuf"
-                            / filename.replace(".csv", ".pbtrace")
-                        ) as pb_reader:
-                            pb_records = [record.fields for record in pb_reader]
-                        self.assertEqual(csv_records, pb_records)
-                    self.assertEqual(
-                        {
-                            p.name: p.read_bytes()
-                            for p in (root / name / "csv/runlog").glob("*.json")
-                        },
-                        {
-                            p.name: p.read_bytes()
-                            for p in (root / name / "protobuf/runlog").glob("*.json")
-                        },
-                    )
-                    self.assertEqual(
-                        (root / name / "csv/canonical.rank0.txt").read_bytes(),
-                        (root / name / "protobuf/canonical.rank0.txt").read_bytes(),
-                    )
-                    self.assertFalse(list((root / name / "protobuf/runlog").rglob("*.csv")))
+                    for format in ("protobuf", "protobuf-batch"):
+                        self.compare_level(root, name, level, format)
+
+    def compare_level(self, root, name, level, format):
+        export = root / name / ("export-" + format)
+        result = subprocess.run(
+            [
+                sys.executable,
+                "ub_tools.py",
+                "trace",
+                "export",
+                str(root / name / format),
+                "--output-dir",
+                str(export),
+                "--json",
+            ],
+            cwd=TOOLS,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        expected = {
+            p.name: p.read_bytes()
+            for p in (root / name / "csv/runlog").glob("*.csv")
+        }
+        actual = {p.name: p.read_bytes() for p in export.glob("*.csv")}
+        self.assertEqual(actual, expected)
+        lifecycle = sorted(p for p in expected if p.startswith("LifecycleTrace_"))
+        self.assertEqual(bool(lifecycle), level != "OFF")
+        for filename in lifecycle:
+            with open_trace(root / name / "csv/runlog" / filename) as csv_reader:
+                csv_records = [record.fields for record in csv_reader]
+            with open_trace(
+                root
+                / name
+                / f"{format}/runlog/protobuf"
+                / filename.replace(".csv", ".pbtrace")
+            ) as pb_reader:
+                pb_records = [record.fields for record in pb_reader]
+            self.assertEqual(csv_records, pb_records)
+        self.assertEqual(
+            {
+                p.name: p.read_bytes()
+                for p in (root / name / "csv/runlog").glob("*.json")
+            },
+            {
+                p.name: p.read_bytes()
+                for p in (root / name / f"{format}/runlog").glob("*.json")
+            },
+        )
+        self.assertEqual(
+            (root / name / "csv/canonical.rank0.txt").read_bytes(),
+            (root / name / f"{format}/canonical.rank0.txt").read_bytes(),
+        )
+        self.assertFalse(list((root / name / f"{format}/runlog").rglob("*.csv")))
 
 
 if __name__ == "__main__":

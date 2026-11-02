@@ -522,7 +522,8 @@ TraceConfiguration(const QuickExampleOptions& options)
     }
     values["case_path"] = options.configPath;
     values["mtp_threads"] = std::to_string(options.mtpThreads);
-    values["trace_schema_sha256"] = std::string(TraceSchemaHashHex());
+    values["trace_schema_sha256"] =
+        std::string(TraceSchemaHashHex(UbUtils::IsBatchTraceDevelopment()));
     std::ostringstream result;
     for (const auto& [name, value] : values)
     {

@@ -36,17 +36,28 @@ class TraceReroutingTest(unittest.TestCase):
             )
             (root / "recorder.log").write_text(result.stdout + result.stderr)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            export_trace(root / "protobuf", output_dir=root / "export")
-            for name in RAW:
-                self.assertEqual(
-                    (root / "csv/output" / name).read_bytes(),
-                    (root / "export" / name).read_bytes(),
-                )
-            summary = "reliable_rerouting_occupancy_summary.csv"
-            self.assertEqual(
-                (root / "csv/output" / summary).read_bytes(),
-                (root / "protobuf/output" / summary).read_bytes(),
-            )
+            repetitions = int(os.environ.get("UB_PROTOBUF_TERMINAL_REPETITIONS", "1"))
+            for format in ("protobuf", "protobuf-batch"):
+                export = root / ("export-" + format)
+                export_trace(root / format, output_dir=export)
+                for name in RAW:
+                    self.assertEqual((root / "csv/output" / name).read_bytes(),
+                                     (export / name).read_bytes())
+                    with open_trace(root / "csv/output" / name) as reader:
+                        original = [r.fields for r in reader]
+                    with open_trace(root / format / "runlog/protobuf" /
+                                    name.replace('.csv', '.pbtrace')) as reader:
+                        self.assertEqual([r.fields for r in reader], original)
+                        self.assertEqual(reader.status.state, 'complete')
+                    self.assertEqual(len(original), (4 if 'occupancy' in name else 2) * repetitions)
+                    if 'occupancy' in name:
+                        self.assertEqual(len({r['stage'] for r in original}), 4)
+                    else:
+                        self.assertEqual(original[0]['old_output'], 0)
+                        self.assertIsNone(original[1]['old_output'])
+                summary = "reliable_rerouting_occupancy_summary.csv"
+                self.assertEqual((root / "csv/output" / summary).read_bytes(),
+                                 (root / format / "output" / summary).read_bytes())
 
     def test_production_gate_independence(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -57,7 +68,7 @@ class TraceReroutingTest(unittest.TestCase):
                 ("detail-off", True, True, False, True),
                 ("unarmed", True, True, True, False),
             ):
-                for format in ("csv", "protobuf"):
+                for format in ("csv", "protobuf", "protobuf-batch"):
                     with self.subTest(mode=name, format=format):
                         case = root / name / format
                         prepare_case(SOURCE, case, format)
@@ -103,7 +114,7 @@ class TraceReroutingTest(unittest.TestCase):
     def test_production_recovery(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(os.environ.get("UB_TRACE_REROUTING_FIXTURES", temporary))
-            for format in ("csv", "protobuf"):
+            for format in ("csv", "protobuf", "protobuf-batch"):
                 case = root / format
                 prepare_case(SOURCE, case, format)
                 with (case / "network_attribute.txt").open("a") as config:
@@ -137,47 +148,51 @@ class TraceReroutingTest(unittest.TestCase):
                 )
                 (case / "run.log").write_text(result.stdout + result.stderr)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            output = root / "export"
-            export_trace(root / "protobuf", output_dir=output)
-            old = {p.name: p.read_bytes() for p in (root / "csv/runlog").glob("*.csv")}
-            old.update({name: (root / "csv/output" / name).read_bytes() for name in RAW})
-            self.assertEqual({p.name: p.read_bytes() for p in output.glob("*.csv")}, old)
-            for name in RAW:
-                self.assertFalse((root / "protobuf/output" / name).exists())
-                with open_trace(root / "csv/output" / name) as reader:
-                    csv_rows = [record.fields for record in reader]
-                with open_trace(
-                    root / "protobuf/runlog/protobuf" / name.replace(".csv", ".pbtrace")
-                ) as reader:
-                    self.assertEqual([record.fields for record in reader], csv_rows)
-            for name in (
-                "reliable_rerouting_occupancy_summary.csv",
-                "task_statistics.csv",
-                "throughput.csv",
-            ):
-                self.assertEqual(
-                    (root / "csv/output" / name).read_bytes(),
-                    (root / "protobuf/output" / name).read_bytes(),
-                )
+            for format in ("protobuf", "protobuf-batch"):
+                self.compare_recovery(root, format)
+
+    def compare_recovery(self, root, format):
+        output = root / ("export-" + format)
+        export_trace(root / format, output_dir=output)
+        old = {p.name: p.read_bytes() for p in (root / "csv/runlog").glob("*.csv")}
+        old.update({name: (root / "csv/output" / name).read_bytes() for name in RAW})
+        self.assertEqual({p.name: p.read_bytes() for p in output.glob("*.csv")}, old)
+        for name in RAW:
+            self.assertFalse((root / f"{format}/output" / name).exists())
+            with open_trace(root / "csv/output" / name) as reader:
+                csv_rows = [record.fields for record in reader]
+            with open_trace(
+                root / f"{format}/runlog/protobuf" / name.replace(".csv", ".pbtrace")
+            ) as reader:
+                self.assertEqual([record.fields for record in reader], csv_rows)
+        for name in (
+            "reliable_rerouting_occupancy_summary.csv",
+            "task_statistics.csv",
+            "throughput.csv",
+        ):
             self.assertEqual(
-                (root / "csv/canonical.rank0.txt").read_bytes(),
-                (root / "protobuf/canonical.rank0.txt").read_bytes(),
+                (root / "csv/output" / name).read_bytes(),
+                (root / f"{format}/output" / name).read_bytes(),
             )
-            self.assertFalse(list((root / "protobuf/runlog").rglob("*.csv")))
-            # Reuse the scenario's independent protocol checker on a separate readable view.
-            view = root / "readable-case"
-            shutil.copytree(root / "protobuf", view, ignore=shutil.ignore_patterns("runlog"))
-            for name in RAW:
-                shutil.copy2(output / name, view / "output" / name)
-            result = subprocess.run(
-                [sys.executable, str(SOURCE / "check_results.py"), str(view)],
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-            (root / "checker.log").write_text(result.stdout + result.stderr)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(
+            (root / "csv/canonical.rank0.txt").read_bytes(),
+            (root / f"{format}/canonical.rank0.txt").read_bytes(),
+        )
+        self.assertFalse(list((root / f"{format}/runlog").rglob("*.csv")))
+        # Reuse the scenario's independent protocol checker on a separate readable view.
+        view = root / ("readable-case-" + format)
+        shutil.copytree(root / format, view, ignore=shutil.ignore_patterns("runlog"))
+        for name in RAW:
+            shutil.copy2(output / name, view / "output" / name)
+        result = subprocess.run(
+            [sys.executable, str(SOURCE / "check_results.py"), str(view)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        (root / ("checker-" + format + ".log")).write_text(result.stdout + result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

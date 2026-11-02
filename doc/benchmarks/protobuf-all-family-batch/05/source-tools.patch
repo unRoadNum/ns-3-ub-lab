@@ -1,0 +1,645 @@
+diff --git a/README.md b/README.md
+index 8a5fec8..8d25c0d 100644
+--- a/README.md
++++ b/README.md
+@@ -384,12 +384,17 @@ v1 fields. The public records, CSV columns and CLI syntax stay the same. The sep
+ `schemas/schema-2-experiment.pb` contract does not replace schema-1 or historical fixtures.
+ Recovery validates a complete block before exposing any of its rows and stops before a bad block.
+ 
+-Development 3/3 currently adds Task/Packet/Port/AllPacket/Queue/TPGPhase batching behind the paired main repository's
++Development 3/3 currently adds families1–15 (Task through TP debug) batching behind the paired main repository's
+ `UbTraceConfig::batchedProtobuf` option or temporary `UB_TRACE_BATCH_DEVELOPMENT=true` selector
+ (default false, rejected with CSV). Ordinary recording still uses 1/1. Unimplemented development
+ families fail; this is not all-family release acceptance. The same public reader/export/recovery
+ APIs validate raw-singleton/column envelopes, whole blocks, logical footer counts and all selected
+ input after filters/quotas. The coordinated `schemas/schema-3-development.pb` is not sealed history.
++Scalar families7–15 use columns keyed by frozen original field numbers, per-field dictionaries,
++CBFC optional masks, zigzag signed credits and raw IEEE fixed64 double bits. Missing/duplicate/extra
++columns, type/width/boolean/presence errors and old callback domains are checked for the whole block
++before rows are returned. Public floating views retain original six-decimal rendering; storage is
++not quantized. The remaining lifecycle/rerouting families are not yet supported by development3/3.
+ See main-repository `doc/protobuf-batch-development.md` for exact limits and accounting.
+ 
+ AllPacket shared views return `path_nodes`, `recv_ports`, `send_ports`, `recv_times_ns`,
+diff --git a/trace_analysis/protobuf_reader.py b/trace_analysis/protobuf_reader.py
+index d1e7eed..13206fa 100644
+--- a/trace_analysis/protobuf_reader.py
++++ b/trace_analysis/protobuf_reader.py
+@@ -391,6 +391,18 @@ def validate_observations(kind, fields):
+         raise TraceFormatError("Algorithm encoding exceeds callback width")
+ 
+ 
++def normalize_record_fields(kind, fields, owner_node=None):
++    """Original presentation and shape validation shared by record representations."""
++    for name in ("mark_probability", "alpha"):
++        if name in fields:
++            fields[name] = float(format(fields[name], ".6f"))
++    if kind == 16:
++        fields = {LIFECYCLE_COLUMNS[name]: value for name, value in fields.items()}
++        validate_lifecycle(fields, owner_node)
++    validate_observations(kind, fields)
++    return fields
++
++
+ def checked_relative_path(value):
+     if (
+         not isinstance(value, str)
+@@ -494,7 +506,8 @@ def _schema_classes(schema_bytes, schema_version=1):
+             for name in ("TraceFileHeader", *(value[0] for value in FAMILIES.values()),
+                          *(("QueueBatchExperiment",) if schema_version >= 2 else ()),
+                          *(("PortBatch", "TaskBatch", "PacketBatch", "AllPacketBatch",
+-                            "TpgPhaseBatch") if schema_version == 3 else ()))
++                            "TpgPhaseBatch", "ScalarBatch", "ScalarColumn")
++                           if schema_version == 3 else ()))
+         }
+     except (DecodeError, TypeError, ValueError) as error:
+         if isinstance(error, TraceError):
+@@ -587,7 +600,7 @@ class ProtobufReader(TraceReader):
+                 f"Trace family {header.trace_kind} is not supported yet", path=self.path
+             )
+         kind = header.trace_kind
+-        if schema == 3 and kind not in (1, 2, 3, 4, 5, 6):
++        if schema == 3 and kind not in range(1, 16):
+             raise UnsupportedTraceError("Development batch family is not implemented", path=self.path)
+         if (
+             header.HasField("owner_node") != (kind not in (6, 17, 18))
+@@ -696,14 +709,7 @@ class ProtobufReader(TraceReader):
+                 ]
+         elif self.stream.trace_kind == 6:
+             fields["member_ports"] = list(fields["member_ports"])
+-        for name in ("mark_probability", "alpha"):
+-            if name in fields:
+-                fields[name] = float(format(fields[name], ".6f"))
+-        if self.stream.trace_kind == 16:
+-            fields = {LIFECYCLE_COLUMNS[name]: value for name, value in fields.items()}
+-            validate_lifecycle(fields, self.stream.owner["node"])
+-        validate_observations(self.stream.trace_kind, fields)
+-        return fields
++        return normalize_record_fields(self.stream.trace_kind, fields, self.stream.owner["node"])
+ 
+     def __next__(self):
+         self._check_open()
+@@ -755,8 +761,9 @@ class ProtobufReader(TraceReader):
+                     rows = [self._fields(self._decode(self.record_class, body))]
+                 else:
+                     kind = self.stream.trace_kind
+-                    name = {1: "TaskBatch", 2: "PacketBatch", 3: "PortBatch", 4: "AllPacketBatch",
+-                            5: "QueueBatchExperiment", 6: "TpgPhaseBatch"}[kind]
++                    name = ({1: "TaskBatch", 2: "PacketBatch", 3: "PortBatch", 4: "AllPacketBatch",
++                             5: "QueueBatchExperiment", 6: "TpgPhaseBatch"}[kind]
++                            if kind <= 6 else "ScalarBatch")
+                     batch = self._decode(self.classes[name], body)
+                     if batch.count != count:
+                         raise TraceFormatError("Batch envelope/column count mismatch", path=self.path)
+@@ -767,6 +774,10 @@ class ProtobufReader(TraceReader):
+                         rows = expand_task_packet_batch(batch, kind)
+                     elif kind in (4, 6):
+                         rows = expand_path_batch(batch, kind)
++                    elif 7 <= kind <= 15:
++                        from .scalar_batch import expand_scalar_batch
++                        rows = [normalize_record_fields(kind, fields)
++                                for fields in expand_scalar_batch(batch, self.record_class)]
+                     else:
+                         rows = expand_port_batch(batch) if kind == 3 else expand_queue_batch(batch)
+                 self._queue_pending = iter(rows)
+diff --git a/trace_analysis/scalar_batch.py b/trace_analysis/scalar_batch.py
+new file mode 100644
+index 0000000..c4cfe20
+--- /dev/null
++++ b/trace_analysis/scalar_batch.py
+@@ -0,0 +1,65 @@
++"""Complete scalar blocks keyed by the frozen original message field descriptors."""
++
++import struct
++
++from .batch_trace import _labels, batch_times
++from .trace_types import TraceFormatError
++
++
++def expand_scalar_batch(batch, record_class):
++    count = batch.count
++    if not 1 <= count <= 1024 or len(batch.delta_ps) != count - 1:
++        raise TraceFormatError("Invalid scalar batch count/time columns")
++    fields = [field for field in record_class.DESCRIPTOR.fields if field.number != 1]
++    expected = {field.number for field in fields}
++    if (len(batch.columns) != len(fields)
++            or {column.field_number for column in batch.columns} != expected):
++        raise TraceFormatError("Missing/duplicate/unknown scalar columns")
++    optional = [field for field in fields if field.has_presence]
++    allowed = sum(1 << field.number for field in optional)
++    if (len(batch.presence) != (count if optional else 0)
++            or any(mask & ~allowed for mask in batch.presence)):
++        raise TraceFormatError("Invalid scalar presence masks")
++    masks = batch.presence if optional else [0] * count
++    columns = {column.field_number: column for column in batch.columns}
++    values = {}
++    for field in fields:
++        column = columns[field.number]
++        size = (sum(bool(mask & (1 << field.number)) for mask in masks)
++                if field.has_presence else count)
++        if field.type == field.TYPE_STRING:
++            if column.values or column.bits:
++                raise TraceFormatError("Invalid string scalar storage")
++            if not size:
++                if column.dictionary or column.string_id:
++                    raise TraceFormatError("Unused optional string scalar data")
++                decoded = []
++            else:
++                decoded = _labels(column.dictionary, column.string_id, size,
++                                  allow_empty=field.name != "event")
++        elif field.type == field.TYPE_DOUBLE:
++            if column.values or column.dictionary or column.string_id or len(column.bits) != size:
++                raise TraceFormatError("Invalid double scalar storage")
++            decoded = [struct.unpack('<d', struct.pack('<Q', bits))[0] for bits in column.bits]
++        else:
++            if column.bits or column.dictionary or column.string_id or len(column.values) != size:
++                raise TraceFormatError("Invalid integer scalar storage")
++            if field.type == field.TYPE_SINT64:
++                decoded = [(value >> 1) ^ -(value & 1) for value in column.values]
++            elif field.type in (field.TYPE_UINT32, field.TYPE_UINT64, field.TYPE_BOOL):
++                maximum = (1 if field.type == field.TYPE_BOOL else
++                           2**32 - 1 if field.type == field.TYPE_UINT32 else 2**64 - 1)
++                if any(value > maximum for value in column.values):
++                    raise TraceFormatError("Scalar value exceeds original field type")
++                decoded = ([bool(value) for value in column.values]
++                           if field.type == field.TYPE_BOOL else list(column.values))
++            else:
++                raise TraceFormatError("Unsupported original scalar field type")
++        values[field.number] = iter(decoded)
++    times = batch_times(batch, "Scalar")
++    # Presentation/old domain validation is shared with raw records by the caller
++    # and completes for this entire list before it can become pending public rows.
++    return [dict(time_ps=time, **{
++        field.name: (next(values[field.number])
++                     if not field.has_presence or mask & (1 << field.number) else None)
++        for field in fields}) for time, mask in zip(times, masks)]
+diff --git a/trace_analysis/schemas/README.md b/trace_analysis/schemas/README.md
+index fe06b5b..dedbda5 100644
+--- a/trace_analysis/schemas/README.md
++++ b/trace_analysis/schemas/README.md
+@@ -13,7 +13,8 @@ public rows. v1 snapshots/fixtures remain unchanged. Full-block validation prece
+ exposure; recovery of malformed/truncated input stops before the affected block.
+ 
+ `schema-3-development.pb` is the coordinated, unsealed 3/3 development contract.
+-It imports the unchanged previous definitions and adds PortBatch, TaskBatch, PacketBatch, AllPacketBatch and TpgPhaseBatch. Data
++It imports the unchanged previous definitions and adds PortBatch, TaskBatch, PacketBatch, AllPacketBatch, TpgPhaseBatch and the tagged
++ScalarBatch/ScalarColumn definitions for scalar families7–15. Data
+ frames carry an explicit representation (raw singleton or family columns) and
+ logical count before the Protobuf body. Full blocks are checked before any row is
+ visible. Main-repository `doc/protobuf-batch-development.md` specifies framing,
+diff --git a/trace_analysis/schemas/schema-3-development.pb b/trace_analysis/schemas/schema-3-development.pb
+index a7d399f96fcd21019d85908d927c204e170e70fd..5fbd6f050cda48772be49575796158e975fb2613 100644
+GIT binary patch
+delta 327
+zcmcZ;bu4xRmon2X@y$HSE?o6W%NV(Mf|C<-5{sPkb4qjbgcP}W(lS$XQsVPUbCXhw
+zBp4MKHF$%#!D4=3At5O)wz9;W($r!JCIw~<7AGbF#vrJOkQf(BQf5i91T#>E4J-rZ
+z3(0YDrDP_TWaj537F9~H0A)FYxKd2vLPGLfoW&(YnR)5)nJE&iKzUxUZVrf`XNuB3
+zMlNoMODD%DYfXNjAzvxN#hRR7npXm}4dh4&2WS;XK~ZXPYF=_G*dmAn;bKB&T<pnU
+tzZQe-;Wm=d%P&aHD=p5<)hj7VOitB94v-+2VkagK<|MX)qWqG4V*rfdT&n;8
+
+delta 28
+jcmX>WdnalGmon1@k<C2HE?hiLOdiZhYz0O6CHckxj1LI6
+
+diff --git a/trace_analysis/test_batch_trace.py b/trace_analysis/test_batch_trace.py
+index 5588273..02bf053 100644
+--- a/trace_analysis/test_batch_trace.py
++++ b/trace_analysis/test_batch_trace.py
+@@ -32,19 +32,22 @@ class BatchTraceTest(unittest.TestCase):
+         self.classes = load_schema(self.root / "schema.pb", self.digest, 3)
+ 
+     def archive(self, kind, frames, count=None):
+-        prefix = {1: "Task", 2: "Packet", 3: "Port", 4: "AllPacket", 5: "Queue",
+-                  6: "TPGPhase"}[kind]
++        from .protobuf_reader import FAMILIES
++        prefix = FAMILIES[kind][1].removesuffix("Trace")
+         name = ("TPGPhaseTrace" if kind == 6 else f"{prefix}Trace" +
+                 ("_ACK" if kind == 4 else "") + "_node_7")
+-        name += "_port_3" if kind in (3, 5) else ""
++        name += "_port_3" if kind in (3, 5, 7, 8, 9, 10) else ""
++        name += "_tpn_3" if 11 <= kind <= 15 else ""
+         path = self.root / (name + ".pbtrace")
+         header = self.classes["TraceFileHeader"](trace_kind=kind, relative_path=path.name)
+         if kind != 6:
+             header.owner_node = 7
+         if kind == 4:
+             header.packet_type = "ACK"
+-        if kind in (3, 5):
++        if kind in (3, 5, 7, 8, 9, 10):
+             header.owner_port = 3
++        if 11 <= kind <= 15:
++            header.owner_tpn = 3
+         header = header.SerializeToString()
+         data = b"UBTRACE\0" + struct.pack("<II", 3, 3) + self.digest
+         data += struct.pack("<I", len(header)) + header
+diff --git a/trace_analysis/test_scalar_batch.py b/trace_analysis/test_scalar_batch.py
+new file mode 100644
+index 0000000..45e316f
+--- /dev/null
++++ b/trace_analysis/test_scalar_batch.py
+@@ -0,0 +1,358 @@
++"""Tagged scalar blocks retain the frozen field types and complete-block validation."""
++
++import csv
++import math
++import os
++import struct
++import subprocess
++import unittest
++
++from . import test_batch_trace as foundation
++from .api import open_trace, open_recovery_trace, export_trace
++from .protobuf_reader import FAMILIES
++from .trace_types import TraceFormatError
++
++KINDS = tuple(range(7, 16))
++
++
++def rows(classes, kind, count):
++    cls = classes[FAMILIES[kind][0]]
++    result = []
++    for i in range(count):
++        values = dict(time_ps=-1 - i, event='未来,事件\n"q"')
++        for field in cls.DESCRIPTOR.fields:
++            if field.name in values:
++                continue
++            if field.has_presence and i % 2 == 0:
++                continue
++            if field.type == field.TYPE_STRING:
++                value = "" if i % 2 else '未来,理由\n"q"'
++            elif field.type == field.TYPE_DOUBLE:
++                value = (-0.0, 0.1234565, 1e-300)[i % 3]
++            elif field.type == field.TYPE_BOOL:
++                value = bool(i % 2)
++            elif field.type == field.TYPE_SINT64:
++                value = -(2**63) if i % 2 else 0
++            else:
++                value = (2**32 - 1 if field.type == field.TYPE_UINT32 else 2**64 - 1) if i % 2 else 0
++                if field.name in {"ecn", "ce", "ie"}:
++                    value = 255 if i % 2 else 0
++                elif field.name in {"hint", "hint_e"}:
++                    value = 65535 if i % 2 else 0
++            values[field.name] = value
++        if kind == 8:
++            values['action'] = 'PAUSE' if i % 2 else 'RESUME'
++        if kind == 9:
++            values['credit_bytes'] = values.get('credit_bytes', 0)
++        result.append(cls(**values))
++    return result
++
++
++def columns(classes, messages):
++    batch = classes['ScalarBatch'](count=len(messages), first_time_ps=messages[0].time_ps)
++    batch.delta_ps.extend(b.time_ps-a.time_ps for a, b in zip(messages, messages[1:]))
++    fields = messages[0].DESCRIPTOR.fields
++    optional = [f for f in fields if f.has_presence]
++    if optional:
++        batch.presence.extend(sum(1 << f.number for f in optional if m.HasField(f.name))
++                              for m in messages)
++    for field in fields:
++        if field.number == 1:
++            continue
++        column = batch.columns.add(field_number=field.number)
++        dictionary = {}
++        for message in messages:
++            if field.has_presence and not message.HasField(field.name):
++                continue
++            value = getattr(message, field.name)
++            if field.type == field.TYPE_STRING:
++                if value not in dictionary:
++                    dictionary[value] = len(dictionary)
++                    column.dictionary.append(value)
++                column.string_id.append(dictionary[value])
++            elif field.type == field.TYPE_DOUBLE:
++                column.bits.append(struct.unpack('<Q', struct.pack('<d', value))[0])
++            elif field.type == field.TYPE_SINT64:
++                column.values.append((value << 1) ^ (value >> 63))
++            else:
++                column.values.append(int(value))
++    return batch
++
++
++class ScalarBatchTest(unittest.TestCase):
++    setUp = foundation.BatchTraceTest.setUp
++    archive = foundation.BatchTraceTest.archive
++
++    def test_columns_match_original_zero_absent_extremes_and_open_labels(self):
++        for kind in KINDS:
++            original = rows(self.classes, kind, 2)
++            batch = columns(self.classes, original)
++            path = self.archive(kind, [(1, 2, batch), *((0, 1, m) for m in original)])
++            with self.subTest(kind=kind), open_trace(path) as reader:
++                decoded = [r.fields for r in reader]
++                self.assertEqual(decoded[:2], decoded[2:])
++                self.assertEqual(reader.status.state, 'complete')
++                if kind == 9:
++                    self.assertIsNone(decoded[0]['available_credit_bytes'])
++                    self.assertEqual(decoded[0]['credit_bytes'], 0)
++                    self.assertEqual(decoded[1]['available_credit_bytes'], -(2**63))
++                    self.assertEqual(decoded[1]['reason'], '')
++            report = export_trace(files=[path], output_dir=self.root/f'view-{kind}')
++            self.assertEqual(report['records_exported'], 4)
++
++    def test_multiblock_and_tail_1025(self):
++        for kind in KINDS:
++            path = self.archive(kind, [(1, 1024, columns(self.classes, rows(self.classes, kind, 1024))),
++                                       (1, 1, columns(self.classes, rows(self.classes, kind, 1)))])
++            with open_trace(path) as reader:
++                self.assertEqual(len(list(reader)), 1025)
++                self.assertEqual(reader.status.state, 'complete')
++
++    def test_bad_last_row_no_exposure_recovery_and_quota_suffix(self):
++        for kind in KINDS:
++            for fault in ('duplicate', 'missing', 'extra', 'storage', 'index', 'label',
++                          'presence', 'time', 'length', 'range'):
++                good = columns(self.classes, rows(self.classes, kind, 2))
++                bad = columns(self.classes, rows(self.classes, kind, 2))
++                if fault == 'duplicate':
++                    bad.columns.add().CopyFrom(bad.columns[0])
++                elif fault == 'missing':
++                    bad.columns.pop()
++                elif fault == 'extra':
++                    bad.columns.add(field_number=999, values=[0, 0])
++                elif fault == 'storage':
++                    bad.columns[0].values.append(0)
++                elif fault == 'index':
++                    bad.columns[0].string_id[-1] = 99
++                elif fault == 'label':
++                    bad.columns[0].dictionary[0] = ''
++                elif fault == 'presence':
++                    bad.presence.append(1 << 63)
++                elif fault == 'time':
++                    bad.first_time_ps = -(2**63)
++                elif fault == 'length':
++                    next(column for column in bad.columns if column.values).values.pop()
++                else:
++                    descriptor = self.classes[FAMILIES[kind][0]].DESCRIPTOR
++                    number = next(f.number for f in descriptor.fields if f.type == f.TYPE_UINT32)
++                    field = next(c for c in bad.columns if c.field_number == number)
++                    field.values[-1] = 2**64 - 1
++                path = self.archive(kind, [(1, 2, good), (1, 2, bad)])
++                with self.subTest(kind=kind, fault=fault), open_trace(path) as reader:
++                    next(reader); next(reader)
++                    boundary = reader.status.bytes_read
++                    with self.assertRaises(TraceFormatError):
++                        next(reader)
++                    self.assertEqual(reader.status.records_read, 2)
++                with open_recovery_trace(path) as reader:
++                    self.assertEqual(len(list(reader)), 2)
++                    self.assertEqual(reader.status.stop_offset, boundary)
++                with self.assertRaises(TraceFormatError):
++                    export_trace(files=[path], output_dir=self.root/f'bad-{kind}-{fault}', max_records=1)
++
++    def test_original_callback_widths_and_boolean_domain(self):
++        for kind, names in ((11, ('ecn', 'location')), (13, ('ce', 'ie', 'hint_e')),
++                            (14, ('ce', 'ie', 'hint')), (15, ('inflight_limited', 'cc_limited',
++                                                          'send_window_limited'))):
++            for name in names:
++                original = rows(self.classes, kind, 2)
++                batch = columns(self.classes, original)
++                field = original[0].DESCRIPTOR.fields_by_name[name]
++                column = next(c for c in batch.columns if c.field_number == field.number)
++                column.values[-1] = (2 if field.type == field.TYPE_BOOL else
++                                     65536 if name in ('hint', 'hint_e') else 256)
++                path = self.archive(kind, [(1, 2, batch)])
++                with self.subTest(kind=kind, name=name), open_trace(path) as reader:
++                    with self.assertRaises(TraceFormatError):
++                        next(reader)
++                    self.assertEqual(reader.status.records_read, 0)
++
++    def test_each_family_truncated_block_stops_before_its_first_row(self):
++        for kind in KINDS:
++            good = columns(self.classes, rows(self.classes, kind, 2))
++            path = self.archive(kind, [(1, 2, good), (1, 2, good)])
++            path.write_bytes(path.read_bytes()[:-30])
++            with self.subTest(kind=kind), open_recovery_trace(path) as reader:
++                self.assertEqual(len(list(reader)), 2)
++                self.assertEqual(reader.status.state, 'partial')
++            with open_trace(path) as reader:
++                next(reader); next(reader)
++                with self.assertRaises(TraceFormatError):
++                    next(reader)
++
++    def test_double_bits_stay_exact_before_unchanged_public_rounding(self):
++        from .scalar_batch import expand_scalar_batch
++
++        values = [0.0, -0.0, 0.0000005, math.nextafter(0.0000005, 0),
++                  math.nextafter(0.0000005, 1), 0.1234565, math.nextafter(0.1234565, 0),
++                  math.nextafter(0.1234565, 1), 0.9999995, 1.0, 1e-300, -0.0000005,
++                  float('inf'), -float('inf'), struct.unpack('<d', struct.pack('<Q', 0x7ff8000000004321))[0]]
++        for kind, name in ((10, 'mark_probability'), (12, 'alpha')):
++            original = rows(self.classes, kind, len(values))
++            for message, value in zip(original, values):
++                setattr(message, name, value)
++            batch = columns(self.classes, original)
++            raw = expand_scalar_batch(batch, type(original[0]))
++            self.assertEqual([struct.pack('<d', r[name]) for r in raw],
++                             [struct.pack('<d', getattr(m, name)) for m in original])
++            path = self.archive(kind, [(1, len(values), batch), *((0, 1, m) for m in original)])
++            with open_trace(path) as reader:
++                decoded = [r.fields for r in reader]
++                for record in decoded:
++                    record[name] = format(record[name], '.6f')
++                self.assertEqual(decoded[:len(values)], decoded[len(values):])
++
++    def test_double_column_storage_mismatch_rejects_whole_block(self):
++        for kind in (10, 12):
++            for fault in ('integer', 'string', 'short'):
++                batch = columns(self.classes, rows(self.classes, kind, 2))
++                column = next(c for c in batch.columns if c.bits)
++                if fault == 'integer':
++                    column.values.append(0)
++                elif fault == 'string':
++                    column.dictionary.append('future')
++                else:
++                    column.bits.pop()
++                path = self.archive(kind, [(1, 2, batch)])
++                with self.subTest(kind=kind, fault=fault), open_trace(path) as reader:
++                    with self.assertRaises(TraceFormatError):
++                        next(reader)
++                    self.assertEqual(reader.status.records_read, 0)
++
++
++def private_input(kind, messages):
++    data = bytearray(b'UTRPLY1\0' + struct.pack('<IIII', kind, len(messages), 7, 3))
++    for message in messages:
++        data.extend(struct.pack('<q', message.time_ps))
++        for field in message.DESCRIPTOR.fields:
++            if field.number == 1:
++                continue
++            if field.has_presence:
++                data.extend(struct.pack('<B', message.HasField(field.name)))
++            value = getattr(message, field.name)
++            if field.type == field.TYPE_STRING:
++                text = value.encode('utf-8')
++                data.extend(struct.pack('<I', len(text)) + text)
++            else:
++                code = {field.TYPE_DOUBLE: 'd', field.TYPE_UINT32: 'I', field.TYPE_UINT64: 'Q',
++                        field.TYPE_SINT64: 'q', field.TYPE_BOOL: 'B'}[field.type]
++                data.extend(struct.pack('<' + code, value))
++    return data
++
++
++@unittest.skipUnless(os.environ.get('BATCH_REPLAY_HELPER'), 'collection helper not requested')
++class ScalarRecorderTest(unittest.TestCase):
++    setUp = foundation.BatchTraceTest.setUp
++    archive = foundation.BatchTraceTest.archive
++
++    def test_native_scalar_fields_boundaries_labels_presence_and_owner_change(self):
++        for kind in KINDS:
++            for count in (1, 1024, 1025):
++                messages = rows(self.classes, kind, count)
++                messages[0].time_ps = -(2**63)
++                if count > 1:
++                    messages[1].time_ps = 2**63 - 1
++                self.roundtrip(kind, messages, f'{kind}-{count}')
++
++    def roundtrip(self, kind, messages, suffix):
++        # This only configures inspection of the old CSV counterpart; production
++        # reader defaults and the Protobuf body limit are not changed.
++        previous = csv.field_size_limit(2**31 - 1)
++        try:
++            self._roundtrip(kind, messages, suffix)
++        finally:
++            csv.field_size_limit(previous)
++
++    def _roundtrip(self, kind, messages, suffix):
++        count = len(messages)
++        old = self.archive(kind, [(0, 1, message) for message in messages])
++        with open_trace(old) as reader:
++            expected = [row.fields for row in reader]
++        source = self.root/f'input-{suffix}'
++        source.write_bytes(private_input(kind, messages))
++        reference = None
++        legacy_view = None
++        for fmt in ('csv', 'protobuf', 'protobuf-batch', 'protobuf-batch-owner'):
++            destination = self.root/f'out-{suffix}-{fmt}'
++            result = subprocess.run([os.environ['BATCH_REPLAY_HELPER'], str(source),
++                                     str(destination), fmt, '1'], capture_output=True,
++                                    text=True, timeout=30)
++            self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
++            case = destination/'run-0'
++            raw = case/('runlog' if fmt == 'csv' else 'runlog/protobuf')
++            path = next(raw.glob('*.csv' if fmt == 'csv' else '*.pbtrace'))
++            with open_trace(path) as reader:
++                actual = [row.fields for row in reader]
++                if fmt == 'csv':
++                    legacy_view = actual
++                else:
++                    self.assertEqual(actual, expected)
++                    self.assertEqual(reader.status.state, 'complete')
++            view = raw
++            if fmt != 'csv':
++                view = case/'view'
++                report = export_trace(case, output_dir=view)
++                self.assertEqual(report['records_exported'], count)
++                if fmt == 'protobuf':
++                    # The old CSV view can collapse optional empty text.
++                    # Reuse that actual view rather than inventing an oracle
++                    # that equates it with binary presence semantics.
++                    with open_trace(next(view.glob('*.csv'))) as reader:
++                        self.assertEqual([row.fields for row in reader], legacy_view)
++            csv_bytes = next(view.glob('*.csv')).read_bytes()
++            if reference is None:
++                reference = csv_bytes
++            else:
++                self.assertEqual(csv_bytes, reference)
++            if fmt == 'protobuf-batch' and len(messages) in (1, 1024, 1025):
++                from .test_scalar_probe import scalar_values
++                _, representations = scalar_values(path, len(messages))
++                if len(messages) == 1:
++                    self.assertEqual(representations, [0])
++                else:
++                    self.assertIn(1, representations)
++
++    def test_large_open_labels_are_raw_singletons_and_leave_a_valid_tail(self):
++        for kind in KINDS:
++            messages = rows(self.classes, kind, 3)
++            messages[1].event = '大,' * 80000
++            self.roundtrip(kind, messages, f'large-{kind}')
++            from .test_scalar_probe import scalar_values
++            path = next((self.root/f'out-large-{kind}-protobuf-batch/run-0/runlog/protobuf').glob('*.pbtrace'))
++            _, representations = scalar_values(path, 3)
++            self.assertEqual(representations, [0, 0, 0])
++
++    def test_native_double_storage_bits_including_nonfinite_payloads(self):
++        from .test_scalar_probe import scalar_values
++
++        bits = [0, 1 << 63, 1, 0x0010000000000000, 0x7fefffffffffffff,
++                0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000004321,
++                0xfff8000000007777]
++        bits += [struct.unpack('<Q', struct.pack('<d', value))[0] for value in (
++            0.0000005, math.nextafter(0.0000005, 0), math.nextafter(0.0000005, 1),
++            0.1234565, math.nextafter(0.1234565, 0), math.nextafter(0.1234565, 1))]
++        for kind, name in ((10, 'mark_probability'), (12, 'alpha')):
++            messages = rows(self.classes, kind, 1025)
++            expected = [bits[i % len(bits)] for i in range(1025)]
++            for message, value in zip(messages, expected):
++                setattr(message, name, struct.unpack('<d', struct.pack('<Q', value))[0])
++            self.assertEqual([struct.unpack('<Q', struct.pack('<d', getattr(m, name)))[0]
++                              for m in messages], expected)
++            source = self.root/f'ieee-input-{kind}'
++            source.write_bytes(private_input(kind, messages))
++            for fmt in ('protobuf', 'protobuf-batch', 'protobuf-batch-owner'):
++                destination = self.root/f'ieee-{kind}-{fmt}'
++                result = subprocess.run([os.environ['BATCH_REPLAY_HELPER'], str(source),
++                                         str(destination), fmt, '1'], capture_output=True,
++                                        text=True, timeout=30)
++                self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
++                path = next((destination/'run-0/runlog/protobuf').glob('*.pbtrace'))
++                decoded, representations = scalar_values(path, 1025)
++                self.assertEqual([struct.unpack('<Q', struct.pack('<d', row[name]))[0]
++                                  for row in decoded], expected)
++                if fmt == 'protobuf-batch':
++                    self.assertIn(1, representations)
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/trace_analysis/test_scalar_probe.py b/trace_analysis/test_scalar_probe.py
+new file mode 100644
+index 0000000..1e32cfb
+--- /dev/null
++++ b/trace_analysis/test_scalar_probe.py
+@@ -0,0 +1,42 @@
++"""Test/replay-only raw-value probe; never used by production analysis/export.
++
++The public reader first validates the entire source. The probe then reuses its
++framing, Google Protobuf decoder and scalar expansion to inspect unrounded values.
++It is Python collection-test support, not a native archive or analysis kernel.
++"""
++
++from .api import open_trace
++from .batch_trace import envelope
++from .scalar_batch import expand_scalar_batch
++
++
++def scalar_values(path, limit):
++    if not 1 <= limit <= 1_000_000:
++        raise ValueError("invalid bounded scalar probe count")
++    with open_trace(path) as reader:
++        if not 7 <= reader.stream.trace_kind <= 15:
++            raise ValueError("scalar probe requires an algorithm family")
++        reader.validate_remaining()
++        if reader.status.records_read < limit:
++            raise ValueError("scalar probe source has fewer records than requested")
++    values, representations = [], []
++    with open_trace(path) as reader:
++        while len(values) < limit:
++            size = reader._length()
++            if not size:
++                raise ValueError("unexpected end of validated scalar source")
++            body = reader._read(size - 1)
++            representation = 0
++            if reader.stream.container_version == 3:
++                representation, count, body = envelope(body)
++            representations.append(representation)
++            if representation:
++                batch = reader._decode(reader.classes['ScalarBatch'], body)
++                block = expand_scalar_batch(batch, reader.record_class)
++            else:
++                message = reader._decode(reader.record_class, body)
++                block = [{field.name: (getattr(message, field.name)
++                                      if not field.has_presence or message.HasField(field.name)
++                                      else None) for field in message.DESCRIPTOR.fields}]
++            values.extend(block[:limit - len(values)])
++    return values, representations

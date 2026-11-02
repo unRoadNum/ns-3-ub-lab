@@ -1,0 +1,68 @@
+{
+  "main_base": "b2171f25f67063c1010616b141a651052829d99e",
+  "tools_base": "54a23217a02c3e130c2b962a6851dc3e61d867b1",
+  "tools_commit": "54a23217a02c3e130c2b962a6851dc3e61d867b1",
+  "source_files": [
+    {
+      "path": ".agents/skills/openusim-references/trace-observability.md",
+      "sha256": "f2aec6b42c4d5f41712ff19ddc0f6898932791ccb141848b6e5b4835b71bf099"
+    },
+    {
+      "path": "doc/adr/0034-adopt-all-family-batched-protobuf-traces.md",
+      "sha256": "4a795fd408c83e4e593f3c4b3cca2076f4915045c4b34ac2d5df1b6e57a784bc"
+    },
+    {
+      "path": "doc/benchmarks/protobuf-all-family-batch/README.md",
+      "sha256": "cb7a93b9b278a46079af0ce4d015045ec439da4f8b4444384c7a1259fa72278e"
+    },
+    {
+      "path": "doc/implementation/protobuf-all-family-batch-07.md",
+      "sha256": "d475d7116974b2fa894e1d3ef120b6709849dec5eb853f4ba354a405c276a9e2"
+    },
+    {
+      "path": "doc/protobuf-batch-development.md",
+      "sha256": "991d26ce75b8be6b03c964969532fab16a81edc7e7a9f496dc9a239d52875e1c"
+    },
+    {
+      "path": "src/unified-bus/model/ub-utils.h",
+      "sha256": "13d4df079b4b219859662449ec40b6545175e750bd436cbc1fa7c22860c9524d"
+    },
+    {
+      "path": "src/unified-bus/test/ub-protobuf-trace-test.cc",
+      "sha256": "057329793f24be2734b4774139ba4e9a64cf40bc78b4454b6a353e4b7dd3d609"
+    },
+    {
+      "path": "src/unified-bus/test/ub-trace-batch-test.cc",
+      "sha256": "6acc97acefcfc9e785e3a20f133428d2026ddd9cb9c541ca520459088f6da166"
+    },
+    {
+      "path": "tests/protobuf_trace/io_fault_preload.cc",
+      "sha256": "51166c509d183eb376459bd7687d8e224f589fa2cb1d6b7f1d717d5bc97be150"
+    },
+    {
+      "path": "tests/protobuf_trace/test_batch_parallel.py",
+      "sha256": "dd555b77211c56ed68f4e70c8d73df8a5535d8c55da81aefa3eb182aa23a2ccf"
+    },
+    {
+      "path": "tests/protobuf_trace/test_parallel.py",
+      "sha256": "6569b25c07415eb5d354006269cfe80bac68bf72cc15e596d3786ec5c5d1811a"
+    },
+    {
+      "path": "tests/protobuf_trace/test_parallel_failures.py",
+      "sha256": "807d0b95a3e8f465ac310a1617d9892f722a5604a96edc1c9e7b9c25e89a291e"
+    },
+    {
+      "path": "tests/protobuf_trace/test_runner.py",
+      "sha256": "04fd1da26ad03e72e10dfe086d0de67204a85823d4d32d86bcdbf1ac5d7697ed"
+    }
+  ],
+  "library_sha256": "1a55ef4bfdbe351c2491a04e17b3a6d088af6aa744c01af4b5f7ca9ea7e26e3b",
+  "program_sha256": "954b6ff56a9e4ca76817cb07ca6f5f2bc7a3bb8eb5255adb252f69034052d0c2",
+  "descriptor_sha256": "53a2648348f6965ba4b5260001cc556803413798f20297d424d2e5240462225c",
+  "patches": {
+    "source-main.patch": "957e0809feab273e2acc92156522122fbdc190ed9867af56b21a6d3470530710",
+    "source-tools.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "all_heavy_commands": "flock -x /tmp/openusim-trace-split-20261101/resource.lock",
+  "unchanged_tools_patch": "Empty patch: no tools changes in07"
+}

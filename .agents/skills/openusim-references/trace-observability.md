@@ -61,7 +61,32 @@ Do not hardcode switch names in experiment specs or agent logic.
 - `UB_TRACE_CHUNK_BYTES`, `UB_TRACE_OWNER_HIGH_WATER_BYTES`,
   `UB_TRACE_OWNER_LOW_WATER_BYTES`, and `UB_TRACE_MAX_OPEN_FILES` are host-I/O controls. Changing
   them must not change simulation time, protocol state, trace record bytes, or parser inputs.
+- `UB_TRACE_CHUNK_BYTES` accepts positive values starting at1 (default64KiB). Value1 commits each
+  returned writer frame immediately; it does not force the v3 encoder to emit one row per block.
 - These category gates default to `false`, so experiments must opt in explicitly when these files are needed.
+
+The intermediate batched 3/3 development path shares the same execution-owner budget between
+non-Queue encoder state/dictionaries/column capacity and writer chunks. Queue restores its independent
+encoder and buffering; Queue state, dictionaries, retained capacity and encoding scratch are outside
+that budget. Its encoded writer chunks still use the ordinary writer budget. Measure process RSS
+separately: writer snapshots do not include Queue's independent state, and owner watermarks are not
+a total trace-memory cap. Queue supports local, MPI, MTP and hybrid modes; owner transfer drains the
+old Queue block and sink chunks before admitting new-owner rows. See
+`doc/implementation/queue-trace-rollback.md` for integration evidence and the release boundary.
+A shared per-owner maximum flush-scratch
+reservation is included before allocation; snapshot `reservedTemporaryBytes` is a conservative reserve,
+not process RSS. Pressure can change binary block boundaries, while logical values, order and exported
+CSV stay fixed. The exact-byte invariant above
+continues for CSV and frozen 1/1. all18 families (Task through rerouting occupancy) development requires explicit C++ config
+or temporary `UB_TRACE_BATCH_DEVELOPMENT=true` (false in every observability preset);
+ordinary Protobuf remains 1/1. See `doc/protobuf-batch-development.md`; this is not release acceptance.
+
+Known legacy ordering limit: CSV/1/1 retain independent execution-owner chunks, so a worker-to-main
+stream transfer can place teardown summaries before buffered worker events. The accepted v3
+contract preserves reception order by draining the old owner. Four-mode exact cross-format tests
+use a common chunk size of1; normal-budget v3 order/pressure is tested separately. Changing chunk
+size does not alter record values or simulation semantics, but the legacy cross-owner physical
+order is not invariant. Frozen archives and legacy writers are unchanged. See ticket07 evidence.
 
 ## Non-Implications
 

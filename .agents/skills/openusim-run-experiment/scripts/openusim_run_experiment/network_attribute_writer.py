@@ -130,7 +130,7 @@ def _write_json(path: Path, data: dict) -> Path:
 
 
 def _cache_is_stale(cache_path: Path) -> bool:
-    """Return True if the cache is missing or older than the build/ directory."""
+    """Invalidate after query code changes, including an in-place library rebuild."""
     if not cache_path.is_file():
         return True
     try:
@@ -142,7 +142,12 @@ def _cache_is_stale(cache_path: Path) -> bool:
     build_dir = repo_root() / "build"
     if not build_dir.is_dir():
         return True
-    return build_dir.stat().st_mtime > cache_path.stat().st_mtime
+    artifacts = [build_dir]
+    artifacts.extend((build_dir / "scratch").glob("*-ub-quick-example*"))
+    artifacts.extend((build_dir / "lib").glob("*-unified-bus[.-]*"))
+    cached_ns = cache_path.stat().st_mtime_ns
+    return any(path.stat().st_mtime_ns > cached_ns for path in artifacts if path.is_file()
+               or path == build_dir)
 
 
 def load_or_build_parameter_catalog() -> tuple[dict, Path]:
@@ -166,6 +171,7 @@ def load_or_build_parameter_catalog() -> tuple[dict, Path]:
 
 _OBSERVABILITY_PRESETS = {
     "minimal": {
+        "UB_TRACE_BATCH_DEVELOPMENT": "false",
         "UB_TRACE_PRESET": "minimal",
         "UB_LIFECYCLE_TRACE_LEVEL": "OFF",
         "UB_TRACE_ENABLE": "true",
@@ -177,6 +183,7 @@ _OBSERVABILITY_PRESETS = {
         "UB_PARSE_TRACE_ENABLE": "true",
     },
     "balanced": {
+        "UB_TRACE_BATCH_DEVELOPMENT": "false",
         "UB_TRACE_PRESET": "balanced",
         "UB_LIFECYCLE_TRACE_LEVEL": "SUMMARY",
         "UB_TRACE_ENABLE": "true",
@@ -188,6 +195,7 @@ _OBSERVABILITY_PRESETS = {
         "UB_PARSE_TRACE_ENABLE": "true",
     },
     "detailed": {
+        "UB_TRACE_BATCH_DEVELOPMENT": "false",
         "UB_TRACE_PRESET": "detailed",
         "UB_LIFECYCLE_TRACE_LEVEL": "EVENT",
         "UB_TRACE_ENABLE": "true",
@@ -214,6 +222,7 @@ _FALLBACK_UB_GLOBAL_KEYS = {
     "UB_PARSE_TRACE_ENABLE",
     "UB_RECORD_PKT_TRACE",
     "UB_TRACE_FORMAT",
+    "UB_TRACE_BATCH_DEVELOPMENT",
     "UB_TRACE_PRESET",
     "UB_LIFECYCLE_TRACE_LEVEL",
     "UB_LIFECYCLE_DETAIL_SAMPLE_STRIDE",

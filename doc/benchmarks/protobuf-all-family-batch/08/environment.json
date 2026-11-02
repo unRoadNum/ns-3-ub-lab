@@ -1,0 +1,9 @@
+{
+  "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.39",
+  "python": "Python 3.12.3",
+  "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "python_protobuf": "7.35.1",
+  "cpu_affinity": 15,
+  "all_heavy_commands": "flock -x /tmp/openusim-trace-split-20261101/resource.lock",
+  "build_unchanged_since": "07 final fullON/OFF builds;08 changes only Python/tools/docs/tests"
+}

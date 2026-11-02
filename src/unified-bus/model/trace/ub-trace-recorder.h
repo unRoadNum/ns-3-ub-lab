@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #ifndef UB_TRACE_RECORDER_H
 #define UB_TRACE_RECORDER_H
+#include "ub-trace-batch.h"
 #include "ub-trace-writer.h"
 
 #include <atomic>
@@ -11,6 +12,7 @@
 
 namespace utils
 {
+class UbQueueBatchEncoder;
 struct UbTraceConfig
 {
     UbTraceFormat format{UbTraceFormat::CSV};
@@ -18,6 +20,7 @@ struct UbTraceConfig
     uint32_t rank{0};
     uint32_t worldSize{1};
     UbTraceWriterConfig writer;
+    bool batchedProtobuf{false}; // Explicit development entry; ordinary Protobuf remains v1.
 };
 
 struct UbTraceFileInfo
@@ -159,6 +162,9 @@ class UbTraceRecorder
         UbTraceFileInfo info;
         std::string fullPath;
         UbTraceWriter::TraceSinkHandle sink;
+        std::unique_ptr<UbTraceBatchEncoder> encoder;
+        std::unique_ptr<UbQueueBatchEncoder> queueBatch; // Independent of the writer budget.
+        std::optional<uint32_t> executionOwner;
         std::mutex mutex;
     };
 
@@ -167,6 +173,7 @@ class UbTraceRecorder
     UbTraceStatus RecordImpl(const UbTraceHandleBase& handle,
                              const Record& record,
                              uint32_t executionOwner);
+    UbTraceStatus FlushQueueBatch(Stream& stream);
     UbTraceStatus Fail(UbTraceStatus status);
     std::unique_ptr<UbTraceWriter> m_ownedWriter;
     UbTraceWriter& m_writer;

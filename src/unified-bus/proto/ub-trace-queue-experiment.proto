@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Experimental schema/container 2/2. The imported v1 schema stays immutable.
+syntax = "proto3";
+package openusim.trace;
+option optimize_for = LITE_RUNTIME;
+import "ub-trace.proto";
+
+// One frame expands to count ordered QueueRecord views. Dictionaries reset at
+// every block and retain arbitrary UTF-8 callback labels. Dense optional columns
+// are consumed only when their bit (in v1 field order 5..10) is set in presence.
+message QueueBatchExperiment {
+  sint64 first_time_ps = 1;
+  uint32 port_id = 2;
+  repeated string event_dictionary = 3;
+  repeated string source_dictionary = 4;
+  repeated sint64 delta_ps = 5 [packed = true];
+  repeated uint32 event_id = 6 [packed = true];
+  repeated uint32 source_id = 7 [packed = true];
+  repeated uint32 presence = 8 [packed = true];
+  repeated uint32 in_port = 9 [packed = true];
+  repeated uint32 priority = 10 [packed = true];
+  repeated uint64 out_port_voq_bytes = 11 [packed = true];
+  repeated uint64 egress_bytes = 12 [packed = true];
+  repeated uint64 total_bytes = 13 [packed = true];
+  repeated uint64 ingress_occupancy_bytes = 14 [packed = true];
+  uint32 count = 15;
+  // Ablation-only alternatives, selected by encoding_flags. Live capture uses 7.
+  repeated string event_text = 16;
+  repeated string source_text = 17;
+  repeated sint64 absolute_time_ps = 18 [packed = true];
+  repeated uint32 port_ids = 19 [packed = true];
+  uint32 encoding_flags = 20; // 1: dictionary, 2: delta time, 4: fixed block port
+}

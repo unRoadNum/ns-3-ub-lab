@@ -1,0 +1,17 @@
+[
+  {
+    "format": "csv",
+    "returncode": 0,
+    "status": "passed"
+  },
+  {
+    "format": "protobuf",
+    "returncode": 1,
+    "status": "passed"
+  },
+  {
+    "format": "protobuf-batch",
+    "returncode": 1,
+    "status": "passed"
+  }
+]

@@ -68,6 +68,7 @@ build_lib(
     model/trace/ub-trace-recorder.cc
     model/trace/ub-trace-csv.cc
     model/trace/ub-trace-protobuf.cc
+    model/trace/ub-trace-batch.cc
     ${ub_trace_protobuf_sources}
 	model/ub-utils.cc
 	model/protocol/ub-ldst-packet-utils.cc
@@ -124,6 +125,7 @@ build_lib(
     model/trace/ub-trace-recorder.h
     model/trace/ub-trace-csv.h
     model/trace/ub-trace-protobuf.h
+    model/trace/ub-trace-batch.h
 	model/ub-utils.h
 	model/ub-network-address.h
 	model/ub-tp-connection-manager.h
@@ -154,6 +156,7 @@ build_lib(
   TEST_SOURCES
     test/ub-test.cc
     test/ub-protobuf-trace-test.cc
+    test/ub-trace-batch-test.cc
     test/ub-transaction-rules-test.cc
     test/ub-transaction-header-extension-test.cc
     test/ub-target-execution-test.cc

@@ -57,6 +57,14 @@ class TracePreflightTest(unittest.TestCase):
     def test_unknown_format_preserves_runlog(self):
         self.reject({"UB_TRACE_FORMAT": "typo"}, "Expected csv or protobuf")
 
+    def test_zero_writer_chunk_preserves_previous_outputs(self):
+        self.reject({"UB_TRACE_CHUNK_BYTES": 0},
+                    "Invalid new value for global value: UB_TRACE_CHUNK_BYTES")
+
+    def test_development_batches_require_protobuf_before_runlog_changes(self):
+        self.reject({"UB_TRACE_FORMAT": "csv", "UB_TRACE_BATCH_DEVELOPMENT": "true"},
+                    "Development batches require protobuf format")
+
     def test_analysis_subprocess_failure_reaches_runner(self):
         script = self.case / "failing analysis.py"
         script.write_text("raise SystemExit(7)\n")

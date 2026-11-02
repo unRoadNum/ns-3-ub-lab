@@ -143,6 +143,12 @@ finally:
 
 单流 `open_trace` 不验证整个 case 清单。提前 break 后状态仍是 `unchecked`；可在关闭前调用
 `validate_remaining()` 验证后缀，close 本身不扫描。旧格式遍历成功为 `legacy_eof`。
+
+Protobuf reader 还提供 `iter_field_batches()`，按顺序返回已验证字段字典的 list，通常对应一个
+完整帧；若已逐行读过该帧，则返回剩余部分。它与行 API 共用读取位置和校验逻辑，一批暴露前
+已验证其中全部记录，读尽后才验证 footer。提前停止仍为 `unchecked`；`validate_remaining()`
+继续验证后缀。旧 CSV/文本 reader 仍使用逐行 API。分析和导出会复用这条批量路径，统计口径、
+CSV 字节、筛选/quota 及发布规则保持一致。
 `TraceError` 的子类区分依赖、版本、schema、格式、截断、I/O、选择与发布错误，失败不是正常 EOF。
 
 ## 5. 中断结果与归档

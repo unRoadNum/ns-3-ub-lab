@@ -1,0 +1,68 @@
+[
+  {
+    "case_id": "A",
+    "collection": [
+      "env",
+      "LD_LIBRARY_PATH=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/build/A",
+      "taskset",
+      "-c",
+      "15",
+      "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/build/A/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A",
+      "--RngSeed=1",
+      "--RngRun=1",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A/storage.csv",
+      "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A/structured_topology.txt",
+      "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A/compressed_routing.bin",
+      "--route-runtime-mode=compressed-table-lookup"
+    ],
+    "export": [
+      "taskset",
+      "-c",
+      "15",
+      "python3.12",
+      "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/processing-tools/ub_tools.py",
+      "trace",
+      "export",
+      "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A",
+      "--output-dir",
+      "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/views/A"
+    ],
+    "timeout_s": 3600
+  },
+  {
+    "case_id": "B",
+    "collection": [
+      "env",
+      "LD_LIBRARY_PATH=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/build/B",
+      "taskset",
+      "-c",
+      "15",
+      "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/build/B/ns3.44-ub-quick-example",
+      "--case-path=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B",
+      "--RngSeed=1",
+      "--RngRun=1",
+      "--mtp-threads=1",
+      "--canonical-output=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B/canonical",
+      "--runtime-storage-snapshot=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B/storage.csv",
+      "--structured-topology-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B/structured_topology.txt",
+      "--compressed-routing-file=/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B/compressed_routing.bin",
+      "--route-runtime-mode=compressed-table-lookup"
+    ],
+    "export": [
+      "taskset",
+      "-c",
+      "15",
+      "python3.12",
+      "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/processing-tools/ub_tools.py",
+      "trace",
+      "export",
+      "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B",
+      "--output-dir",
+      "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/views/B"
+    ],
+    "timeout_s": 3600
+  }
+]

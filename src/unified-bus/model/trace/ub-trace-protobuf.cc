@@ -5,8 +5,10 @@
 #include "ns3/ub-reliable-rerouting.h"
 
 #include <limits>
+#include <unordered_map>
 #ifdef UB_HAVE_PROTOBUF_TRACE
 #include "ub-trace.pb.h"
+#include "ub-trace-queue-experiment.pb.h"
 #endif
 
 namespace utils
@@ -16,6 +18,10 @@ extern const unsigned char ubTraceSchema[];
 extern const std::size_t ubTraceSchemaSize;
 extern const unsigned char ubTraceSchemaHash[32];
 extern const char ubTraceSchemaHashHex[];
+extern const unsigned char ubTraceBatchSchema[];
+extern const std::size_t ubTraceBatchSchemaSize;
+extern const unsigned char ubTraceBatchSchemaHash[32];
+extern const char ubTraceBatchSchemaHashHex[];
 #endif
 namespace
 {
@@ -31,7 +37,8 @@ AppendLittleEndian(std::string& bytes, uint64_t value, unsigned width)
 
 #ifdef UB_HAVE_PROTOBUF_TRACE
 std::string
-EncodeFrame(const google::protobuf::MessageLite& message, uint64_t& payloadBytes)
+EncodeFrame(const google::protobuf::MessageLite& message, uint64_t& payloadBytes,
+            uint32_t logicalCount = 0)
 {
     const auto size = message.ByteSizeLong();
     TraceRequire(size <= static_cast<std::size_t>(std::numeric_limits<int32_t>::max()),
@@ -39,7 +46,9 @@ EncodeFrame(const google::protobuf::MessageLite& message, uint64_t& payloadBytes
                  "encode",
                  "",
                  "Protobuf payload exceeds 2^31-1 bytes");
-    uint32_t length = static_cast<uint32_t>(size) + 1;
+    // Preserve the 3/3 columns envelope while reusing the original Queue body.
+    const auto envelopeBytes = logicalCount ? (logicalCount < 128 ? 2u : 3u) : 0u;
+    uint32_t length = static_cast<uint32_t>(size) + envelopeBytes + 1;
     std::string frame;
     frame.reserve(size + 5);
     while (length >= 128)
@@ -48,6 +57,17 @@ EncodeFrame(const google::protobuf::MessageLite& message, uint64_t& payloadBytes
         length >>= 7;
     }
     frame.push_back(static_cast<char>(length));
+    if (logicalCount)
+    {
+        frame.push_back(1); // Column representation.
+        uint32_t count = logicalCount;
+        while (count >= 128)
+        {
+            frame.push_back(static_cast<char>((count & 127) | 128));
+            count >>= 7;
+        }
+        frame.push_back(static_cast<char>(count));
+    }
     const auto offset = frame.size();
     frame.resize(offset + size);
     TraceRequire(message.SerializeToArray(frame.data() + offset, static_cast<int>(size)),
@@ -55,11 +75,175 @@ EncodeFrame(const google::protobuf::MessageLite& message, uint64_t& payloadBytes
                  "encode",
                  "",
                  "Protobuf serialization failed");
-    payloadBytes = size;
+    payloadBytes = size + envelopeBytes;
     return frame;
 }
 #endif
 } // namespace
+
+struct UbQueueBatchEncoder::Impl
+{
+    UbQueueBatchOptions options;
+#ifdef UB_HAVE_PROTOBUF_TRACE
+    openusim::trace::QueueBatchExperiment batch;
+    std::unordered_map<std::string, uint32_t> events, sources;
+    int64_t previousTime{0};
+    std::size_t estimatedBytes{0};
+#endif
+};
+
+UbQueueBatchEncoder::UbQueueBatchEncoder(UbQueueBatchOptions options)
+    : m_impl(std::make_unique<Impl>())
+{
+    TraceRequire(TraceProtobufAvailable() && options.maxRecords > 0 && options.maxRecords <= 1024 &&
+                     options.maxEstimatedBytes > 0,
+                 UbTraceCode::CONFIG,
+                 "queue-batch",
+                 "",
+                 "Experimental QueueTrace requires Protobuf and 1..1024 rows per block");
+    m_impl->options = options;
+}
+
+UbQueueBatchEncoder::~UbQueueBatchEncoder() = default;
+
+std::string
+UbQueueBatchEncoder::Flush(uint64_t& payloadBytes)
+{
+    payloadBytes = 0;
+#ifdef UB_HAVE_PROTOBUF_TRACE
+    auto& state = *m_impl;
+    if (state.batch.count() == 0)
+    {
+        return {};
+    }
+    auto bytes = EncodeFrame(state.batch, payloadBytes, state.batch.count());
+    state.batch.Clear();
+    state.events.clear();
+    state.sources.clear();
+    state.estimatedBytes = 0;
+    return bytes;
+#else
+    return {};
+#endif
+}
+
+std::string
+UbQueueBatchEncoder::Append(const UbQueueTraceRecord& record, uint64_t& payloadBytes)
+{
+    payloadBytes = 0;
+#ifdef UB_HAVE_PROTOBUF_TRACE
+    auto& state = *m_impl;
+    auto& batch = state.batch;
+    const auto& options = state.options;
+    // Conservative bound on scalar packed data, plus new label bytes. A single
+    // large record is legal under the same 2^31-1 payload limit as v1.
+    const std::size_t estimate = 128 + record.event.size() + record.source.size();
+    const bool deltaOverflow =
+        options.deltaTime &&
+        ((state.previousTime > 0 &&
+          record.timePs < std::numeric_limits<int64_t>::min() + state.previousTime) ||
+         (state.previousTime < 0 &&
+          record.timePs > std::numeric_limits<int64_t>::max() + state.previousTime));
+    std::string frames;
+    if (batch.count() && ((options.fixedPort && batch.port_id() != record.portId) ||
+                          deltaOverflow || estimate > options.maxEstimatedBytes ||
+                          state.estimatedBytes > options.maxEstimatedBytes - estimate))
+    {
+        frames = Flush(payloadBytes);
+    }
+    if (batch.count() == 0)
+    {
+        batch.set_encoding_flags((options.dictionary ? 1 : 0) | (options.deltaTime ? 2 : 0) |
+                                 (options.fixedPort ? 4 : 0));
+        if (options.deltaTime)
+        {
+            batch.set_first_time_ps(record.timePs);
+        }
+        if (options.fixedPort)
+        {
+            batch.set_port_id(record.portId);
+        }
+    }
+    else if (options.deltaTime)
+    {
+        batch.add_delta_ps(record.timePs - state.previousTime);
+    }
+    if (!options.deltaTime)
+    {
+        batch.add_absolute_time_ps(record.timePs);
+    }
+    if (!options.fixedPort)
+    {
+        batch.add_port_ids(record.portId);
+    }
+    state.previousTime = record.timePs;
+    if (options.dictionary)
+    {
+        const auto [event, newEvent] = state.events.try_emplace(record.event, state.events.size());
+        if (newEvent)
+        {
+            batch.add_event_dictionary(record.event);
+        }
+        batch.add_event_id(event->second);
+        const auto [source, newSource] =
+            state.sources.try_emplace(record.source, state.sources.size());
+        if (newSource)
+        {
+            batch.add_source_dictionary(record.source);
+        }
+        batch.add_source_id(source->second);
+    }
+    else
+    {
+        batch.add_event_text(record.event);
+        batch.add_source_text(record.source);
+    }
+    uint32_t presence = 0;
+    if (record.inPort)
+    {
+        presence |= 1;
+        batch.add_in_port(*record.inPort);
+    }
+    if (record.priority)
+    {
+        presence |= 2;
+        batch.add_priority(*record.priority);
+    }
+    if (record.outPortVoqBytes)
+    {
+        presence |= 4;
+        batch.add_out_port_voq_bytes(*record.outPortVoqBytes);
+    }
+    if (record.egressBytes)
+    {
+        presence |= 8;
+        batch.add_egress_bytes(*record.egressBytes);
+    }
+    if (record.totalBytes)
+    {
+        presence |= 16;
+        batch.add_total_bytes(*record.totalBytes);
+    }
+    if (record.ingressOccupancyBytes)
+    {
+        presence |= 32;
+        batch.add_ingress_occupancy_bytes(*record.ingressOccupancyBytes);
+    }
+    batch.add_presence(presence);
+    batch.set_count(batch.count() + 1);
+    state.estimatedBytes += estimate;
+    if (batch.count() == options.maxRecords || state.estimatedBytes >= options.maxEstimatedBytes)
+    {
+        uint64_t flushedPayload = 0;
+        frames += Flush(flushedPayload);
+        payloadBytes += flushedPayload;
+    }
+    return frames;
+#else
+    (void)record;
+    return {};
+#endif
+}
 
 bool
 TraceProtobufAvailable()
@@ -72,21 +256,24 @@ TraceProtobufAvailable()
 }
 
 std::string_view
-TraceSchemaBytes()
+TraceSchemaBytes(bool batched)
 {
 #ifdef UB_HAVE_PROTOBUF_TRACE
-    return {reinterpret_cast<const char*>(ubTraceSchema), ubTraceSchemaSize};
+    return {reinterpret_cast<const char*>(batched ? ubTraceBatchSchema : ubTraceSchema),
+            batched ? ubTraceBatchSchemaSize : ubTraceSchemaSize};
 #else
+    (void)batched;
     return {};
 #endif
 }
 
 std::string_view
-TraceSchemaHashHex()
+TraceSchemaHashHex(bool batched)
 {
 #ifdef UB_HAVE_PROTOBUF_TRACE
-    return ubTraceSchemaHashHex;
+    return batched ? ubTraceBatchSchemaHashHex : ubTraceSchemaHashHex;
 #else
+    (void)batched;
     return {};
 #endif
 }
@@ -95,7 +282,8 @@ std::string
 EncodeTraceProtobufHeader(UbTraceKind kind,
                           const std::string& relativePath,
                           uint32_t rank,
-                          const UbTraceOwner& owner)
+                          const UbTraceOwner& owner,
+                          bool batched)
 {
 #ifdef UB_HAVE_PROTOBUF_TRACE
     openusim::trace::TraceFileHeader header;
@@ -125,9 +313,11 @@ EncodeTraceProtobufHeader(UbTraceKind kind,
                  relativePath,
                  "Trace header exceeds 1 MiB");
     std::string bytes("UBTRACE\0", 8);
-    AppendLittleEndian(bytes, 1, 4);
-    AppendLittleEndian(bytes, 1, 4);
-    bytes.append(reinterpret_cast<const char*>(ubTraceSchemaHash), 32);
+    AppendLittleEndian(bytes, batched ? 3 : 1, 4);
+    AppendLittleEndian(bytes, batched ? 3 : 1, 4);
+    bytes.append(
+        reinterpret_cast<const char*>(batched ? ubTraceBatchSchemaHash : ubTraceSchemaHash),
+        32);
     AppendLittleEndian(bytes, size, 4);
     const auto offset = bytes.size();
     bytes.resize(offset + size);
@@ -142,6 +332,7 @@ EncodeTraceProtobufHeader(UbTraceKind kind,
     (void)relativePath;
     (void)rank;
     (void)owner;
+    (void)batched;
     throw UbTraceFailure(UbTraceStatus::Error(UbTraceCode::CONFIG,
                                               "header",
                                               "",

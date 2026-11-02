@@ -1,0 +1,461 @@
+diff --git a/README.md b/README.md
+index e8f4721..8a5fec8 100644
+--- a/README.md
++++ b/README.md
+@@ -384,7 +384,7 @@ v1 fields. The public records, CSV columns and CLI syntax stay the same. The sep
+ `schemas/schema-2-experiment.pb` contract does not replace schema-1 or historical fixtures.
+ Recovery validates a complete block before exposing any of its rows and stops before a bad block.
+ 
+-Development 3/3 currently adds Task/Packet/Port/Queue batching behind the paired main repository's
++Development 3/3 currently adds Task/Packet/Port/AllPacket/Queue/TPGPhase batching behind the paired main repository's
+ `UbTraceConfig::batchedProtobuf` option or temporary `UB_TRACE_BATCH_DEVELOPMENT=true` selector
+ (default false, rejected with CSV). Ordinary recording still uses 1/1. Unimplemented development
+ families fail; this is not all-family release acceptance. The same public reader/export/recovery
+diff --git a/trace_analysis/batch_trace.py b/trace_analysis/batch_trace.py
+index 9c10565..ae5fe45 100644
+--- a/trace_analysis/batch_trace.py
++++ b/trace_analysis/batch_trace.py
+@@ -55,8 +55,9 @@ PACKET_OPTIONALS = (
+ )
+ 
+ 
+-def _labels(dictionary, indices, count):
+-    if (not dictionary or len(dictionary) > count or any(not text for text in dictionary) or len(indices) != count
++def _labels(dictionary, indices, count, *, allow_empty=False):
++    if (not dictionary or len(dictionary) > count
++            or (not allow_empty and any(not text for text in dictionary)) or len(indices) != count
+             or any(index >= len(dictionary) for index in indices)):
+         raise TraceFormatError("Invalid batch dictionary/index")
+     return [dictionary[index] for index in indices]
+@@ -65,11 +66,16 @@ def _labels(dictionary, indices, count):
+ def _dense(batch, names):
+     count = batch.count
+     if (not 1 <= count <= 1024 or len(batch.presence) != count
+-            or any(mask & ~((1 << len(names)) - 1) for mask in batch.presence)
+             or len(batch.delta_ps) != count - 1):
+         raise TraceFormatError("Invalid batch count/presence/time columns")
++    return _optional_values(batch, names, batch.presence)
++
++
++def _optional_values(batch, names, presence):
++    if any(mask & ~((1 << len(names)) - 1) for mask in presence):
++        raise TraceFormatError("Invalid batch presence bits")
+     for bit, name in enumerate(names):
+-        if len(getattr(batch, name)) != sum(bool(mask & (1 << bit)) for mask in batch.presence):
++        if len(getattr(batch, name)) != sum(bool(mask & (1 << bit)) for mask in presence):
+             raise TraceFormatError(f"Invalid batch dense column: {name}")
+     return [iter(getattr(batch, name)) for name in names]
+ 
+@@ -99,3 +105,58 @@ def expand_task_packet_batch(batch, kind):
+         validate_observations(kind, fields)
+         rows.append(fields)
+     return rows
++
++
++def expand_path_batch(batch, kind):
++    from .protobuf_reader import PATH_COLUMNS, validate_observations
++
++    count = batch.count
++    if not 1 <= count <= 1024 or len(batch.delta_ps) != count - 1:
++        raise TraceFormatError("Invalid path batch count/time columns")
++    times = batch_times(batch, "AllPacket" if kind == 4 else "TPG")
++    if kind == 4:
++        names = ("packet_uid", "src", "dst", "size_bytes", "task_id", "path_length")
++        dense = _dense(batch, ("psn", "src_tpn", "dst_tpn", "ack_id"))
++        types = _labels(batch.type_dictionary, batch.type_id, count)
++        ack_count = sum(bool(mask & 8) for mask in batch.presence)
++        if not ack_count and (batch.ack_dictionary or batch.ack_id):
++            raise TraceFormatError("Unused AllPacket ack columns")
++        acks = iter(_labels(batch.ack_dictionary, batch.ack_id, ack_count, allow_empty=True)
++                    if ack_count else [])
++        total = sum(batch.path_length)
++        if len(batch.path_node) != total or len(batch.hop_presence) != total:
++            raise TraceFormatError("Invalid AllPacket flattened hop lengths")
++        hops = _optional_values(batch, ("recv_port", "send_port", "recv_time_ns", "send_time_ns"),
++                                batch.hop_presence)
++    else:
++        names = ("src_node", "dst_node", "task_id", "member_count", "initial_index", "initial_port")
++        strategies = _labels(batch.strategy_dictionary, batch.strategy_id, count, allow_empty=True)
++        if sum(batch.member_count) != len(batch.member_ports):
++            raise TraceFormatError("Invalid TPG flattened member lengths")
++    if any(len(getattr(batch, name)) != count for name in names):
++        raise TraceFormatError("Invalid path batch row column lengths")
++    rows, offset = [], 0
++    for i, time in enumerate(times):
++        fields = dict(time_ps=time, **{name: getattr(batch, name)[i] for name in names})
++        if kind == 4:
++            fields["type"] = types[i]
++            mask = batch.presence[i]
++            for bit, name in enumerate(("psn", "src_tpn", "dst_tpn")):
++                fields[name] = next(dense[bit]) if mask & (1 << bit) else None
++            fields["ack_info"] = next(acks) if mask & 8 else None
++            length = fields.pop("path_length")
++            arrays = [[] for _ in PATH_COLUMNS]
++            for j in range(offset, offset + length):
++                arrays[0].append(batch.path_node[j])
++                for bit in range(4):
++                    arrays[bit + 1].append(next(hops[bit])
++                                          if batch.hop_presence[j] & (1 << bit) else None)
++            fields.update(zip(PATH_COLUMNS, arrays))
++        else:
++            fields["strategy"] = strategies[i]
++            length = fields["member_count"]
++            fields["member_ports"] = list(batch.member_ports[offset:offset + length])
++        offset += length
++        validate_observations(kind, fields)
++        rows.append(fields)
++    return rows
+diff --git a/trace_analysis/protobuf_reader.py b/trace_analysis/protobuf_reader.py
+index 4571205..d1e7eed 100644
+--- a/trace_analysis/protobuf_reader.py
++++ b/trace_analysis/protobuf_reader.py
+@@ -493,7 +493,8 @@ def _schema_classes(schema_bytes, schema_version=1):
+             )
+             for name in ("TraceFileHeader", *(value[0] for value in FAMILIES.values()),
+                          *(("QueueBatchExperiment",) if schema_version >= 2 else ()),
+-                         *(("PortBatch", "TaskBatch", "PacketBatch") if schema_version == 3 else ()))
++                         *(("PortBatch", "TaskBatch", "PacketBatch", "AllPacketBatch",
++                            "TpgPhaseBatch") if schema_version == 3 else ()))
+         }
+     except (DecodeError, TypeError, ValueError) as error:
+         if isinstance(error, TraceError):
+@@ -586,7 +587,7 @@ class ProtobufReader(TraceReader):
+                 f"Trace family {header.trace_kind} is not supported yet", path=self.path
+             )
+         kind = header.trace_kind
+-        if schema == 3 and kind not in (1, 2, 3, 5):
++        if schema == 3 and kind not in (1, 2, 3, 4, 5, 6):
+             raise UnsupportedTraceError("Development batch family is not implemented", path=self.path)
+         if (
+             header.HasField("owner_node") != (kind not in (6, 17, 18))
+@@ -745,7 +746,8 @@ class ProtobufReader(TraceReader):
+                     "Payload exceeds remaining file bytes", path=self.path
+                 )
+             if self.stream.schema_version == 3:
+-                from .batch_trace import envelope, expand_port_batch, expand_task_packet_batch
++                from .batch_trace import (envelope, expand_port_batch, expand_task_packet_batch,
++                                          expand_path_batch)
+                 from .queue_batch_experiment import expand_queue_batch
+ 
+                 representation, count, body = envelope(self._read(size))
+@@ -753,8 +755,8 @@ class ProtobufReader(TraceReader):
+                     rows = [self._fields(self._decode(self.record_class, body))]
+                 else:
+                     kind = self.stream.trace_kind
+-                    name = {1: "TaskBatch", 2: "PacketBatch", 3: "PortBatch",
+-                            5: "QueueBatchExperiment"}[kind]
++                    name = {1: "TaskBatch", 2: "PacketBatch", 3: "PortBatch", 4: "AllPacketBatch",
++                            5: "QueueBatchExperiment", 6: "TpgPhaseBatch"}[kind]
+                     batch = self._decode(self.classes[name], body)
+                     if batch.count != count:
+                         raise TraceFormatError("Batch envelope/column count mismatch", path=self.path)
+@@ -763,6 +765,8 @@ class ProtobufReader(TraceReader):
+                         raise TraceFormatError("Queue dictionary exceeds logical count", path=self.path)
+                     if kind in (1, 2):
+                         rows = expand_task_packet_batch(batch, kind)
++                    elif kind in (4, 6):
++                        rows = expand_path_batch(batch, kind)
+                     else:
+                         rows = expand_port_batch(batch) if kind == 3 else expand_queue_batch(batch)
+                 self._queue_pending = iter(rows)
+diff --git a/trace_analysis/schemas/README.md b/trace_analysis/schemas/README.md
+index 7d07d5e..fe06b5b 100644
+--- a/trace_analysis/schemas/README.md
++++ b/trace_analysis/schemas/README.md
+@@ -13,7 +13,7 @@ public rows. v1 snapshots/fixtures remain unchanged. Full-block validation prece
+ exposure; recovery of malformed/truncated input stops before the affected block.
+ 
+ `schema-3-development.pb` is the coordinated, unsealed 3/3 development contract.
+-It imports the unchanged previous definitions and adds PortBatch, TaskBatch and PacketBatch. Data
++It imports the unchanged previous definitions and adds PortBatch, TaskBatch, PacketBatch, AllPacketBatch and TpgPhaseBatch. Data
+ frames carry an explicit representation (raw singleton or family columns) and
+ logical count before the Protobuf body. Full blocks are checked before any row is
+ visible. Main-repository `doc/protobuf-batch-development.md` specifies framing,
+diff --git a/trace_analysis/schemas/schema-3-development.pb b/trace_analysis/schemas/schema-3-development.pb
+index af0bc1b25ef4c509c7315cba545f648d200de721..a7d399f96fcd21019d85908d927c204e170e70fd 100644
+GIT binary patch
+delta 1037
+zcmY+C&u$Yj5XRM}NjJ`JTHHX5_|wufG~&W5K;crU3Ly#?gk)`Zt;A~LU9DY2IIwrF
+zdxdvE0*Tk)0eFMH1T)@^vmE{VK99#U-><iS-~S-}?LWPre*at3JGpI=?#soZ7!BU!
+zXJpT;Qo&;x8JVasTd~G*W7wW_5x;hn4oEkQuIs)X>kEL^Y)=SDfe6EIWXzgi**V|d
+z-<q^b`cB5QM;bbdSPQfuw<4Yq$J(%6#3h9zeL!|?e^AVGN(<3NOyMytKMQ`fGD5Sq
+z)7wbT5!(BqzUFYBIK5>6!TrbNg_mYR3l$00ak69BQ>qp7orFiM2@P|TDi#!9pFYgH
+zPH#ca(^S#>q=nOhSNELO1OkutNhb}>oG*l$nK|2cIt<RtFD<1<1O^5smBfPGaTX8Z
+z2pFuxpC>7|-RIaob*2so<LXyfC=<~~o+g=L2hQUm90NlG{68)Yy^R5(HJlRPRxolY
+zxYFz{c&J?vK|YnsOEJ<EY_`tYc5h=t4mNc4NHa=qlwpU*Tf<;d9!`EYNH9%j<9Vn>
+z@uB~$_%b-kpOXV^ve1axs-C(sopdeLqW6e+xE4Dy%x0M)T$P;|$grGJ##~l1Fe_uw
+zs-W0p7PqHC4pUx=<(0^I+4Uxzosz%8&(JdxNF|L77hI}Xe5ys&uY?QaxV5#>E@Ttg
+oPQ~rWAtLsFBmDb+$tCN5Ly$JjVJ%$?aMc{vs*T()z7G%o0bku0rT_o{
+
+delta 28
+jcmcZ;wIy%^mon1|?#(>Pb69ztm^_%1*b0jBOY)5YicAQ*
+
+diff --git a/trace_analysis/test_batch_trace.py b/trace_analysis/test_batch_trace.py
+index af3ed1d..5588273 100644
+--- a/trace_analysis/test_batch_trace.py
++++ b/trace_analysis/test_batch_trace.py
+@@ -32,11 +32,17 @@ class BatchTraceTest(unittest.TestCase):
+         self.classes = load_schema(self.root / "schema.pb", self.digest, 3)
+ 
+     def archive(self, kind, frames, count=None):
+-        prefix = {1: "Task", 2: "Packet", 3: "Port", 5: "Queue"}[kind]
+-        name = f"{prefix}Trace_node_7" + ("_port_3" if kind in (3, 5) else "")
++        prefix = {1: "Task", 2: "Packet", 3: "Port", 4: "AllPacket", 5: "Queue",
++                  6: "TPGPhase"}[kind]
++        name = ("TPGPhaseTrace" if kind == 6 else f"{prefix}Trace" +
++                ("_ACK" if kind == 4 else "") + "_node_7")
++        name += "_port_3" if kind in (3, 5) else ""
+         path = self.root / (name + ".pbtrace")
+-        header = self.classes["TraceFileHeader"](
+-            trace_kind=kind, relative_path=path.name, owner_node=7)
++        header = self.classes["TraceFileHeader"](trace_kind=kind, relative_path=path.name)
++        if kind != 6:
++            header.owner_node = 7
++        if kind == 4:
++            header.packet_type = "ACK"
+         if kind in (3, 5):
+             header.owner_port = 3
+         header = header.SerializeToString()
+diff --git a/trace_analysis/test_path_batch.py b/trace_analysis/test_path_batch.py
+new file mode 100644
+index 0000000..048350e
+--- /dev/null
++++ b/trace_analysis/test_path_batch.py
+@@ -0,0 +1,237 @@
++"""Ordered variable arrays validated before public block exposure."""
++
++import csv
++import os
++import struct
++import subprocess
++import unittest
++
++from trace_analysis import test_batch_trace as foundation
++from trace_analysis.api import open_trace, open_recovery_trace, export_trace
++from trace_analysis.trace_types import TraceFormatError
++
++
++class PathBatchTest(unittest.TestCase):
++    setUp = foundation.BatchTraceTest.setUp
++    archive = foundation.BatchTraceTest.archive
++
++    def batch(self, kind, count=2):
++        common = dict(count=count, first_time_ps=-1, delta_ps=[-5] * (count - 1))
++        if kind == 4:
++            return self.classes["AllPacketBatch"](
++                **common, packet_uid=[2**64 - 1] * count, src=[0] * count, dst=[9] * count,
++                type_dictionary=["ACK"], type_id=[0] * count, size_bytes=[0] * count,
++                task_id=[0] * count, presence=[15] * count, psn=[0] * count,
++                src_tpn=[2**32 - 1] * count, dst_tpn=[0] * count,
++                ack_dictionary=[""], ack_id=[0] * count, path_length=[3] * count,
++                path_node=[0, 2**32 - 1, 7] * count, hop_presence=[5, 10, 15] * count,
++                recv_port=[0, 2**32 - 1] * count, send_port=[0, 9] * count,
++                recv_time_ns=[-(2**63), 0] * count, send_time_ns=[2**63 - 1, 0] * count)
++        return self.classes["TpgPhaseBatch"](
++            **common, src_node=[0] * count, dst_node=[2**32 - 1] * count,
++            task_id=[0] * count, member_count=[3] * count, initial_index=[1] * count,
++            initial_port=[65535] * count, strategy_dictionary=['未来,策略\n"q"'],
++            strategy_id=[0] * count, member_ports=[6, 65535, 6] * count)
++
++    def test_raw_columns_match_original_arrays_presence_and_full_export(self):
++        for kind in (4, 6):
++            batch = self.batch(kind)
++            if kind == 4:
++                raw = self.classes["AllPacketRecord"](
++                    time_ps=-1, packet_uid=2**64 - 1, src=0, dst=9, type="ACK", size_bytes=0,
++                    task_id=0, psn=0, src_tpn=2**32 - 1, dst_tpn=0, ack_info="",
++                    path=[dict(node=0, recv_port=0, recv_time_ns=-(2**63)),
++                          dict(node=2**32 - 1, send_port=0, send_time_ns=2**63 - 1),
++                          dict(node=7, recv_port=2**32 - 1, recv_time_ns=0,
++                               send_port=9, send_time_ns=0)])
++            else:
++                raw = self.classes["TpgPhaseRecord"](
++                    time_ps=-1, src_node=0, dst_node=2**32 - 1, task_id=0, member_count=3,
++                    initial_index=1, initial_port=65535, strategy='未来,策略\n"q"',
++                    member_ports=[6, 65535, 6])
++            path = self.archive(kind, [(1, 2, batch), (0, 1, raw)])
++            with self.subTest(kind=kind), open_trace(path) as reader:
++                rows = [row.fields for row in reader]
++                self.assertEqual(rows[0], rows[-1])
++                self.assertEqual(rows[1]["time_ps"], -6)
++                self.assertEqual(reader.status.state, "complete")
++            report = export_trace(files=[path], output_dir=self.root / f"view-{kind}")
++            self.assertEqual(report["records_exported"], 3)
++
++    def test_multiblock_1024_and_tail(self):
++        for kind in (4, 6):
++            path = self.archive(kind, [(1, 1024, self.batch(kind, 1024)),
++                                       (1, 1, self.batch(kind, 1))])
++            with open_trace(path) as reader:
++                self.assertEqual(len(list(reader)), 1025)
++                self.assertEqual(reader.status.state, "complete")
++
++    def test_bad_array_tail_never_exposes_a_row_or_hides_behind_quota(self):
++        mutations = {
++            4: [lambda b: b.path_length.__setitem__(-1, 2),
++                lambda b: b.path_length.__setitem__(-1, 2**32 - 1),
++                lambda b: b.path_node.append(0), lambda b: b.hop_presence.pop(),
++                lambda b: b.hop_presence.__setitem__(-1, 16),
++                lambda b: b.recv_time_ns.pop(), lambda b: b.presence.__setitem__(-1, 16),
++                lambda b: b.type_id.__setitem__(-1, 1),
++                lambda b: b.ack_id.__setitem__(-1, 1),
++                lambda b: b.presence.__setitem__(-1, 7),
++                lambda b: b.type_dictionary.__setitem__(0, "future")],
++            6: [lambda b: b.member_count.__setitem__(-1, 2),
++                lambda b: b.member_ports.append(0),
++                lambda b: b.member_ports.__setitem__(-1, 65536),
++                lambda b: b.initial_index.__setitem__(-1, 3),
++                lambda b: b.initial_port.__setitem__(-1, 6),
++                lambda b: b.strategy_id.__setitem__(-1, 9)],
++        }
++        for kind, faults in mutations.items():
++            for index, mutate in enumerate(faults):
++                bad = self.batch(kind)
++                mutate(bad)
++                path = self.archive(kind, [(1, 2, self.batch(kind)), (1, 2, bad)])
++                with self.subTest(kind=kind, fault=index), open_trace(path) as reader:
++                    next(reader)
++                    next(reader)
++                    boundary = reader.status.bytes_read
++                    with self.assertRaises(TraceFormatError):
++                        next(reader)
++                    self.assertEqual(reader.status.records_read, 2)
++                with open_recovery_trace(path) as reader:
++                    self.assertEqual(len(list(reader)), 2)
++                    self.assertEqual(reader.status.stop_offset, boundary)
++                with self.assertRaises(TraceFormatError):
++                    export_trace(files=[path], output_dir=self.root / f"bad-{kind}-{index}",
++                                 max_records=1)
++
++
++def private_input(kind, rows):
++    data = bytearray(b"UTRPLY1\0" + struct.pack("<IIII", kind, len(rows), 7, 0))
++
++    def label(value):
++        text = value.encode("utf-8")
++        data.extend(struct.pack("<I", len(text)) + text)
++
++    def optional(value, code="I"):
++        data.extend(struct.pack("<B" + code, value is not None, value or 0))
++
++    if kind == 4:
++        label("ACK")
++    for row in rows:
++        data.extend(struct.pack("<q", row["time_ps"]))
++        if kind == 4:
++            data.extend(struct.pack("<Q", row["packet_uid"]))
++            optional(row["psn"])
++            data.extend(struct.pack("<II", row["src"], row["dst"]))
++            optional(row["src_tpn"])
++            optional(row["dst_tpn"])
++            label(row["type"])
++            data.extend(struct.pack("<B", row["ack_info"] is not None))
++            if row["ack_info"] is not None:
++                label(row["ack_info"])
++            data.extend(struct.pack("<III", row["size_bytes"], row["task_id"],
++                                    len(row["path_nodes"])))
++            for hop in zip(*(row[name] for name in ("path_nodes", "recv_ports", "send_ports",
++                                                   "recv_times_ns", "send_times_ns"))):
++                data.extend(struct.pack("<I", hop[0]))
++                for value, code in zip(hop[1:], ("I", "I", "q", "q")):
++                    optional(value, code)
++        else:
++            data.extend(struct.pack("<IIIIIH", *(row[name] for name in (
++                "src_node", "dst_node", "task_id", "member_count", "initial_index", "initial_port"))))
++            label(row["strategy"])
++            for port in row["member_ports"]:
++                data.extend(struct.pack("<H", port))
++    return data
++
++
++@unittest.skipUnless(os.environ.get("BATCH_REPLAY_HELPER"), "collection helper not requested")
++class PathRecorderTest(unittest.TestCase):
++    setUp = foundation.BatchTraceTest.setUp
++
++    def rows(self, kind, count):
++        rows = []
++        for i in range(count):
++            time = -(2**63) if i == 0 else 2**63 - 1 if i == 1 else -i
++            if kind == 4:
++                present = i % 3 != 0
++                hops = i % 3
++                rows.append(dict(
++                    time_ps=time, packet_uid=2**64 - 1 if i % 2 else 0,
++                    psn=0 if present else None, src=0, dst=2**32 - 1,
++                    src_tpn=2**32 - 1 if present else None, dst_tpn=0 if present else None,
++                    type=("ACK", "PKT", "CONTROL", "NAK", "SACK")[i % 5],
++                    ack_info=("" if i % 3 == 1 else '未来,ack\n"q"') if present else None,
++                    size_bytes=0, task_id=2**32 - 1, path_nodes=[0, 2**32 - 1][:hops],
++                    recv_ports=[None, 0][:hops], send_ports=[2**32 - 1, None][:hops],
++                    recv_times_ns=[None, -(2**63)][:hops], send_times_ns=[2**63 - 1, None][:hops]))
++            else:
++                ports = [0] if i % 2 else [9, 65535, 9]
++                index = 0 if i % 2 else 1
++                rows.append(dict(time_ps=time, src_node=0, dst_node=2**32 - 1, task_id=0,
++                                 member_count=len(ports), initial_index=index,
++                                 initial_port=ports[index], strategy="" if i % 2 else '未来,策略\n"q"',
++                                 member_ports=ports))
++        return rows
++
++    def roundtrip(self, kind, rows, suffix):
++        source = self.root / ("input-" + suffix)
++        source.write_bytes(private_input(kind, rows))
++        reference = None
++        for fmt in ("csv", "protobuf", "protobuf-batch", "protobuf-batch-owner"):
++            destination = self.root / (suffix + "-" + fmt)
++            subprocess.run([os.environ["BATCH_REPLAY_HELPER"], str(source), str(destination), fmt, "1"],
++                           check=True, capture_output=True, text=True, timeout=60)
++            case = destination / "run-0"
++            if fmt == "csv":
++                view = case / "runlog"
++                # The old reader uses Python's configurable CSV field cap. Raise
++                # it only while inspecting the large original CSV counterpart;
++                # production defaults and the Protobuf body limit are unchanged.
++                previous = csv.field_size_limit(2**31 - 1)
++                try:
++                    with open_trace(next(view.glob("*.csv"))) as reader:
++                        self.assertEqual([record.fields for record in reader], rows)
++                finally:
++                    csv.field_size_limit(previous)
++            else:
++                path = next((case / "runlog/protobuf").glob("*.pbtrace"))
++                with open_trace(path) as reader:
++                    self.assertEqual([record.fields for record in reader], rows)
++                    self.assertEqual(reader.status.state, "complete")
++                view = case / "view"
++                info = export_trace(case, output_dir=view)
++                self.assertEqual(info["records_exported"], len(rows))
++            csv_bytes = next(view.glob("*.csv")).read_bytes()
++            if reference is None:
++                reference = csv_bytes
++            else:
++                self.assertEqual(csv_bytes, reference)
++
++    def test_native_arrays_boundaries_and_owner_changes(self):
++        for kind in (4, 6):
++            for count in (1, 1024, 1025):
++                with self.subTest(kind=kind, count=count):
++                    self.roundtrip(kind, self.rows(kind, count), f"{kind}-{count}")
++
++    def test_large_path_member_array_and_string_singletons(self):
++        for kind in (4, 6):
++            rows = self.rows(kind, 3)
++            if kind == 4:
++                for column, value in (("path_nodes", 0), ("recv_ports", None), ("send_ports", None),
++                                      ("recv_times_ns", None), ("send_times_ns", None)):
++                    rows[0][column] = [value] * 40000
++                rows[1]["ack_info"] = "大," * 40000
++                # Near-target zero-node paths exercise dense-to-native fallback scratch.
++                rows[2]["path_nodes"] = [0] * 16000
++                for name in ("recv_ports", "send_ports", "recv_times_ns", "send_times_ns"):
++                    rows[2][name] = [None] * 16000
++            else:
++                rows[0].update(member_count=40000, initial_index=39999, initial_port=65535,
++                               member_ports=[65535] * 40000)
++                rows[1]["strategy"] = "大," * 40000
++            with self.subTest(kind=kind):
++                self.roundtrip(kind, rows, f"large-{kind}")
++
++
++if __name__ == "__main__":
++    unittest.main()

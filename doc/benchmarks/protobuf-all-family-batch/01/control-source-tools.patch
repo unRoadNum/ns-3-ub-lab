@@ -1,0 +1,496 @@
+diff --git a/README.md b/README.md
+index f3c449a..a0114c6 100644
+--- a/README.md
++++ b/README.md
+@@ -377,6 +377,13 @@ never hand-edited, and must be preserved when adding later schema versions. Deco
+ archived descriptor without simulator sources, protoc or generated Python bindings. Metadata-only
+ changes to the descriptor hash do not change event semantics; unknown structures/versions are rejected.
+ 
++This experimental checkout also explicitly supports schema/container 2/2, selected by the
++simulator's `UB_TRACE_QUEUE_BATCH_EXPERIMENT=true` with local Protobuf capture. Only QueueTrace
++uses bounded packed batches with open dictionaries and exact ps deltas; other payloads retain
++v1 fields. The public records, CSV columns and CLI syntax stay the same. The separate
++`schemas/schema-2-experiment.pb` contract does not replace schema-1 or historical fixtures.
++Recovery validates a complete block before exposing any of its rows and stops before a bad block.
++
+ AllPacket shared views return `path_nodes`, `recv_ports`, `send_ports`, `recv_times_ns`,
+ and `send_times_ns` as aligned lists of integers/None. `member_ports` is an ordered list.
+ CSV export restores semicolon arrays; Queue preserves the source-specific absent columns.
+diff --git a/trace_analysis/protobuf_reader.py b/trace_analysis/protobuf_reader.py
+index adbeac7..8efdea4 100644
+--- a/trace_analysis/protobuf_reader.py
++++ b/trace_analysis/protobuf_reader.py
+@@ -21,7 +21,7 @@ from .trace_types import (
+ )
+ 
+ # Frozen wire/container and semantic adapters. Add future versions explicitly.
+-SUPPORTED_VERSIONS = frozenset({(1, 1)})
++SUPPORTED_VERSIONS = frozenset({(1, 1), (2, 2)})
+ 
+ 
+ def require_supported_version(container, schema, *, path=None):
+@@ -457,14 +457,15 @@ def _normalized(descriptor):
+ 
+ 
+ @lru_cache(maxsize=16)
+-def _schema_classes(schema_bytes):
++def _schema_classes(schema_bytes, schema_version=1):
+     descriptor_pb2, descriptor_pool, message_factory, DecodeError = _runtime()
+     descriptor = descriptor_pb2.FileDescriptorSet()
+     supported = descriptor_pb2.FileDescriptorSet()
+     try:
+         descriptor.ParseFromString(schema_bytes)
+         supported.ParseFromString(
+-            (Path(__file__).with_name("schemas") / "schema-1.pb").read_bytes()
++            (Path(__file__).with_name("schemas") /
++             ("schema-1.pb" if schema_version == 1 else "schema-2-experiment.pb")).read_bytes()
+         )
+         if _normalized(descriptor) != _normalized(supported):
+             raise TraceSchemaError(
+@@ -489,7 +490,8 @@ def _schema_classes(schema_bytes):
+             name: message_factory.GetMessageClass(
+                 pool.FindMessageTypeByName("openusim.trace." + name)
+             )
+-            for name in ("TraceFileHeader", *(value[0] for value in FAMILIES.values()))
++            for name in ("TraceFileHeader", *(value[0] for value in FAMILIES.values()),
++                         *(("QueueBatchExperiment",) if schema_version == 2 else ()))
+         }
+     except (DecodeError, TypeError, ValueError) as error:
+         if isinstance(error, TraceError):
+@@ -501,7 +503,7 @@ def _schema_classes(schema_bytes):
+         ) from error
+ 
+ 
+-def load_schema(path, expected_hash):
++def load_schema(path, expected_hash, schema_version=1):
+     try:
+         data = Path(path).read_bytes()
+     except FileNotFoundError as error:
+@@ -514,7 +516,7 @@ def load_schema(path, expected_hash):
+         raise TraceSchemaError(
+             "Schema SHA-256 differs from archive", path=path, operation="load-schema"
+         )
+-    return _schema_classes(data)
++    return _schema_classes(data, schema_version)
+ 
+ 
+ def locate_schema(path, schema_path=None):
+@@ -538,6 +540,7 @@ class ProtobufReader(TraceReader):
+         self._closed = True
+         self._failure = None
+         self.payload_bytes = 0
++        self._queue_pending = iter(())
+         try:
+             self._file = self.path.open("rb")
+             self._closed = False
+@@ -571,7 +574,7 @@ class ProtobufReader(TraceReader):
+         (length,) = struct.unpack_from("<I", fixed, 48)
+         if length > 1024 * 1024:
+             raise TraceFormatError("Header exceeds 1 MiB", path=self.path)
+-        self.classes = load_schema(locate_schema(self.path, schema_path), self.schema_hash)
++        self.classes = load_schema(locate_schema(self.path, schema_path), self.schema_hash, schema)
+         header = self._decode(self.classes["TraceFileHeader"], self._read(length))
+         relative = checked_relative_path(header.relative_path)
+         if relative.suffix != ".pbtrace" or relative.name != self.path.name:
+@@ -665,6 +668,14 @@ class ProtobufReader(TraceReader):
+         if self.status.state == "complete":
+             raise StopIteration
+         try:
++            if self.stream.trace_kind == 5 and self.stream.schema_version == 2:
++                try:
++                    fields = next(self._queue_pending)
++                except StopIteration:
++                    pass
++                else:
++                    self.status.records_read += 1
++                    return TraceRecord(self.stream, fields)
+             length = self._length()
+             if length == 0:
+                 footer = self._read(24)
+@@ -689,6 +700,13 @@ class ProtobufReader(TraceReader):
+                 raise IncompleteTraceError(
+                     "Payload exceeds remaining file bytes", path=self.path
+                 )
++            if self.stream.trace_kind == 5 and self.stream.schema_version == 2:
++                from .queue_batch_experiment import expand_queue_batch
++                batch = self._decode(self.classes["QueueBatchExperiment"], self._read(size))
++                self._queue_pending = iter(expand_queue_batch(batch))
++                self.payload_bytes += size
++                self.status.records_read += 1
++                return TraceRecord(self.stream, next(self._queue_pending))
+             message = self._decode(self.record_class, self._read(size))
+             fields = {
+                 field.name: (
+diff --git a/trace_analysis/queue_batch_experiment.py b/trace_analysis/queue_batch_experiment.py
+new file mode 100644
+index 0000000..36fcd85
+--- /dev/null
++++ b/trace_analysis/queue_batch_experiment.py
+@@ -0,0 +1,94 @@
++"""Bounded, lossless schema/container 2/2 QueueTrace view expansion.
++
++This is an experimental adapter. v1's strings and field/presence contract stay
++unchanged. Validate the complete block before exposing any of its logical rows.
++"""
++
++from .trace_types import TraceFormatError
++
++OPTIONALS = (
++    "in_port",
++    "priority",
++    "out_port_voq_bytes",
++    "egress_bytes",
++    "total_bytes",
++    "ingress_occupancy_bytes",
++)
++
++
++def expand_queue_batch(batch):
++    n, flags = batch.count, batch.encoding_flags
++    if not 1 <= n <= 1024 or flags & ~7:
++        raise TraceFormatError("Invalid experimental queue count/flags")
++    if len(batch.presence) != n or any(mask & ~63 for mask in batch.presence):
++        raise TraceFormatError("Invalid experimental queue presence column")
++    if flags & 1:
++        if batch.event_text or batch.source_text:
++            raise TraceFormatError("Mixed dictionary/text queue columns")
++        events, sources = batch.event_dictionary, batch.source_dictionary
++        if (
++            not events
++            or not sources
++            or any(not v for v in events)
++            or any(not v for v in sources)
++            or len(batch.event_id) != n
++            or len(batch.source_id) != n
++            or any(i >= len(events) for i in batch.event_id)
++            or any(i >= len(sources) for i in batch.source_id)
++        ):
++            raise TraceFormatError("Invalid experimental queue dictionary/index")
++        events = [events[i] for i in batch.event_id]
++        sources = [sources[i] for i in batch.source_id]
++    else:
++        if (
++            batch.event_dictionary
++            or batch.source_dictionary
++            or batch.event_id
++            or batch.source_id
++            or len(batch.event_text) != n
++            or len(batch.source_text) != n
++            or any(not v for v in batch.event_text)
++            or any(not v for v in batch.source_text)
++        ):
++            raise TraceFormatError("Invalid experimental queue text columns")
++        events, sources = batch.event_text, batch.source_text
++    if flags & 2:
++        if batch.absolute_time_ps or len(batch.delta_ps) != n - 1:
++            raise TraceFormatError("Invalid experimental queue delta column")
++        times = [batch.first_time_ps]
++        for delta in batch.delta_ps:
++            value = times[-1] + delta
++            if not -(2**63) <= value < 2**63:
++                raise TraceFormatError("Experimental queue time overflow")
++            times.append(value)
++    else:
++        if batch.delta_ps or batch.first_time_ps or len(batch.absolute_time_ps) != n:
++            raise TraceFormatError("Invalid experimental queue absolute time column")
++        times = batch.absolute_time_ps
++    if flags & 4:
++        if batch.port_ids:
++            raise TraceFormatError("Mixed fixed/variable queue ports")
++        ports = [batch.port_id] * n
++    else:
++        if batch.port_id or len(batch.port_ids) != n:
++            raise TraceFormatError("Invalid experimental queue port column")
++        ports = batch.port_ids
++    for bit, name in enumerate(OPTIONALS):
++        if len(getattr(batch, name)) != sum(bool(mask & (1 << bit)) for mask in batch.presence):
++            raise TraceFormatError(f"Experimental queue dense column mismatch: {name}")
++    columns = [iter(getattr(batch, name)) for name in OPTIONALS]
++    rows = []
++    for i, mask in enumerate(batch.presence):
++        fields = dict(time_ps=times[i], event=events[i], source=sources[i], port_id=ports[i])
++        fields.update(
++            {
++                name: next(values) if mask & (1 << bit) else None
++                for bit, (name, values) in enumerate(zip(OPTIONALS, columns))
++            }
++        )
++        # Reuse the v1 callback-shape checks rather than inventing queue semantics.
++        from .protobuf_reader import validate_observations
++
++        validate_observations(5, fields)
++        rows.append(fields)
++    return rows
+diff --git a/trace_analysis/schemas/README.md b/trace_analysis/schemas/README.md
+index d872685..f00f014 100644
+--- a/trace_analysis/schemas/README.md
++++ b/trace_analysis/schemas/README.md
+@@ -5,3 +5,9 @@ The supported container/schema pair is explicitly (1, 1); decoding always uses t
+ descriptor in a separate pool, after hash and normalized structure validation. Generator-only
+ metadata may change the hash without changing schema semantics. Immutable C++ archives and
+ expected public/CSV/report views live under `testdata/protobuf/schema-1-container-1/`.
++
++`schema-2-experiment.pb` is a separate explicitly experimental contract generated from
++`ub-trace-queue-experiment.proto` with imports. Pair (2, 2) keeps all v1 messages and adds
++bounded QueueBatchExperiment frames for family 5. The adapter expands blocks into the same
++public rows. v1 snapshots/fixtures remain unchanged. Full-block validation precedes row
++exposure; recovery of malformed/truncated input stops before the affected block.
+diff --git a/trace_analysis/schemas/schema-2-experiment.pb b/trace_analysis/schemas/schema-2-experiment.pb
+new file mode 100644
+index 0000000000000000000000000000000000000000..84703cbf7b6dc2f3651094cdeb08d3400cb89678
+GIT binary patch
+literal 8969
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/trace_analysis/test_historical_trace.py b/trace_analysis/test_historical_trace.py
+index 8e3c916..ae78ab2 100644
+--- a/trace_analysis/test_historical_trace.py
++++ b/trace_analysis/test_historical_trace.py
+@@ -33,7 +33,7 @@ class HistoricalTraceTest(unittest.TestCase):
+             if p.is_file() and p.name != "sha256.json"
+         }
+         self.assertEqual(actual, inventory)
+-        self.assertEqual(protobuf_reader.SUPPORTED_VERSIONS, frozenset({(1, 1)}))
++        self.assertIn((1, 1), protobuf_reader.SUPPORTED_VERSIONS)
+         contract = (TOOLS / "trace_analysis/schemas/schema-1.pb").read_bytes()
+         families = set()
+         for name in self.provenance["cases"]:
+diff --git a/trace_analysis/test_queue_batch_experiment.py b/trace_analysis/test_queue_batch_experiment.py
+new file mode 100644
+index 0000000..1695ed1
+--- /dev/null
++++ b/trace_analysis/test_queue_batch_experiment.py
+@@ -0,0 +1,137 @@
++"""Experimental block boundaries and rejection/recovery, without changing v1 history."""
++
++import hashlib
++from pathlib import Path
++import struct
++import tempfile
++import unittest
++
++from trace_analysis.api import open_trace, open_recovery_trace
++from trace_analysis.protobuf_reader import load_schema
++from trace_analysis.trace_types import TraceFormatError, UnsupportedTraceError
++
++
++class QueueBatchExperimentTest(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(self.tmp.cleanup)
++        self.root = Path(self.tmp.name)
++        self.schema = (Path(__file__).with_name("schemas") / "schema-2-experiment.pb").read_bytes()
++        (self.root / "schema.pb").write_bytes(self.schema)
++        self.digest = hashlib.sha256(self.schema).digest()
++        self.classes = load_schema(self.root / "schema.pb", self.digest, 2)
++        self.path = self.root / "QueueTrace_node_7_port_3.pbtrace"
++        self.good = self.classes["QueueBatchExperiment"](
++            first_time_ps=-1,
++            port_id=0,
++            encoding_flags=7,
++            count=2,
++            event_dictionary=['future,事件\n"quoted"'],
++            source_dictionary=["unknown", "ingress"],
++            delta_ps=[-5],
++            event_id=[0, 0],
++            source_id=[0, 1],
++            presence=[0, 35],
++            in_port=[0],
++            priority=[2**32 - 1],
++            ingress_occupancy_bytes=[2**64 - 1],
++        )
++
++    def write(self, batches, count=None):
++        header = self.classes["TraceFileHeader"](
++            trace_kind=5, relative_path=self.path.name, owner_node=7, owner_port=3
++        ).SerializeToString()
++        data = (
++            b"UBTRACE\0"
++            + struct.pack("<II", 2, 2)
++            + self.digest
++            + struct.pack("<I", len(header))
++            + header
++        )
++        payload = 0
++        for batch in batches:
++            encoded = batch.SerializeToString()
++            n = len(encoded) + 1
++            while n >= 128:
++                data += bytes([(n & 127) | 128])
++                n >>= 7
++            data += bytes([n]) + encoded
++            payload += len(encoded)
++        data += (
++            b"\0"
++            + struct.pack(
++                "<QQ", count if count is not None else sum(b.count for b in batches), payload
++            )
++            + b"UBEND\0\0\0"
++        )
++        self.path.write_bytes(data)
++
++    def test_unknown_labels_presence_order_and_partial_read(self):
++        from trace_analysis.protobuf_reader import SUPPORTED_VERSIONS
++
++        self.assertEqual(SUPPORTED_VERSIONS, frozenset({(1, 1), (2, 2)}))
++        self.write([self.good])
++        with open_trace(self.path) as reader:
++            a = next(reader).fields
++            self.assertEqual(
++                (a["time_ps"], a["event"], a["source"], a["port_id"]),
++                (-1, 'future,事件\n"quoted"', "unknown", 0),
++            )
++            self.assertIsNone(a["in_port"])
++            self.assertEqual(reader.status.state, "unchecked")
++            b = next(reader).fields
++            self.assertEqual(
++                (b["time_ps"], b["in_port"], b["priority"], b["ingress_occupancy_bytes"]),
++                (-6, 0, 2**32 - 1, 2**64 - 1),
++            )
++            self.assertEqual(reader.validate_remaining().state, "complete")
++            self.assertEqual(reader.status.records_read, 2)
++
++    def test_invalid_block_exposes_no_rows_and_recovery_stops_before_block(self):
++        for mutate in (
++            lambda b: setattr(b, "count", 1025),
++            lambda b: setattr(b, "encoding_flags", 8),
++            lambda b: b.presence.append(0),
++            lambda b: b.presence.__setitem__(1, 64),
++            lambda b: b.event_id.__setitem__(1, 99),
++            lambda b: b.in_port.append(4),
++            lambda b: b.delta_ps.append(1),
++            lambda b: setattr(b, "first_time_ps", -(2**63)),
++            lambda b: b.port_ids.append(7),
++            lambda b: b.event_text.append("mixed"),
++            lambda b: b.source_dictionary.__setitem__(1, "VOQ"),
++        ):
++            bad = self.classes["QueueBatchExperiment"]()
++            bad.CopyFrom(self.good)
++            mutate(bad)
++            self.write([self.good, bad])
++            with self.subTest(mutate=mutate), open_trace(self.path) as reader:
++                next(reader)
++                next(reader)
++                with self.assertRaises(TraceFormatError):
++                    next(reader)
++                self.assertEqual(reader.status.records_read, 2)
++            with open_recovery_trace(self.path) as reader:
++                self.assertEqual(len(list(reader)), 2)
++                self.assertEqual(reader.status.state, "partial")
++
++    def test_footer_counts_and_truncation(self):
++        self.write([self.good], count=1)
++        with open_trace(self.path) as reader:
++            with self.assertRaises(TraceFormatError):
++                list(reader)
++        self.write([self.good])
++        original = self.path.read_bytes()
++        for n in (1, 24, 30):
++            self.path.write_bytes(original[:-n])
++            with open_recovery_trace(self.path) as reader:
++                rows = list(reader)
++                self.assertEqual(reader.status.state, "partial")
++                self.assertIn(len(rows), (0, 2))
++        self.path.write_bytes(original[:8] + struct.pack("<I", 3) + original[12:])
++        with self.assertRaises(UnsupportedTraceError):
++            open_recovery_trace(self.path)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/trace_analysis/trace_export.py b/trace_analysis/trace_export.py
+index 719b08b..df7f165 100644
+--- a/trace_analysis/trace_export.py
++++ b/trace_analysis/trace_export.py
+@@ -93,7 +93,7 @@ def load_case(case_path):
+             raise TraceFormatError("Invalid schema_sha256", path=root)
+         if manifest.get("schema_file") != "schema.pb":
+             raise TraceFormatError("Invalid schema_file", path=root)
+-        load_schema(root / "schema.pb", bytes.fromhex(digest))
++        load_schema(root / "schema.pb", bytes.fromhex(digest), manifest["schema_version"])
+         ranks = manifest.get("ranks")
+         if not isinstance(ranks, list) or len(ranks) != world_size:
+             raise TraceFormatError("Manifest must contain every rank", path=root)
+@@ -155,6 +155,8 @@ def validate_manifest_header(reader, expected, manifest):
+     stream = reader.stream
+     if (
+         stream.schema_sha256 != manifest["schema_sha256"]
++        or stream.schema_version != manifest["schema_version"]
++        or stream.container_version != manifest["container_version"]
+         or stream.rank
+         != (int(expected["path"].split("/")[0][5:]) if manifest["layout"] == "mpi" else 0)
+         or stream.relative_path != expected["path"]

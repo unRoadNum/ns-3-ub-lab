@@ -557,6 +557,11 @@ UbTraceRecorder::Initialize(const UbTraceConfig& config)
     }
     try
     {
+        TraceRequire(!config.batchedProtobuf || config.format == UbTraceFormat::PROTOBUF,
+                     UbTraceCode::CONFIG,
+                     "initialize",
+                     config.outputRoot,
+                     "Batched encoding requires Protobuf format");
         if (config.format == UbTraceFormat::PROTOBUF)
         {
             const auto directory = std::filesystem::path(config.outputRoot) / "protobuf";
@@ -569,7 +574,7 @@ UbTraceRecorder::Initialize(const UbTraceConfig& config)
                              directory.string(),
                              "Protobuf output directory must be absent or empty");
                 std::filesystem::create_directories(directory);
-                PublishBytes(directory / "schema.pb", TraceSchemaBytes());
+                PublishBytes(directory / "schema.pb", TraceSchemaBytes(config.batchedProtobuf));
             }
             else
             {
@@ -580,7 +585,7 @@ UbTraceRecorder::Initialize(const UbTraceConfig& config)
                              "open",
                              path.string(),
                              "Cannot open shared trace schema");
-                std::string bytes(TraceSchemaBytes().size(), '\0');
+                std::string bytes(TraceSchemaBytes(config.batchedProtobuf).size(), '\0');
                 snapshot.read(bytes.data(), bytes.size());
                 TraceRequire(snapshot.gcount() == static_cast<std::streamsize>(bytes.size()) &&
                                  !snapshot.bad(),
@@ -594,7 +599,7 @@ UbTraceRecorder::Initialize(const UbTraceConfig& config)
                              "read",
                              path.string(),
                              "Cannot finish reading shared trace schema");
-                TraceRequire(!extra && bytes == TraceSchemaBytes(),
+                TraceRequire(!extra && bytes == TraceSchemaBytes(config.batchedProtobuf),
                              UbTraceCode::CONFIG,
                              "schema",
                              path.string(),
@@ -659,6 +664,11 @@ UbTraceRecorder::GetStreamImpl(UbTraceKind kind, const UbTraceOwner& owner)
     }
     try
     {
+        TraceRequire(!m_config.batchedProtobuf || UbTraceBatchEncoder::Supports(kind),
+                     UbTraceCode::CONFIG,
+                     "stream",
+                     "",
+                     "Development batched trace does not support this family");
         auto basename = StreamBasename(kind, owner);
         if (kind == UbTraceKind::LIFECYCLE && m_config.worldSize > 1)
         {
@@ -670,6 +680,17 @@ UbTraceRecorder::GetStreamImpl(UbTraceKind kind, const UbTraceOwner& owner)
         {
             stream = std::make_unique<Stream>();
             stream->owner = owner;
+            if (m_config.batchedProtobuf)
+            {
+                if (kind == UbTraceKind::QUEUE)
+                {
+                    stream->queueBatch = std::make_unique<UbQueueBatchEncoder>();
+                }
+                else
+                {
+                    stream->encoder = std::make_unique<UbTraceBatchEncoder>(kind);
+                }
+            }
             stream->info.kind = kind;
             stream->info.path =
                 basename + (m_config.format == UbTraceFormat::PROTOBUF ? ".pbtrace" : ".csv");
@@ -735,9 +756,33 @@ UbTraceRecorder::RecordImpl(const UbTraceHandleBase& handle,
                          "Lifecycle record owner differs from stream");
         }
         uint64_t payloadBytes = 0;
-        auto bytes = m_config.format == UbTraceFormat::PROTOBUF
-                         ? EncodeTraceProtobuf(record, payloadBytes)
-                         : EncodeTraceCsv(record);
+        std::string bytes;
+        if constexpr (std::is_same_v<RecordT, UbQueueTraceRecord>)
+        {
+            if (stream.queueBatch)
+            {
+                if (stream.executionOwner && *stream.executionOwner != executionOwner)
+                {
+                    if (auto status = FlushQueueBatch(stream); !status)
+                    {
+                        return Fail(status);
+                    }
+                    // A completed block may still be in the previous owner's writer chunk.
+                    // Drain it before admitting any records from the new owner.
+                    if (auto status = m_writer.FlushBytes(stream.sink); !status)
+                    {
+                        return Fail(status);
+                    }
+                }
+                bytes = stream.queueBatch->Append(record, payloadBytes);
+            }
+        }
+        if (!stream.encoder && !stream.queueBatch)
+        {
+            bytes = m_config.format == UbTraceFormat::PROTOBUF
+                        ? EncodeTraceProtobuf(record, payloadBytes)
+                        : EncodeTraceCsv(record);
+        }
         if (!stream.sink.IsValid())
         {
             stream.sink = m_writer.ResolveTraceSink(stream.fullPath,
@@ -746,7 +791,8 @@ UbTraceRecorder::RecordImpl(const UbTraceHandleBase& handle,
                                     ? EncodeTraceProtobufHeader(stream.info.kind,
                                                                 stream.info.path,
                                                                 m_config.rank,
-                                                                stream.owner)
+                                                                stream.owner,
+                                                                m_config.batchedProtobuf)
                                     : std::string(TraceCsvHeader(stream.info.kind)) + '\n';
             if (auto status = m_writer.SetHeader(stream.sink, header); !status)
             {
@@ -760,13 +806,27 @@ UbTraceRecorder::RecordImpl(const UbTraceHandleBase& handle,
                      "record",
                      stream.fullPath,
                      "Trace counters overflow");
-        if (auto status = m_writer.AppendBytes(stream.sink, std::move(bytes), executionOwner);
-            !status)
+        if (stream.encoder && stream.executionOwner && *stream.executionOwner != executionOwner)
+        {
+            if (auto status = m_writer.FlushDeferred(*stream.encoder, *stream.executionOwner);
+                !status)
+            {
+                return Fail(status);
+            }
+        }
+        auto status =
+            stream.encoder
+                ? m_writer.AppendDeferred(stream.sink, *stream.encoder, &record, executionOwner)
+                : bytes.empty()
+                      ? UbTraceStatus{}
+                      : m_writer.AppendBytes(stream.sink, std::move(bytes), executionOwner);
+        if (!status)
         {
             return Fail(status);
         }
         ++stream.info.recordCount;
         stream.info.payloadBytes += payloadBytes;
+        stream.executionOwner = executionOwner;
         return {};
     }
     catch (const UbTraceFailure& error)
@@ -919,6 +979,41 @@ UbTraceRecorder::Record(const UbTraceHandle<UbRecoveryOccupancyTraceRecord>& han
     return RecordImpl(handle.base, record, executionOwner);
 }
 
+UbTraceStatus
+UbTraceRecorder::FlushQueueBatch(Stream& stream)
+{
+    if (!stream.queueBatch)
+    {
+        return {};
+    }
+    try
+    {
+        uint64_t payload = 0;
+        auto bytes = stream.queueBatch->Flush(payload);
+        TraceRequire(payload <= std::numeric_limits<uint64_t>::max() - stream.info.payloadBytes,
+                     UbTraceCode::ENCODING,
+                     "queue-batch",
+                     stream.fullPath,
+                     "Trace payload counter overflow");
+        if (!bytes.empty())
+        {
+            if (auto status = m_writer.AppendBytes(stream.sink,
+                                                  std::move(bytes),
+                                                  stream.executionOwner.value_or(0));
+                !status)
+            {
+                return status;
+            }
+            stream.info.payloadBytes += payload;
+        }
+        return {};
+    }
+    catch (const UbTraceFailure& error)
+    {
+        return error.status;
+    }
+}
+
 UbTraceResult<std::vector<UbTraceFileInfo>>
 UbTraceRecorder::Finalize()
 {
@@ -935,6 +1030,14 @@ UbTraceRecorder::Finalize()
                                                                    "Recorder is not active"),
                 {}};
     }
+    for (auto& [key, stream] : m_streams)
+    {
+        (void)key;
+        if (auto status = FlushQueueBatch(*stream); !status)
+        {
+            return {Fail(status), {}};
+        }
+    }
     if (auto status = m_writer.FlushAll(); !status)
     {
         return {Fail(status), {}};
@@ -944,6 +1047,10 @@ UbTraceRecorder::Finalize()
         (void)key;
         if (stream->info.recordCount && m_config.format == UbTraceFormat::PROTOBUF)
         {
+            if (stream->encoder)
+            {
+                stream->info.payloadBytes = stream->encoder->PayloadBytes();
+            }
             auto status = m_writer.AppendBytes(
                 stream->sink,
                 EncodeTraceProtobufFooter(stream->info.recordCount, stream->info.payloadBytes),
@@ -1055,8 +1162,10 @@ UbTraceRecorder::PublishManifest(const std::vector<std::string>& rankReports)
                                          "Rank zero requires a finalized report from every rank"));
     }
     std::ostringstream json;
-    json << "{\"container_version\":1,\"schema_version\":1,\"schema_file\":\"schema.pb\","
-         << "\"schema_sha256\":" << JsonString(TraceSchemaHashHex())
+    const unsigned version = m_config.batchedProtobuf ? 3 : 1;
+    json << "{\"container_version\":" << version << ",\"schema_version\":" << version
+         << ",\"schema_file\":\"schema.pb\",\"schema_sha256\":"
+         << JsonString(TraceSchemaHashHex(m_config.batchedProtobuf))
          << ",\"layout\":" << JsonString(m_config.worldSize > 1 ? "mpi" : "local")
          << ",\"world_size\":" << m_config.worldSize << ",\"ranks\":[";
     for (uint32_t rank = 0; rank < rankReports.size(); ++rank)

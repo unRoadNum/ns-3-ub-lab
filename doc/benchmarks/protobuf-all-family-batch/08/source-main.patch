@@ -1,0 +1,416 @@
+diff --git a/.agents/skills/openusim-references/spec-to-toolchain.md b/.agents/skills/openusim-references/spec-to-toolchain.md
+index 64f92036c..a693a0591 100644
+--- a/.agents/skills/openusim-references/spec-to-toolchain.md
++++ b/.agents/skills/openusim-references/spec-to-toolchain.md
+@@ -530,3 +530,10 @@ Metadata distinguishes whole_case, selected_files and discovered_files; only ord
+ whole-case validation can claim input_set_complete=true. Recovered or filtered evidence must not be
+ presented as unfiltered throughput or task-completion evidence. Public `open_recovery_trace` and
+ `recover_trace` are available alongside `open_trace` / `export_trace`; see the trace format document.
++
++Protobuf readers also expose `iter_field_batches()` for already validated field dictionaries.
++It consumes the same cursor as row iteration, returns any unread part of the current frame,
++and checks the footer on exhaustion. `validate_remaining()` uses this shared decoder; early
++close remains unchecked. Production parse/export use batches while retaining full selected-input
++validation, quota-suffix checks and staging. Legacy CSV/text readers keep their row API. CLI
++arguments and output schema are unchanged; see `doc/protobuf-trace-guide.md` for the batch contract.
+diff --git a/.agents/skills/openusim-references/throughput-evidence.md b/.agents/skills/openusim-references/throughput-evidence.md
+index d4d74b92b..e92b39d4b 100644
+--- a/.agents/skills/openusim-references/throughput-evidence.md
++++ b/.agents/skills/openusim-references/throughput-evidence.md
+@@ -94,6 +94,14 @@ observations from the other format. Report preparation failure preserves existin
+ handled publication failure rolls back, and an unfinished marker blocks subsequent analysis.
+ A complete footer or manifest proves archive completion, not line rate or task completion.
+ 
++The Python statistics path consumes validated field batches. Task/Packet reuse their original
++CSV metric coercion on the three actual inputs; port accumulation reuses the original endpoint
++accounting with the same float conversion and Rx-first/Tx-last subtraction. Other families still
++fully decode/validate and check footer/manifest counts. `iter_field_batches()` on a Protobuf reader
++shares the row cursor and whole-frame validators; exhausting it validates the footer, while an
++early stop stays unchecked. Export uses the same fields and original special-value formatter.
++These host-side changes do not change report units, simulated throughput or completeness rules.
++
+ MPI manifests include every rank, including zero-event ranks, and each rank's exact file set.
+ The reader validates `rank_N/` ownership before combining Task/Packet/Port observations through
+ the existing metric functions. Rank directories do not add samples or change throughput units.
+diff --git a/doc/benchmarks/protobuf-all-family-batch/README.md b/doc/benchmarks/protobuf-all-family-batch/README.md
+index 8f1e27e18..1e237b88d 100644
+--- a/doc/benchmarks/protobuf-all-family-batch/README.md
++++ b/doc/benchmarks/protobuf-all-family-batch/README.md
+@@ -5,8 +5,9 @@ confirmed decision is [ADR0034](../../adr/0034-adopt-all-family-batched-protobuf
+ Implementation is in progress. The [complete Python baseline and real replay](01/report.md)
+ are verified. [Port/Queue development blocks](02/report.md) now pass their functional gates.
+ [The complete18-family audit](06/report.md) and [four-mode correctness/failure closure](07/report.md)
+-also pass. Full new-format Python processing, default switching and whole-simulation collection
+-CPU acceptance remain pending. Ticket07 documents the accepted legacy cross-owner physical-order
++also pass. [Complete new-format production Python processing](08/report.md) passes its full
++CSV/report/count/hash gates. Default switching and whole-simulation collection CPU acceptance
++remain pending. Ticket07 documents the accepted legacy cross-owner physical-order
+ exception; cross-format exact comparisons use common immediate writer chunks without sorting.
+ 
+ ## Frozen control
+@@ -97,7 +98,16 @@ The initial replay and final hardened replay passed against the unchanged v1 rec
+ The three resource-supervision tests and two existing summarizer tests also passed.
+ The [18-family historical anchor inventory](historical-anchors.json) identifies the
+ nonempty fixture, record count, schema and file hashes, and production seam for
+-each family. It establishes available fixtures; new encoding coverage is pending.
++each family. It establishes the original fixtures; the complete new encoding audit is in06.
++
++## Complete new-format processing
++
++Ticket08 uses the normal Python CLI to analyze and export all736 streams/265,953,028 records.
++It publishes11,736,029,548 actual CSV bytes, all matching the frozen per-file hashes and counts;
++both reports match ticket01 and a fresh legacyCSV parse. The production frame decoder and metric
++accounting are shared by row and batch consumers. Full timing, bounded profiling, failures and
++the explicitly post-launch supplemental source audit are recorded in the linked report.
++These descriptive offline measurements do not replace ticket09's fresh matched collection gates.
+ 
+ ## Knowledge Sources
+ 
+diff --git a/doc/implementation/protobuf-all-family-batch-08.md b/doc/implementation/protobuf-all-family-batch-08.md
+new file mode 100644
+index 000000000..fb1369131
+--- /dev/null
++++ b/doc/implementation/protobuf-all-family-batch-08.md
+@@ -0,0 +1,49 @@
++# Complete production Python processing
++
++Main base9521b806a and tools base54a23217. Ticket08 removes measured Python conversion/object
++overhead while retaining the original frame decoder, metric accounting, special CSV formatting,
++recovery and publication boundaries. It does not change C++ recording, protocol behavior,
++sampling, public CSV/report schemas or defaults.
++
++Port typed ingestion shares the minimally extracted original endpoint accounting and preserves
++float conversion order. Task/Packet statistics still use the original extractors; other families
++fully validate without converting unused fields to strings. The original frame decoder was
++extracted and its old row caller characterized before connecting batch consumers. Row/batch
++interleaving shares pending rows, counts, footer and error state. Recovery uses that same frame
++boundary. Quotas still validate the remaining selected suffix before publishing.
++
++Export maps validated simple-family columns directly to the original CSV writer. Arrays,
++booleans, floating presentation, rerouting sentinels and other special values retain the original
++formatter. Legacy CSV/text/gzip imports remain independent of the optional Protobuf runtime.
++The batch reader API and its whole-frame validation/early-close semantics are documented.
++
++The complete normal Python CLI processes the original64-host logical workload in3/3:736 streams,
++265,953,028 rows and11,736,029,548 actual CSV bytes. Every CSV hash/count/byte matches the frozen
++ordered inventory. Both reports match ticket01 and a new legacyCSV parse; canonical, source and
++raw inventories also match. This large case has five active families; independent nonempty
++production fixtures cover all18. Bounded prefix profiles identify avoidable work but do not
++substitute for full processing or establish stable whole-case speedup.
++
++124 affected Python tests,42 reference checks, actual18-family fixtures and all four parallel
++reader modes pass. Standards review found one suspended-generator close bug; a failing regression
++proved it and an open check on every resume fixed it. The final full suite and independent
++recheck pass. Both review axes report no remaining actionable issue.
++
++Production tools were frozen before launch. Exact launcher/verifier/helper/oracle source bindings
++were first recorded during processing and independently rechecked through completion; this is
++explicitly a post-launch audit, not launch-time attestation. The execution record distinguishes
++requested generic seed/run1/1 from the runners' inherited effective seed10/run1. Failed attempts
++and the restoration of seven profiling-created caches in the baseline tools copy remain visible.
++
++[Results and measured limits](../benchmarks/protobuf-all-family-batch/08/report.md),
++[validation](../benchmarks/protobuf-all-family-batch/08/validation.json),
++[reviews](../benchmarks/protobuf-all-family-batch/08/review.md) and provenance retain exact commands,
++profiles, reports, inventories, patches, source snapshots and failed/final runs. Multi-GiB raw and
++real CSV payloads remain at the recorded local paths; the Git evidence archive has explicit
++exclusions. The300s offline target is a challenge, separate from complete processing. Formal
++matched collection CPU/space acceptance and any Protobuf default switch remain ticket09.
++
++Knowledge sources: the old production reader/exporter/metric implementations and tests; frozen
++ticket01 views/reports; ADR0033/0034; trace-observability, throughput-evidence,
++spec-to-toolchain and controlled-experiment-method. No new UB protocol interpretation or
++unavailable specification-PDF assumption. No push, merge, new worktree or delegated implementation.
+diff --git a/doc/protobuf-trace-guide.md b/doc/protobuf-trace-guide.md
+index aad10e515..018ebb8bc 100644
+--- a/doc/protobuf-trace-guide.md
++++ b/doc/protobuf-trace-guide.md
+@@ -143,6 +143,12 @@ finally:
+ 
+ 单流 `open_trace` 不验证整个 case 清单。提前 break 后状态仍是 `unchecked`；可在关闭前调用
+ `validate_remaining()` 验证后缀，close 本身不扫描。旧格式遍历成功为 `legacy_eof`。
++
++Protobuf reader 还提供 `iter_field_batches()`，按顺序返回已验证字段字典的 list，通常对应一个
++完整帧；若已逐行读过该帧，则返回剩余部分。它与行 API 共用读取位置和校验逻辑，一批暴露前
++已验证其中全部记录，读尽后才验证 footer。提前停止仍为 `unchecked`；`validate_remaining()`
++继续验证后缀。旧 CSV/文本 reader 仍使用逐行 API。分析和导出会复用这条批量路径，统计口径、
++CSV 字节、筛选/quota 及发布规则保持一致。
+ `TraceError` 的子类区分依赖、版本、schema、格式、截断、I/O、选择与发布错误，失败不是正常 EOF。
+ 
+ ## 5. 中断结果与归档
+diff --git a/scratch/ns-3-ub-tools b/scratch/ns-3-ub-tools
+index 54a23217a..a8eb06079 160000
+--- a/scratch/ns-3-ub-tools
++++ b/scratch/ns-3-ub-tools
+@@ -1 +1 @@
+-Subproject commit 54a23217a02c3e130c2b962a6851dc3e61d867b1
++Subproject commit a8eb060794baa92c5b42fabe728b2c2303bedd83
+diff --git a/tests/protobuf_trace/all_family_baseline.py b/tests/protobuf_trace/all_family_baseline.py
+index a970b778c..db7d8dcf1 100644
+--- a/tests/protobuf_trace/all_family_baseline.py
++++ b/tests/protobuf_trace/all_family_baseline.py
+@@ -203,6 +203,39 @@ def run(package):
+         print(f"{phase}: command complete", flush=True)
+ 
+ 
++def verify_full_view(view, expected):
++    """Verify the fixed 736-stream reference through normal export metadata and bytes."""
++    view = Path(view)
++    found = {p.relative_to(view).as_posix() for p in view.rglob("*.csv")}
++    names = {str(Path(row["path"]).with_suffix(".csv")) for row in expected}
++    if found != names:
++        raise RuntimeError("export file set mismatch")
++    info = json.loads((view / "export-info.json").read_text())
++    if (info["records_exported"] != 265953028 or not info["input_set_complete"]
++            or len(info["sources"]) != 736
++            or any(item["input_state"] != "complete" for item in info["sources"])):
++        raise RuntimeError("production export did not validate the complete archive")
++    sources = {item["output_path"]: item for item in info["sources"]}
++    if set(sources) != names:
++        raise RuntimeError("production export metadata file set mismatch")
++    results = []
++    for row in expected:
++        name = str(Path(row["path"]).with_suffix(".csv"))
++        path = view / name
++        sha = digest(path)
++        if sha != row["sha256"] or path.stat().st_size != row["bytes"]:
++            raise RuntimeError(f"view mismatch: {name}")
++        actual = sources[name]
++        if (actual["records_validated"] != row["records"]
++                or actual["records_exported"] != row["records"]):
++            raise RuntimeError(f"logical record count mismatch: {name}")
++        results.append(dict(path=name, sha256=sha, bytes=path.stat().st_size,
++                            records=actual["records_validated"]))
++    if sum(row["records"] for row in results) != 265953028:
++        raise RuntimeError("reference record count mismatch")
++    return results
++
++
+ def verify(package):
+     problem = resource_problem(package)
+     if problem:
+@@ -234,33 +267,7 @@ def verify(package):
+     if inventory(package / "control-tools") != expected_tools:
+         raise RuntimeError("frozen production tools changed during processing")
+     expected = json.loads((package / "full-batch-views.json").read_text())
+-    found = {p.relative_to(package / "view").as_posix() for p in (package / "view").rglob("*.csv")}
+-    names = {str(Path(row["path"]).with_suffix(".csv")) for row in expected}
+-    if found != names:
+-        raise RuntimeError("export file set mismatch")
+-    info = json.loads((package / "view/export-info.json").read_text())
+-    if (info["records_exported"] != 265953028 or not info["input_set_complete"]
+-            or len(info["sources"]) != 736
+-            or any(item["input_state"] != "complete" for item in info["sources"])):
+-        raise RuntimeError("production export did not validate the complete archive")
+-    sources = {item["output_path"]: item for item in info["sources"]}
+-    if set(sources) != names:
+-        raise RuntimeError("production export metadata file set mismatch")
+-    results = []
+-    for row in expected:
+-        name = str(Path(row["path"]).with_suffix(".csv"))
+-        path = package / "view" / name
+-        sha = digest(path)
+-        if sha != row["sha256"] or path.stat().st_size != row["bytes"]:
+-            raise RuntimeError(f"view mismatch: {name}")
+-        actual = sources[name]
+-        if (actual["records_validated"] != row["records"]
+-                or actual["records_exported"] != row["records"]):
+-            raise RuntimeError(f"logical record count mismatch: {name}")
+-        results.append(dict(path=name, sha256=sha, bytes=path.stat().st_size,
+-                            records=actual["records_validated"]))
+-    if sum(row["records"] for row in results) != 265953028:
+-        raise RuntimeError("reference record count mismatch")
++    results = verify_full_view(package / "view", expected)
+     for name in ("task_statistics.csv", "throughput.csv"):
+         if not (package / "reports" / name).is_file():
+             raise RuntimeError(f"missing report: {name}")
+diff --git a/tests/protobuf_trace/test_python_blocks.py b/tests/protobuf_trace/test_python_blocks.py
+new file mode 100644
+index 000000000..49d0f0f9c
+--- /dev/null
++++ b/tests/protobuf_trace/test_python_blocks.py
+@@ -0,0 +1,129 @@
++"""Rows and validated field batches share completion, recovery and selection."""
++
++import csv
++import io
++import sys
++import unittest
++
++from test_families import TOOLS
++
++sys.path.insert(0, str(TOOLS))
++from trace_analysis.api import open_trace, open_recovery_trace, export_trace
++from trace_analysis import test_batch_trace as batch_fixtures
++from trace_analysis import test_protobuf_trace as original_fixtures
++from trace_analysis import test_queue_batch_experiment as queue_fixtures
++from trace_analysis.trace_types import TraceFormatError
++from trace_analysis.trace_export import _csv_fields
++
++
++class PythonFieldBatchTest(unittest.TestCase):
++    setUp = batch_fixtures.BatchTraceTest.setUp
++    archive = batch_fixtures.BatchTraceTest.archive
++
++    def port(self):
++        return self.classes['PortBatch'](count=3,first_time_ps=0,delta_ps=[0,-1],
++                                        port_id=99,events=[1,2,1],packet_size_bytes=[0,2**32-1,7])
++
++    def test_original_rows_complete_all_three_rows_before_footer(self):
++        path = self.archive(3, [(1,3,self.port())])
++        with open_trace(path) as reader:
++            self.assertEqual([r.fields['time_ps'] for r in reader], [0,0,-1])
++            self.assertEqual(reader.status.records_read,3)
++            self.assertEqual(reader.status.state,'complete')
++
++    def test_row_batch_interleaving_does_not_replay_consumed_rows(self):
++        raw = self.classes['PortRecord'](time_ps=9,event=2,port_id=0,packet_size_bytes=11)
++        path = self.archive(3,[(1,3,self.port()),(0,1,raw)])
++        with open_trace(path) as reference:
++            expected = [r.fields for r in reference]
++            payload = reference.payload_bytes
++        with open_trace(path) as reader:
++            self.assertEqual(next(reader).fields,expected[0])
++            batches = reader.iter_field_batches()
++            self.assertEqual(next(batches),expected[1:3])
++            self.assertEqual(reader.status.records_read,3)
++            self.assertEqual(next(reader).fields,expected[3])
++            self.assertEqual(list(batches),[])
++            self.assertEqual(reader.payload_bytes,payload)
++            self.assertEqual(reader.status.records_read,4)
++            self.assertEqual(reader.status.state,'complete')
++
++    def test_unread_tail_stays_unchecked_and_validate_remaining_finishes(self):
++        path=self.archive(3,[(1,3,self.port())])
++        with open_trace(path) as reader:
++            self.assertEqual(len(next(reader.iter_field_batches())),3)
++            self.assertEqual(reader.status.state,'unchecked')
++            self.assertEqual(reader.validate_remaining().state,'complete')
++            self.assertEqual(reader.status.records_read,3)
++
++    def test_close_after_interleaving_cannot_expose_pending_rows(self):
++        path=self.archive(3,[(1,3,self.port()),(1,3,self.port())])
++        with open_trace(path) as reader:
++            batches=reader.iter_field_batches()
++            self.assertEqual(len(next(batches)),3)
++            next(reader)
++            self.assertEqual(reader.status.records_read,4)
++            reader.close()
++            with self.assertRaises(ValueError):next(batches)
++            self.assertEqual(reader.status.records_read,4)
++
++    def test_bad_last_row_exposes_no_row_and_recovery_stops_before_block(self):
++        good=self.port();bad=self.port();bad.events[2]=0
++        path=self.archive(3,[(1,3,good),(1,3,bad)])
++        with open_trace(path) as reader:
++            batches=reader.iter_field_batches();self.assertEqual(len(next(batches)),3)
++            stop=reader.status.bytes_read
++            for _ in range(2):
++                with self.assertRaises(TraceFormatError):
++                    if reader.status.state=='failed':reader.validate_remaining()
++                    else:next(batches)
++            self.assertEqual(reader.status.records_read,3)
++            self.assertEqual(reader.status.state,'failed')
++        with open_recovery_trace(path) as reader:
++            self.assertEqual(sum(len(rows) for rows in reader.iter_field_batches()),3)
++            self.assertEqual(reader.status.state,'partial')
++            self.assertEqual(reader.status.stop_offset,stop)
++        output=self.root/'filtered'
++        with self.assertRaises(TraceFormatError):export_trace(files=[path],output_dir=output,max_records=1)
++        self.assertFalse(output.exists())
++
++    def test_frozen_v1_and_experimental_v2_rows_equal_batches(self):
++        for fixture in (original_fixtures.ProtobufTraceTest('runTest'),
++                        queue_fixtures.QueueBatchExperimentTest('runTest')):
++            fixture.setUp();self.addCleanup(fixture.doCleanups)
++            if isinstance(fixture,queue_fixtures.QueueBatchExperimentTest):fixture.write([fixture.good,fixture.good])
++            with open_trace(fixture.path) as reader:expected=[r.fields for r in reader]
++            with open_trace(fixture.path) as reader:
++                self.assertEqual([r for batch in reader.iter_field_batches() for r in batch],expected)
++                self.assertEqual(reader.status.state,'complete')
++                self.assertEqual(reader.status.records_read,len(expected))
++
++    def test_flat_csv_views_match_original_formatter_with_quoted_open_labels(self):
++        label='future,\n"quoted"'
++        frames={
++            1:self.classes['TaskBatch'](count=2,first_time_ps=0,delta_ps=[-1],
++                event_dictionary=[label],event_id=[0,0],presence=[0,0],task_id=[0,2**32-1]),
++            2:self.classes['PacketBatch'](count=2,first_time_ps=0,delta_ps=[-1],
++                event_dictionary=[label],event_id=[0,0],transport_dictionary=['future'],
++                transport_id=[0,0],presence=[0,0]),
++            3:self.port(),
++            5:self.classes['QueueBatchExperiment'](count=2,encoding_flags=7,first_time_ps=0,
++                delta_ps=[-1],event_dictionary=[label],event_id=[0,0],
++                source_dictionary=['future'],source_id=[0,0],presence=[0,0],port_id=0),
++        }
++        for kind,batch in frames.items():
++            path=self.archive(kind,[(1,batch.count,batch)])
++            with open_trace(path) as reader:
++                reference=io.StringIO(newline='')
++                writer=csv.DictWriter(reference,fieldnames=reader.columns,lineterminator='\n')
++                writer.writeheader()
++                for record in reader:writer.writerow(_csv_fields(record))
++            destination=self.root/('flat-'+str(kind))
++            info=export_trace(files=[path],output_dir=destination)
++            self.assertEqual(info['records_exported'],batch.count)
++            self.assertEqual((destination/path.with_suffix('.csv').name).read_bytes(),
++                             reference.getvalue().encode())
++
++
++if __name__=='__main__':
++    unittest.main()
+diff --git a/tests/protobuf_trace/test_python_metrics.py b/tests/protobuf_trace/test_python_metrics.py
+new file mode 100644
+index 000000000..f8747ddec
+--- /dev/null
++++ b/tests/protobuf_trace/test_python_metrics.py
+@@ -0,0 +1,49 @@
++"""Typed metric ingestion is characterized against the existing CSV coercion."""
++
++import sys
++import unittest
++
++from test_families import TOOLS
++
++sys.path.insert(0, str(TOOLS))
++from trace_analysis.cal_throughput import PortAccumulator
++from trace_analysis.task_statistics import extract_packet_fields_csv, extract_task_fields_csv
++
++
++class PythonMetricIngestionTest(unittest.TestCase):
++    def test_original_task_packet_coercion_includes_zero_and_extremes(self):
++        for time in (0, 1, -1, 2**53+1, 2**63-1, -(2**63)):
++            for task in (0, 2**64-1):
++                for event, extractor, expected in (
++                    ('WQE Starts', extract_task_fields_csv, 'Starts'),
++                    ('WQE Completes', extract_task_fields_csv, 'Completes'),
++                    ('Mem Task Starts', extract_task_fields_csv, 'Starts'),
++                    ('MEM Task Completes', extract_task_fields_csv, 'Completes'),
++                    ('First Packet Sends', extract_packet_fields_csv, 'First Packet Sends'),
++                    ('Last Packet ACKs', extract_packet_fields_csv, 'Last Packet ACKs'),
++                ):
++                    row = dict(time_ps=str(time), task_id=str(task), event=event)
++                    self.assertEqual(extractor(row), dict(task_id=str(task),
++                        timestamp=float(str(time))/1_000_000.0, event=expected))
++        self.assertIsNone(extract_packet_fields_csv(dict(time_ps='0', task_id='', event='Last Packet ACKs')))
++        self.assertEqual(extract_task_fields_csv(dict(time_ps=' ',time_ns='0',task_id='0',event='WQE Starts')),
++                         dict(task_id='0',timestamp=0.0,event='Starts'))
++
++    def test_numeric_port_ingestion_matches_original_csv_endpoint_accounting(self):
++        rows = [dict(time_ps=time, event=event, packet_size_bytes=size)
++                for time, event, size in ((0,'Port Rx',5), (0,'Port Tx',7),
++                    (2**53+1,'Port Rx',11), (-1,'Port Tx',13),
++                    (2**63-1,'Port Rx',17), (-(2**63),'Port Tx',19),
++                    (0,'Port Rx',0), (1,'Port Tx',0))]
++        for event, subtract_last in (('Port Rx',False),('Port Tx',True)):
++            csv_input, typed = PortAccumulator(event,subtract_last), PortAccumulator(event,subtract_last)
++            for row in rows:
++                csv_input.add({key:str(value) for key,value in row.items()})
++                typed.add_typed(row)
++            self.assertEqual(typed.result(), csv_input.result())
++            self.assertEqual(typed.first_packet_size, csv_input.first_packet_size)
++            self.assertEqual(typed.last_packet_size, csv_input.last_packet_size)
++
++
++if __name__ == '__main__':
++    unittest.main()

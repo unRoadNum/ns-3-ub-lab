@@ -1,0 +1,56 @@
+[
+  {
+    "kind": 3,
+    "format": "csv",
+    "records": 65536,
+    "repetitions": 5,
+    "archive_bytes": 1590205,
+    "median_cpu_s": 0.006676,
+    "peak_rss_kib": 22988
+  },
+  {
+    "kind": 3,
+    "format": "protobuf",
+    "records": 65536,
+    "repetitions": 5,
+    "archive_bytes": 746936,
+    "median_cpu_s": 0.004343,
+    "peak_rss_kib": 23348
+  },
+  {
+    "kind": 3,
+    "format": "protobuf-batch",
+    "records": 65536,
+    "repetitions": 5,
+    "archive_bytes": 333243,
+    "median_cpu_s": 0.003954,
+    "peak_rss_kib": 23448
+  },
+  {
+    "kind": 5,
+    "format": "csv",
+    "records": 65536,
+    "repetitions": 5,
+    "archive_bytes": 3362176,
+    "median_cpu_s": 0.010935,
+    "peak_rss_kib": 31936
+  },
+  {
+    "kind": 5,
+    "format": "protobuf",
+    "records": 65536,
+    "repetitions": 5,
+    "archive_bytes": 2844682,
+    "median_cpu_s": 0.008656,
+    "peak_rss_kib": 32152
+  },
+  {
+    "kind": 5,
+    "format": "protobuf-batch",
+    "records": 65536,
+    "repetitions": 5,
+    "archive_bytes": 584585,
+    "median_cpu_s": 0.00689,
+    "peak_rss_kib": 32088
+  }
+]

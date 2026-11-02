@@ -1,0 +1,44 @@
+[
+  {
+    "case_id": "A",
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/A",
+    "role": "control",
+    "status": "pending",
+    "changed_variable": "none",
+    "input_sha256": {
+      "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+      "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+      "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+      "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+      "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6",
+      "resolution.json": "1c0b5b4c4a0ed70b530ffe0ca53454fccf04064cd22f30e9db64dc2b08755a87"
+    },
+    "block_id": "queue-integration",
+    "routing_provenance": {
+      "routeGeneration": "structured",
+      "effectiveRoutingMode": "rule",
+      "ruleCoverage": 1.0
+    }
+  },
+  {
+    "case_id": "B",
+    "case_dir": "/home/luosichen/workspace/worktree/trace-optimization/scratch/20261103-queue-rollback-integration/cases/B",
+    "role": "treatment",
+    "status": "pending",
+    "changed_variable": "integrated Queue rollback",
+    "input_sha256": {
+      "structured_topology.txt": "164bf923f1cba0bd1a9c5fb3f168b879bdf4475f14cd3acd9195c202a751cb9b",
+      "compressed_routing.bin": "3174ee3172c2b57fad8995abae391cc6147c1d2d8da79483b96bb966135bc685",
+      "structured_summary.json": "5e2367ab5136c7618d71314c2caefc0c7977933f1cb3999cc91010aa36f53f45",
+      "traffic.csv": "13088a005cbb79b2079f1c9e621a55fff63a7d073a16849d587f5a0f5ae852db",
+      "network_attribute.txt": "9054fc5aab9aea09f4cddc9792f90625a1186ff4b4b3bfefcb6ac941fb4eccc6",
+      "resolution.json": "1c0b5b4c4a0ed70b530ffe0ca53454fccf04064cd22f30e9db64dc2b08755a87"
+    },
+    "block_id": "queue-integration",
+    "routing_provenance": {
+      "routeGeneration": "structured",
+      "effectiveRoutingMode": "rule",
+      "ruleCoverage": 1.0
+    }
+  }
+]

@@ -1,0 +1,1407 @@
+diff --git a/.agents/skills/openusim-references/spec-to-toolchain.md b/.agents/skills/openusim-references/spec-to-toolchain.md
+index c9d154302..284ff6053 100644
+--- a/.agents/skills/openusim-references/spec-to-toolchain.md
++++ b/.agents/skills/openusim-references/spec-to-toolchain.md
+@@ -474,7 +474,7 @@ for the same trace stream, avoiding double counting. Older tools at `2900917` on
+ ## Optional Protobuf trace tools
+ 
+ The tools also read historical QueueBatch 2/2 and development 3/3. The latter currently supports
+-Task/Packet/Port/AllPacket/Queue/TPGPhase behind explicit C++ configuration or temporary
++families1–15 (Task through TP debug) behind explicit C++ configuration or temporary
+ `UB_TRACE_BATCH_DEVELOPMENT=true`; unsupported development families fail. The selector defaults
+ false and CSV rejects true before runlog changes. Parameter catalogs invalidate on newer query
+ executable/module artifacts so changed runtime globals are not hidden by an unchanged build-directory
+diff --git a/.agents/skills/openusim-references/throughput-evidence.md b/.agents/skills/openusim-references/throughput-evidence.md
+index ed02455de..3db854df4 100644
+--- a/.agents/skills/openusim-references/throughput-evidence.md
++++ b/.agents/skills/openusim-references/throughput-evidence.md
+@@ -67,7 +67,7 @@ adds no optional Python dependency and does not change source-selection priority
+ 
+ ## Protobuf input boundary
+ 
+-Historical 2/2 QueueBatch and development 3/3 Task/Packet/Port/AllPacket/Queue/TPGPhase expand through the same public rows and
++Historical 2/2 QueueBatch and development 3/3 families1–15 (Task through TP debug) expand through the same public rows and
+ existing metric adapters. A 3/3 block is fully validated before its first row is visible, including
+ filtered/quota reads. Recovery stops before a bad block, at most 1024 rows per block; unwritten
+ buffers are outside that bound. See `doc/protobuf-batch-development.md`. The ordinary writer remains
+diff --git a/.agents/skills/openusim-references/trace-observability.md b/.agents/skills/openusim-references/trace-observability.md
+index a2aedc3bb..bef0d0905 100644
+--- a/.agents/skills/openusim-references/trace-observability.md
++++ b/.agents/skills/openusim-references/trace-observability.md
+@@ -68,7 +68,7 @@ encoder state/dictionaries/column capacity and writer chunks. A shared per-owner
+ reservation is included before allocation; snapshot `reservedTemporaryBytes` is a conservative reserve,
+ not process RSS. Pressure can change binary block boundaries, while logical values, order and exported
+ CSV stay fixed. The exact-byte invariant above
+-continues for CSV and frozen 1/1. Task/Packet/Port/AllPacket/Queue/TPGPhase development requires explicit C++ config
++continues for CSV and frozen 1/1. families1–15 (Task through TP debug) development requires explicit C++ config
+ or temporary `UB_TRACE_BATCH_DEVELOPMENT=true` (false in every observability preset);
+ ordinary Protobuf remains 1/1. See `doc/protobuf-batch-development.md`; this is not release acceptance.
+ 
+diff --git a/doc/implementation/protobuf-all-family-batch-05.md b/doc/implementation/protobuf-all-family-batch-05.md
+new file mode 100644
+index 000000000..ca428aa4e
+--- /dev/null
++++ b/doc/implementation/protobuf-all-family-batch-05.md
+@@ -0,0 +1,51 @@
++# Flow-control, congestion and TP debug scalar batches
++
++Main base5a8d92f2b, tools base88fb077. Ticket05 connects nine families7–15 through the
++existing deferred recorder/writer and normal Python reader/export/recovery paths. Fifteen
++development families are supported; Lifecycle and both rerouting families remain ticket06.
++Ordinary Protobuf1/1 and the project CSV default are unchanged.
++
++Tagged scalar columns retain original frozen field numbers and types. Integer/bool columns are
++packed, signed credits use zigzag, strings use bounded per-field dictionaries, and double columns
++store exact IEEE64 bits. CBFC masks preserve optional zero/absence and empty reason text. A private
++native field map with original-tag assertions drives size estimation, append and selected raw
++reconstruction. No per-record candidate serialization, native archive decoder or protocol algorithm
++was added. Python descriptor metadata and the old shape validators remain authoritative. Complete
++columns, masks, dictionaries, ranges and time arithmetic are checked before exposing any block row.
++
++The existing dictionary and normalization seams were minimally extracted and characterized before
++new callers. Scalar nested-column scratch and the lazy third CBFC dictionary join the same owner
++budget. Native tests observe reservation/pressure within1MiB, exact zero current payload/reserve
++immediately after large records, and Finalize release. Strings remain owned; owner migration,
++locks, FD pressure and failure latching reuse the earlier path.
++
++Actual existing algorithm callbacks produce all nine nonempty families in CSV/v1/v3, including
++category gates, CAQM suppression, actual credit-cell values and independent TP-debug master gate.
++Default before/after CSV bytes match. Repeating the old callback body1025 times produces10 streams,
++each with64 actual column blocks and1025–12300 rows. All typed fields and complete exported CSV
++bytes match. TP/CTP/LDST cases retain canonical output and both automatic reports across formats.
++
++Boundary fixtures cover1/1024/1025, raw/tail/columns, signed extremes, optional0/absence, open quoted
++UTF8 labels, long singleton strings, time overflow and owner movement. Native double tests retain
++negative zero, subnormals, extrema, infinities, signed NaN payloads and rounding-boundary neighbors.
++Wrong storage, lengths, masks, dictionaries, ranges and truncated tails reject complete bad blocks;
++public recovery stops before them. Public six-decimal double presentation remains unchanged.
++
++Final ON/OFF targets, five batch tests, recorder/writer suites,76 Python tests,42 reference/parameter
++checks, actual callbacks/runners, two replay-oracle regressions and OFF recorder/batch suites pass.
++The generated descriptor matches tools exactly and OFF has no libprotobuf dependency. Nine real
++1025-row prefixes each complete five repetitions in CSV/v1/v3, with exact CSV bytes, binary
++presence and original double bits. The replay checker now respects legacy CSV empty-text collapse
++and matching NaN presentation, while retaining strict binary presence and raw-bit checks.
++
++[Measured results and retained failures](../benchmarks/protobuf-all-family-batch/05/report.md) and
++[independent reviews](../benchmarks/protobuf-all-family-batch/05/review.md) include complete sources,
++patches, logs and first-run archives. All nine archive totals decrease versus v1. TP-debug final
++bounded replay CPU rises; initial Mark/CAQM negative samples also remain visible. Submillisecond
++replay is descriptive and does not satisfy the final matched QueueBatch simulation performance gate.
++
++Knowledge sources: original typed records/proto/CSV encoders, algorithm callbacks and fixtures,
++original validators, ADR0033/0034 and updated observability/throughput/toolchain references. No new
++UB protocol interpretation was introduced. Three families, four-mode acceptance, full new Python
++processing and formal CPU/space release remain later work. No push/merge/new worktree/delegated
++implementation occurred.
+diff --git a/doc/protobuf-batch-development.md b/doc/protobuf-batch-development.md
+index b8fce2a65..4bc83bc49 100644
+--- a/doc/protobuf-batch-development.md
++++ b/doc/protobuf-batch-development.md
+@@ -1,7 +1,7 @@
+ # Batched trace development contract
+ 
+-Tickets02–04 implement Task (1), Packet (2), Port (3), AllPacket (4), Queue (5) and
+-TPGPhase (6) through the C++
++Tickets02–05 implement Task (1), Packet (2), Port (3), AllPacket (4), Queue (5),
++TPGPhase (6) and all nine flow-control/congestion/debug scalar families (7–15) through the C++
+ `UbTraceConfig::batchedProtobuf` option or temporary `UB_TRACE_BATCH_DEVELOPMENT=true`
+ runtime selector. The selector defaults to false and is rejected with CSV before old output
+ can be removed. Other development families fail explicitly. The MPI configuration fingerprint
+@@ -54,6 +54,21 @@ signed subtraction, 1024 rows or a 64 KiB original-body target ends a block. A l
+ singleton bypasses the target, is emitted immediately and retains no oversized batch allocation.
+ Header owners never substitute for actual values.
+ 
++Scalar families7–15 use `ScalarBatch` with original frozen field-number keys. Every non-time field
++has exactly one `ScalarColumn`; missing, duplicate, extra or incompatible storage is rejected.
++Unsigned/bool values are packed integers, signed credit values are zigzag, and doubles are packed
++fixed64 IEEE bits (including negative zero, subnormals, infinities and NaN payloads). Per-field
++string dictionaries retain empty legal action/reason values. CBFC presence bits use original
++optional field numbers; zero and absence remain distinct, and actual `credit_cell_bytes` is stored.
++The original descriptor supplies Python type/width metadata and the original shape validator
++remains authoritative. C++ tag assertions tie one native field map to original schema1. Original
++public double rounding stays six decimals; raw-bit tests are separate from that presentation.
++Nested column framing has512B wire-bound slack. Scalar flush reservation covers uint64 parser-array
++expansion even for one-byte values; the third CBFC dictionary is lazy and fully charged. These
++changes reuse the same owner/failure/order paths as the first six families. Test/replay-only Python
++raw-value probes validate the whole archive first and never participate in production analysis.
++
++
+ The writer's execution-owner ledger includes retained chunk capacity plus terminator, the batch
+ state object, allocated column/string capacity, dictionary entries and buckets, and key-pointer
+ vector capacity. Dictionary nodes use a conservative eight-pointer overhead in addition to their
+@@ -90,6 +105,6 @@ staged publication and the existing manifest/footer checks. No checksum or durab
+ is added. Exact v1/CSV bytes remain stable; 3/3 binary block boundaries can vary with pressure.
+ 
+ Validation and measured limits are recorded per ticket under
+-`doc/implementation/protobuf-all-family-batch-02.md`, `protobuf-all-family-batch-03.md`, `protobuf-all-family-batch-04.md` and
++`doc/implementation/protobuf-all-family-batch-02.md`, `protobuf-all-family-batch-03.md`, `protobuf-all-family-batch-04.md`, `protobuf-all-family-batch-05.md` and
+ `doc/benchmarks/protobuf-all-family-batch/`. Whole-case all-family coverage, four-mode
+ acceptance and the final collection CPU/space comparison belong to later tickets.
+diff --git a/scratch/ns-3-ub-tools b/scratch/ns-3-ub-tools
+index 88fb077a8..3db012218 160000
+--- a/scratch/ns-3-ub-tools
++++ b/scratch/ns-3-ub-tools
+@@ -1 +1 @@
+-Subproject commit 88fb077a852a56a104df5bf615af638e89aec23d
++Subproject commit 3db0122180914c76681975ef5761d21900cfe7a9
+diff --git a/src/unified-bus/model/trace/ub-trace-batch.cc b/src/unified-bus/model/trace/ub-trace-batch.cc
+index 8d283daad..5ff09d825 100644
+--- a/src/unified-bus/model/trace/ub-trace-batch.cc
++++ b/src/unified-bus/model/trace/ub-trace-batch.cc
+@@ -2,9 +2,11 @@
+ #include "ub-trace-batch.h"
+ 
+ #include "ub-trace-protobuf.h"
++#include "ub-trace-scalar-fields.h"
+ 
+ #include <algorithm>
+ #include <array>
++#include <bit>
+ #include <limits>
+ #include <type_traits>
+ #include <unordered_map>
+@@ -73,10 +75,10 @@ WithRecord(UbTraceKind kind, const void* record, Function function)
+     case UbTraceKind::QUEUE:
+         return function(*static_cast<const UbQueueTraceRecord*>(record));
+     default:
+-        throw UbTraceFailure(UbTraceStatus::Error(UbTraceCode::CONFIG,
+-                                                  "batch",
+-                                                  "",
+-                                                  "Unsupported development trace family"));
++        return trace_detail::WithScalarKind(kind, [&](auto type) {
++            using R = typename decltype(type)::type;
++            return function(*static_cast<const R*>(record));
++        });
+     }
+ }
+ 
+@@ -208,6 +210,94 @@ NonzeroSize(uint64_t value)
+     return value ? 1 + VarintSize(value) : 0;
+ }
+ 
++template <typename Value>
++constexpr bool IsOptional = false;
++template <typename Value>
++constexpr bool IsOptional<std::optional<Value>> = true;
++
++template <typename Value>
++uint64_t
++IntegerBits(Value value)
++{
++    if constexpr (std::is_signed_v<Value>)
++    {
++        return Zigzag(value);
++    }
++    else
++    {
++        return static_cast<uint64_t>(value);
++    }
++}
++
++template <typename Value>
++uint64_t
++ScalarValueSize(unsigned field, const Value& value, bool present)
++{
++    if constexpr (std::is_same_v<Value, std::string>)
++    {
++        return present || !value.empty() ? VarintSize((uint64_t(field) << 3) | 2) +
++                                               VarintSize(value.size()) + value.size()
++                                         : 0;
++    }
++    else if constexpr (std::is_same_v<Value, double>)
++    {
++        return std::bit_cast<uint64_t>(value) ? VarintSize((uint64_t(field) << 3) | 1) + 8 : 0;
++    }
++    else
++    {
++        const auto bits = IntegerBits(value);
++        return present || bits ? VarintSize(uint64_t(field) << 3) + VarintSize(bits) : 0;
++    }
++}
++
++template <typename Record>
++    requires trace_detail::IsScalarRecord<Record>
++uint64_t
++RawSize(const Record& row)
++{
++    uint64_t size = NonzeroSize(static_cast<uint64_t>(row.timePs));
++    trace_detail::VisitScalarFields(row, [&](unsigned field, const auto& value) {
++        using V = std::decay_t<decltype(value)>;
++        if constexpr (IsOptional<V>)
++        {
++            if (value)
++            {
++                size += ScalarValueSize(field, *value, true);
++            }
++        }
++        else
++        {
++            size += ScalarValueSize(field, value, false);
++        }
++    });
++    return size;
++}
++
++#ifdef UB_HAVE_PROTOBUF_TRACE
++template <typename Value>
++Value
++ScalarValue(const openusim::trace::ScalarColumn& column, unsigned index)
++{
++    if constexpr (std::is_same_v<Value, std::string>)
++    {
++        return column.dictionary(column.string_id(index));
++    }
++    else if constexpr (std::is_same_v<Value, double>)
++    {
++        return std::bit_cast<double>(column.bits(index));
++    }
++    else if constexpr (std::is_signed_v<Value>)
++    {
++        const auto value = column.values(index);
++        return std::bit_cast<int64_t>((value >> 1) ^ (value & 1 ? UINT64_MAX : 0));
++    }
++    else
++    {
++        return static_cast<Value>(column.values(index));
++    }
++}
++#endif
++
+ uint64_t
+ RawSize(const UbAllPacketTraceRecord& row)
+ {
+@@ -266,7 +356,23 @@ template <typename Record>
+ std::size_t
+ VariableBytes(const Record& row)
+ {
+-    if constexpr (std::is_same_v<Record, UbPortTraceRecord>)
++    if constexpr (trace_detail::IsScalarRecord<Record>)
++    {
++        std::size_t bytes = 0;
++        trace_detail::VisitScalarFields(row, [&](unsigned, const auto& value) {
++            using V = std::decay_t<decltype(value)>;
++            if constexpr (std::is_same_v<V, std::string>)
++            {
++                bytes += value.size();
++            }
++            else if constexpr (std::is_same_v<V, std::optional<std::string>>)
++            {
++                bytes += value ? value->size() : 0;
++            }
++        });
++        return bytes;
++    }
++    else if constexpr (std::is_same_v<Record, UbPortTraceRecord>)
+     {
+         return 0;
+     }
+@@ -306,15 +412,23 @@ struct UbTraceBatchEncoder::Impl
+     std::unordered_map<std::string, uint32_t> events, sources;
+     std::vector<const std::string*> eventKeys, sourceKeys;
+ 
++    struct Dictionary
++    {
++        std::unordered_map<std::string, uint32_t> values;
++        std::vector<const std::string*> keys;
++    };
++
++    std::unique_ptr<Dictionary> reasons; // Only CBFC has a third text field.
++
+     std::size_t Memory() const
+     {
+         return sizeof(Impl) + heap;
+     }
+ 
+-    std::size_t WireBound() const
++    std::size_t WireBound(std::size_t overhead = 128) const
+     {
+         // Packed tags/lengths, scalars and the V3 envelope fit within this slack.
+-        std::size_t bytes = dictionaryWireBytes + 128;
++        std::size_t bytes = dictionaryWireBytes + overhead;
+         for (const auto& column : columns)
+         {
+             bytes += column.size();
+@@ -351,10 +465,67 @@ struct UbTraceBatchEncoder::Impl
+         heap += HeapBytes(bytes) - before;
+     }
+ 
++    void AddDouble(unsigned column, double value)
++    {
++        // The two existing double fields use original tags4/5, in inline columns.
++        auto& bytes = columns.at(column);
++        const auto before = HeapBytes(bytes);
++        const auto bits = std::bit_cast<uint64_t>(value);
++        for (unsigned i = 0; i < 8; ++i)
++        {
++            bytes.push_back(static_cast<char>(bits >> (8 * i)));
++        }
++        heap += HeapBytes(bytes) - before;
++    }
++
++    const std::vector<const std::string*>& Keys(unsigned group) const
++    {
++        static const std::vector<const std::string*> empty;
++        return group == 0 ? eventKeys : group == 1 ? sourceKeys : reasons ? reasons->keys : empty;
++    }
++
++    uint32_t ScalarLabel(unsigned group, const std::string& label)
++    {
++        if (group < 2)
++        {
++            return Label(label, group == 0);
++        }
++        if (!reasons)
++        {
++            reasons = std::make_unique<Dictionary>();
++            heap += sizeof(Dictionary);
++        }
++        return Intern(reasons->values, reasons->keys, label);
++    }
++
++    template <typename Value>
++    void AddScalar(unsigned field, const Value& value)
++    {
++        if constexpr (std::is_same_v<Value, std::string>)
++        {
++            Add(field, ScalarLabel(field - 2, value));
++        }
++        else if constexpr (std::is_same_v<Value, double>)
++        {
++            AddDouble(field, value);
++        }
++        else
++        {
++            Add(field, IntegerBits(value));
++        }
++    }
++
+     uint32_t Label(const std::string& label, bool event)
+     {
+         auto& dictionary = event ? events : sources;
+         auto& keys = event ? eventKeys : sourceKeys;
++        return Intern(dictionary, keys, label);
++    }
++
++    uint32_t Intern(std::unordered_map<std::string, uint32_t>& dictionary,
++                    std::vector<const std::string*>& keys,
++                    const std::string& label)
++    {
+         const auto buckets = dictionary.bucket_count();
+         auto [item, inserted] = dictionary.try_emplace(label, dictionary.size());
+         if (inserted)
+@@ -377,7 +548,8 @@ UbTraceBatchEncoder::Supports(UbTraceKind kind)
+ {
+     return kind == UbTraceKind::PORT || kind == UbTraceKind::QUEUE || kind == UbTraceKind::TASK ||
+            kind == UbTraceKind::PACKET || kind == UbTraceKind::ALL_PACKET ||
+-           kind == UbTraceKind::TPG_PHASE;
++           kind == UbTraceKind::TPG_PHASE ||
++           (kind >= UbTraceKind::PFC && kind <= UbTraceKind::TP_DEBUG);
+ }
+ 
+ UbTraceBatchEncoder::UbTraceBatchEncoder(UbTraceKind kind)
+@@ -405,8 +577,9 @@ UbTraceBatchEncoder::FlushBound() const
+     // WireBound <= retained allocation +128: dictionaries include node overhead.
+     // Sparse zero-node paths can expand considerably when reconstructed as native
+     // hops for the original-message fallback. Reserve that scratch before flush.
+-    const auto factor = m_kind == UbTraceKind::ALL_PACKET ? 96 : 16;
+-    return m_impl ? factor * m_impl->Memory() + 4096 : 0;
++    const bool scalar = m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::TP_DEBUG;
++    const auto factor = m_kind == UbTraceKind::ALL_PACKET ? 96 : scalar ? 32 : 16;
++    return m_impl ? factor * m_impl->Memory() + (scalar ? 8192 : 4096) : 0;
+ }
+ 
+ std::size_t
+@@ -429,7 +602,8 @@ UbTraceBatchEncoder::AppendBound(const void* record) const
+     // Old-block flush, geometric column growth, incoming labels, and the next
+     // flush reservation are covered before allocating. A single over-budget
+     // operation is drained synchronously rather than retained.
+-    const auto factor = m_kind == UbTraceKind::ALL_PACKET ? 192 : 32;
++    const bool scalar = m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::TP_DEBUG;
++    const auto factor = m_kind == UbTraceKind::ALL_PACKET ? 192 : scalar ? 64 : 32;
+     return factor * (RetainedBytes() + variable + 1024);
+ }
+ 
+@@ -526,7 +700,34 @@ UbTraceBatchEncoder::Append(const void* record)
+         state.Add(0, Zigzag(time - state.previous));
+     }
+     state.previous = time;
+-    if (m_kind == UbTraceKind::PORT)
++    if (m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::TP_DEBUG)
++    {
++        trace_detail::WithScalarKind(m_kind, [&](auto type) {
++            using R = typename decltype(type)::type;
++            const auto& row = *static_cast<const R*>(record);
++            uint64_t mask = 0;
++            trace_detail::VisitScalarFields(row, [&](unsigned field, const auto& value) {
++                using V = std::decay_t<decltype(value)>;
++                if constexpr (IsOptional<V>)
++                {
++                    if (value)
++                    {
++                        mask |= uint64_t{1} << field;
++                        state.AddScalar(field, *value);
++                    }
++                }
++                else
++                {
++                    state.AddScalar(field, value);
++                }
++            });
++            if constexpr (R::KIND == UbTraceKind::CBFC)
++            {
++                state.Add(1, mask);
++            }
++        });
++    }
++    else if (m_kind == UbTraceKind::PORT)
+     {
+         const auto& row = *static_cast<const UbPortTraceRecord*>(record);
+         state.Add(1, static_cast<uint32_t>(row.event));
+@@ -683,8 +884,46 @@ UbTraceBatchEncoder::Flush()
+     std::string body;
+ #ifdef UB_HAVE_PROTOBUF_TRACE
+     auto& state = *m_impl;
+-    body.reserve(state.WireBound());
+-    if (m_kind == UbTraceKind::PORT)
++    const bool scalar = m_kind >= UbTraceKind::PFC && m_kind <= UbTraceKind::TP_DEBUG;
++    body.reserve(state.WireBound(scalar ? 512 : 128));
++    if (scalar)
++    {
++        using B = openusim::trace::ScalarBatch;
++        using C = openusim::trace::ScalarColumn;
++        Scalar(body, B::kFirstTimePsFieldNumber, Zigzag(state.first));
++        Packed(body, B::kDeltaPsFieldNumber, state.Column(0));
++        Scalar(body, B::kCountFieldNumber, state.count);
++        if (m_kind == UbTraceKind::CBFC)
++        {
++            Packed(body, B::kPresenceFieldNumber, state.Column(1));
++        }
++        trace_detail::WithScalarKind(m_kind, [&](auto type) {
++            using R = typename decltype(type)::type;
++            R row;
++            trace_detail::VisitScalarFields(row, [&](unsigned field, const auto& value) {
++                using V = std::decay_t<decltype(value)>;
++                std::string column;
++                Scalar(column, C::kFieldNumberFieldNumber, field);
++                if constexpr (std::is_same_v<V, std::string> ||
++                              std::is_same_v<V, std::optional<std::string>>)
++                {
++                    for (const auto* key : state.Keys(field - 2))
++                    {
++                        Text(column, C::kDictionaryFieldNumber, *key);
++                    }
++                    Packed(column, C::kStringIdFieldNumber, state.Column(field));
++                }
++                else
++                {
++                    Packed(column,
++                           std::is_same_v<V, double> ? C::kBitsFieldNumber : C::kValuesFieldNumber,
++                           state.Column(field));
++                }
++                Text(body, B::kColumnsFieldNumber, column);
++            });
++        });
++    }
++    else if (m_kind == UbTraceKind::PORT)
+     {
+         using P = openusim::trace::PortBatch;
+         Scalar(body, P::kFirstTimePsFieldNumber, Zigzag(state.first));
+@@ -836,6 +1075,51 @@ UbTraceBatchEncoder::Flush()
+     {
+         frames = Frame(std::move(body), 1, state.count);
+     }
++    else if (scalar)
++    {
++        openusim::trace::ScalarBatch batch;
++        TraceRequire(batch.ParseFromString(body),
++                     UbTraceCode::ENCODING,
++                     "batch",
++                     "",
++                     "Scalar columns");
++        std::array<const openusim::trace::ScalarColumn*, 22> columns{};
++        for (const auto& column : batch.columns())
++        {
++            columns.at(column.field_number()) = &column;
++        }
++        trace_detail::WithScalarKind(m_kind, [&](auto type) {
++            using R = typename decltype(type)::type;
++            std::array<unsigned, 22> indices{};
++            int64_t time = batch.first_time_ps();
++            for (uint32_t i = 0; i < state.count; ++i)
++            {
++                if (i)
++                {
++                    time += batch.delta_ps(i - 1);
++                }
++                R row;
++                row.timePs = time;
++                trace_detail::VisitScalarFields(row, [&](unsigned field, auto& value) {
++                    using V = std::decay_t<decltype(value)>;
++                    if constexpr (IsOptional<V>)
++                    {
++                        if (batch.presence(i) & (uint64_t{1} << field))
++                        {
++                            value = ScalarValue<typename V::value_type>(*columns.at(field),
++                                                                        indices[field]++);
++                        }
++                    }
++                    else
++                    {
++                        value = ScalarValue<V>(*columns.at(field), indices[field]++);
++                    }
++                });
++                uint64_t ignored = 0;
++                frames += Raw(EncodeTraceProtobuf(row, ignored));
++            }
++        });
++    }
+     else if (m_kind == UbTraceKind::PORT)
+     {
+         openusim::trace::PortBatch batch;
+@@ -1079,7 +1363,7 @@ UbTraceBatchEncoder::Flush()
+         }
+     }
+     // Parser/representation selection scratch has an explicit conservative charge.
+-    const auto scratchFactor = m_kind == UbTraceKind::ALL_PACKET ? 64 : 4;
++    const auto scratchFactor = m_kind == UbTraceKind::ALL_PACKET ? 64 : scalar ? 12 : 4;
+     m_peak = std::max(m_peak,
+                       scratchFactor * state.Memory() + 4 * body.capacity() + 2 * frames.capacity() +
+                           1024);
+diff --git a/src/unified-bus/model/trace/ub-trace-scalar-fields.h b/src/unified-bus/model/trace/ub-trace-scalar-fields.h
+new file mode 100644
+index 000000000..747ec094f
+--- /dev/null
++++ b/src/unified-bus/model/trace/ub-trace-scalar-fields.h
+@@ -0,0 +1,164 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#ifndef UB_TRACE_SCALAR_FIELDS_H
++#define UB_TRACE_SCALAR_FIELDS_H
++
++#include "ub-trace-records.h"
++
++#include <type_traits>
++#ifdef UB_HAVE_PROTOBUF_TRACE
++#include "ub-trace.pb.h"
++#endif
++
++namespace utils::trace_detail
++{
++#ifdef UB_HAVE_PROTOBUF_TRACE
++#define UB_SCALAR_FIELD(proto, member, token, number)                                              \
++    static_assert(openusim::trace::proto::k##token##FieldNumber == number);                        \
++    function(number, row.member)
++#else
++#define UB_SCALAR_FIELD(proto, member, token, number) function(number, row.member)
++#endif
++
++// Mapped from the existing typed EncodeTraceProtobuf setters. The same bindings
++// drive size estimates, column append and selected-raw reconstruction.
++template <typename Record, typename Function>
++void
++VisitScalarFields(Record& row, Function function)
++{
++    using R = std::remove_cv_t<Record>;
++    if constexpr (std::is_same_v<R, UbPfcTraceRecord>)
++    {
++        UB_SCALAR_FIELD(PfcRecord, event, Event, 2);
++        UB_SCALAR_FIELD(PfcRecord, action, Action, 3);
++        UB_SCALAR_FIELD(PfcRecord, priority, Priority, 4);
++        UB_SCALAR_FIELD(PfcRecord, ingressBytes, IngressBytes, 5);
++    }
++    else if constexpr (std::is_same_v<R, UbPfcDynamicTraceRecord>)
++    {
++        UB_SCALAR_FIELD(PfcDynamicRecord, event, Event, 2);
++        UB_SCALAR_FIELD(PfcDynamicRecord, action, Action, 3);
++        UB_SCALAR_FIELD(PfcDynamicRecord, priority, Priority, 4);
++        UB_SCALAR_FIELD(PfcDynamicRecord, ingressTotalBytes, IngressTotalBytes, 5);
++        UB_SCALAR_FIELD(PfcDynamicRecord, sharedUsedBytes, SharedUsedBytes, 6);
++        UB_SCALAR_FIELD(PfcDynamicRecord, headroomUsedBytes, HeadroomUsedBytes, 7);
++        UB_SCALAR_FIELD(PfcDynamicRecord, xoffBytes, XoffBytes, 8);
++        UB_SCALAR_FIELD(PfcDynamicRecord, xonBytes, XonBytes, 9);
++    }
++    else if constexpr (std::is_same_v<R, UbCbfcTraceRecord>)
++    {
++        UB_SCALAR_FIELD(CbfcRecord, event, Event, 2);
++        UB_SCALAR_FIELD(CbfcRecord, action, Action, 3);
++        UB_SCALAR_FIELD(CbfcRecord, reason, Reason, 4);
++        UB_SCALAR_FIELD(CbfcRecord, vl, Vl, 5);
++        UB_SCALAR_FIELD(CbfcRecord, availableCreditBytes, AvailableCreditBytes, 6);
++        UB_SCALAR_FIELD(CbfcRecord, nextPacketBytes, NextPacketBytes, 7);
++        UB_SCALAR_FIELD(CbfcRecord, deltaCreditBytes, DeltaCreditBytes, 8);
++        UB_SCALAR_FIELD(CbfcRecord, triggerThresholdBytes, TriggerThresholdBytes, 9);
++        UB_SCALAR_FIELD(CbfcRecord, emitMinPendingBytes, EmitMinPendingBytes, 10);
++        UB_SCALAR_FIELD(CbfcRecord, creditBytes, CreditBytes, 11);
++        UB_SCALAR_FIELD(CbfcRecord, pendingCreditBytes, PendingCreditBytes, 12);
++        UB_SCALAR_FIELD(CbfcRecord, sendCreditBytes, SendCreditBytes, 13);
++        UB_SCALAR_FIELD(CbfcRecord, creditCellBytes, CreditCellBytes, 14);
++    }
++    else if constexpr (std::is_same_v<R, UbDcqcnMarkTraceRecord>)
++    {
++        UB_SCALAR_FIELD(DcqcnMarkRecord, event, Event, 2);
++        UB_SCALAR_FIELD(DcqcnMarkRecord, outPort, OutPort, 3);
++        UB_SCALAR_FIELD(DcqcnMarkRecord, totalQueueBytes, TotalQueueBytes, 4);
++        UB_SCALAR_FIELD(DcqcnMarkRecord, markProbability, MarkProbability, 5);
++    }
++    else if constexpr (std::is_same_v<R, UbDcqcnCnpTraceRecord>)
++    {
++        UB_SCALAR_FIELD(DcqcnCnpRecord, event, Event, 2);
++        UB_SCALAR_FIELD(DcqcnCnpRecord, action, Action, 3);
++        UB_SCALAR_FIELD(DcqcnCnpRecord, ecn, Ecn, 4);
++        UB_SCALAR_FIELD(DcqcnCnpRecord, location, Location, 5);
++    }
++    else if constexpr (std::is_same_v<R, UbDcqcnSenderTraceRecord>)
++    {
++        UB_SCALAR_FIELD(DcqcnSenderRecord, event, Event, 2);
++        UB_SCALAR_FIELD(DcqcnSenderRecord, reason, Reason, 3);
++        UB_SCALAR_FIELD(DcqcnSenderRecord, alpha, Alpha, 4);
++        UB_SCALAR_FIELD(DcqcnSenderRecord, currentRateBps, CurrentRateBps, 5);
++        UB_SCALAR_FIELD(DcqcnSenderRecord, targetRateBps, TargetRateBps, 6);
++        UB_SCALAR_FIELD(DcqcnSenderRecord, bytesSinceLastIncrease, BytesSinceLastIncrease, 7);
++        UB_SCALAR_FIELD(DcqcnSenderRecord, timeRecoveryEvents, TimeRecoveryEvents, 8);
++        UB_SCALAR_FIELD(DcqcnSenderRecord, byteRecoveryEvents, ByteRecoveryEvents, 9);
++    }
++    else if constexpr (std::is_same_v<R, UbCaqmAckTraceRecord>)
++    {
++        UB_SCALAR_FIELD(CaqmAckRecord, event, Event, 2);
++        UB_SCALAR_FIELD(CaqmAckRecord, psnStart, PsnStart, 3);
++        UB_SCALAR_FIELD(CaqmAckRecord, psnEnd, PsnEnd, 4);
++        UB_SCALAR_FIELD(CaqmAckRecord, ce, Ce, 5);
++        UB_SCALAR_FIELD(CaqmAckRecord, ie, Ie, 6);
++        UB_SCALAR_FIELD(CaqmAckRecord, hintE, HintE, 7);
++    }
++    else if constexpr (std::is_same_v<R, UbCaqmSenderTraceRecord>)
++    {
++        UB_SCALAR_FIELD(CaqmSenderRecord, event, Event, 2);
++        UB_SCALAR_FIELD(CaqmSenderRecord, psn, Psn, 3);
++        UB_SCALAR_FIELD(CaqmSenderRecord, sequence, Sequence, 4);
++        UB_SCALAR_FIELD(CaqmSenderRecord, inFlight, InFlight, 5);
++        UB_SCALAR_FIELD(CaqmSenderRecord, cwnd, Cwnd, 6);
++        UB_SCALAR_FIELD(CaqmSenderRecord, ce, Ce, 7);
++        UB_SCALAR_FIELD(CaqmSenderRecord, ie, Ie, 8);
++        UB_SCALAR_FIELD(CaqmSenderRecord, hint, Hint, 9);
++    }
++    else if constexpr (std::is_same_v<R, UbTpDebugTraceRecord>)
++    {
++        UB_SCALAR_FIELD(TpDebugRecord, event, Event, 2);
++        UB_SCALAR_FIELD(TpDebugRecord, reason, Reason, 3);
++        UB_SCALAR_FIELD(TpDebugRecord, psnSndNxt, PsnSndNxt, 4);
++        UB_SCALAR_FIELD(TpDebugRecord, psnSndUna, PsnSndUna, 5);
++        UB_SCALAR_FIELD(TpDebugRecord, inflightPackets, InflightPackets, 6);
++        UB_SCALAR_FIELD(TpDebugRecord, maxInflightPackets, MaxInflightPackets, 7);
++        UB_SCALAR_FIELD(TpDebugRecord, inflightLimited, InflightLimited, 8);
++        UB_SCALAR_FIELD(TpDebugRecord, ccLimited, CcLimited, 9);
++        UB_SCALAR_FIELD(TpDebugRecord, sendWindowLimited, SendWindowLimited, 10);
++        UB_SCALAR_FIELD(TpDebugRecord, activeSegments, ActiveSegments, 11);
++        UB_SCALAR_FIELD(TpDebugRecord, totalSegments, TotalSegments, 12);
++        UB_SCALAR_FIELD(TpDebugRecord, ackQueueLen, AckQueueLen, 13);
++        UB_SCALAR_FIELD(TpDebugRecord, cnpQueueLen, CnpQueueLen, 14);
++    }
++}
++
++#undef UB_SCALAR_FIELD
++
++template <typename Record>
++inline constexpr bool IsScalarRecord =
++    Record::KIND >= UbTraceKind::PFC && Record::KIND <= UbTraceKind::TP_DEBUG;
++
++template <typename Function>
++auto
++WithScalarKind(UbTraceKind kind, Function function)
++{
++    switch (kind)
++    {
++    case UbTraceKind::PFC:
++        return function(std::type_identity<UbPfcTraceRecord>{});
++    case UbTraceKind::PFC_DYNAMIC:
++        return function(std::type_identity<UbPfcDynamicTraceRecord>{});
++    case UbTraceKind::CBFC:
++        return function(std::type_identity<UbCbfcTraceRecord>{});
++    case UbTraceKind::DCQCN_MARK:
++        return function(std::type_identity<UbDcqcnMarkTraceRecord>{});
++    case UbTraceKind::DCQCN_CNP:
++        return function(std::type_identity<UbDcqcnCnpTraceRecord>{});
++    case UbTraceKind::DCQCN_SENDER:
++        return function(std::type_identity<UbDcqcnSenderTraceRecord>{});
++    case UbTraceKind::CAQM_ACK:
++        return function(std::type_identity<UbCaqmAckTraceRecord>{});
++    case UbTraceKind::CAQM_SENDER:
++        return function(std::type_identity<UbCaqmSenderTraceRecord>{});
++    case UbTraceKind::TP_DEBUG:
++        return function(std::type_identity<UbTpDebugTraceRecord>{});
++    default:
++        throw UbTraceFailure(UbTraceStatus::Error(UbTraceCode::CONFIG,
++                                                  "batch",
++                                                  "",
++                                                  "Unsupported development scalar family"));
++    }
++}
++} // namespace utils::trace_detail
++#endif
+diff --git a/src/unified-bus/proto/ub-trace-batch.proto b/src/unified-bus/proto/ub-trace-batch.proto
+index a5eca944a..3b11b0960 100644
+--- a/src/unified-bus/proto/ub-trace-batch.proto
++++ b/src/unified-bus/proto/ub-trace-batch.proto
+@@ -99,3 +99,23 @@ message TpgPhaseBatch {
+   repeated uint32 member_ports = 11 [packed = true];
+   uint32 count = 12;
+ }
++
++// Scalar families use frozen original field numbers as explicit column keys.
++// Values: unsigned/bool as-is, sint64 as zigzag. Doubles retain raw IEEE bits.
++// Strings have their own bounded dictionary. Exactly one storage form is legal
++// for each original field type; optional values are dense according to presence.
++message ScalarColumn {
++  uint32 field_number = 1;
++  repeated uint64 values = 2 [packed = true];
++  repeated fixed64 bits = 3 [packed = true];
++  repeated string dictionary = 4;
++  repeated uint32 string_id = 5 [packed = true];
++}
++
++message ScalarBatch {
++  sint64 first_time_ps = 1;
++  repeated sint64 delta_ps = 2 [packed = true];
++  uint32 count = 3;
++  repeated uint64 presence = 4 [packed = true]; // bit = original optional field number
++  repeated ScalarColumn columns = 5;
++}
+diff --git a/src/unified-bus/test/ub-protobuf-trace-test.cc b/src/unified-bus/test/ub-protobuf-trace-test.cc
+index 0037ba655..00528b0e0 100644
+--- a/src/unified-bus/test/ub-protobuf-trace-test.cc
++++ b/src/unified-bus/test/ub-protobuf-trace-test.cc
+@@ -511,9 +511,19 @@ class UbAlgorithmTraceValuesTest : public TestCase
+ 
+     void DoRun() override
+     {
++        const char* requested = std::getenv("UB_PROTOBUF_ALGORITHM_REPETITIONS");
++        const auto repetitions = requested ? std::stoul(requested) : 1;
++        NS_TEST_ASSERT_MSG_EQ((repetitions >= 1 && repetitions <= 2048),
++                              true,
++                              "Bounded callback repetitions");
++        if (repetitions < 1 || repetitions > 2048)
++        {
++            return;
++        }
+         UbUtils::Get()->Destroy(); // Instantiate the existing runtime globals first.
+         UbUtils::FinalizeTrace();
+         const std::vector<std::string> globals = {"UB_TRACE_FORMAT",
++                                                  "UB_TRACE_BATCH_DEVELOPMENT",
+                                                   "UB_TRACE_ENABLE",
+                                                   "UB_FLOW_CONTROL_TRACE_ENABLE",
+                                                   "UB_CONGESTION_CONTROL_TRACE_ENABLE",
+@@ -544,15 +554,17 @@ class UbAlgorithmTraceValuesTest : public TestCase
+                                                   "CaqmAckTrace_node_5_tpn_9",
+                                                   "CaqmSenderTrace_node_5_tpn_9",
+                                                   "TpDebugTrace_node_5_tpn_9"};
+-        for (const std::string format : {"csv", "protobuf"})
++        for (const std::string format : {"csv", "protobuf", "protobuf-batch"})
+         {
+-            if (format == "protobuf" && !UbTraceRecorder::ProtobufAvailable())
++            if (format != "csv" && !UbTraceRecorder::ProtobufAvailable())
+             {
+                 continue;
+             }
+             const auto caseDir = root / format;
+             std::filesystem::create_directories(caseDir / "runlog");
+-            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue(format));
++            GlobalValue::Bind("UB_TRACE_FORMAT", StringValue(format == "csv" ? "csv" : "protobuf"));
++            GlobalValue::Bind("UB_TRACE_BATCH_DEVELOPMENT",
++                              BooleanValue(format == "protobuf-batch"));
+             GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
+             GlobalValue::Bind("UB_FLOW_CONTROL_TRACE_ENABLE", BooleanValue(false));
+             GlobalValue::Bind("UB_CONGESTION_CONTROL_TRACE_ENABLE", BooleanValue(false));
+@@ -570,70 +582,75 @@ class UbAlgorithmTraceValuesTest : public TestCase
+             GlobalValue::Bind("UB_TP_DEBUG_TPN", UintegerValue(9));
+             GlobalValue::Bind("UB_TP_DEBUG_START_NS", UintegerValue(0));
+             GlobalValue::Bind("UB_TP_DEBUG_END_NS", UintegerValue(0));
+-            UbUtils::PfcStateNotify(5, 0, "free, \"action\"", 7, UINT64_MAX);
+-            UbUtils::PfcDynamicStateNotify(5, 0, 7, 0, 1, 2, 3, 4, true);
+-            UbUtils::PfcDynamicStateNotify(5, 0, 7, 0, 0, 0, 0, 0, false);
+-            UbUtils::CbfcStateNotify(5, 0, "BLOCK", 7, -1, 320, 160);
+-            for (const std::string action : {"CREDIT_LEVEL", "CREDIT_RESTORE", "CONTROL_SEND"})
+-            {
+-                UbUtils::CbfcStateNotify(5, 1, action, 0, -1, 320, 160);
+-            }
+-            UbUtils::CbfcCreditRestoreTraceNotify(5, 0, {INT32_MIN, 0, INT32_MAX}, 80);
+-            UbUtils::CbfcCreditLevelNotify(5, 0, "free, reason", 0, -2, -3, 160);
+-            UbUtils::CbfcControlSendNotify(5, 0, "return", -1, 0, {-2, 0}, {1, 2, 3}, 1);
+-            for (const double value : {0.0,
+-                                       -0.0,
+-                                       0.0000005,
+-                                       std::nextafter(0.0000005, 0.0),
+-                                       std::nextafter(0.0000005, 1.0),
+-                                       0.1234565,
+-                                       std::nextafter(0.1234565, 0.0),
+-                                       std::nextafter(0.1234565, 1.0),
+-                                       0.9999995,
+-                                       1.0,
+-                                       1e-300,
+-                                       -0.0000005})
++            for (unsigned repetition = 0; repetition < repetitions; ++repetition)
+             {
+-                UbUtils::DcqcnMarkNotify(5, 0, UINT64_MAX, value);
+-                UbUtils::DcqcnSenderStateNotify(5,
+-                                                9,
+-                                                "free, reason",
+-                                                value,
+-                                                UINT64_MAX,
+-                                                0,
+-                                                UINT64_MAX,
+-                                                UINT32_MAX,
+-                                                0);
++                GlobalValue::Bind("UB_TRACE_ENABLE", BooleanValue(true));
++                UbUtils::PfcStateNotify(5, 0, "free, \"action\"", 7, UINT64_MAX);
++                UbUtils::PfcDynamicStateNotify(5, 0, 7, 0, 1, 2, 3, 4, true);
++                UbUtils::PfcDynamicStateNotify(5, 0, 7, 0, 0, 0, 0, 0, false);
++                UbUtils::CbfcStateNotify(5, 0, "BLOCK", 7, -1, 320, 160);
++                for (const std::string action : {"CREDIT_LEVEL", "CREDIT_RESTORE", "CONTROL_SEND"})
++                {
++                    UbUtils::CbfcStateNotify(5, 1, action, 0, -1, 320, 160);
++                }
++                UbUtils::CbfcCreditRestoreTraceNotify(5, 0, {INT32_MIN, 0, INT32_MAX}, 80);
++                UbUtils::CbfcCreditLevelNotify(5, 0, "free, reason", 0, -2, -3, 160);
++                UbUtils::CbfcControlSendNotify(5, 0, "return", -1, 0, {-2, 0}, {1, 2, 3}, 1);
++                for (const double value : {0.0,
++                                           -0.0,
++                                           0.0000005,
++                                           std::nextafter(0.0000005, 0.0),
++                                           std::nextafter(0.0000005, 1.0),
++                                           0.1234565,
++                                           std::nextafter(0.1234565, 0.0),
++                                           std::nextafter(0.1234565, 1.0),
++                                           0.9999995,
++                                           1.0,
++                                           1e-300,
++                                           -0.0000005})
++                {
++                    UbUtils::DcqcnMarkNotify(5, 0, UINT64_MAX, value);
++                    UbUtils::DcqcnSenderStateNotify(5,
++                                                    9,
++                                                    "free, reason",
++                                                    value,
++                                                    UINT64_MAX,
++                                                    0,
++                                                    UINT64_MAX,
++                                                    UINT32_MAX,
++                                                    0);
++                }
++                UbUtils::DcqcnCnpNotify(5, 9, "receive", 255, true);
++                UbUtils::DcqcnCnpNotify(5, 9, "send", 0, false);
++                UbUtils::CaqmAckNotify(5, 9, 0, UINT32_MAX, 255, 255, UINT16_MAX);
++                UbUtils::CaqmAckNotify(5, 9, 0, 0, 0, 0, 0); // Existing suppression.
++                UbUtils::CaqmSenderStateNotify(5, 9, 0, UINT32_MAX, 0, 0, 255, false, UINT16_MAX);
++                UbUtils::CaqmSenderStateNotify(5, 9, 0, 0, 0, 0, 0, true, 0); // Existing
++                                                                              // suppression.
++                GlobalValue::Bind("UB_TRACE_ENABLE",
++                                  BooleanValue(false)); // Debug independent of master.
++                UbUtils::TpDebugStateNotify(5,
++                                            9,
++                                            "free, debug",
++                                            UINT64_MAX,
++                                            0,
++                                            UINT64_MAX,
++                                            0,
++                                            true,
++                                            false,
++                                            true,
++                                            UINT32_MAX,
++                                            0,
++                                            0,
++                                            UINT32_MAX);
+             }
+-            UbUtils::DcqcnCnpNotify(5, 9, "receive", 255, true);
+-            UbUtils::DcqcnCnpNotify(5, 9, "send", 0, false);
+-            UbUtils::CaqmAckNotify(5, 9, 0, UINT32_MAX, 255, 255, UINT16_MAX);
+-            UbUtils::CaqmAckNotify(5, 9, 0, 0, 0, 0, 0); // Existing suppression.
+-            UbUtils::CaqmSenderStateNotify(5, 9, 0, UINT32_MAX, 0, 0, 255, false, UINT16_MAX);
+-            UbUtils::CaqmSenderStateNotify(5, 9, 0, 0, 0, 0, 0, true, 0); // Existing suppression.
+-            GlobalValue::Bind("UB_TRACE_ENABLE",
+-                              BooleanValue(false)); // Debug independent of master.
+-            UbUtils::TpDebugStateNotify(5,
+-                                        9,
+-                                        "free, debug",
+-                                        UINT64_MAX,
+-                                        0,
+-                                        UINT64_MAX,
+-                                        0,
+-                                        true,
+-                                        false,
+-                                        true,
+-                                        UINT32_MAX,
+-                                        0,
+-                                        0,
+-                                        UINT32_MAX);
+             UbUtils::FinalizeTrace();
+-            const auto directory = caseDir / "runlog" / (format == "protobuf" ? "protobuf" : "");
++            const auto directory = caseDir / "runlog" / (format != "csv" ? "protobuf" : "");
+             for (const auto& stream : streams)
+             {
+                 NS_TEST_ASSERT_MSG_EQ(
+-                    std::filesystem::exists(
+-                        directory / (stream + (format == "protobuf" ? ".pbtrace" : ".csv"))),
++                    std::filesystem::exists(directory /
++                                            (stream + (format != "csv" ? ".pbtrace" : ".csv"))),
+                     true,
+                     "Every callback family is recorded");
+             }
+diff --git a/src/unified-bus/test/ub-trace-batch-test.cc b/src/unified-bus/test/ub-trace-batch-test.cc
+index 814593764..0402b026b 100644
+--- a/src/unified-bus/test/ub-trace-batch-test.cc
++++ b/src/unified-bus/test/ub-trace-batch-test.cc
+@@ -123,7 +123,7 @@ class BatchRecorderBudgetTest : public ns3::TestCase
+         // Four active writers require four descriptors; LRU still covers 32 streams.
+         config.writer = {4096, 16384, 8192, 4};
+         NS_TEST_ASSERT_MSG_EQ(bool(recorder.Initialize(config)), true, "initialize");
+-        const auto unsupported = recorder.GetStream<UbPfcTraceRecord>({0, 0, {}, {}});
++        const auto unsupported = recorder.GetStream<ns3::UbLifecycleTraceRecord>({0, {}, {}, {}});
+         NS_TEST_ASSERT_MSG_EQ(bool(unsupported.status), false, "missing families fail explicitly");
+         std::vector<UbTraceHandle<UbQueueTraceRecord>> streams;
+         for (uint32_t i = 0; i < 32; ++i)
+@@ -276,7 +276,7 @@ class VariableArrayBudgetTest : public ns3::TestCase
+ {
+   public:
+     VariableArrayBudgetTest()
+-        : TestCase("Variable arrays share the owner budget and oversized singletons drain")
++        : TestCase("Variable records share the owner budget and oversized singletons drain")
+     {
+     }
+ 
+@@ -318,9 +318,11 @@ class VariableArrayBudgetTest : public ns3::TestCase
+         const auto status = recorder.Record(stream.value, large);
+         NS_TEST_ASSERT_MSG_EQ(bool(status), true, status.message);
+         storage = writer.GetTraceWriterStorageSnapshot();
+-        NS_TEST_ASSERT_MSG_EQ(storage.currentBufferedBytes, 0,
++        NS_TEST_ASSERT_MSG_EQ(storage.currentBufferedBytes,
++                              0,
+                               "oversized singleton leaves no encoded payload");
+-        NS_TEST_ASSERT_MSG_EQ(storage.reservedTemporaryBytes, 0,
++        NS_TEST_ASSERT_MSG_EQ(storage.reservedTemporaryBytes,
++                              0,
+                               "oversized singleton leaves no reconstruction reservation");
+         NS_TEST_ASSERT_MSG_EQ(bool(recorder.Finalize().status), true, "finalize");
+         NS_TEST_ASSERT_MSG_EQ(writer.GetTraceWriterStorageSnapshot().currentBufferedBytes,
+@@ -352,6 +354,25 @@ class VariableArrayBudgetTest : public ns3::TestCase
+         largePhase.initialPort = 65535;
+         largePhase.memberPorts.assign(70000, 65535);
+         Check(phase, largePhase, {}, "member-array-budget");
++        UbCbfcTraceRecord credit;
++        credit.event = "CBFC";
++        credit.reason = "";
++        credit.availableCreditBytes = 0;
++        credit.nextPacketBytes = 0;
++        credit.deltaCreditBytes = 0;
++        credit.triggerThresholdBytes = 0;
++        credit.emitMinPendingBytes = 0;
++        credit.creditBytes = 0;
++        credit.pendingCreditBytes = 0;
++        credit.sendCreditBytes = 0;
++        auto largeCredit = credit;
++        largeCredit.reason = std::string(300000, 'x');
++        Check(credit, largeCredit, {7, 0, {}, {}}, "scalar-credit-budget");
++        UbTpDebugTraceRecord debug;
++        debug.event = "TP DEBUG";
++        auto largeDebug = debug;
++        largeDebug.reason = std::string(300000, 'y');
++        Check(debug, largeDebug, {7, {}, 3, {}}, "scalar-debug-budget");
+     }
+ };
+ 
+diff --git a/tests/protobuf_trace/extract_typed_replay.py b/tests/protobuf_trace/extract_typed_replay.py
+index c6358b1d0..a654a3f79 100644
+--- a/tests/protobuf_trace/extract_typed_replay.py
++++ b/tests/protobuf_trace/extract_typed_replay.py
+@@ -26,22 +26,27 @@ def extract(source, destination, count):
+     destination.mkdir(parents=True, exist_ok=False)
+     with open_trace(source) as reader:
+         kind = reader.stream.trace_kind
+-        if kind not in (1, 2, 3, 4, 5, 6):
++        if kind not in range(1, 16):
+             raise ValueError("unsupported replay family")
++        raw_scalars = None
++        if 7 <= kind <= 15:
++            from trace_analysis.test_scalar_probe import scalar_values
++            raw_scalars, _ = scalar_values(source, count)
+         owner = reader.stream.owner
+         with (destination / "input.bin").open("wb") as binary, (
+             destination / "expected.csv"
+         ).open("w", newline="", encoding="utf-8") as view, (
+             destination / "typed.jsonl"
+         ).open("w", encoding="utf-8") as typed:
++            endpoint = owner["port"] if owner["port"] is not None else owner["tpn"] or 0
+             binary.write(b"UTRPLY1\0" + struct.pack("<IIII", kind, count, owner["node"] or 0,
+-                                                   owner["port"] or 0))
++                                                   endpoint))
+             if kind == 4:
+                 packet_type = owner["packet_type"].encode("utf-8")
+                 binary.write(struct.pack("<I", len(packet_type)) + packet_type)
+             writer = csv.DictWriter(view, fieldnames=reader.columns, lineterminator="\n")
+             writer.writeheader()
+-            for _ in range(count):
++            for index in range(count):
+                 record = next(reader)
+                 fields = record.fields
+                 writer.writerow(_csv_fields(record))
+@@ -56,7 +61,27 @@ def extract(source, destination, count):
+                     binary.write(struct.pack("<B" + code, value is not None,
+                                              0 if value is None else value))
+ 
+-                if kind == 1:
++                if 7 <= kind <= 15:
++                    # Public fields retain their historical six-decimal view;
++                    # private replay input uses the validated unrounded message.
++                    values = raw_scalars[index]
++                    for field in reader.record_class.DESCRIPTOR.fields:
++                        if field.number == 1:
++                            continue
++                        value = values[field.name]
++                        if field.has_presence:
++                            binary.write(struct.pack("<B", value is not None))
++                            if value is None:
++                                value = field.default_value
++                        if field.type == field.TYPE_STRING:
++                            text = value.encode("utf-8")
++                            binary.write(struct.pack("<I", len(text)) + text)
++                        else:
++                            code = {field.TYPE_DOUBLE: "d", field.TYPE_UINT32: "I",
++                                    field.TYPE_UINT64: "Q", field.TYPE_SINT64: "q",
++                                    field.TYPE_BOOL: "B"}[field.type]
++                            binary.write(struct.pack("<" + code, value))
++                elif kind == 1:
+                     label("event")
+                     binary.write(struct.pack("<I", fields["task_id"]))
+                     for name in ("jetty_num", "ta_ssn"):
+@@ -105,10 +130,18 @@ def extract(source, destination, count):
+                         value = fields[name]
+                         binary.write(struct.pack("<B" + code, value is not None,
+                                                  0 if value is None else value))
++        if raw_scalars is not None:
++            with (destination / "raw-double-bits.jsonl").open("w", encoding="utf-8") as bits:
++                doubles = [field.name for field in reader.record_class.DESCRIPTOR.fields
++                           if field.type == field.TYPE_DOUBLE]
++                for values in raw_scalars:
++                    bits.write(json.dumps({name: struct.pack("<d", values[name]).hex()
++                                           for name in doubles}, sort_keys=True) + "\n")
+         metadata = dict(source=str(source), stream=asdict(reader.stream), rows=count,
+                         selection="first N records, original stream order",
+                         source_status=asdict(reader.status),
+-                        integrity_boundary="bounded prefix; full baseline separately validates complete archive")
++                        integrity_boundary=("entire scalar source validated; bounded raw-value replay prefix" if raw_scalars is not None else
++                                            "bounded prefix; full baseline separately validates complete archive"))
+     metadata["files"] = {}
+     for path in destination.iterdir():
+         with path.open("rb") as data:
+diff --git a/tests/protobuf_trace/run_typed_replay.py b/tests/protobuf_trace/run_typed_replay.py
+index dfae081ee..5850229b6 100644
+--- a/tests/protobuf_trace/run_typed_replay.py
++++ b/tests/protobuf_trace/run_typed_replay.py
+@@ -8,6 +8,7 @@ All outputs are new-only and small. CPU results describe bounded replay, not sim
+ 
+ import argparse
+ import json
++import math
+ import os
+ from pathlib import Path
+ import subprocess
+@@ -23,9 +24,26 @@ REPLAY_STREAMS = {
+     "AllPacketACK": (4, "AllPacketTrace_ACK_node_7"),
+     "AllPacketCONTROL": (4, "AllPacketTrace_CONTROL_node_7"),
+     "TPGPhase": (6, "TPGPhaseTrace"),
++    "Pfc": (7, "PfcTrace_node_5_port_0"),
++    "PfcDynamic": (8, "PfcDynamicTrace_node_5_port_0"),
++    "Cbfc": (9, "CbfcTrace_node_5_port_0"),
++    "DcqcnMark": (10, "DcqcnMarkTrace_node_5_port_0"),
++    "DcqcnCnp": (11, "DcqcnCnpTrace_node_5_tpn_9"),
++    "DcqcnSender": (12, "DcqcnSenderTrace_node_5_tpn_9"),
++    "CaqmAck": (13, "CaqmAckTrace_node_5_tpn_9"),
++    "CaqmSender": (14, "CaqmSenderTrace_node_5_tpn_9"),
++    "TpDebug": (15, "TpDebugTrace_node_5_tpn_9"),
+ }
+ 
+ 
++def same_fields(actual, expected):
++    return actual.keys() == expected.keys() and all(
++        actual[name] == value or (
++            isinstance(actual[name], float) and isinstance(value, float)
++            and math.isnan(actual[name]) and math.isnan(value))
++        for name, value in expected.items())
++
++
+ def run(package, tools, original, formats=("csv", "protobuf"), families=("Port", "Queue"), rows=65536):
+     if package.exists():
+         raise RuntimeError("replay output already exists")
+@@ -92,11 +110,25 @@ def run(package, tools, original, formats=("csv", "protobuf"), families=("Port",
+                 with open_trace(read_path) as reader, (frozen / "typed.jsonl").open() as typed:
+                     count = 0
+                     for record, expected in zip(reader, typed, strict=True):
+-                        if record.fields != json.loads(expected):
++                        # CSV was compared byte-for-byte above. Its legacy typed
++                        # view can collapse present empty optional text to None.
++                        # Binary presence stays strict; original double bits are
++                        # checked separately even when the public value is NaN.
++                        if is_pb and not same_fields(record.fields, json.loads(expected)):
+                             raise RuntimeError(f"replay typed mismatch: {read_path}: {count}")
+                         count += 1
+                     if count != rows or (is_pb and reader.status.state != "complete"):
+                         raise RuntimeError("replay record count or closure mismatch")
++                if is_pb and 7 <= kind <= 15:
++                    import struct
++                    from trace_analysis.test_scalar_probe import scalar_values
++                    unrounded, _ = scalar_values(read_path, rows)
++                    expected_bits = [json.loads(line) for line in
++                                     (frozen/"raw-double-bits.jsonl").read_text().splitlines()]
++                    if len(expected_bits) != rows or any(
++                            {name: struct.pack("<d", value[name]).hex() for name in bits} != bits
++                            for value, bits in zip(unrounded, expected_bits, strict=True)):
++                        raise RuntimeError("replay changed raw double bits")
+                 files = [p for p in raw.rglob("*") if p.is_file()]
+                 repetitions.append(dict(case=case.name, csv_sha256=digest(path), records=count,
+                                         archive_bytes=sum(p.stat().st_size for p in files),
+diff --git a/tests/protobuf_trace/test_algorithms.py b/tests/protobuf_trace/test_algorithms.py
+index a3a7fb527..08a79d4b3 100644
+--- a/tests/protobuf_trace/test_algorithms.py
++++ b/tests/protobuf_trace/test_algorithms.py
+@@ -16,24 +16,26 @@ import sys
+ from pathlib import Path
+ from trace_analysis.api import open_trace
+ root = Path(sys.argv[1])
++repetitions = int(sys.argv[2])
+ kinds = set()
+ for pb in (root / 'protobuf/runlog/protobuf').glob('*.pbtrace'):
+     csv = root / 'csv/runlog' / pb.with_suffix('.csv').name
+     with open_trace(pb) as binary, open_trace(csv) as legacy:
+         records = [row.fields for row in binary]
+         assert records == [row.fields for row in legacy], pb.name
++        csv_text = csv.read_text()
+         kinds.add(binary.stream.trace_kind)
+         for row in records:
+             for key in ('alpha', 'mark_probability'):
+                 if key in row and row[key] == 0:
+                     # Matching the original C++ CSV also verifies the sign of rounded zero.
+                     rendered = format(row[key], '.6f')
+-                    assert rendered in csv.read_text()
++                    assert rendered in csv_text
+             if binary.stream.trace_kind == 15:
+                 assert type(row['inflight_limited']) is bool
+                 assert row['psn_snd_nxt'] == 2**64 - 1
+         if pb.name == 'CbfcTrace_node_5_port_1.pbtrace':
+-            assert [r['action'] for r in records] == ['CREDIT_LEVEL', 'CREDIT_RESTORE', 'CONTROL_SEND']
++            assert [r['action'] for r in records] == ['CREDIT_LEVEL', 'CREDIT_RESTORE', 'CONTROL_SEND'] * repetitions
+             assert all(r['reason'] is None and r['next_packet_bytes'] == 320 for r in records)
+ assert kinds == set(range(7, 16)), kinds
+ print('All nine callback family views match')
+@@ -44,7 +46,7 @@ print('All nine callback family views match')
+ class AlgorithmCallbacksTest(unittest.TestCase):
+     def test_callback_views_and_export(self):
+         with tempfile.TemporaryDirectory() as temporary:
+-            root = Path(os.environ.get("UB_TRACE_ALGORITHM_FIXTURES", temporary))
++            root = Path(os.environ.get("UB_TRACE_ALGORITHM_FIXTURES", temporary)).resolve()
+             result = subprocess.run(
+                 [str(RUNNER), "--test-name=unified-bus-protobuf-trace", "--verbose"],
+                 cwd=ROOT,
+@@ -80,13 +82,39 @@ class AlgorithmCallbacksTest(unittest.TestCase):
+             self.assertEqual(len(actual), 10)
+             self.assertFalse(list((root / "protobuf/runlog").glob("*.csv")))
+             result = subprocess.run(
+-                [sys.executable, "-c", VIEW_CHECK, str(root)],
++                [sys.executable, "-c", VIEW_CHECK, str(root),
++                 os.environ.get("UB_PROTOBUF_ALGORITHM_REPETITIONS", "1")],
+                 cwd=TOOLS,
+                 capture_output=True,
+                 text=True,
+                 timeout=30,
+             )
+             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++            batch = root / "batch-export"
++            result = subprocess.run(
++                [sys.executable, "ub_tools.py", "trace", "export", str(root/"protobuf-batch"),
++                 "--output-dir", str(batch), "--json"], cwd=TOOLS, capture_output=True,
++                text=True, timeout=30)
++            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++            self.assertEqual({p.name: p.read_bytes() for p in batch.glob('*.csv')}, expected)
++            sys.path.insert(0, str(TOOLS))
++            from trace_analysis.api import open_trace
++            from trace_analysis.test_scalar_probe import scalar_values
++            for path in (root/'protobuf/runlog/protobuf').glob('*.pbtrace'):
++                current = root/'protobuf-batch/runlog/protobuf'/path.name
++                with open_trace(path) as old, open_trace(current) as new:
++                    original = [row.fields for row in old]
++                    self.assertTrue(original)
++                    self.assertEqual([row.fields for row in new], original)
++                    self.assertEqual(new.status.state, 'complete')
++                    self.assertEqual(new.stream.schema_version, 3)
++                if path.name.startswith(('DcqcnMark', 'DcqcnSender')):
++                    import struct
++                    name = 'alpha' if 'Sender' in path.name else 'mark_probability'
++                    old_values, _ = scalar_values(path, len(original))
++                    new_values, _ = scalar_values(current, len(original))
++                    self.assertEqual([struct.pack('<d', row[name]) for row in old_values],
++                                     [struct.pack('<d', row[name]) for row in new_values])
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/protobuf_trace/test_replay_fields.py b/tests/protobuf_trace/test_replay_fields.py
+new file mode 100644
+index 000000000..d7a3afa2c
+--- /dev/null
++++ b/tests/protobuf_trace/test_replay_fields.py
+@@ -0,0 +1,53 @@
++"""Replay valid values whose binary and legacy presentation contracts differ."""
++
++import os
++from pathlib import Path
++import struct
++import subprocess
++import sys
++import unittest
++
++from run_typed_replay import ROOT, REPLAY_STREAMS, run
++
++TOOLS = ROOT / "scratch/ns-3-ub-tools"
++sys.path.insert(0, str(TOOLS))
++from trace_analysis import test_batch_trace as foundation
++from trace_analysis.test_scalar_batch import private_input, rows
++
++
++@unittest.skipUnless(os.environ.get("BATCH_REPLAY_HELPER"), "collection helper not requested")
++class ReplayFieldsTest(unittest.TestCase):
++    setUp = foundation.BatchTraceTest.setUp
++
++    def replay(self, family, kind, mutate):
++        messages = rows(self.classes, kind, 3)
++        mutate(messages)
++        data = private_input(kind, messages)
++        # Match the registered real callback stream's owner; value fields stay independent.
++        struct.pack_into("<II", data, 16, 5, 0 if kind <= 10 else 9)
++        source = self.root / "input.bin"
++        source.write_bytes(data)
++        destination = self.root / "source"
++        result = subprocess.run(
++            [os.environ["BATCH_REPLAY_HELPER"], str(source), str(destination), "protobuf", "1"],
++            capture_output=True, text=True, timeout=30)
++        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++        original = destination / "run-0/runlog/protobuf"
++        self.assertTrue((original / (REPLAY_STREAMS[family][1] + ".pbtrace")).is_file())
++        run(self.root / "replay", TOOLS, original,
++            formats=("csv", "protobuf", "protobuf-batch"), families=(family,), rows=3)
++
++    def test_present_empty_cbfc_reason_uses_the_actual_legacy_csv_view(self):
++        def present_empty(messages):
++            messages[1].reason = ""
++            self.assertTrue(messages[1].HasField("reason"))
++        self.replay("Cbfc", 9, present_empty)
++
++    def test_nan_presentation_matches_while_original_double_bits_remain_exact(self):
++        def nonfinite(messages):
++            messages[0].mark_probability = struct.unpack("<d", bytes.fromhex("214300000000f87f"))[0]
++        self.replay("DcqcnMark", 10, nonfinite)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/protobuf_trace/typed_record_replay.cc b/tests/protobuf_trace/typed_record_replay.cc
+index e55167b25..92b236a49 100644
+--- a/tests/protobuf_trace/typed_record_replay.cc
++++ b/tests/protobuf_trace/typed_record_replay.cc
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-2.0-only
+ // Replay Python-validated values through the production collection API.
+ // This program deliberately has no Protobuf input decoder or offline analysis kernel.
++#include "../../src/unified-bus/model/trace/ub-trace-scalar-fields.h"
++
+ #include "ns3/ub-trace-recorder.h"
+ 
+ #include <array>
+@@ -78,6 +80,34 @@ Optional(std::istream& input)
+     return present ? std::optional<T>(value) : std::nullopt;
+ }
+ 
++template <typename Value>
++Value
++ScalarInput(std::istream& input)
++{
++    if constexpr (std::is_same_v<Value, std::string>)
++    {
++        return Label(input);
++    }
++    else if constexpr (std::is_same_v<Value, double>)
++    {
++        return std::bit_cast<double>(Unsigned<uint64_t>(input));
++    }
++    else if constexpr (std::is_same_v<Value, bool>)
++    {
++        const auto value = Unsigned<uint8_t>(input);
++        Need(value <= 1, "invalid private scalar bool");
++        return value;
++    }
++    else if constexpr (std::is_signed_v<Value>)
++    {
++        return Time(input);
++    }
++    else
++    {
++        return Unsigned<Value>(input);
++    }
++}
++
+ template <typename Record>
+ void
+ Replay(const std::vector<Record>& rows,
+@@ -153,8 +183,56 @@ main(int argc, char** argv)
+         const auto count = Unsigned<uint32_t>(input);
+         const auto node = Unsigned<uint32_t>(input);
+         const auto port = Unsigned<uint32_t>(input);
+-        Need(kind >= 1 && kind <= 6 && count > 0 && count <= 1000000, "invalid replay bounds");
++        Need(kind >= 1 && kind <= 15 && count > 0 && count <= 1000000, "invalid replay bounds");
+         Need((kind != 1 && kind != 2) || port == 0, "Task/Packet owner has no port");
++        if (kind >= 7)
++        {
++            utils::trace_detail::WithScalarKind(
++                static_cast<utils::UbTraceKind>(kind),
++                [&](auto type) {
++                    using R = typename decltype(type)::type;
++                    std::vector<R> rows;
++                    for (uint32_t i = 0; i < count; ++i)
++                    {
++                        R row;
++                        row.timePs = Time(input);
++                        utils::trace_detail::VisitScalarFields(row, [&](unsigned, auto& value) {
++                            using V = std::decay_t<decltype(value)>;
++                            if constexpr (requires { value.has_value(); })
++                            {
++                                const auto present = Unsigned<uint8_t>(input);
++                                auto parsed = ScalarInput<typename V::value_type>(input);
++                                Need(present <= 1 &&
++                                         (present || parsed == typename V::value_type{}),
++                                     "invalid private scalar presence");
++                                if (present)
++                                {
++                                    value = std::move(parsed);
++                                }
++                            }
++                            else
++                            {
++                                value = ScalarInput<V>(input);
++                            }
++                        });
++                        rows.push_back(std::move(row));
++                    }
++                    Need(input.peek() == std::char_traits<char>::eof(),
++                         "trailing scalar replay input");
++                    const utils::UbTraceOwner owner = kind <= 10
++                                                          ? utils::UbTraceOwner{node, port, {}, {}}
++                                                          : utils::UbTraceOwner{node, {}, port, {}};
++                    Replay(rows,
++                           owner,
++                           destination,
++                           format == "csv" ? utils::UbTraceFormat::CSV
++                                           : utils::UbTraceFormat::PROTOBUF,
++                           batched,
++                           format == "protobuf-batch-owner",
++                           repetitions);
++                });
++            return 0;
++        }
+         std::vector<utils::UbTaskTraceRecord> tasks;
+         std::vector<utils::UbPacketTraceRecord> packets;
+         std::vector<utils::UbPortTraceRecord> ports;

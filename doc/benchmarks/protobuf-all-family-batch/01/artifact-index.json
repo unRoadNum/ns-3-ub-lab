@@ -1,0 +1,73 @@
+{
+  "state": "ticket-01 complete baseline/replay evidence sealed",
+  "files": {
+    "baseline-provenance.json": {
+      "bytes": 1591,
+      "sha256": "e3ef0037beab42919cb9b30523d4e43b478b82edd87ccd158ee78352e8d9ce86"
+    },
+    "baseline-results.json": {
+      "bytes": 3437,
+      "sha256": "210783a6797d31278f7c9c80e70930c41e30139094cf85f0925424f0f414edbf"
+    },
+    "control-artifact-index.json": {
+      "bytes": 2134,
+      "sha256": "0ec67a7387d79c4b92580bf7d880efaeb827840c877b43da88516a552252ee15"
+    },
+    "control-inputs-sha256.json": {
+      "bytes": 2796,
+      "sha256": "7bbef91f4b9e7b9eda07a34e62ada36be3babde6c9487bc088d771c77e7bb385"
+    },
+    "control-inputs.tar.gz": {
+      "bytes": 59115,
+      "sha256": "07addcb6a225c9b537b52189c3e186ff89570d526fe39e89b59f5d990ffe3ca4"
+    },
+    "control-source-main.patch": {
+      "bytes": 135691,
+      "sha256": "26af31605db9f94cd34d16c5d6a775cf7bb3e539238b4555e14a808c9a5de72d"
+    },
+    "control-source-tools.patch": {
+      "bytes": 24101,
+      "sha256": "52ced565718c7cc3320dc7b394c63358c80bd53ad13e5ec0d9096089b1246b51"
+    },
+    "evidence.tar.gz": {
+      "bytes": 2856174,
+      "sha256": "342e56dea15d7816f20f89bc0ed47a27968a06e6e8e097155efbdf77a4652a72"
+    },
+    "format-version-anchors.json": {
+      "bytes": 739,
+      "sha256": "d41029562a1fe8c7b1084b1de1093c3b5b3481041fd1e41c45002f557022aa17"
+    },
+    "replay-results.json": {
+      "bytes": 11916,
+      "sha256": "c2797082ce1cef1a6db902dcc97326201e38e06cf52ee9619a217af4aaf8c517"
+    },
+    "report-inventory.json": {
+      "bytes": 326,
+      "sha256": "15913bf8680d12e17d1ff5e81dc8e09cc3bbe67ede170037b79a2fb4fd54b0a4"
+    },
+    "supplemental-launch-audit.json": {
+      "bytes": 736,
+      "sha256": "505e869d6223f4ecf328a692d108a4ca15d4da057fa3bdd1d319346fbc8a4e26"
+    },
+    "verified-views.json": {
+      "bytes": 131017,
+      "sha256": "c333e3e7aab4e75c46a73b247d16c837522918454ae9e265bfac26945c294670"
+    },
+    "report.md": {
+      "bytes": 8318,
+      "sha256": "0a09693cd99c399e8300af85fbff978572a1beab2610067955d2caf0ca15ad92"
+    },
+    "validation-results.json": {
+      "bytes": 1138,
+      "sha256": "fe6815fe29dd6fe6f567c34d3defdd6d734283cc89eb73be2a2aaafd1fe2d725"
+    }
+  },
+  "large_artifacts": {
+    "baseline_csv": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/baseline-01-retry-1/view",
+    "original_raw": "read-only control archive at the pinned reference checkout",
+    "replay_outputs": "/home/luosichen/workspace/worktree/trace-optimization/.scratch/protobuf-all-family-batch/replay-01-final"
+  },
+  "scope": "Complete production Python baseline and collection-side replay; not new encoding or collection CPU acceptance",
+  "implementation_commit": "ac7bf277e33712fb4900866dbe8874c6e007757b",
+  "tools_gitlink": "2e107ba4910c3ad3689ff87797982306f1c67e0a"
+}

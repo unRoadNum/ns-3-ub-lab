@@ -1,0 +1,13 @@
+{
+  "kind": "supplemental audit after launch; not pre-run freeze",
+  "view_oracles_match_verified_tar": true,
+  "reconstructed_launch_driver_sha256": "11e37630094c784a0d4dcfb1c3e6d6bfa6ca81b5d4fafe7d8986c96153d909ad",
+  "measurement_helper_sha256": "36d960dc238b5fb7f410f9cefc510b02aad0833aeb4829d883715b7ad77529b9",
+  "changes_after_launch": [
+    "digest duplicate replaced by identical benchmark.digest; fixed dispatch map",
+    "new source/oracle provenance and optional budget monitoring are future driver changes"
+  ],
+  "live_guard_applied": false,
+  "static_budget_and_final_verification": "registered 16 GiB output cap / 8 GiB reserve; sampled while running and checked at verification",
+  "current_free_bytes": 276167766016
+}

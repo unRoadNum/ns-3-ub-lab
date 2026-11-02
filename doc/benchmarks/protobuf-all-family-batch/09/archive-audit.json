@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "artifact_hashes_verified": 14,
+  "archive_members": 1368,
+  "fresh_complete_view_inventories_verified": 6,
+  "streams_per_view": 736,
+  "records_per_view": 265953028,
+  "csv_bytes_per_view": 11736029548,
+  "payload_exclusions_verified": true,
+  "failed_and_superseded_histories_present": true,
+  "placeholders_absent": true,
+  "initial_audit_failure_retained": true,
+  "oracle_projection": "Same raw-to-CSV path and field projection as original full-view verifier",
+  "audit_script_sha256": "ca0073d34e51afc0d43423bfc8577327f6d1b1beb757fdf0574ef042c90239c9",
+  "scope": "Compact artifact audit after generation; no new simulation or performance sample"
+}

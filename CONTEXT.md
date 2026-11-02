@@ -978,6 +978,18 @@ _Avoid_: observability level, logging severity
 Raw emitted runtime evidence such as packet, task, port, flow-control, or congestion-control traces.
 _Avoid_: analysis result
 
+**Trace family**:
+A kind of structured raw OpenUSim evidence with a defined record schema and observation meaning, such as QueueTrace or PortTrace. One observability category can include several trace families, and one family can span many files.
+_Avoid_: observability category, individual trace file
+
+**Lossless trace encoding**:
+A representation of recorded OpenUSim evidence that preserves every logical record, its field values and presence, time precision, and existing ordering semantics. Encoding coverage across trace families is distinct from the measured space saving of each family.
+_Avoid_: trace sampling, reduced observability, aggregate-only evidence
+
+**Trace block**:
+A bounded, ordered group of logical records from one OpenUSim trace stream that shares a validation and recovery boundary. A recovered prefix excludes the first incomplete or structurally invalid block and everything after it in that stream.
+_Avoid_: individual trace record, simulation batch, whole-run recovery boundary
+
 **Readable trace view**:
 A human-readable rendering of recorded OpenUSim trace events that preserves their field meanings, event labels, time units, missing values, and existing ordering semantics. It presents the recorded evidence without adding observations or reducing it to aggregate statistics.
 _Avoid_: new trace source, parser summary, additional observation

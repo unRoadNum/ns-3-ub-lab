@@ -1,0 +1,261 @@
+{
+  "state": "historical anchors inventoried; no new family encoding validated",
+  "tools_pin": "2e107ba4910c3ad3689ff87797982306f1c67e0a",
+  "fixture_root": "scratch/ns-3-ub-tools/testdata/protobuf/schema-1-container-1",
+  "full64_streams": 736,
+  "full64_records": 265953028,
+  "families": [
+    {
+      "kind": 1,
+      "family": "Task",
+      "full64_records": 959616,
+      "anchor": {
+        "case": "local",
+        "path": "cases/local/runlog/protobuf/TaskTrace_node_0.pbtrace",
+        "records": 4,
+        "sha256": "1c7ad278e5e3cbc902d7dec4f5cd7f1eee964e929299ae79aadda7f99a694ba1",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_families.py / task callback",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 2,
+      "family": "Packet",
+      "full64_records": 4546304,
+      "anchor": {
+        "case": "local",
+        "path": "cases/local/runlog/protobuf/PacketTrace_node_0.pbtrace",
+        "records": 4,
+        "sha256": "7cdb6a13d2ef37ab81a3d00ca9a38298e9de63b1b72b76bae9cebfabd1889fda",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_families.py / packet callback",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 3,
+      "family": "Port",
+      "full64_records": 61486882,
+      "anchor": {
+        "case": "local",
+        "path": "cases/local/runlog/protobuf/PortTrace_node_0_port_0.pbtrace",
+        "records": 4,
+        "sha256": "23a866c5fbca2f56cea3cf1377655203c72a774c20c8a7fbe81fa463d8a7868f",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_families.py / port callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 4,
+      "family": "AllPacket",
+      "full64_records": 0,
+      "anchor": {
+        "case": "local",
+        "path": "cases/local/runlog/protobuf/AllPacketTrace_ACK_node_0.pbtrace",
+        "records": 1,
+        "sha256": "2a0e1f2615585a0b8705642dcd7bc52ab99f1fbe0dd99305fedca26e3cc03ffe",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_paths.py / real path callbacks and UbTracePathValuesTest",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 5,
+      "family": "Queue",
+      "full64_records": 195886882,
+      "anchor": {
+        "case": "paths",
+        "path": "cases/paths/runlog/protobuf/QueueTrace_node_7_port_0.pbtrace",
+        "records": 1,
+        "sha256": "8b98381c2d85f910e88a6e03ecfbfbc411aa581221e9c70bf9c1cd81351d70e0",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_paths.py / queue callbacks and UbTracePathValuesTest",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 6,
+      "family": "TPGPhase",
+      "full64_records": 0,
+      "anchor": {
+        "case": "paths",
+        "path": "cases/paths/runlog/protobuf/TPGPhaseTrace.pbtrace",
+        "records": 1,
+        "sha256": "4b8a59f99cb4c4d73eb0aa65cbe01775f428655c9f5f0ddb8d9e94185884915f",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_paths.py / TPG callback and UbTracePathValuesTest",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 7,
+      "family": "PFC",
+      "full64_records": 0,
+      "anchor": {
+        "case": "algorithms",
+        "path": "cases/algorithms/runlog/protobuf/PfcTrace_node_5_port_0.pbtrace",
+        "records": 1,
+        "sha256": "dcad9bd0c4f809a7091ef63dcfc1947cf3e16b8610eec2fa1840273777b1cceb",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_algorithms.py / UbAlgorithmTraceValuesTest callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 8,
+      "family": "PFC_DYNAMIC",
+      "full64_records": 0,
+      "anchor": {
+        "case": "algorithms",
+        "path": "cases/algorithms/runlog/protobuf/PfcDynamicTrace_node_5_port_0.pbtrace",
+        "records": 2,
+        "sha256": "3034e1311e8041685a64b4f9de6034c6ad6c9b0b04a2155d181aee5e89f185a2",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_algorithms.py / UbAlgorithmTraceValuesTest callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 9,
+      "family": "CBFC",
+      "full64_records": 0,
+      "anchor": {
+        "case": "algorithms",
+        "path": "cases/algorithms/runlog/protobuf/CbfcTrace_node_5_port_0.pbtrace",
+        "records": 8,
+        "sha256": "9dac790d7b1329ed90a8096ff3b6b01634ae8ea679c924ff8c86b31fb69050f3",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_algorithms.py / UbAlgorithmTraceValuesTest callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 10,
+      "family": "DCQCN_MARK",
+      "full64_records": 0,
+      "anchor": {
+        "case": "algorithms",
+        "path": "cases/algorithms/runlog/protobuf/DcqcnMarkTrace_node_5_port_0.pbtrace",
+        "records": 12,
+        "sha256": "b570c75a5dac5e6d2e8544b5f2f922745dcaa3941cc7037b6d1776663a18dc1b",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_algorithms.py / UbAlgorithmTraceValuesTest callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 11,
+      "family": "DCQCN_CNP",
+      "full64_records": 0,
+      "anchor": {
+        "case": "algorithms",
+        "path": "cases/algorithms/runlog/protobuf/DcqcnCnpTrace_node_5_tpn_9.pbtrace",
+        "records": 2,
+        "sha256": "04cf8db5e6e806322b596876b72864468ecd93f2be58135cdf041570542174b6",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_algorithms.py / UbAlgorithmTraceValuesTest callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 12,
+      "family": "DCQCN_SENDER",
+      "full64_records": 0,
+      "anchor": {
+        "case": "algorithms",
+        "path": "cases/algorithms/runlog/protobuf/DcqcnSenderTrace_node_5_tpn_9.pbtrace",
+        "records": 12,
+        "sha256": "85b450f85c8aa48a589341295a2fd17e39d5b93528832f63af33cad8c93c51af",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_algorithms.py / UbAlgorithmTraceValuesTest callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 13,
+      "family": "CAQM_ACK",
+      "full64_records": 0,
+      "anchor": {
+        "case": "algorithms",
+        "path": "cases/algorithms/runlog/protobuf/CaqmAckTrace_node_5_tpn_9.pbtrace",
+        "records": 1,
+        "sha256": "64fa260e1335622d2c0a8085e659591d14251d0d23ca0d028bd5d179643e7b91",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_algorithms.py / UbAlgorithmTraceValuesTest callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 14,
+      "family": "CAQM_SENDER",
+      "full64_records": 0,
+      "anchor": {
+        "case": "algorithms",
+        "path": "cases/algorithms/runlog/protobuf/CaqmSenderTrace_node_5_tpn_9.pbtrace",
+        "records": 1,
+        "sha256": "f6e8999bad802b93ee7d482b21149a120740c63b4555fca2419387a7b7334101",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_algorithms.py / UbAlgorithmTraceValuesTest callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 15,
+      "family": "TP_DEBUG",
+      "full64_records": 0,
+      "anchor": {
+        "case": "algorithms",
+        "path": "cases/algorithms/runlog/protobuf/TpDebugTrace_node_5_tpn_9.pbtrace",
+        "records": 1,
+        "sha256": "e0acf2525319ba6f1219e94ac41d1de0a8c69c928e198552d191cdfef8ac51ce",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_algorithms.py / UbAlgorithmTraceValuesTest callbacks",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 16,
+      "family": "Lifecycle",
+      "full64_records": 3073344,
+      "anchor": {
+        "case": "lifecycle",
+        "path": "cases/lifecycle/runlog/protobuf/LifecycleTrace_node_7.pbtrace",
+        "records": 3,
+        "sha256": "0c8db6fed35774b65c53bb6e3a27a46724ec4670d4b36d13b8bff942aa442248",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_lifecycle.py / UbLifecycleTraceValuesTest and teardown",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 17,
+      "family": "ReliableRerouting",
+      "full64_records": 0,
+      "anchor": {
+        "case": "rerouting",
+        "path": "cases/rerouting/runlog/protobuf/reliable_rerouting.pbtrace",
+        "records": 2,
+        "sha256": "d7980676806245e564f1b6e721da37e1017ffc9e10743e21f84bd2e5d03ed7ba",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_rerouting.py / LastAck/state callback fixture",
+      "new_encoding_evidence": "pending; historical anchor only"
+    },
+    {
+      "kind": 18,
+      "family": "ReliableReroutingOccupancy",
+      "full64_records": 0,
+      "anchor": {
+        "case": "rerouting",
+        "path": "cases/rerouting/runlog/protobuf/reliable_rerouting_occupancy_events.pbtrace",
+        "records": 4,
+        "sha256": "e90a4aa2cd134069fd7b67da6b4a496ba1daebed64f52260e91cda8018ab6a52",
+        "schema_sha256": "1385382e18a4caf68233f712b8df2d18a2e707cd532a864396003635cbbb594b"
+      },
+      "production_seam": "test_rerouting.py / occupancy callback fixture",
+      "new_encoding_evidence": "pending; historical anchor only"
+    }
+  ]
+}

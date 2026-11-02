@@ -56,6 +56,7 @@ class UbTraceWriterBoundedTest;
 class UbTraceWriterDescriptorLruTest;
 class UbQueueSamplerEventRetentionTest;
 class UbLifecycleRunnerTeardownTest;
+class UbPathTraceCallbacksTest;
 
 struct UbStructuredNodeConfig
 {
@@ -145,6 +146,7 @@ public:
     static void SetTraceFailureHandler(std::function<void(const UbTraceStatus&)> handler);
     static void CheckTraceStatus(const UbTraceStatus& status);
     static UbTraceFormat GetTraceFormat();
+    static bool IsBatchTraceDevelopment();
 
     void CreateTraceDir(bool prepareDirectory = true, uint32_t rank = 0, uint32_t worldSize = 1);
 
@@ -405,6 +407,7 @@ private:
     friend class ::utils::UbTraceWriterDescriptorLruTest;
     friend class ::utils::UbQueueSamplerEventRetentionTest;
     friend class ::utils::UbLifecycleRunnerTeardownTest;
+    friend class ::utils::UbPathTraceCallbacksTest;
     friend class ::UbLinkDelayOffsetTest;
 
     static ns3::Time ResolveLinkDelayWithOffset(ns3::Time baseDelay,
@@ -564,6 +567,12 @@ private:
                                                        ns3::StringValue("csv"),
                                                        ns3::MakeStringChecker());
 
+    ns3::GlobalValue g_trace_batch_development =
+        ns3::GlobalValue("UB_TRACE_BATCH_DEVELOPMENT",
+                         "Development-only batched Protobuf; unsupported families fail.",
+                         ns3::BooleanValue(false),
+                         ns3::MakeBooleanChecker());
+
     ns3::GlobalValue g_trace_preset =
     ns3::GlobalValue("UB_TRACE_PRESET",
                      "Trace category preset: minimal, balanced, detailed, or custom.",
@@ -592,7 +601,7 @@ private:
         ns3::GlobalValue("UB_TRACE_CHUNK_BYTES",
                          "Maximum unfinished trace bytes per execution owner and sink.",
                          ns3::UintegerValue(64 * 1024),
-                         ns3::MakeUintegerChecker<uint64_t>(1024));
+                         ns3::MakeUintegerChecker<uint64_t>(1));
 
     ns3::GlobalValue g_trace_owner_high_water_bytes =
         ns3::GlobalValue("UB_TRACE_OWNER_HIGH_WATER_BYTES",

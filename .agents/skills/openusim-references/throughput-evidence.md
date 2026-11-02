@@ -67,6 +67,16 @@ adds no optional Python dependency and does not change source-selection priority
 
 ## Protobuf input boundary
 
+Historical 2/2 QueueBatch and development 3/3 all18 families (Task through rerouting occupancy) expand through the same public rows and
+existing metric adapters. A 3/3 block is fully validated before its first row is visible, including
+filtered/quota reads. Recovery stops before a bad block, at most 1024 rows per block; unwritten
+buffers are outside that bound. See `doc/protobuf-batch-development.md`. The ordinary writer remains
+1/1 until final acceptance; bounded replay CPU is not whole-simulation CPU evidence.
+Task/Packet dictionaries/presence preserve the old task and packet event extraction rules. Actual
+TP/CTP/LDST callback tests compare native CSV,1/1 and development3/3 raw views, canonical output and
+both automatic reports. The statistics formulas and event selection remain unchanged in ticket03;
+normal parse still decodes and validates all selected streams.
+
 The host-cost comparison in `doc/benchmarks/protobuf-trace/` is not a simulated network-throughput
 claim: it keeps views/reports/canonical equal while measuring collection and offline costs
 separately. PB collection improves on the two primary workloads, but direct analysis is slower.
@@ -83,6 +93,14 @@ view for inspection. Auto rejects mixed raw formats; explicit selection never fi
 observations from the other format. Report preparation failure preserves existing reports;
 handled publication failure rolls back, and an unfinished marker blocks subsequent analysis.
 A complete footer or manifest proves archive completion, not line rate or task completion.
+
+The Python statistics path consumes validated field batches. Task/Packet reuse their original
+CSV metric coercion on the three actual inputs; port accumulation reuses the original endpoint
+accounting with the same float conversion and Rx-first/Tx-last subtraction. Other families still
+fully decode/validate and check footer/manifest counts. `iter_field_batches()` on a Protobuf reader
+shares the row cursor and whole-frame validators; exhausting it validates the footer, while an
+early stop stays unchecked. Export uses the same fields and original special-value formatter.
+These host-side changes do not change report units, simulated throughput or completeness rules.
 
 MPI manifests include every rank, including zero-event ranks, and each rank's exact file set.
 The reader validates `rank_N/` ownership before combining Task/Packet/Port observations through

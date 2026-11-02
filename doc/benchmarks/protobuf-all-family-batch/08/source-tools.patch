@@ -1,0 +1,335 @@
+diff --git a/README.md b/README.md
+index b777b34..b942aca 100644
+--- a/README.md
++++ b/README.md
+@@ -359,6 +359,12 @@ beside the destination and published after every selected input validates. `expo
+ records scope and completeness. Trace footers are not payload checksums or proof of task completion.
+ 
+ `trace_analysis.api.open_trace(path)` yields `TraceRecord(stream, fields)` with numeric values and None for absent fields.
++
++Protobuf readers also provide `iter_field_batches()`: each list contains validated field dictionaries
++and shares consumption with row iteration. Exhaustion checks the footer; early stop stays unchecked.
++`validate_remaining()` consumes the suffix through that same decoder. Legacy readers retain their row API.
++Statistics and CSV export use these batches while preserving all field/shape checks, report formulas,
++CSV presentation, quota-suffix validation and staged publication.
+ Use it as a context manager and exhaust it before publishing derived results; early break leaves
+ `status.state == "unchecked"`. `validate_remaining()` checks the suffix, and close never scans.
+ Legacy Task/Packet/Port CSV/text/gzip needs no protobuf installation. `TraceError` subclasses distinguish
+diff --git a/trace_analysis/api.py b/trace_analysis/api.py
+index b57af7a..750e13d 100644
+--- a/trace_analysis/api.py
++++ b/trace_analysis/api.py
+@@ -85,26 +85,31 @@ def _write_protobuf_statistics(case, traffic, stage):
+     for path, expected in files:
+         with ProtobufReader(path) as reader:
+             validate_manifest_header(reader, expected, manifest)
++            kind = reader.stream.trace_kind
+             rx, tx = PortAccumulator("Port Rx", False), PortAccumulator("Port Tx", True)
+-            for record in reader:
+-                # Reuse the historical metric coercion without staging raw CSV files.
+-                row = {
+-                    key: "" if value is None else str(value) for key, value in record.fields.items()
+-                }
+-                if record.stream.trace_kind in (1, 2):
+-                    extractor, destination = (
+-                        (extract_task_fields_csv, task_data)
+-                        if record.stream.trace_kind == 1
+-                        else (extract_packet_fields_csv, packet_data)
+-                    )
+-                    data = extractor(row)
+-                    if data:
+-                        destination.setdefault(data["task_id"], []).append(data)
+-                elif record.stream.trace_kind == 3:
+-                    rx.add(row)
+-                    tx.add(row)
++            if kind not in (1, 2, 3):
++                # Unused for metrics still means complete decoding and validation.
++                reader.validate_remaining()
++            else:
++                extractor, destination = (
++                    (extract_task_fields_csv, task_data)
++                    if kind == 1
++                    else (extract_packet_fields_csv, packet_data)
++                )
++                for fields_batch in reader.iter_field_batches():
++                    for fields in fields_batch:
++                        if kind == 3:
++                            (rx if fields['event'] == 'Port Rx' else tx).add_typed(fields)
++                        else:
++                            # Preserve the old extractors' coercion only for their
++                            # three inputs; unrelated fields never became metrics.
++                            row = {key: "" if fields[key] is None else str(fields[key])
++                                   for key in ("event", "time_ps", "task_id")}
++                            data = extractor(row)
++                            if data:
++                                destination.setdefault(data["task_id"], []).append(data)
+             validate_manifest_counts(reader, expected)
+-            if reader.stream.trace_kind == 3:
++            if kind == 3:
+                 append_port_results(
+                     ports,
+                     reader.stream.owner["node"],
+diff --git a/trace_analysis/cal_throughput.py b/trace_analysis/cal_throughput.py
+index a38a352..03f703a 100644
+--- a/trace_analysis/cal_throughput.py
++++ b/trace_analysis/cal_throughput.py
+@@ -99,6 +99,9 @@ class PortAccumulator:
+             packet_size = int(row['packet_size_bytes'])
+         except (KeyError, TypeError, ValueError):
+             return
++        self._add_values(timestamp, packet_size)
++
++    def _add_values(self, timestamp, packet_size):
+         if self.first_timestamp is None:
+             self.first_timestamp = timestamp
+             self.first_packet_size = packet_size
+@@ -106,6 +109,13 @@ class PortAccumulator:
+         self.last_packet_size = packet_size
+         self.total_packet_size += packet_size
+ 
++    def add_typed(self, fields):
++        """Ingest a validated Protobuf port row using the original CSV arithmetic."""
++        if fields['event'] != self.event_name:
++            return
++        self._add_values(float(fields['time_ps']) / 1_000_000.0,
++                         fields['packet_size_bytes'])
++
+     def result(self):
+         total_packet_size = self.total_packet_size
+         if total_packet_size > 0:
+diff --git a/trace_analysis/protobuf_reader.py b/trace_analysis/protobuf_reader.py
+index 8c74071..d3948e2 100644
+--- a/trace_analysis/protobuf_reader.py
++++ b/trace_analysis/protobuf_reader.py
+@@ -591,6 +591,7 @@ class ProtobufReader(TraceReader):
+         if length > 1024 * 1024:
+             raise TraceFormatError("Header exceeds 1 MiB", path=self.path)
+         self.classes = load_schema(locate_schema(self.path, schema_path), self.schema_hash, schema)
++        self._decode_error = _runtime()[3]
+         header = self._decode(self.classes["TraceFileHeader"], self._read(length))
+         relative = checked_relative_path(header.relative_path)
+         if relative.suffix != ".pbtrace" or relative.name != self.path.name:
+@@ -654,12 +655,11 @@ class ProtobufReader(TraceReader):
+             self.columns = tuple(LIFECYCLE_COLUMNS[name] for name in self.columns)
+ 
+     def _decode(self, cls, data):
+-        _, _, _, DecodeError = _runtime()
+         try:
+             message = cls()
+             message.ParseFromString(data)
+             return message
+-        except DecodeError as error:
++        except self._decode_error as error:
+             raise TraceFormatError(
+                 "Invalid Protobuf message",
+                 path=self.path,
+@@ -712,21 +712,47 @@ class ProtobufReader(TraceReader):
+         return normalize_record_fields(self.stream.trace_kind, fields, self.stream.owner["node"])
+ 
+     def __next__(self):
++        self._check_open()
++        try:
++            fields = next(self._queue_pending)
++        except StopIteration:
++            self._queue_pending = iter(self._next_fields_batch())
++            fields = next(self._queue_pending)
++        self.status.records_read += 1
++        return TraceRecord(self.stream, fields)
++
++    def iter_field_batches(self):
++        """Yield validated fields in order, sharing consumption with the row API.
++
++        Every yielded list is a whole frame or an already validated unread suffix.
++        Footer validation happens only when the iterator is exhausted.
++        """
++        while True:
++            self._check_open()
++            try:
++                rows = list(self._queue_pending)
++                self._queue_pending = iter(())
++                if not rows:
++                    rows = self._next_fields_batch()
++            except StopIteration:
++                return
++            self.status.records_read += len(rows)
++            yield rows
++
++    def validate_remaining(self):
++        self._check_open()
++        for _ in self.iter_field_batches():
++            pass
++        return self.status
++
++    def _next_fields_batch(self):
++        """Read one complete validated frame; logical rows count when consumed."""
+         self._check_open()
+         if self._failure is not None:
+             raise self._failure
+         if self.status.state == "complete":
+             raise StopIteration
+         try:
+-            if self.stream.schema_version == 3 or (
+-                    self.stream.trace_kind == 5 and self.stream.schema_version == 2):
+-                try:
+-                    fields = next(self._queue_pending)
+-                except StopIteration:
+-                    pass
+-                else:
+-                    self.status.records_read += 1
+-                    return TraceRecord(self.stream, fields)
+             length = self._length()
+             if length == 0:
+                 footer = self._read(24)
+@@ -780,22 +806,18 @@ class ProtobufReader(TraceReader):
+                                 for fields in expand_scalar_batch(batch, self.record_class)]
+                     else:
+                         rows = expand_port_batch(batch) if kind == 3 else expand_queue_batch(batch)
+-                self._queue_pending = iter(rows)
+                 self.payload_bytes += size
+-                self.status.records_read += 1
+-                return TraceRecord(self.stream, next(self._queue_pending))
++                return rows
+             if self.stream.trace_kind == 5 and self.stream.schema_version == 2:
+                 from .queue_batch_experiment import expand_queue_batch
+                 batch = self._decode(self.classes["QueueBatchExperiment"], self._read(size))
+-                self._queue_pending = iter(expand_queue_batch(batch))
++                rows = expand_queue_batch(batch)
+                 self.payload_bytes += size
+-                self.status.records_read += 1
+-                return TraceRecord(self.stream, next(self._queue_pending))
++                return rows
+             message = self._decode(self.record_class, self._read(size))
+             fields = self._fields(message)
+             self.payload_bytes += size
+-            self.status.records_read += 1
+-            return TraceRecord(self.stream, fields)
++            return [fields]
+         except (TraceError, OSError) as error:
+             if isinstance(error, OSError):
+                 error = TraceIoError(str(error), path=self.path, offset=self.status.bytes_read)
+@@ -808,13 +830,13 @@ class ProtobufReader(TraceReader):
+ class RecoveryReader(ProtobufReader):
+     """Read a supported stream's continuous prefix; header and I/O errors remain fatal."""
+ 
+-    def __next__(self):
++    def _next_fields_batch(self):
+         self._check_open()
+         if self.status.state == "partial":
+             raise StopIteration
+         frame_start = self.status.bytes_read
+         try:
+-            return super().__next__()
++            return super()._next_fields_batch()
+         except TraceFormatError as error:
+             self.status.state = "partial"
+             self.status.stop_offset = frame_start
+diff --git a/trace_analysis/queue_batch_experiment.py b/trace_analysis/queue_batch_experiment.py
+index 6930351..08513a0 100644
+--- a/trace_analysis/queue_batch_experiment.py
++++ b/trace_analysis/queue_batch_experiment.py
+@@ -77,6 +77,8 @@ def expand_queue_batch(batch):
+         if len(getattr(batch, name)) != sum(bool(mask & (1 << bit)) for mask in batch.presence):
+             raise TraceFormatError(f"Experimental queue dense column mismatch: {name}")
+     columns = [iter(getattr(batch, name)) for name in OPTIONALS]
++    from .protobuf_reader import validate_observations
++
+     rows = []
+     for i, mask in enumerate(batch.presence):
+         fields = dict(time_ps=times[i], event=events[i], source=sources[i], port_id=ports[i])
+@@ -87,8 +89,6 @@ def expand_queue_batch(batch):
+             }
+         )
+         # Reuse the v1 callback-shape checks rather than inventing queue semantics.
+-        from .protobuf_reader import validate_observations
+-
+         validate_observations(5, fields)
+         rows.append(fields)
+     return rows
+diff --git a/trace_analysis/trace_export.py b/trace_analysis/trace_export.py
+index df7f165..ed49cc8 100644
+--- a/trace_analysis/trace_export.py
++++ b/trace_analysis/trace_export.py
+@@ -4,6 +4,7 @@ import csv
+ import hashlib
+ import json
+ import os
++from operator import itemgetter
+ from pathlib import Path
+ import shutil
+ import tempfile
+@@ -24,6 +25,7 @@ from .trace_types import (
+     TraceSelectionError,
+     TraceOutputError,
+     UnsupportedTraceError,
++    TraceRecord,
+ )
+ 
+ 
+@@ -196,6 +198,17 @@ def _csv_fields(record):
+     }
+ 
+ 
++def _csv_row_values(stream, columns):
++    """Compile a stream's existing CSV representation in fixed column order."""
++    take = itemgetter(*columns)
++    # These frozen families contain only strings/integers/None after validation.
++    # Arrays, bools, double presentation and rerouting sentinels use the original
++    # formatter, including all quoting and missing-value rules.
++    if stream.trace_kind in (1, 2, 3, 5, 16):
++        return take
++    return lambda fields: take(_csv_fields(TraceRecord(stream, fields)))
++
++
+ def _export_trace(
+     case_path=None,
+     *,
+@@ -302,26 +315,32 @@ def _export_trace(
+             ) as file:
+                 if reader.stream != stream:
+                     raise TraceFormatError("Stream header changed after selection", path=path)
+-                writer = csv.DictWriter(file, fieldnames=reader.columns, lineterminator="\n")
+-                writer.writeheader()
+-                for record in reader:
+-                    timestamp = record.fields.get("time_ps")
+-                    if record.stream.trace_kind == 16:
+-                        timestamp = record.fields["time_ns"] * 1000
+-                    if type(timestamp) is not int:
++                writer = csv.writer(file, lineterminator="\n")
++                writer.writerow(reader.columns)
++                values = _csv_row_values(reader.stream, reader.columns)
++                time_name = "time_ns" if reader.stream.trace_kind == 16 else "time_ps"
++                unfiltered = start_ps is None and end_ps is None and max_records is None
++                for rows in reader.iter_field_batches():
++                    if any(type(fields.get(time_name)) is not int for fields in rows):
+                         raise UnsupportedTraceError(
+                             "Trace has no supported primary timestamp", path=path
+                         )
+-                    if (
+-                        (start_ps is None or timestamp >= start_ps)
+-                        and (end_ps is None or timestamp < end_ps)
+-                        and (
+-                            max_records is None
+-                            or info["records_exported"] + exported < max_records
+-                        )
+-                    ):
+-                        writer.writerow(_csv_fields(record))
+-                        exported += 1
++                    if unfiltered:
++                        writer.writerows(map(values, rows))
++                        exported += len(rows)
++                        continue
++                    for fields in rows:
++                        timestamp = fields[time_name] * (1000 if time_name == "time_ns" else 1)
++                        if (
++                            (start_ps is None or timestamp >= start_ps)
++                            and (end_ps is None or timestamp < end_ps)
++                            and (
++                                max_records is None
++                                or info["records_exported"] + exported < max_records
++                            )
++                        ):
++                            writer.writerow(values(fields))
++                            exported += 1
+                 if expected is not None:
+                     validate_manifest_counts(reader, expected)
+             if reader.status.state == "partial":

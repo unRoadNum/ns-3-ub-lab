@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Development schema/container 3/3. Historical imports remain immutable.
+syntax = "proto3";
+package openusim.trace;
+option optimize_for = LITE_RUNTIME;
+import "ub-trace-queue-experiment.proto";
+
+// Each data frame carries representation and logical count outside this message.
+// Port values are actual observations, independent of the stream header owner.
+message PortBatch {
+  sint64 first_time_ps = 1;
+  uint32 port_id = 2;
+  repeated sint64 delta_ps = 3 [packed = true];
+  repeated uint32 events = 4 [packed = true];
+  repeated uint32 packet_size_bytes = 5 [packed = true];
+  uint32 count = 6;
+}
+
+message TaskBatch {
+  sint64 first_time_ps = 1;
+  repeated sint64 delta_ps = 2 [packed = true];
+  repeated string event_dictionary = 3;
+  repeated uint32 event_id = 4 [packed = true];
+  repeated uint32 presence = 5 [packed = true];
+  repeated uint32 task_id = 6 [packed = true];
+  repeated uint32 jetty_num = 7 [packed = true];
+  repeated uint32 ta_ssn = 8 [packed = true];
+  uint32 count = 9;
+}
+
+// Presence bits follow the frozen PacketRecord optional-field order.
+message PacketBatch {
+  sint64 first_time_ps = 1;
+  repeated sint64 delta_ps = 2 [packed = true];
+  repeated string event_dictionary = 3;
+  repeated string transport_dictionary = 4;
+  repeated uint32 event_id = 5 [packed = true];
+  repeated uint32 transport_id = 6 [packed = true];
+  repeated uint32 presence = 7 [packed = true];
+  repeated uint32 task_id = 8 [packed = true];
+  repeated uint32 src_tpn = 9 [packed = true];
+  repeated uint32 dst_tpn = 10 [packed = true];
+  repeated uint32 tp_msn = 11 [packed = true];
+  repeated uint32 psn = 12 [packed = true];
+  repeated uint32 port_id = 13 [packed = true];
+  repeated uint32 src_node = 14 [packed = true];
+  repeated uint32 dst_node = 15 [packed = true];
+  repeated uint32 src_entity = 16 [packed = true];
+  repeated uint32 dst_entity = 17 [packed = true];
+  repeated uint32 vl = 18 [packed = true];
+  repeated uint32 ta_ssn = 19 [packed = true];
+  repeated uint32 out_port = 20 [packed = true];
+  repeated uint32 payload_bytes = 21 [packed = true];
+  repeated uint32 ta_opcode = 22 [packed = true];
+  repeated uint32 packet_type = 23 [packed = true];
+  repeated uint32 peer_type = 24 [packed = true];
+  repeated uint32 traversal_node = 25 [packed = true];
+  uint32 count = 26;
+}
+
+// Path lengths split ordered flat hop columns. Presence retains each endpoint.
+message AllPacketBatch {
+  sint64 first_time_ps = 1;
+  repeated sint64 delta_ps = 2 [packed = true];
+  repeated string type_dictionary = 3;
+  repeated string ack_dictionary = 4;
+  repeated uint64 packet_uid = 5 [packed = true];
+  repeated uint32 src = 6 [packed = true];
+  repeated uint32 dst = 7 [packed = true];
+  repeated uint32 type_id = 8 [packed = true];
+  repeated uint32 size_bytes = 9 [packed = true];
+  repeated uint32 task_id = 10 [packed = true];
+  repeated uint32 presence = 11 [packed = true];
+  repeated uint32 psn = 12 [packed = true];
+  repeated uint32 src_tpn = 13 [packed = true];
+  repeated uint32 dst_tpn = 14 [packed = true];
+  repeated uint32 ack_id = 15 [packed = true];
+  repeated uint32 path_length = 16 [packed = true];
+  repeated uint32 path_node = 17 [packed = true];
+  repeated uint32 hop_presence = 18 [packed = true];
+  repeated uint32 recv_port = 19 [packed = true];
+  repeated uint32 send_port = 20 [packed = true];
+  repeated sint64 recv_time_ns = 21 [packed = true];
+  repeated sint64 send_time_ns = 22 [packed = true];
+  uint32 count = 23;
+}
+
+message TpgPhaseBatch {
+  sint64 first_time_ps = 1;
+  repeated sint64 delta_ps = 2 [packed = true];
+  repeated string strategy_dictionary = 3;
+  repeated uint32 src_node = 4 [packed = true];
+  repeated uint32 dst_node = 5 [packed = true];
+  repeated uint32 task_id = 6 [packed = true];
+  repeated uint32 member_count = 7 [packed = true];
+  repeated uint32 initial_index = 8 [packed = true];
+  repeated uint32 initial_port = 9 [packed = true];
+  repeated uint32 strategy_id = 10 [packed = true];
+  repeated uint32 member_ports = 11 [packed = true];
+  uint32 count = 12;
+}
+
+// Scalar families use frozen original field numbers as explicit column keys.
+// Values: unsigned/bool as-is, sint64 as zigzag. Doubles retain raw IEEE bits.
+// Strings have their own bounded dictionary. Exactly one storage form is legal
+// for each original field type; optional values are dense according to presence.
+message ScalarColumn {
+  uint32 field_number = 1;
+  repeated uint64 values = 2 [packed = true];
+  repeated fixed64 bits = 3 [packed = true];
+  repeated string dictionary = 4;
+  repeated uint32 string_id = 5 [packed = true];
+}
+
+message ScalarBatch {
+  sint64 first_time_ps = 1;
+  repeated sint64 delta_ps = 2 [packed = true];
+  uint32 count = 3;
+  repeated uint64 presence = 4 [packed = true]; // bit = original optional field number
+  repeated ScalarColumn columns = 5;
+  sint64 first_time_ns = 6; // Lifecycle only; ps columns must be unused.
+  repeated sint64 delta_ns = 7 [packed = true];
+}

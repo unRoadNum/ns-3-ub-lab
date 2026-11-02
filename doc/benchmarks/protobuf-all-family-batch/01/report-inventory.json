@@ -1,0 +1,12 @@
+{
+  "task_statistics.csv": {
+    "bytes": 361900,
+    "allocated_bytes": 364544,
+    "sha256": "939ab24ee14da6854554ffba1fd2fcddb39f3491eb12d55f33a72814bc8f1e85"
+  },
+  "throughput.csv": {
+    "bytes": 22874,
+    "allocated_bytes": 24576,
+    "sha256": "a15f3874924d66d3398b1174ddd3ad4487761b06e91cb4fd77a02991e2dfbb18"
+  }
+}

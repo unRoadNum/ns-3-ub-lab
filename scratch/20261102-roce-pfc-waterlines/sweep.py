@@ -229,6 +229,63 @@ checkpoint_policy: continue_full_matrix。保持完整12次结果和负结果。
     engine.update_ledger(matrix)
 
 
+def prepare_ai_only():
+    """Keep the left-panel controls fixed and change only RateAi."""
+    plan = """# 固定2 µs增速间隔的RateAi单因素实验
+
+问题：在原selected-flow-throughput左图条件下，仅降低RateAi，能否减少PFC而维持吞吐和公平性？
+对照为AI400Mbps；处理为AI10/20/40/100/200Mbps；每档RngSeed1、RngRun1/2/3，共18次。对照重新运行以获得相同的pause区间/时间观测，历史对照不与新结果混合平均。
+固定ECN32/64KiB、PFC256/128KiB、CNP10µs、RateIncreaseTimer2µs、AlphaGain1/16、alpha更新5µs、HyperAiRate100Mbps、FastRecoveryLimit5、ByteCounterThreshold10MiB、InitialRate0bps（线路速率启动）。固定100Gbps四源到单接收者、单交换机、PMTU4096、每流128MiB、16个流水Write、2ms错峰、PFC quanta4096和refresh10µs、SERIAL runner及相同观测。
+预测：降低AI可降低恢复过冲，减少PFC非零更新和实际累计暂停；但过低AI可能降低吞吐或恶化公平性。原性能目标为稳定payload≥90Gbps、窗口Jain≥0.98、100µs分箱Jain p10≥0.95；选择时优先保持≥97Gbps且PFC少。反证是PFC不降，或以性能、完成数、字节完整性、丢包为代价。
+证据：每例console.log、flow.csv、summary.json；完整操作goodput、共同活跃中段60%（向内100µs对齐）的聚合吞吐/每流吞吐/Jain/p10；非零PFC更新（含refresh）、源端口优先级独立pause区间与累计时间、入口单队列峰值。每次仿真是重复单位；100µs箱不是独立重复。
+checkpoint_policy: continue_full_matrix。18次均执行并保留负结果；最多8个独立进程，各写独立目录，主线程汇总。逐例comparison_status沿用原性能目标；针对“减少PFC且近线速”的判断另在分析表中报告。
+候选若拟用于最终demo，另登记原1MiB同步四Write的三次确认；只报告完整操作goodput及完整性，不从短窗口声称稳态。
+生成入口：sweep.py prepare-ai-only；输入为原demo配置和上述显式覆盖；输出为本包cases、追加matrix、command-manifest和run-ledger。已有case跳过，结果和历史预测均不改写；错误抛出，不执行仿真。运行入口：sweep.py run --jobs=8。
+"""
+    (ROOT / "ai-only-plan.md").write_text(plan)
+    matrix = engine.read_json(ROOT / "matrix.yaml", [])
+    known = {row["case_id"] for row in matrix}
+    for ai in (10, 20, 40, 100, 200, 400):
+        for run in (1, 2, 3):
+            case_id = f"ai-only-a{ai}-r{run}"
+            if case_id in known:
+                continue
+            opts = overrides(32768, 65536, 262144, 131072)
+            opts["RateAi"] = f"{ai}Mbps"
+            engine.register("ai-only", [(case_id, "RateAi", opts)],
+                            size_mib=128, chunks=16, start_gap_ns=2000000, rng_run=run)
+            matrix = engine.read_json(ROOT / "matrix.yaml", [])
+            row = matrix[-1]
+            row.update(
+                role="control" if ai == 400 else "treatment",
+                ecn_profile="late", pfc_profile="xlarge", pfc_enabled=True,
+                kmin_bytes=32768, kmax_bytes=65536, xoff_bytes=262144, xon_bytes=131072,
+                dcqcn_profile=f"C10/T2/AI{ai}Mbps", requires_pfc_observer=True,
+                parallel_group="independent-processes",
+                fixed_controls="ECN32/64KiB; PFC256/128KiB; CNP10us; timer2us; "
+                               "alpha1/16/5us; 4x100G->100G; PMTU4096; "
+                               "128MiB/flow; 16 WRITEs; gap2ms; SERIAL; same observer",
+                prediction="Lower AI reduces PFC updates and cumulative pause while keeping "
+                           "steady >=90Gbps, Jain >=0.98 and bin Jain p10 >=0.95.",
+                reason="Smaller additive recovery steps may reduce queue overshoot.",
+                falsification_signal="No PFC reduction, impaired throughput/fairness, "
+                                     "incomplete operations/bytes, or drops.",
+            )
+            (ROOT / "matrix.yaml").write_text(json.dumps(matrix, indent=2) + "\n")
+            case_spec = REPO / row["case_dir"] / "experiment-spec.md"
+            case_spec.write_text(case_spec.read_text() +
+                                 "\n## Single-factor plan\n\nSee [ai-only-plan.md](../../ai-only-plan.md). "
+                                 f"Role: {row['role']}. Control: AI400Mbps with matching RngRun. "
+                                 f"{row['prediction']} {row['falsification_signal']}\n")
+            known.add(case_id)
+    (ROOT / "command-manifest.yaml").write_text(json.dumps([
+        {"case_id": r["case_id"], "command": r["command"], "cwd": ".", "timeout_seconds": 120}
+        for r in matrix
+    ], indent=2) + "\n")
+    engine.update_ledger(matrix)
+    print(f"registered {len(matrix)} cases")
+
+
 def plan_text():
     return """# ECN/PFC 高水线补充实验
 
@@ -237,6 +294,8 @@ def plan_text():
 ECN 档位为 baseline 16/32 KiB、late 32/64 KiB、high 64/128 KiB；PFC 档位为 large 128/64 KiB、xlarge 256/128 KiB、xxlarge 512/256 KiB、reserve 768/384 KiB。最高 XOFF 低于每 ingress queue 的 1 MiB reserve，并保留约 256 KiB 余量。ECN 观察出口 VOQ+egress，PFC 观察每个输入 ingress 总量，因此水线数值只作为相对实验因素，不能直接视作同一队列。
 
 每例保存 `flow.csv`、quick runner 输出、事件时间线和汇总 JSON。主要响应为 100 us 稳定窗口聚合吞吐、四流 Jain、100 us 分箱 Jain p10、PFC/CNP/ECN 计数、丢包和首次事件顺序。历史低水线扫描及其结果保持不变。
+
+追加的单因素RateAi实验独立登记于[ai-only-plan.md](ai-only-plan.md)，原1MiB确认见[ai-short-plan.md](ai-short-plan.md)。两组均为continue_full_matrix；主矩阵包含18次新长流，九次短流使用独立manifest和汇总，不混入长流分组。
 """
 
 
@@ -381,12 +440,14 @@ def run(jobs):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("prepare", "prepare-recovery", "prepare-refine", "prepare-length", "run"))
+    parser.add_argument("action", choices=("prepare", "prepare-recovery", "prepare-refine", "prepare-length", "prepare-ai-only", "run"))
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
-    if args.action == "prepare-length":
+    if args.action == "prepare-ai-only":
+        prepare_ai_only()
+    elif args.action == "prepare-length":
         prepare_lengths()
     elif args.action != "run":
         prepare(recovery=args.action == "prepare-recovery", refine=args.action == "prepare-refine")

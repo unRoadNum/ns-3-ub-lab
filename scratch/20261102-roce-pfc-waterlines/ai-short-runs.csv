@@ -1,0 +1,10 @@
+case_id,run,execution_status,returncode,prediction_matched,pfc_observer_valid,observer_parse_error,payload_goodput_gbps,pfc_pauses,pfc_pause_episodes,source_paused_priority_ns,peak_ingress_queue_bytes,switch_drops,successful_operations,executions,released_local_qps
+ai-short-a10-r1,1,completed,0,True,True,,97.86856136175376,80,16,712177,270270,0,4,4,8
+ai-short-a10-r2,2,completed,0,True,True,,97.86856136175376,80,16,712258,270270,0,4,4,8
+ai-short-a10-r3,3,completed,0,True,True,,97.86856136175376,80,16,712440,270270,0,4,4,8
+ai-short-a40-r1,1,completed,0,True,True,,97.86856136175376,80,16,711798,270270,0,4,4,8
+ai-short-a40-r2,2,completed,0,True,True,,97.86856136175376,80,16,711851,270270,0,4,4,8
+ai-short-a40-r3,3,completed,0,True,True,,97.86856136175376,80,16,712033,270270,0,4,4,8
+ai-short-a400-r1,1,completed,0,True,True,,97.86856136175376,80,16,712454,270270,0,4,4,8
+ai-short-a400-r2,2,completed,0,True,True,,97.86856136175376,80,16,712513,270270,0,4,4,8
+ai-short-a400-r3,3,completed,0,True,True,,97.86856136175376,80,16,712694,270270,0,4,4,8

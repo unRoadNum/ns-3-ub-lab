@@ -4,6 +4,18 @@
 
 最终选择ECN32/64 KiB、PFC256/128 KiB、CNP10 µs、增速5 µs、AI40 Mbps。可直接运行的128 MiB错峰输入在[selected-incast](selected-incast/experiment-spec.md)。135次登记运行、6次短流筛选及最终三个短流RngRun各自留存；图表包含25 Gbps线路公平份额参考。
 
+固定左图增速间隔2 µs、只降低RateAi的18次长流与9次原1MiB确认见[ai-only-analysis.md](ai-only-analysis.md)。主矩阵现共153次，新增`ai-only-flow-throughput.png/.svg`与`ai-only-response.png/.svg`；AI10的长流PFC均值为244.3次，稳定98.107 Gbps。当前5 µs/AI40 demo的暂停更少。
+
+本轮单因素实验可单独复现：
+
+```sh
+python3.12 scratch/20261102-roce-pfc-waterlines/sweep.py prepare-ai-only
+python3.12 scratch/20261102-roce-pfc-waterlines/sweep.py run --jobs=8
+python3.12 scratch/20261102-roce-pfc-waterlines/short_screen.py --ai-only
+python3.12 scratch/20261102-roce-pfc-waterlines/analyze.py
+/Users/ytxing/workspace/retrans/.venv/bin/python scratch/20261102-roce-pfc-waterlines/ai_only.py --plot
+```
+
 准备并发运行、汇总和绘图：
 
 ```sh
@@ -21,7 +33,9 @@ python3.12 scratch/20261102-roce-pfc-waterlines/analyze.py
 
 中断后恢复时，runner先从已完成的逐例summary重建汇总；未完成目录移入results/attempts后再重试，已有输出继续可查。汇总通过临时文件替换写入，单个worker异常落盘为失败并继续其他case。短流筛选超时保存部分输出，启动异常保存错误信息，均继续后续case；进程/worker错误返回非零，性能不匹配通过逐例状态判断。
 
-恢复和失败路径检查：`python3.12 -m unittest discover -s scratch/20261102-roce-pfc-waterlines -p test_recovery.py`，五项测试使用临时目录和模拟进程结果，不启动仿真。
+恢复和失败路径检查：`python3.12 -m unittest discover -s scratch/20261102-roce-pfc-waterlines -p test_recovery.py`，八项测试使用临时目录和模拟进程结果，不启动仿真；覆盖原五项恢复路径及AI短流截断observer、缺少重复和失败/缺少指标。
+
+`ai_only.py`的CSV记录各指标有效样本数、失败和缺少的RngRun。三次重复图要求每档RngRun1/2/3均成功且指标完整，数据不全时报错，CSV仍留存当前状态。`short_screen.py --ai-only`将observer解析错误写入逐例汇总，保留日志并继续后续case，整轮返回非零。
 
 `results/` 保存逐例日志、`flow.csv`、原始汇总和验证日志，按约定忽略。`all-runs.csv`、`grouped-summary.csv`、热图和逐流曲线随包保存。PORT追加独立pause区间和按优先级累计暂停ns，SWITCH追加入口单队列峰值；TIMELINE记录首次事件。非零PFC更新含refresh，暂停时间不等于应用阻塞时间。
 

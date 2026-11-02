@@ -1753,5 +1753,239 @@
     ],
     "cwd": ".",
     "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a10-r1",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a10-r1",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a10-r1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a10-r2",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a10-r2",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a10-r2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a10-r3",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a10-r3",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a10-r3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a20-r1",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a20-r1",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a20-r1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a20-r2",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a20-r2",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a20-r2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a20-r3",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a20-r3",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a20-r3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a40-r1",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a40-r1",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a40-r1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a40-r2",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a40-r2",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a40-r2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a40-r3",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a40-r3",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a40-r3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a100-r1",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a100-r1",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a100-r1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a100-r2",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a100-r2",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a100-r2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a100-r3",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a100-r3",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a100-r3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a200-r1",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a200-r1",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a200-r1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a200-r2",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a200-r2",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a200-r2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a200-r3",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a200-r3",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a200-r3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a400-r1",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a400-r1",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a400-r1/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=1"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a400-r2",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a400-r2",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a400-r2/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=2"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
+  },
+  {
+    "case_id": "ai-only-a400-r3",
+    "command": [
+      "build/scratch/ns3.44-roce-quick-example-default",
+      "--case-path=scratch/20261102-roce-pfc-waterlines/cases/ai-only-a400-r3",
+      "--flow-stats-file=scratch/20261102-roce-pfc-waterlines/results/ai-only-a400-r3/flow.csv",
+      "--flow-bin-ns=10000",
+      "--RngSeed=1",
+      "--RngRun=3"
+    ],
+    "cwd": ".",
+    "timeout_seconds": 120
   }
 ]

@@ -132,5 +132,75 @@ class RecoveryTest(unittest.TestCase):
         self.assertTrue(all(r["execution_status"] == "completed" for r in summaries[2:]))
 
 
+    def test_ai_short_truncated_observer_preserves_output_and_continues(self):
+        short = load("ai_short_test", "short_screen.py")
+        short.ROOT, short.REPO = self.root, self.root
+        short.sweep.engine.BINARY = self.root / "binary"
+        base = self.root / "scratch/20261029-roce-demos/02-incast"
+        base.mkdir(parents=True)
+        (base / "workload.txt").write_text("# test process boundary\n")
+        (self.root / "cases").mkdir()
+        reference = self.root / "reference"
+        reference.mkdir()
+        (reference / "roce.conf").write_text("SourceCount 4\n")
+        (self.root / "matrix.yaml").write_text(json.dumps([
+            dict(ecn_profile="late", pfc_profile="xlarge", run=1, case_dir="reference")]))
+        partial = "".join(
+            f"PORT index={index} frames=0 frame_bytes=0 wire_bytes=0 wire_time_ns=0 "
+            "pfc_pauses=0 rate_bps=100000000000 first_tx_ns=-1 last_tx_end_ns=-1 "
+            "pfc_pause_episodes=0 pfc_paused_priority_ns=0\n" for index in (0, 2, 4, 6))
+        partial += "SWITCH ecn_marks=1 peak_ingress_queue_bytes="
+        returns = [subprocess.TimeoutExpired(["binary"], 120, output=partial.encode())]
+        returns += [subprocess.CompletedProcess(["binary"], 0, "", "") for _ in range(8)]
+        with patch.object(short.subprocess, "run", side_effect=returns) as launch:
+            self.assertEqual(short.main(ai_only=True), 1)
+        self.assertEqual(launch.call_count, 9)
+        output = self.root / "results/ai-short"
+        summaries = json.loads((output / "summary.json").read_text())
+        self.assertEqual(len(summaries), 9)
+        self.assertFalse(summaries[0]["pfc_observer_valid"])
+        self.assertIn("ValueError", summaries[0]["observer_parse_error"])
+        self.assertIn("peak_ingress_queue_bytes=", (output / "ai-short-a10-r1.log").read_text())
+        self.assertEqual(summaries[-1]["execution_status"], "completed")
+
+
+class AiAnalysisTest(unittest.TestCase):
+    def setUp(self):
+        self.module = load("ai_analysis_test", "ai_only.py")
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.module.ROOT = pathlib.Path(self.temporary.name)
+        self.rows = [dict(case_id=f"ai-only-a{ai}-r{run}", run=run, status="success",
+                          comparison_status="matched", tuning_goal_matched=True,
+                          measurement_valid=True, steady_start_ns=100000, steady_end_ns=200000,
+                          overrides={"RateAi": f"{ai}Mbps"},
+                          **{metric: 1 for metric in self.module.METRICS})
+                     for ai in self.module.LEVELS for run in (1, 2, 3)]
+
+    def test_missing_repeat_is_reported_and_cannot_be_plotted_as_three(self):
+        self.rows.pop(1)
+        records = self.module.summarize(self.rows)
+        self.assertEqual(records[0]["runs"], 2)
+        self.assertEqual(records[0]["missing_runs"], "2")
+        self.assertEqual(records[0]["jain_n"], 2)
+        with self.assertRaisesRegex(ValueError, "AI10.*RngRun1/2/3"):
+            self.module.validate_plot_samples(self.rows)
+
+    def test_failed_or_missing_metric_is_visible_and_cannot_be_plotted_as_complete(self):
+        self.module.validate_plot_samples(self.rows)
+        self.rows[0]["status"] = "failed"
+        records = self.module.summarize(self.rows)
+        self.assertEqual(records[0]["failed_runs"], 1)
+        self.assertEqual(records[0]["jain_n"], 2)
+        with self.assertRaisesRegex(ValueError, "failed or invalid measurement"):
+            self.module.validate_plot_samples(self.rows)
+        self.rows[0]["status"] = "success"
+        self.rows[0].pop("jain")
+        records = self.module.summarize(self.rows)
+        self.assertEqual(records[0]["jain_n"], 2)
+        with self.assertRaisesRegex(ValueError, "missing/nonfinite jain"):
+            self.module.validate_plot_samples(self.rows)
+
+
 if __name__ == "__main__":
     unittest.main()

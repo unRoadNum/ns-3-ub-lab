@@ -1,0 +1,73 @@
+{
+  "build": {
+    "command": [
+      "python3.12",
+      "./ns3",
+      "build",
+      "-j2"
+    ],
+    "returncode": 0,
+    "status": "PASS"
+  },
+  "tests": {
+    "command": [
+      "python3.12",
+      "./test.py",
+      "--no-build",
+      "--jobs=1"
+    ],
+    "returncode": 1,
+    "suites": 185,
+    "passed": 183,
+    "failures": [
+      {
+        "suite": "unified-bus-examples",
+        "result": "FAIL",
+        "failed_cases": [
+          {
+            "name": "UnifiedBus - canonical output matches local, MTP, MPI, and hybrid DAG runs",
+            "messages": [
+              "local and MPI canonical output bytes should match"
+            ]
+          }
+        ]
+      },
+      {
+        "suite": "pcap-file",
+        "result": "FAIL",
+        "failed_cases": [
+          {
+            "name": "Check to see that PcapFile can read out a known good pcap file",
+            "messages": [
+              "Open (/home/luosichen/workspace/worktree/trace-optimization/src/network/test/known.pcap, 'std::ios::in') returns error"
+            ]
+          }
+        ]
+      }
+    ],
+    "interpretation": "Both match previously recorded broader checks in doc/protobuf-trace-acceptance.md; not classified PASS."
+  },
+  "source_whitespace": {
+    "status": "PASS",
+    "scope": "source/docs excluding archived **/*.patch, which preserve literal patch context bytes"
+  },
+  "logs": {
+    "full-build.log": {
+      "bytes": 44715,
+      "sha256": "0d86520043bdf5dbbda9853d111bf3db11320ea4ee5c4887418a773cf7164181"
+    },
+    "full-tests.log": {
+      "bytes": 10314,
+      "sha256": "8c2648b06ac8d05f9bddb36f0799c30c8ac4b27309befdccdca23527a9d2e9de"
+    },
+    "full-tests.xml": {
+      "bytes": 415456,
+      "sha256": "b25eed9d66e63ee5cd15753eaa9f8ad39dc12e59107c1076aac8ed500910b1af"
+    }
+  },
+  "archive": {
+    "name": "validation-evidence.tar.gz",
+    "bytes": 38321,
+    "sha256": "964fdabb0be9fa1dfa5797b93855f2b1a1be8f4ab3094519a4001ff5e59ffe00"
+  }
+}

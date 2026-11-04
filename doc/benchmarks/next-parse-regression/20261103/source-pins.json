@@ -1,0 +1,8 @@
+{
+  "baseline": "3d84745b20dd5ebbc63bb278bf7b30475176cb99",
+  "candidate": "4f053ef9fc8b14ff723ce1dc1d2db90b32440774",
+  "baseline_tools": "0fec3aedb7fe778b8282a5a1257a262a80d3029d",
+  "candidate_tools": "a8eb060794baa92c5b42fabe728b2c2303bedd83",
+  "baseline_ref": "gitcode/next (freshly fetched)",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]"
+}

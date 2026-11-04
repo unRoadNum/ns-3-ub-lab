@@ -76,3 +76,41 @@ The helper keeps a source snapshot per invocation. Do not rebuild during a prepa
 The [recorded experiment](../../doc/benchmarks/protobuf-trace/README.md) includes all 48 rows,
 the sealed plan, inputs, measurements, content hashes and limitations. Summarizer regression checks:
 `python3.12 -m unittest discover -s tests/protobuf_trace -p test_benchmark_summary.py -v`.
+
+## Byte-exact parse regression against next
+
+`next_parse_regression.py` runs fresh production simulations and automatic analysis against an
+independently built next revision with its matching tools. It compares the entire output file
+set and streams the original bytes directly, without sorting rows, rounding numbers or changing
+line endings. A mismatch records the filename and first differing byte offset. Missing/extra
+files, incomplete task reports and process failures also fail the regression.
+
+Prepare frozen copies of both executables and their ns-3/Protobuf shared libraries in separate
+directories, and archive each revision's tools. The two small cases cover current CSV,
+Protobuf 1/1 and development batched Protobuf against next CSV. An optional large reference adds
+the original 64-host Packet and Packet+Port+Queue blocks, next CSV against current batched PB.
+The helper queries both runtime catalogs, writes full resolved configurations, verifies shared
+attributes and physical input bytes, and seals the manifest, binaries, tools and case inputs.
+Builds and runs are serial; run refuses changed sealed files or an existing execution attempt.
+
+```sh
+python3.12 tests/protobuf_trace/next_parse_regression.py self-test
+python3.12 tests/protobuf_trace/next_parse_regression.py prepare \
+  --package scratch/NEW-next-parse-regression \
+  --next-source /absolute/next-source --next-program /absolute/frozen-next/ns3.44-ub-quick-example \
+  --next-tools /absolute/next-tools \
+  --current-source "$PWD" --current-program /absolute/frozen-current/ns3.44-ub-quick-example \
+  --current-tools /absolute/current-tools \
+  --large-case /absolute/existing-64host-case
+python3.12 tests/protobuf_trace/next_parse_regression.py run \
+  --package scratch/NEW-next-parse-regression
+```
+
+The self-test verifies byte mutations, numeric formatting, row order, line endings, truncation,
+missing/extra files and empty controls are rejected. `results.json`, `report.md`, per-comparison
+inventories, logs and the ledger retain successful, mismatched, failed and unrun cases. The
+regression checks the two production parse reports; it does not claim raw-format byte equality
+or performance improvements.
+
+The [recorded next regression](../../doc/benchmarks/next-parse-regression/20261103/report.md)
+preserves eight successful comparisons and the fresh merge build/test results.

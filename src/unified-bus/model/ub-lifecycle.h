@@ -69,6 +69,8 @@ enum class UbLifecycleControlOperation : uint8_t
     ROL_BIND,
     ROL_BIND_RESULT,
     ROL_UNBIND,
+    ROL_RELEASE_RESULTS,
+    ROL_ABANDON_ORDER,
 };
 
 struct UbLifecycleResourceIdentity

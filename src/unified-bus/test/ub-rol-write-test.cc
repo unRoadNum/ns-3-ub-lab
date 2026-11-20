@@ -549,6 +549,304 @@ class RolOrderSuite : public TestSuite
 };
 static RolOrderSuite g_order;
 
+class RolReplayTest : public TestCase
+{
+  public:
+    RolReplayTest() : TestCase("lost ROL results retry after data ACK and retire while idle") {}
+  private:
+    int OnWire(Ptr<Packet> packet, uint32_t, uint32_t, Ptr<UbPort> port)
+    {
+        auto copy = packet->Copy();
+        UbDatalinkPacketHeader dl;
+        copy->RemoveHeader(dl);
+        if (dl.GetConfig() == static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_IPV4))
+        {
+            UbIpBasedNetworkHeader network;
+            Ipv4Header ip;
+            UdpHeader udp;
+            UbTransportHeader tp;
+            copy->RemoveHeader(network);
+            copy->RemoveHeader(ip);
+            copy->RemoveHeader(udp);
+            copy->PeekHeader(tp);
+            UbFlowTag flow;
+            packet->PeekPacketTag(flow);
+            const auto id = flow.GetFlowId();
+            if (tp.GetRspSt() == 5)
+            {
+                ++m_results[id];
+                if ((id == 60 || id == 62) && m_results[id] == 1)
+                {
+                    Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+                    return 0;
+                }
+                if (id == 63 || id == 65)
+                {
+                    m_late = copy;
+                    Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+                    return 0;
+                }
+            }
+            else if (tp.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA) &&
+                     tp.GetLastPacket())
+                ++m_ends[id];
+        }
+        port->TransmitPacket(packet, Time(0));
+        return 0;
+    }
+    void Complete(UbWqeCompletion completion) { m_outcomes[completion.wqeId].push_back(completion); }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        auto topo = BuildLocalTpTopology();
+        InstallStaticTpPair(topo);
+        auto sender = topo.sender->GetObject<UbController>();
+        auto receiver = topo.receiver->GetObject<UbController>();
+        auto txTp = sender->GetTransportChannelManager()->GetTp(101);
+        auto rxTp = receiver->GetTransportChannelManager()->GetTp(202);
+        txTp->SetAttribute("RolResultTimeout", TimeValue(MicroSeconds(100)));
+        txTp->SetAttribute("MaxRetransAttempts", UintegerValue(3));
+        // Start just before 24-bit wire PSN wrap. B cumulatively confirms from the new epoch.
+        const uint64_t first = (uint64_t{1} << 24) - 1;
+        txTp->SetPsnSndUnaForTest(first);
+        txTp->SetPsnSndNxtForTest(first);
+        txTp->UpdatePsnCnt(first);
+        rxTp->SetPsnRecvNxtForTest(first);
+        auto wire = MakeCallback(&RolReplayTest::OnWire, this);
+        topo.senderPort->SetFaultCallBack(wire);
+        topo.receiverPort->SetFaultCallBack(wire);
+        auto src = topo.sender->GetId();
+        auto dst = topo.receiver->GetId();
+        auto function = sender->GetUbFunction();
+        for (auto id : {1u, 2u})
+        {
+            function->CreateJetty(src, dst, id, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(src, dst, id, false, {101}),
+                                  true, "bind");
+            function->GetJetty(id)->SetWqeCompletionCallback(MakeCallback(&RolReplayTest::Complete, this));
+        }
+        receiver->GetUbTransaction()->SetTargetExecutor(UbTargetExecutor(
+            [this](Ptr<const UbWqeSegment> segment, const UbTransactionRule&, UbTargetCompletion done) {
+                auto id = segment->GetTaskId();
+                ++m_executions[id];
+                UbWorkExecutionResult result;
+                if (id == 62)
+                    result.protocolStatus = UbTransactionProtocolStatus::UNRECOVERABLE;
+                Simulator::Schedule(id == 60 ? MicroSeconds(150) : Time(0), [done, result] { done(result); });
+            }));
+        auto send = [&](uint32_t jetty, uint32_t id) {
+            auto wqe = function->CreateWqe(src, dst, 64, id, UbTransactionOpcode::WRITE);
+            NS_TEST_EXPECT_MSG_EQ((function->SubmitWqe(wqe, jetty).status ==
+                                   UbWqeSubmissionStatus::ACCEPTED), true, "admitted");
+        };
+        send(1, 60);
+        send(2, 61);
+        Simulator::Schedule(MicroSeconds(50), [&, this] {
+            NS_TEST_EXPECT_MSG_EQ(txTp->GetPsnSndUnaForTest(), txTp->GetPsnSndNxtForTest(),
+                                 "B frees transport window while A awaits result");
+            NS_TEST_EXPECT_MSG_EQ(m_outcomes[60].empty(), true, "A still outstanding");
+        });
+        Simulator::Schedule(MicroSeconds(300), [&] { send(2, 62); });
+        Simulator::Schedule(MicroSeconds(500), [&] { send(1, 63); });
+        Simulator::Schedule(MilliSeconds(2), [&, this] {
+            NS_TEST_ASSERT_MSG_NE(m_late, nullptr, "real delayed response");
+            NS_TEST_EXPECT_MSG_EQ(txTp->GetPsnSndUnaForTest(), txTp->GetPsnSndNxtForTest(),
+                                  "last permanently lost response leaves no outstanding data");
+            NS_TEST_EXPECT_MSG_EQ(rxTp->GetRolReplayCount(), 0u, "timeout releases last cached result");
+            txTp->RecvTpAck(m_late->Copy());
+            send(2, 64);
+        });
+        Simulator::Schedule(MilliSeconds(3), [&] { send(1, 65); });
+        Simulator::Schedule(MilliSeconds(3) + MicroSeconds(50), [&, this] {
+            NS_TEST_ASSERT_MSG_EQ(m_results[65], 1u, "waiting for the lost result");
+            function->DestroyJetty(1, UbDestroyReason::ERROR);
+            txTp->RecvTpAck(m_late->Copy());
+            send(2, 66);
+        });
+        Simulator::Stop(MilliSeconds(100));
+        Simulator::Run();
+        for (auto id : {60u, 61u, 62u, 63u, 64u, 65u, 66u})
+        {
+            NS_TEST_EXPECT_MSG_EQ(m_executions[id], 1u, "one target execution task " << id);
+            NS_TEST_ASSERT_MSG_EQ(m_outcomes[id].size(), 1u, "one sender terminal task " << id);
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[id][0].outcome == UbWorkOutcome::FAILED),
+                                  (id == 62 || id == 63 || id == 65), "terminal result");
+        }
+        NS_TEST_EXPECT_MSG_EQ((m_outcomes[62][0].reason == UbWqeFailureReason::TARGET_UNRECOVERABLE),
+                              true, "target failure reason");
+        NS_TEST_EXPECT_MSG_EQ((m_outcomes[63][0].reason ==
+                              UbWqeFailureReason::RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN),
+                              true, "timeout reports unknown remote state");
+        NS_TEST_EXPECT_MSG_EQ(m_ends[60], 3u, "duplicates during and after execution");
+        NS_TEST_EXPECT_MSG_EQ(m_results[60], 2u, "successful result replayed");
+        NS_TEST_EXPECT_MSG_EQ(m_results[62], 2u, "error result replayed");
+        NS_TEST_EXPECT_MSG_EQ(m_ends[65], 1u, "destroy cancelled replay timer");
+        NS_TEST_EXPECT_MSG_EQ(m_results[63], 4u, "finite retry budget");
+        NS_TEST_EXPECT_MSG_EQ(sender->GetUbTransaction()->GetResidentSegmentCount(), 0u, "idle sender");
+        NS_TEST_EXPECT_MSG_EQ(txTp->GetRolOutstandingCount(), 0u, "no result timers");
+        NS_TEST_EXPECT_MSG_EQ(rxTp->GetRolReplayCount(), 0u, "target cache retired at idle");
+        Simulator::Destroy();
+        Config::Reset();
+    }
+    Ptr<Packet> m_late;
+    std::map<uint32_t, uint32_t> m_results, m_ends, m_executions;
+    std::map<uint32_t, std::vector<UbWqeCompletion>> m_outcomes;
+};
+class RolCapacityTest : public TestCase
+{
+  public:
+    RolCapacityTest() : TestCase("ROL result retention is bounded under sustained writes") {}
+  private:
+    void Sample(Ptr<Packet>)
+    {
+        m_peakSender = std::max(m_peakSender, m_tx->GetRolOutstandingCount());
+        m_peakTarget = std::max(m_peakTarget, m_rx->GetRolReplayCount());
+    }
+    void Complete(UbWqeCompletion c)
+    {
+        NS_TEST_EXPECT_MSG_EQ((c.outcome == UbWorkOutcome::COMPLETED), true, "all succeed");
+        m_completed.insert(c.wqeId);
+    }
+    void DoRun() override
+    {
+        auto topo = BuildLocalTpTopology();
+        InstallStaticTpPair(topo);
+        auto sender = topo.sender->GetObject<UbController>();
+        auto target = topo.receiver->GetObject<UbController>();
+        m_tx = sender->GetTransportChannelManager()->GetTp(101);
+        m_rx = target->GetTransportChannelManager()->GetTp(202);
+        m_tx->SetMaxQueueSizeForTest(2);
+        auto observe = MakeCallback(&RolCapacityTest::Sample, this);
+        topo.senderPort->TraceConnectWithoutContext("PktRcvNotify", observe);
+        topo.receiverPort->TraceConnectWithoutContext("PktRcvNotify", observe);
+        auto s = topo.sender->GetId(), d = topo.receiver->GetId();
+        auto function = sender->GetUbFunction();
+        function->CreateJetty(s, d, 1, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+        NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(s, d, 1, false, {101}), true, "bind");
+        function->GetJetty(1)->SetWqeCompletionCallback(MakeCallback(&RolCapacityTest::Complete, this));
+        target->GetUbTransaction()->SetTargetExecutor(UbTargetExecutor(
+            [this](Ptr<const UbWqeSegment> req, const UbTransactionRule&, UbTargetCompletion done) {
+                ++m_runs[req->GetTaskId()];
+                Simulator::Schedule(req->GetTaskId() % 2 ? MicroSeconds(20) : Time(0),
+                                    [done] { done(UbWorkExecutionResult{}); });
+            }));
+        for (uint32_t id = 1; id <= 12; ++id)
+        {
+            auto wqe = function->CreateWqe(s, d, 64, id, UbTransactionOpcode::WRITE);
+            NS_TEST_ASSERT_MSG_EQ((function->SubmitWqe(wqe, 1).status == UbWqeSubmissionStatus::ACCEPTED),
+                                  true, "all WQEs accepted");
+        }
+        Simulator::Stop(MilliSeconds(10));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(m_completed.size(), 12u, "more completions than capacity");
+        for (uint32_t id = 1; id <= 12; ++id)
+            NS_TEST_EXPECT_MSG_EQ(m_runs[id], 1u, "each executed once");
+        NS_TEST_EXPECT_MSG_EQ(m_peakSender, 2u, "two concurrent waits");
+        NS_TEST_EXPECT_MSG_EQ((m_peakTarget <= 2 && m_peakTarget > 0), true, "bounded peer replay");
+        NS_TEST_EXPECT_MSG_EQ(m_rx->GetRolReplayCount(), 0u, "idle peer reclaimed last result");
+        m_rx = m_tx = nullptr;
+        Simulator::Destroy();
+    }
+    Ptr<UbTransportChannel> m_tx, m_rx;
+    size_t m_peakSender{}, m_peakTarget{};
+    std::set<uint32_t> m_completed;
+    std::map<uint32_t, uint32_t> m_runs;
+};
+
+class RolRetireTest : public TestCase
+{
+  public:
+    explicit RolRetireTest(bool beforeDelivery)
+        : TestCase(beforeDelivery ? "retirement before delayed target delivery" :
+                                   "retirement while target execution is outstanding"), m_before(beforeDelivery) {}
+  private:
+    void Complete(UbWqeCompletion c) { m_outcomes[c.wqeId].push_back(c.outcome); }
+    void DoRun() override
+    {
+        auto topo = BuildLocalTpTopology();
+        InstallStaticTpPair(topo);
+        auto sender = topo.sender->GetObject<UbController>();
+        auto receiver = topo.receiver->GetObject<UbController>();
+        auto tx = sender->GetTransportChannelManager()->GetTp(101);
+        auto rx = receiver->GetTransportChannelManager()->GetTp(202);
+        auto function = sender->GetUbFunction();
+        auto s = topo.sender->GetId(), d = topo.receiver->GetId();
+        auto create = [&](uint32_t jetty) {
+            function->CreateJetty(s, d, jetty, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(s,d,jetty,false,{101}), true, "bind");
+            function->GetJetty(jetty)->SetWqeCompletionCallback(MakeCallback(&RolRetireTest::Complete, this));
+        };
+        auto submit = [&](uint32_t jetty, uint32_t id) {
+            auto wqe = function->CreateWqe(s, d, 64, id, UbTransactionOpcode::WRITE);
+            NS_TEST_ASSERT_MSG_EQ((function->SubmitWqe(wqe, jetty).status == UbWqeSubmissionStatus::ACCEPTED),
+                                  true, "submit");
+        };
+        create(1);
+        create(2);
+        receiver->GetUbTransaction()->SetTargetExecutionDelay(m_before ? MicroSeconds(50) : Time(0));
+        receiver->GetUbTransaction()->SetTargetExecutor(UbTargetExecutor(
+            [this](Ptr<const UbWqeSegment> req, const UbTransactionRule&, UbTargetCompletion done) {
+                ++m_runs[req->GetTaskId()];
+                Simulator::Schedule(req->GetTaskId() == 70 ? MicroSeconds(100) : Time(0),
+                                    [done] { done(UbWorkExecutionResult{}); });
+            }));
+        submit(1, 70);
+        submit(2, 71);
+        Simulator::Schedule(MicroSeconds(10), [&] {
+            auto status = function->DestroyJetty(1, UbDestroyReason::ERROR);
+            NS_TEST_ASSERT_MSG_EQ((status == UbDestroyStatus::COMPLETED), true, "abort old generation");
+            create(1);
+            submit(1, 72);
+        });
+        Simulator::Schedule(MicroSeconds(25), [&] {
+            // Graceful TP drain preserves accepted sibling operations.
+            sender->GetTransportChannelManager()->DestroyTp(101, UbDestroyReason::EXPLICIT);
+        });
+        Simulator::Schedule(MicroSeconds(200), [&] {
+            function->DestroyJetty(1);
+            function->DestroyJetty(2);
+            sender->GetTransportChannelManager()->NotifyStateChanged(101);
+        });
+        Simulator::Schedule(MicroSeconds(250), [&] {
+            receiver->GetTransportChannelManager()->DestroyTp(202, UbDestroyReason::EXPLICIT);
+            NS_TEST_ASSERT_MSG_EQ(sender->GetTransportChannelManager()->Contains(101), false, "old TP drained");
+            NS_TEST_ASSERT_MSG_EQ(receiver->GetTransportChannelManager()->Contains(202), false, "peer TP drained");
+            InstallStaticTpPair(topo);
+            create(1);
+            submit(1, 73);
+        });
+        Simulator::Stop(MilliSeconds(10));
+        Simulator::Run();
+        for (auto id : {70u, 71u, 72u, 73u})
+        {
+            NS_TEST_ASSERT_MSG_EQ(m_outcomes[id].size(), 1u, "one terminal");
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[id][0] == UbWorkOutcome::FAILED), (id == 70), "outcome");
+            NS_TEST_EXPECT_MSG_EQ(m_runs[id], (id == 70 && m_before ? 0u : 1u), "generation-safe delivery");
+        }
+        NS_TEST_EXPECT_MSG_EQ(tx->GetRolOutstandingCount(), 0u, "timers retired");
+        NS_TEST_EXPECT_MSG_EQ(rx->GetRolReplayCount(), 0u, "results retired");
+        NS_TEST_EXPECT_MSG_NE(sender->GetTransportChannelManager()->GetTp(101), tx, "same number, new TP");
+        Simulator::Destroy();
+    }
+    bool m_before;
+    std::map<uint32_t,uint32_t> m_runs;
+    std::map<uint32_t,std::vector<UbWorkOutcome>> m_outcomes;
+};
+
+class RolReplaySuite : public TestSuite
+{
+  public:
+    RolReplaySuite() : TestSuite("unified-bus-rol-replay", Type::UNIT)
+    {
+        AddTestCase(new RolReplayTest, TestCase::Duration::QUICK);
+        AddTestCase(new RolCapacityTest, TestCase::Duration::QUICK);
+        AddTestCase(new RolRetireTest(false), TestCase::Duration::QUICK);
+        AddTestCase(new RolRetireTest(true), TestCase::Duration::QUICK);
+    }
+};
+static RolReplaySuite g_replay;
+
 static RolBindingSuite g_binding;
 static WriteConfirmationSuite g_controls(true), g_rol(false);
 } // namespace

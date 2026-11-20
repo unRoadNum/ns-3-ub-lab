@@ -200,6 +200,7 @@ public:
         std::optional<UbAckTransactionHeader> ackTransactionHeader;
         UbMAExtTah maExtHeader;
         UbFlowTag flowTag;
+        std::optional<UbCongestionExtTph> rolCongestion;
         std::optional<UbRolWriteContextTag> rolContext;
         bool hasTransactionCorrelation{false};
         UbTransactionCorrelationIdentity transactionCorrelation;
@@ -240,6 +241,15 @@ public:
     * @return True if queue is at maximum capacity
     */
     bool IsWqeSegmentLimited() const;
+    size_t GetRolOutstandingCount() const { return m_pendingRolResults.size(); }
+    size_t GetRolReplayCount() const { return m_rolReplay.size(); }
+    bool IsLiveRolRequester(const UbLifecycleResourceIdentity& identity) const
+    {
+        auto it = m_rolRequesters.find(identity.localId);
+        return it != m_rolRequesters.end() && it->second.identity == identity;
+    }
+    void AbandonRolSubmission(const UbLifecycleResourceIdentity& requester, uint64_t submission);
+    void ReleaseRolResults(uint64_t peerGeneration, uint64_t through, uint64_t abandoned = 0);
     bool HasRolRequester(uint32_t rcid) const { return m_rolRequesters.contains(rcid); }
     bool BindRolRequester(const UbLifecycleResourceIdentity& requester, uint64_t sourceGeneration);
     void UnbindRolRequester(const UbLifecycleResourceIdentity& requester);
@@ -565,6 +575,7 @@ private:
         uint32_t remoteTokenId{0};
         uint32_t payloadBytes{0};
         uint32_t taskId{0};
+        std::optional<UbRolWriteContextTag> rolContext;
         bool hasTransactionCorrelation{false};
         UbTransactionCorrelationIdentity transactionCorrelation;
         Ptr<const Packet> explicitPayload;
@@ -621,7 +632,31 @@ private:
     };
     std::map<uint32_t, RolRequester> m_rolRequesters;
     void FinishRolOrder(uint32_t rcid, uint64_t submission, bool failed);
-    std::map<uint64_t, Ptr<UbWqeSegment>> m_pendingRolResults;
+    struct RolResultWait
+    {
+        Ptr<UbWqeSegment> segment;
+        std::optional<UbGbnPacketDescriptor> last;
+        EventId timer;
+        uint16_t retries{0};
+    };
+    struct RolCachedResult
+    {
+        ReceivedDataPacketContext last;
+        uint8_t info;
+    };
+    Time m_rolResultTimeout;
+    uint64_t m_rolIssued{0};
+    uint64_t m_rolReleased{0};
+    uint64_t m_rolPeerGeneration{0};
+    uint64_t m_rolPeerReleased{0};
+    std::set<uint64_t> m_rolRetired;
+    std::map<uint64_t, RolResultWait> m_pendingRolResults;
+    std::map<uint64_t, RolCachedResult> m_rolReplay;
+    std::deque<uint64_t> m_rolRetries;
+    void ArmRolTimer(uint64_t sequence);
+    void RetryRolResult(uint64_t sequence);
+    void RetireRolSlice(uint64_t sequence, bool abandoned = false);
+    void SendRolResult(const ReceivedDataPacketContext& last, uint8_t info);
     std::map<uint64_t, ReceivedDataPacketContext> m_rolLastPackets;
     Ptr<UbWqeSegment> MatchRolResult(const TransportResponseContext& ctx) const;
     void DeliverRolWrite(Ptr<UbWqeSegment> request);

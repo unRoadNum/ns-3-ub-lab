@@ -1698,6 +1698,7 @@ UbJetty::ApplyWqeTerminal(uint32_t wqeId, UbWorkOutcome outcome)
     NS_ABORT_MSG_IF(it == m_wqeVector.end(),
                     "Transaction outcome references an unknown or terminal WQE");
     Ptr<UbJetty> keepAlive(this);
+    const auto reason = (*it)->GetFailureReason();
     m_wqeVector.erase(it);
     if (m_transaction != nullptr)
     {
@@ -1705,7 +1706,7 @@ UbJetty::ApplyWqeTerminal(uint32_t wqeId, UbWorkOutcome outcome)
     }
     if (!m_wqeCompletionCallback.IsNull())
     {
-        m_wqeCompletionCallback({m_jettyNum, wqeId, outcome});
+        m_wqeCompletionCallback({m_jettyNum, wqeId, outcome, reason});
     }
     if (outcome == UbWorkOutcome::COMPLETED && !m_completionObserver.IsNull())
     {

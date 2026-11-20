@@ -909,7 +909,9 @@ UbParallelLifecycleAdapter::Apply(const UbLifecycleControlRecord& record)
 {
     if (record.operation == UbLifecycleControlOperation::ROL_BIND ||
         record.operation == UbLifecycleControlOperation::ROL_BIND_RESULT ||
-        record.operation == UbLifecycleControlOperation::ROL_UNBIND)
+        record.operation == UbLifecycleControlOperation::ROL_UNBIND ||
+        record.operation == UbLifecycleControlOperation::ROL_RELEASE_RESULTS ||
+        record.operation == UbLifecycleControlOperation::ROL_ABANDON_ORDER)
     {
         auto controller = NodeList::GetNode(record.targetNodeId)->GetObject<UbController>();
         return controller && controller->GetUbTransaction() &&

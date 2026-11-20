@@ -31,3 +31,11 @@ release 模块和测试 runner 构建成功；unified-bus-rol-write、unified-bu
 共享 TP 的三切片 RO 和两笔后继 SO：B 已在 1,815 ns 到达，A 的最后一次写入在 101,809 ns 完成。红测中 B 在 1,815 ns 已向上递交；修复后在 101,809 ns 递交。B 的包和 A 的后续切片交错。另一笔 RO、同 Jetty 的 NO 及独立 Jetty 的 SO 都在 A 完成前进入写入逻辑。注入明确错误时，两个受阻 SO 各失败一次，目标写入次数均为零。
 
 unified-bus-rol-order、unified-bus-rol-write、unified-bus-transaction-urma、unified-bus-jetty-inflight、unified-bus-rtp-resolution 均通过。复核了序号在提交时分配、普通与重传共用描述符、执行反馈推进完整前序、注册撤销时释放顺序状态。时间单位及实际命令见本地 evidence/04/ 下的 red.log 和逐套日志。
+
+## 05 恢复丢失结果，并使超时与资源退役安全
+
+实现提交 `cfbf0effa`。
+
+发送 TP 为每个已接纳的 ROL 切片保留 64 位结果序号、原末包描述符及结果等待事件。数据 ACK 释放 PSN 窗口后，结果重试仍可经原 TP 发原末包。默认等待 2 ms，每个切片独立复用 MaxRetransAttempts；目标明确错误与重试耗尽分别写入 WQE 的 TARGET_UNRECOVERABLE 和 RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN。发送端只在精确匹配结果或显式放弃后发布连续释放前缀，空闲时也通知目标；新请求携带该前缀。每个 TP 未释放的结果序号跨度最多为 DefaultMaxWqeSegNum。通过前缀回收、数据去重及完整代次检查，已确认旧包不会复写目标。
+
+串行通过 rol-replay、rol-order、rol-write、rol-binding、write-confirmation-controls、transport-retrans、modulo-sequence-regression、tp-teardown、jetty-inflight（同一 unified-bus- 前缀）。注入丢包后实际观察到一次执行、成功及错误结果各发两次，持续丢时共四次应答、一次超时终态；空闲时数据窗口、结果等待和目标缓存均排空。另验末包在执行中重复、24 位 PSN 回绕、容量 2 连续执行 12 笔、等待重放时销毁、目标进入前后销毁及同号 Jetty/TP 重建。异步执行已开始时，旧回调不会影响新代。初版丢包测试遗漏端口完成通知，修正注入器后重跑通过。构建与逐套件输出见 `.scratch/issue36-rol-write/evidence/05/`。本票为单进程实测。

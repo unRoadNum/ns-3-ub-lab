@@ -59,6 +59,7 @@ namespace ns3 {
         uint32_t jettyNum{0};
         uint32_t wqeId{0};
         UbWorkOutcome outcome{UbWorkOutcome::COMPLETED};
+        UbWqeFailureReason reason{UbWqeFailureReason::NONE};
     };
 
     struct UbJettyStorageSnapshot

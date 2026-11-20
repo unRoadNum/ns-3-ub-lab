@@ -383,6 +383,7 @@ namespace ns3 {
         void WqeFinish(uint32_t jettyNum,
                        Ptr<UbWqe> wqe,
                        UbWorkOutcome outcome = UbWorkOutcome::COMPLETED);
+        void FailRolWrite(Ptr<UbWqeSegment> segment, UbWqeFailureReason reason);
         void CompleteWqeOperation(uint32_t jettyNum,
                                   uint32_t wqeId,
                                   UbWorkOutcome outcome);

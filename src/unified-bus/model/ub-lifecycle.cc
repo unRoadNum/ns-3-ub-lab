@@ -7,6 +7,7 @@
 #include "ns3/simulator.h"
 #include "ns3/ub-lifecycle-trace.h"
 #include "ns3/ub-tp-connection-manager.h"
+#include "ns3/ub-controller.h"
 
 #ifdef NS3_MPI
 #include "ns3/mpi-interface.h"
@@ -906,6 +907,14 @@ UbParallelLifecycleAdapter::Receive(UbLifecycleControlRecord record)
 bool
 UbParallelLifecycleAdapter::Apply(const UbLifecycleControlRecord& record)
 {
+    if (record.operation == UbLifecycleControlOperation::ROL_BIND ||
+        record.operation == UbLifecycleControlOperation::ROL_BIND_RESULT ||
+        record.operation == UbLifecycleControlOperation::ROL_UNBIND)
+    {
+        auto controller = NodeList::GetNode(record.targetNodeId)->GetObject<UbController>();
+        return controller && controller->GetUbTransaction() &&
+               controller->GetUbTransaction()->ApplyRolBindingControl(record);
+    }
     return utils::TpConnectionManager::ApplyLifecycleControl(record);
 }
 

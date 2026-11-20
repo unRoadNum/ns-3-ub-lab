@@ -257,15 +257,29 @@ bool UbTransaction::JettyBindTp(uint32_t src,
     if (requestedTransports.empty()) {
         return false;
     }
-    // 在事务层模式为ROL时只能开启单路径模式
-    if (m_serviceMode[jettyNum] == TransactionServiceMode::ROL) {
-        NS_LOG_WARN("ROL, set to single path forced.");
-        multiPath = false;
+    const bool rol = GetTransactionServiceMode(jettyNum) == TransactionServiceMode::ROL;
+    if (rol)
+    {
+        if (jettyNum > 0xfffff || src != ubJetty->GetSrc() ||
+            std::any_of(requestedTransports.begin(), requestedTransports.end(),
+                        [src, dest](const auto& tp) { return tp->GetSrc() != src || tp->GetDest() != dest; }))
+            return false;
+        if (HasJettyTpBinding(jettyNum))
+            return requestedTransports == GetJettyLiveTps(jettyNum) &&
+                   (requestedTransports.size() == 1 || multiPath);
     }
     std::vector<Ptr<UbTransportChannel>> boundTransports;
+    const auto bindRequester = [&]() {
+        if (!rol || BindRolRequester(jettyNum, boundTransports))
+            return true;
+        DestroyJettyTpMap(jettyNum);
+        return false;
+    };
     if (multiPath && requestedTransports.size() > 1) {
         NS_LOG_DEBUG("Multiple tp");
         boundTransports = requestedTransports;
+        if (!bindRequester())
+            return false;
         if (controller == nullptr)
         {
             return false;
@@ -290,6 +304,8 @@ bool UbTransaction::JettyBindTp(uint32_t src,
             controller->CreateRtpTpGroup(boundTransports, initialSelectionCursor);
         if (group == nullptr)
         {
+            if (rol)
+                DestroyJettyTpMap(jettyNum);
             return false;
         }
         m_jettyRtpReferences.insert_or_assign(
@@ -317,6 +333,8 @@ bool UbTransaction::JettyBindTp(uint32_t src,
             static_cast<uint32_t>(requestedTransports.size() - 1));
         Ptr<UbTransportChannel> transport = requestedTransports[pos];
         boundTransports.push_back(transport);
+        if (!bindRequester())
+            return false;
         const uint32_t tpn = transport->GetTpn();
         m_jettyRtpReferences.insert_or_assign(
             jettyNum,
@@ -337,6 +355,87 @@ bool UbTransaction::JettyBindTp(uint32_t src,
 }
 
 bool
+UbTransaction::BindRolRequester(uint32_t jettyNum, const std::vector<Ptr<UbTransportChannel>>& members)
+{
+    UbLifecycleResourceIdentity requester;
+    if (!GetFunction()->TryGetJettyLifecycleIdentity(jettyNum, requester))
+        return false;
+    auto& bindings = m_rolBindings[jettyNum];
+    for (const auto& tp : members)
+    {
+        UbLifecycleControlRecord bind;
+        bind.operation = UbLifecycleControlOperation::ROL_BIND;
+        bind.sourceNodeId = tp->GetSrc();
+        bind.targetNodeId = tp->GetDest();
+        bind.resource = requester;
+        bind.nodeId = tp->GetTpn();
+        bind.tpn = tp->GetDstTpn();
+        bind.requestId = tp->GetLifecycleOwner().generation;
+        bind.value = (uint64_t{tp->GetSport()} << 32) | (uint64_t{tp->GetDport()} << 16) |
+                     tp->GetPriority();
+        bindings.push_back({bind, false});
+        if (!UbParallelLifecycleAdapter::RouteControl(bind))
+            return false;
+        bindings.back().ready = UbParallelLifecycleAdapter::IsExecutionOwner(bind.targetNodeId);
+    }
+    return true;
+}
+
+bool
+UbTransaction::ApplyRolBindingControl(const UbLifecycleControlRecord& control)
+{
+    const auto jetty = static_cast<uint32_t>(control.resource.localId);
+    if (control.operation == UbLifecycleControlOperation::ROL_BIND_RESULT)
+    {
+        auto binding = m_rolBindings.find(jetty);
+        if (binding == m_rolBindings.end())
+            return false;
+        for (auto& member : binding->second)
+        {
+            const auto& bind = member.control;
+            if (bind.resource != control.resource || bind.requestId != control.requestId ||
+                bind.targetNodeId != control.sourceNodeId || bind.tpn != control.tpn ||
+                bind.nodeId != control.nodeId)
+                continue;
+            if (!control.value)
+            {
+                ReleaseCompletedJettyTransportBinding(jetty, false);
+                GetFunction()->DestroyJetty(jetty, UbDestroyReason::ERROR);
+                return true;
+            }
+            member.ready = true;
+            if (std::all_of(binding->second.begin(), binding->second.end(),
+                            [](const auto& item) { return item.ready; }))
+                TryContinueJettyTransmission(jetty);
+            return true;
+        }
+        return false;
+    }
+    auto manager = GetOwnerController()->GetTransportChannelManager();
+    if (control.operation == UbLifecycleControlOperation::ROL_UNBIND)
+    {
+        if (manager && manager->Contains(control.tpn))
+            manager->GetTp(control.tpn)->UnbindRolRequester(control.resource);
+        return true;
+    }
+    auto peer = manager->ResolveInboundTp(control.nodeId, control.tpn,
+        NodeIdToIp(control.sourceNodeId, static_cast<uint16_t>(control.value >> 32)),
+        NodeIdToIp(control.targetNodeId, static_cast<uint16_t>(control.value >> 16)),
+        static_cast<UbPriority>(control.value));
+    bool ok = peer.state == UbInboundTpState::LIVE && peer.endpoint &&
+              peer.endpoint->BindRolRequester(control.resource);
+    if (!UbParallelLifecycleAdapter::IsExecutionOwner(control.sourceNodeId))
+    {
+        auto reply = control;
+        std::swap(reply.sourceNodeId, reply.targetNodeId);
+        reply.operation = UbLifecycleControlOperation::ROL_BIND_RESULT;
+        reply.value = ok;
+        UbParallelLifecycleAdapter::RouteControl(reply);
+    }
+    return ok;
+}
+
+bool
 UbTransaction::HasJettyTpBinding(uint32_t jettyNum) const
 {
     return m_jettyRtpReferences.find(jettyNum) != m_jettyRtpReferences.end();
@@ -344,6 +443,17 @@ UbTransaction::HasJettyTpBinding(uint32_t jettyNum) const
 
 void UbTransaction::DestroyJettyTpMap(uint32_t jettyNum)
 {
+    auto bindings = m_rolBindings.extract(jettyNum);
+    if (!bindings.empty())
+    {
+        for (auto& member : bindings.mapped())
+        {
+            auto release = member.control;
+            release.operation = UbLifecycleControlOperation::ROL_UNBIND;
+            if (m_ownerController && !m_ownerController->IsDisposing())
+                UbParallelLifecycleAdapter::RouteControl(release);
+        }
+    }
     m_jettyRtpReferences.erase(jettyNum);
     m_jettyTpgMaterializations.erase(jettyNum);
     m_jettyTpNextIndex.erase(jettyNum);
@@ -778,7 +888,11 @@ UbTransaction::RunTrackedPrepareRtpWqeSegment(uint32_t jettyNum,
         Ptr<UbWqeSegment> segment = jetty->PrepareNextWqeSegment(originatingWqe);
         if (segment != nullptr)
         {
-            ValidateRoiServiceModeOrDie(jettyNum, segment);
+            NS_ABORT_MSG_IF(IsRoiMemoryRequest(segment) &&
+                                GetTransactionServiceMode(jettyNum) != TransactionServiceMode::ROI &&
+                                !(GetTransactionServiceMode(jettyNum) == TransactionServiceMode::ROL &&
+                                  segment->GetType() == UbTransactionOpcode::WRITE),
+                            "Unsupported RTP service mode for admitted memory operation");
             const uint64_t finishToken = GetFunction()->TrackJettyEvent(jettyNum);
             const EventId finishEvent = Simulator::ScheduleNow(
                 &UbTransaction::RunTrackedAdmitRtpWqeSegment,
@@ -1065,16 +1179,6 @@ bool UbTransaction::IsRoiMemoryRequest(const Ptr<UbWqeSegment>& segment)
            segment->GetType() == UbTransactionOpcode::READ;
 }
 
-void UbTransaction::ValidateRoiServiceModeOrDie(uint32_t jettyNum, const Ptr<UbWqeSegment>& segment)
-{
-    if (!IsRoiMemoryRequest(segment)) {
-        return;
-    }
-    TransactionServiceMode mode = GetTransactionServiceMode(jettyNum);
-    NS_ABORT_MSG_IF(mode != TransactionServiceMode::ROI,
-                    "URMA read/write currently only supports ROI service mode.");
-}
-
 void
 UbTransaction::ClearRtpWqeSegmentTxState(uint32_t jettyNum, Ptr<UbWqe> originatingWqe)
 {
@@ -1229,6 +1333,8 @@ UbTransaction::TryAdmitRtpSegment(uint32_t jettyNum,
     record.childLease = coordinator->AcquireLease(operation->second.wqeIdentity,
                                                   UbLifecycleLeaseKind::CHILD,
                                                   record.identity);
+    if (auto binding = m_rolBindings.find(jettyNum); binding != m_rolBindings.end())
+        segment->SetRolRequester(binding->second.front().control.resource);
     record.resolvedTpIdentity = admittedTp->GetLifecycleOwner();
     record.transportWorkLease = coordinator->AcquireLease(
         record.resolvedTpIdentity,
@@ -1308,6 +1414,12 @@ UbTransaction::ScheduleRtpTx(const RtpTxQueueKey& queueKey)
 void
 UbTransaction::EnqueueRtpWqe(uint32_t jettyNum, Ptr<UbWqe> originatingWqe, bool restoreWaitingFront)
 {
+    const auto binding = m_rolBindings.find(jettyNum);
+    if (binding != m_rolBindings.end() &&
+        std::any_of(binding->second.begin(), binding->second.end(),
+                    [](const auto& member) { return !member.ready; }))
+        return;
+
     if (originatingWqe == nullptr)
     {
         return;
@@ -1861,7 +1973,8 @@ bool UbTransaction::ProcessWqeSegmentComplete(Ptr<UbWqeSegment> wqeSegment)
     return jetty->ProcessWqeSegmentComplete(taSsn);
 }
 
-void UbTransaction::HandleInboundTaUnit(uint32_t localTpn, Ptr<UbWqeSegment> segment)
+void UbTransaction::HandleInboundTaUnit(uint32_t localTpn, Ptr<UbWqeSegment> segment,
+                                        UbTargetCompletion resultSink)
 {
     if (segment == nullptr) {
         return;
@@ -1873,13 +1986,14 @@ void UbTransaction::HandleInboundTaUnit(uint32_t localTpn, Ptr<UbWqeSegment> seg
     }
     ++m_pendingInboundRequestsByTpn[localTpn];
 
-    ExecuteInboundTransaction(localTpn, segment);
+    ExecuteInboundTransaction(localTpn, segment, {}, resultSink);
 }
 
 void
 UbTransaction::ExecuteInboundTransaction(uint32_t localTpn,
                                           Ptr<UbWqeSegment> request,
-                                          UbTransactionResponseSink sink)
+                                          UbTransactionResponseSink sink,
+                                          UbTargetCompletion resultSink)
 {
     if (request == nullptr)
         return;
@@ -1912,16 +2026,17 @@ UbTransaction::ExecuteInboundTransaction(uint32_t localTpn,
                                 this,
                                 localTpn,
                                 request,
-                                sink));
+                                sink, resultSink));
         return;
     }
-    RunInboundTransaction(localTpn, request, sink);
+    RunInboundTransaction(localTpn, request, sink, resultSink);
 }
 
 void
 UbTransaction::RunInboundTransaction(uint32_t localTpn,
                                      Ptr<UbWqeSegment> request,
-                                     UbTransactionResponseSink sink)
+                                     UbTransactionResponseSink sink,
+                                     UbTargetCompletion resultSink)
 {
     std::erase_if(m_delayedInboundEvents, [](const EventId& event) { return event.IsExpired(); });
     if (m_ownerController == nullptr || m_ownerController->IsDisposing())
@@ -1934,9 +2049,15 @@ UbTransaction::RunInboundTransaction(uint32_t localTpn,
     NS_ABORT_MSG_IF(rule == nullptr || rule->role != UbTransactionSegmentKind::REQUEST,
                     "target execution requires a validated inbound request rule");
     auto completed = std::make_shared<bool>(false);
-    UbTargetCompletion completion([this, localTpn, request, sink, completed](UbWorkExecutionResult result) {
+    UbTargetCompletion completion([this, keepAlive = Ptr<UbTransaction>(this), localTpn, request, sink, resultSink, completed](UbWorkExecutionResult result) {
         if (*completed) return;
         *completed = true;
+        if (!resultSink.IsNull())
+        {
+            ReleasePendingInboundRequest(localTpn);
+            resultSink(result);
+            return;
+        }
         auto response = BuildTransactionResponse(localTpn, request,
                                                   *FindTransactionRule(request->GetType()), result);
         if (sink.IsNull())
@@ -2041,6 +2162,8 @@ bool UbTransaction::ProcessInboundTaResponse(Ptr<UbWqeSegment> response)
         return false;
     }
     const auto request = segment->second.segment;
+    if (request->GetRolRequester())
+        return false;
     if (response->GetSrc() != request->GetDest() || response->GetDest() != request->GetSrc())
     {
         return false;
@@ -2130,9 +2253,17 @@ bool UbTransaction::IsOrderedByInitiator(uint32_t jettyNum, Ptr<UbWqe> wqe)
     return res;
 }
 
+void
+UbTransaction::RetireJettyMode(uint32_t jettyNum)
+{
+    m_serviceMode.erase(jettyNum);
+    m_orderedWqeIdsByJetty.erase(jettyNum);
+}
+
 void UbTransaction::SetTransactionServiceMode(uint32_t jettyNum, TransactionServiceMode mode)
 {
-    m_serviceMode[jettyNum] = mode;
+    auto [it, inserted] = m_serviceMode.emplace(jettyNum, mode);
+    NS_ABORT_MSG_IF(!inserted && it->second != mode, "Service mode is fixed at Jetty creation");
     // ROI模式下且wqeVector中尚无该jetty的记录，则新建
     if (mode == TransactionServiceMode::ROI &&
         m_orderedWqeIdsByJetty.find(jettyNum) == m_orderedWqeIdsByJetty.end())

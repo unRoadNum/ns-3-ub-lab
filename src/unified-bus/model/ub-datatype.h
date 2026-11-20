@@ -1646,6 +1646,9 @@ public:
 
     uint32_t GetTpn() { return m_tpn; }
 
+    void SetRolRequester(const UbLifecycleResourceIdentity& requester) { m_rolRequester = requester; }
+    const std::optional<UbLifecycleResourceIdentity>& GetRolRequester() const { return m_rolRequester; }
+
     void SetResolvedTpIdentity(const UbLifecycleResourceIdentity& identity)
     {
         m_resolvedTpIdentity = identity;
@@ -1851,6 +1854,7 @@ private:
     OrderType m_orderType{OrderType::ORDER_NO};     // 所属WQE的order类型
     uint32_t m_tpn{UINT32_MAX}; // 当前WqeSegment由哪一个TP进行传输
     bool m_hasResolvedTpIdentity{false};
+    std::optional<UbLifecycleResourceIdentity> m_rolRequester;
     UbLifecycleResourceIdentity m_resolvedTpIdentity;
     bool m_hasTransactionCorrelation{false};
     UbLifecycleResourceIdentity m_operationIdentity;

@@ -239,6 +239,9 @@ public:
     * @return True if queue is at maximum capacity
     */
     bool IsWqeSegmentLimited() const;
+    bool HasRolRequester(uint32_t rcid) const { return m_rolRequesters.contains(rcid); }
+    bool BindRolRequester(const UbLifecycleResourceIdentity& requester);
+    void UnbindRolRequester(const UbLifecycleResourceIdentity& requester);
 
     void SetTpFullStatus(bool status) { m_tpFullFlag = status; }
     /**
@@ -571,6 +574,7 @@ private:
     {
         TpOpcode opcode{TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH};
         uint8_t rspSt{0};
+        uint8_t rspInfo{0};
         uint64_t psn{0};
         bool selectiveAck{false};
         std::optional<UbSelectiveAckExtTph> selectiveAckHeader;
@@ -601,6 +605,11 @@ private:
         uint32_t totalProgressBytes{0};
     };
 
+    std::map<uint32_t, UbLifecycleResourceIdentity> m_rolRequesters;
+    std::map<uint64_t, Ptr<UbWqeSegment>> m_pendingRolResults;
+    std::map<uint64_t, ReceivedDataPacketContext> m_rolLastPackets;
+    Ptr<UbWqeSegment> MatchRolResult(const TransportResponseContext& ctx) const;
+    void DeliverRolWrite(Ptr<UbWqeSegment> request);
     void DoDispose() override;
 
     bool IsRetransEnabled() const;

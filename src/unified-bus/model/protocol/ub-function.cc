@@ -56,7 +56,8 @@ UbFunction::BindTransaction(Ptr<UbTransaction> transaction)
 }
 
 void
-UbFunction::CreateJetty(uint32_t src, uint32_t dest, uint32_t jettyNum, UbJettyLifetime lifetime)
+UbFunction::CreateJetty(uint32_t src, uint32_t dest, uint32_t jettyNum, UbJettyLifetime lifetime,
+                        TransactionServiceMode mode)
 {
     NS_LOG_DEBUG(this << src << dest << jettyNum);
     // 创建新的Jetty
@@ -68,11 +69,13 @@ UbFunction::CreateJetty(uint32_t src, uint32_t dest, uint32_t jettyNum, UbJettyL
     jetty->SetDest(dest);
     jetty->SetTransaction(PeekPointer(m_transaction));
     m_jettyManager->RegisterJetty(jetty, lifetime);
+    GetTransaction()->SetTransactionServiceMode(jettyNum, mode);
     NS_LOG_DEBUG("Created jetty success");
 }
 
 void
-UbFunction::CreateJetty(uint32_t src, uint32_t jettyNum, UbJettyLifetime lifetime)
+UbFunction::CreateJetty(uint32_t src, uint32_t jettyNum, UbJettyLifetime lifetime,
+                        TransactionServiceMode mode)
 {
     NS_LOG_DEBUG(this << src << jettyNum);
     Ptr<UbJetty> jetty = CreateObject<UbJetty>();
@@ -83,6 +86,7 @@ UbFunction::CreateJetty(uint32_t src, uint32_t jettyNum, UbJettyLifetime lifetim
     jetty->ClearDest();
     jetty->SetTransaction(PeekPointer(m_transaction));
     m_jettyManager->RegisterJetty(jetty, lifetime);
+    GetTransaction()->SetTransactionServiceMode(jettyNum, mode);
     NS_LOG_DEBUG("Created unbound jetty success");
 }
 
@@ -165,6 +169,12 @@ UbWqeSubmissionResult UbFunction::SubmitWqe(Ptr<UbWqe> wqe, uint32_t jettyNum)
     if (!ubJetty->CanAcceptWqe(wqe)) {
         return {UbWqeSubmissionStatus::JETTY_BINDING_MISMATCH, {}};
     }
+    if (GetTransaction()->GetTransactionServiceMode(jettyNum) == TransactionServiceMode::ROL &&
+        wqe->GetType() != UbTransactionOpcode::WRITE)
+    {
+        return {IsAtomicTransaction(wqe->GetType()) ? UbWqeSubmissionStatus::INVALID_ATOMIC_REQUEST
+                                                   : UbWqeSubmissionStatus::ROL_REQUIRES_WRITE, {}};
+    }
     UbTransactionFields fields = wqe->GetTransactionFields();
     if (wqe->GetType() == UbTransactionOpcode::ATOMIC_SYNC && !fields.taskId)
         fields.taskId = static_cast<uint16_t>(wqe->GetWqeId() & 0xffffu);
@@ -216,6 +226,11 @@ UbWqeSubmissionResult UbFunction::SubmitWqe(Ptr<UbWqe> wqe, uint32_t jettyNum)
         return {UbWqeSubmissionStatus::STALE_TRANSPORT_REFERENCE, {}};
     case UbRtpOperationPreflightResult::ACCEPTING:
         break;
+    }
+    if (GetTransaction()->GetTransactionServiceMode(jettyNum) == TransactionServiceMode::ROL &&
+        wqe->GetOrderType() != OrderType::ORDER_NO && !transportReference->IsDirectTp())
+    {
+        return {UbWqeSubmissionStatus::ROL_ORDER_REQUIRES_SINGLE_TP, {}};
     }
     if (GetTransaction()->HasWqeOperation(jettyNum, wqe->GetWqeId())) {
         return {UbWqeSubmissionStatus::DUPLICATE_OPERATION, {}};
@@ -992,6 +1007,7 @@ UbJettyManager::FinalizeDestroy(uint32_t jettyNum)
         m_ctpService->ReleaseJetty(jettyNum);
     }
     GetTransaction()->RetireCtpRequester(jettyNum, identity);
+    GetTransaction()->RetireJettyMode(jettyNum);
     Ptr<UbLifecycleCoordinator> coordinator = m_coordinator;
     coordinator->RecordSuccessfulTerminal(identity);
     coordinator->RetireResource(identity);

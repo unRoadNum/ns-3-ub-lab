@@ -249,7 +249,7 @@ A transaction type carrying management commands or events for device configurati
 _Avoid_: message transaction, ordinary memory access
 
 **Transaction service mode**:
-The reliability and ordering mode used by a transaction operation.
+The reliability and ordering mode used by a transaction operation. For an OpenUSim URMA WRITE over RTP, the initiator selects the mode at Jetty creation (ROI by default, ROL by explicit choice), and Jetties sharing a TP may use different modes.
 _Avoid_: transport mode
 
 **Reliable and ordered by initiator (ROI)**:

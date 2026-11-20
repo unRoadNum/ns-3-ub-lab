@@ -111,6 +111,7 @@ namespace ns3 {
     {
         /** The target executed the request successfully. */
         SUCCESS = 0,
+        UNRECOVERABLE,
     };
     /** Outcome one target executor reports back through its completion callback. */
     struct UbWorkExecutionResult
@@ -243,7 +244,8 @@ namespace ns3 {
                                                     Ptr<UbWqeSegment> request,
                                                     const UbTransactionRule& rule,
                                                     UbWorkExecutionResult result) const;
-        void HandleInboundTaUnit(uint32_t localTpn, Ptr<UbWqeSegment> segment);
+        void HandleInboundTaUnit(uint32_t localTpn, Ptr<UbWqeSegment> segment,
+                                 UbTargetCompletion resultSink = {});
         /**
          * Deliver one decoded inbound request through the asynchronous target seam.
          *
@@ -259,7 +261,8 @@ namespace ns3 {
          */
         void ExecuteInboundTransaction(uint32_t localTpn,
                                        Ptr<UbWqeSegment> request,
-                                       UbTransactionResponseSink sink = {});
+                                       UbTransactionResponseSink sink = {},
+                                       UbTargetCompletion resultSink = {});
         /**
          * Register the asynchronous target callback.
          *
@@ -309,6 +312,8 @@ namespace ns3 {
         bool IsReliable(Ptr<UbWqe> wqe);
         bool IsUnreliable(Ptr<UbWqe> wqe);
 
+        void RetireJettyMode(uint32_t jettyNum);
+        bool ApplyRolBindingControl(const UbLifecycleControlRecord& control);
         void SetTransactionServiceMode(uint32_t jettyNum, TransactionServiceMode mode);
         TransactionServiceMode GetTransactionServiceMode(uint32_t jettyNum);
 
@@ -549,7 +554,6 @@ namespace ns3 {
 
 
         bool IsRoiMemoryRequest(const Ptr<UbWqeSegment>& segment);
-        void ValidateRoiServiceModeOrDie(uint32_t jettyNum, const Ptr<UbWqeSegment>& segment);
         void EnqueueInboundTaResponse(uint32_t localTpn, Ptr<UbWqeSegment> response);
         void CompleteLocalRequestFromResponse(Ptr<UbWqeSegment> response);
         uint64_t DeriveRemoteAddress(const Ptr<UbWqeSegment>& request) const;
@@ -569,7 +573,8 @@ namespace ns3 {
          */
         void RunInboundTransaction(uint32_t localTpn,
                                    Ptr<UbWqeSegment> request,
-                                   UbTransactionResponseSink sink);
+                                   UbTransactionResponseSink sink,
+                                   UbTargetCompletion resultSink);
         /** Drop the pending-inbound bookkeeping of one completed or rejected inbound request. */
         void ReleasePendingInboundRequest(uint32_t localTpn);
         std::vector<EventId> m_delayedInboundEvents;
@@ -595,6 +600,13 @@ namespace ns3 {
         Ptr<UniformRandomVariable> m_random;        //随机数产生工具，伪随机，多次仿真可复现
 
         // 记录每个jetty对应的serviceMode
+        struct RolBindingMember
+        {
+            UbLifecycleControlRecord control;
+            bool ready{false};
+        };
+        bool BindRolRequester(uint32_t jettyNum, const std::vector<Ptr<UbTransportChannel>>& members);
+        std::map<uint32_t, std::vector<RolBindingMember>> m_rolBindings;
         std::map<uint32_t, TransactionServiceMode> m_serviceMode;
         // 每个jetty存储wqe的id顺序
         std::map<uint32_t, std::vector<uint32_t>> m_orderedWqeIdsByJetty;

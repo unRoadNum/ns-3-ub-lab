@@ -303,8 +303,6 @@ UbApp::SendCtpUrmaTraffic(UbTrafficGen::RuntimeTask task)
     wqe->SetDport(task.hasDstPortId ? static_cast<uint8_t>(task.dstPortId)
                                     : CTP_WILDCARD_PORT);
     wqe->SetPriority(task.priority);
-    controller->GetUbTransaction()->SetTransactionServiceMode(jettyNum,
-                                                              TransactionServiceMode::ROI);
     jetty->SetNodeId(GetNode()->GetId());
 
     const UbWqeSubmissionResult submission = ubFunc->SubmitCtpWqe(wqe, jettyNum, jettyKey);

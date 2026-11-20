@@ -43,6 +43,8 @@ namespace ns3 {
         CTP_NOT_PREPARED = 12,
         INVALID_CTP_WINDOW = 13,
         CTP_SEQUENCE_EXHAUSTED = 14,
+        ROL_REQUIRES_WRITE,
+        ROL_ORDER_REQUIRES_SINGLE_TP,
     };
 
     struct UbWqeSubmissionResult
@@ -87,10 +89,12 @@ namespace ns3 {
         void CreateJetty(uint32_t src,
                          uint32_t dest,
                          uint32_t jettyNum,
-                         UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE);
+                         UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE,
+                         TransactionServiceMode mode = TransactionServiceMode::ROI);
         void CreateJetty(uint32_t src,
                          uint32_t jettyNum,
-                         UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE);
+                         UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE,
+                         TransactionServiceMode mode = TransactionServiceMode::ROI);
 
         void Init(uint32_t nodeId);
         void BindTransaction(Ptr<UbTransaction> transaction);

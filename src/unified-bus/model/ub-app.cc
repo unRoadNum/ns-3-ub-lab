@@ -271,6 +271,9 @@ UbApp::SendCtpUrmaTraffic(UbTrafficGen::RuntimeTask task)
                                          vl,
                                          &jettyNum);
     }
+    NS_ABORT_MSG_IF(controller->GetUbTransaction()->GetTransactionServiceMode(jettyNum) ==
+                        TransactionServiceMode::ROL,
+                    "traffic.csv taskId=" << task.taskId << ": ROL requires RTP");
     if (!ubFunc->IsJettyAcceptingWqes(jettyNum))
     {
         NS_LOG_WARN("CTP WQE submission rejected because Jetty " << jettyNum << " is draining");
@@ -454,6 +457,9 @@ UbApp::SendTraffic(UbTrafficGen::RuntimeTask task)
                             task.destNode,
                             m_jettyNum,
                             UbJettyLifetime::TASK_SCOPED);
+        const bool rol = ubTa->GetTransactionServiceMode(m_jettyNum) == TransactionServiceMode::ROL;
+        NS_ABORT_MSG_IF(rol && task.op == UbTrafficGen::RuntimeTaskOp::URMA_READ,
+                        "taskId=" << task.taskId << ": ROL does not yet support URMA_READ");
         vector<uint32_t> tpns = GetNode()->GetObject<UbController>()->GetTpConnManager()->GetTpns(
             m_getTpnRule,
             RoutingTypeUsesShortestPaths(m_routingType),
@@ -469,6 +475,9 @@ UbApp::SendTraffic(UbTrafficGen::RuntimeTask task)
                                          m_multiPathEnable,
                                          tpns,
                                          task.taskId);
+        NS_ABORT_MSG_IF(!bindRst && rol,
+                        "traffic.csv taskId=" << task.taskId
+                                              << ": ROL Jetty binding failed");
         if (bindRst)
         {
             Ptr<UbJetty> curr_jetty = ubFunc->GetJetty(m_jettyNum);
@@ -485,7 +494,21 @@ UbApp::SendTraffic(UbTrafficGen::RuntimeTask task)
             {
                 wqe->SetAtomicOptions(*task.atomicOptions);
             }
-            ubFunc->PushWqeToJetty(wqe, m_jettyNum);
+            if (rol)
+            {
+                const auto result = ubFunc->SubmitWqe(wqe, m_jettyNum);
+                NS_ABORT_MSG_IF(result.status == UbWqeSubmissionStatus::ROL_ORDER_REQUIRES_SINGLE_TP,
+                                "traffic.csv taskId=" << task.taskId
+                                                      << ": ordered ROL requires one TP");
+                NS_ABORT_MSG_IF(result.status != UbWqeSubmissionStatus::ACCEPTED,
+                                "traffic.csv taskId=" << task.taskId
+                                                      << ": ROL submission failed, status="
+                                                      << static_cast<unsigned>(result.status));
+            }
+            else
+            {
+                ubFunc->PushWqeToJetty(wqe, m_jettyNum);
+            }
         }
         m_jettyNum++; // m_jettyNum 在client里是唯一的，不重复的
     }

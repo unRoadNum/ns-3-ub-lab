@@ -1787,6 +1787,67 @@ class UbTrafficGenRuntimeTaskEndpointPortFieldsTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(task.hasPhaseDependencies,
                               true,
                               "a non-empty dependency field should mark a dependent task");
+
+        auto path = std::filesystem::temp_directory_path() /
+                    ("ub-mode-csv-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        for (const bool ports : {false, true})
+        {
+            for (const bool atomic : {false, true})
+            {
+                std::ofstream file(path);
+                file << "taskId,sourceNode,destNode,dataSize(Byte),opType,priority,delay,phaseId,"
+                        "dependOnPhases"
+                     << (ports ? ",srcPortId,dstPortId" : "")
+                     << (atomic ? ",atomicSubOperation,requestPayloadBytes" : "") << '\n';
+                file << "0,0,1,8," << (atomic ? "URMA_ATOMIC_FETCH_ADD" : "URMA_WRITE")
+                     << ",7,0ns,0," << (ports ? ",0,2" : "") << (atomic ? ",,16" : "") << '\n';
+                file.close();
+                auto check = [&](const auto& row) {
+                    const auto converted = gen.ConvertToRuntimeTask(row);
+                    NS_TEST_EXPECT_MSG_EQ(converted.hasSrcPortId, ports, "source port presence");
+                    NS_TEST_EXPECT_MSG_EQ(converted.dstPortId, (ports ? 2u : 0u), "destination port");
+                    NS_TEST_EXPECT_MSG_EQ(converted.atomicOptions.has_value(), atomic, "atomic options");
+                    if (atomic)
+                    {
+                        NS_TEST_EXPECT_MSG_EQ(row.requestPayloadBytes, "16", "atomic payload length");
+                    }
+                };
+                auto rows = UbUtils::Get()->LoadTrafficConfig(path.string());
+                NS_TEST_ASSERT_MSG_EQ(rows.size(), 1u, "one row from value reader");
+                check(rows.front());
+                unsigned count = 0;
+                UbUtils::Get()->ForEachTrafficRecordView(path.string(), [&](const auto& row) {
+                    check(row);
+                    ++count;
+                });
+                NS_TEST_EXPECT_MSG_EQ(count, 1u, "one row from streaming reader");
+#ifndef _WIN32
+                for (const auto* value : {"", "ROI", "ROL"})
+                {
+                    std::ofstream obsolete(path);
+                    obsolete << "taskId,sourceNode,destNode,dataSize(Byte),opType,priority,delay,"
+                                "phaseId,dependOnPhases"
+                             << (ports ? ",srcPortId,dstPortId" : "")
+                             << (atomic ? ",atomicSubOperation,requestPayloadBytes" : "")
+                             << ",serviceMode\n0,0,1,8,URMA_WRITE,7,0ns,0,"
+                             << (ports ? ",0,2" : "") << (atomic ? ",," : "") << ',' << value << '\n';
+                    obsolete.close();
+                    const int byValue = RunInChildProcess([&] {
+                        UbUtils::Get()->LoadTrafficConfig(path.string());
+                    });
+                    const int byView = RunInChildProcess([&] {
+                        UbUtils::Get()->ForEachTrafficRecordView(path.string(), [](const auto&) {});
+                    });
+                    for (const auto status : {byValue, byView})
+                    {
+                        NS_TEST_EXPECT_MSG_EQ((WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT),
+                                              true, "obsolete header rejected by both readers");
+                    }
+                }
+#endif
+            }
+        }
+        std::filesystem::remove(path);
     }
 };
 

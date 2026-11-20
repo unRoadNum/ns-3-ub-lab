@@ -2,6 +2,7 @@
 #include "ub-local-tp-test-fixture.h"
 
 #include "ns3/config.h"
+#include "ns3/enum.h"
 #include "ns3/test.h"
 #include "ns3/ub-ta-codec.h"
 #include "ns3/ub-ctp.h"
@@ -216,11 +217,30 @@ class RolResultTest : public TestCase
         copy->RemoveHeader(ip);
         copy->RemoveHeader(udp);
         copy->PeekHeader(header);
-        if (header.GetRspSt() != 5)
-            return;
         UbFlowTag tag;
         copy->PeekPacketTag(tag);
-        if (tag.GetFlowId() != 43)
+        if (tag.GetFlowId() == 41 || tag.GetFlowId() == 42)
+        {
+            NS_TEST_EXPECT_MSG_EQ(header.GetDestTpn(), kUrmaWriteRegressionSenderTpn, "shared TP");
+            if (header.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA))
+            {
+                copy->RemoveHeader(header);
+                UbFullTaHeader base;
+                NS_TEST_ASSERT_MSG_EQ(DecodeFullTaBase(copy, base).IsSuccess(), true, "full TA");
+                NS_TEST_EXPECT_MSG_EQ(base.isResponse, true, "ROI response");
+                NS_TEST_EXPECT_MSG_EQ(+base.response.GetUbTransactionOpcode(), 0x11, "TAACK");
+                NS_TEST_EXPECT_MSG_EQ(tag.GetFlowId(), 42u, "only ROI uses TAACK");
+                ++m_sharedTaacks;
+            }
+            else if (header.GetRspSt() == 5)
+            {
+                NS_TEST_EXPECT_MSG_EQ(+header.GetRspInfo(), 2, "successful execution result");
+                NS_TEST_EXPECT_MSG_EQ(tag.GetFlowId(), 41u, "only ROL uses result TPACK");
+                ++m_sharedResults;
+            }
+            return;
+        }
+        if (header.GetRspSt() != 5 || tag.GetFlowId() != 43)
             return;
         ++m_wireErrors;
         NS_TEST_EXPECT_MSG_EQ(+header.GetRspInfo(), 1, "unrecoverable error on the wire");
@@ -301,11 +321,13 @@ class RolResultTest : public TestCase
         }
         NS_TEST_EXPECT_MSG_EQ(sender->GetUbTransaction()->GetResidentSegmentCount(), 0u, "all retired");
         NS_TEST_EXPECT_MSG_EQ(m_wireErrors, 1u, "one original error result");
+        NS_TEST_EXPECT_MSG_EQ(m_sharedTaacks, 1u, "one shared-TP ROI TAACK");
+        NS_TEST_EXPECT_MSG_EQ(m_sharedResults, 1u, "one shared-TP ROL result TPACK");
         m_senderTp = nullptr;
         Simulator::Destroy();
     }
     Ptr<UbTransportChannel> m_senderTp;
-    uint32_t m_wireErrors{};
+    uint32_t m_wireErrors{}, m_sharedTaacks{}, m_sharedResults{};
     UbTargetCompletion m_deferred;
     std::map<uint32_t, uint32_t> m_executions;
     std::map<uint32_t, std::vector<UbWorkOutcome>> m_outcomes;
@@ -347,6 +369,32 @@ class RolBindingTest : public TestCase
                          ->GetTp(kUrmaWriteRegressionReceiverTpn);
         auto src = topology.sender->GetId();
         auto dst = topology.receiver->GetId();
+        uint32_t nextId = 10;
+        for (auto mode : {TransactionServiceMode::ROL, TransactionServiceMode::ROI})
+        {
+            function->SetAttribute("TransactionServiceMode", EnumValue(mode));
+            const auto other = mode == TransactionServiceMode::ROI ? TransactionServiceMode::ROL
+                                                                   : TransactionServiceMode::ROI;
+            for (bool bound : {true, false})
+            {
+                const auto id = nextId++;
+                if (bound)
+                {
+                    function->CreateJetty(src, dst, id);
+                    function->CreateJetty(src, dst, nextId++, UbJettyLifetime::REUSABLE, other);
+                }
+                else
+                {
+                    function->CreateJetty(src, id);
+                    function->CreateJetty(src, nextId++, UbJettyLifetime::REUSABLE, other);
+                }
+                NS_TEST_EXPECT_MSG_EQ((tx->GetTransactionServiceMode(id) == mode), true, "inherit");
+                NS_TEST_EXPECT_MSG_EQ((tx->GetTransactionServiceMode(id + 1) == other), true,
+                                      "explicit override");
+            }
+        }
+        NS_TEST_EXPECT_MSG_EQ((tx->GetTransactionServiceMode(10) == TransactionServiceMode::ROL),
+                              true, "live generation retains its original mode");
         function->CreateJetty(src, dst, 1);
         function->CreateJetty(src, dst, 2, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
         NS_TEST_ASSERT_MSG_EQ(tx->JettyBindTp(src, dst, 1, false, {101}), true, "default ROI");

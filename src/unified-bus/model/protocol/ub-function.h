@@ -4,6 +4,7 @@
 
 #include "ns3/event-id.h"
 #include "ns3/node.h"
+#include <optional>
 #include <unordered_map>
 #include "ns3/ub-sliding-bitmap-window.h"
 #include "ub-transport.h"
@@ -91,11 +92,11 @@ namespace ns3 {
                          uint32_t dest,
                          uint32_t jettyNum,
                          UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE,
-                         TransactionServiceMode mode = TransactionServiceMode::ROI);
+                         std::optional<TransactionServiceMode> mode = std::nullopt);
         void CreateJetty(uint32_t src,
                          uint32_t jettyNum,
                          UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE,
-                         TransactionServiceMode mode = TransactionServiceMode::ROI);
+                         std::optional<TransactionServiceMode> mode = std::nullopt);
 
         void Init(uint32_t nodeId);
         void BindTransaction(Ptr<UbTransaction> transaction);
@@ -170,6 +171,7 @@ namespace ns3 {
                                uint32_t jettyNum,
                                const UbTransactionResolved& resolved);
         Ptr<UbTransaction> GetTransaction();
+        TransactionServiceMode m_defaultServiceMode{TransactionServiceMode::ROI};
         Ptr<UbLdstApi> m_ldstApi;
         uint32_t m_nodeId;
         Ptr<UbTransaction> m_transaction;

@@ -39,3 +39,24 @@ unified-bus-rol-order、unified-bus-rol-write、unified-bus-transaction-urma、u
 发送 TP 为每个已接纳的 ROL 切片保留 64 位结果序号、原末包描述符及结果等待事件。数据 ACK 释放 PSN 窗口后，结果重试仍可经原 TP 发原末包。默认等待 2 ms，每个切片独立复用 MaxRetransAttempts；目标明确错误与重试耗尽分别写入 WQE 的 TARGET_UNRECOVERABLE 和 RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN。发送端只在精确匹配结果或显式放弃后发布连续释放前缀，空闲时也通知目标；新请求携带该前缀。每个 TP 未释放的结果序号跨度最多为 DefaultMaxWqeSegNum。通过前缀回收、数据去重及完整代次检查，已确认旧包不会复写目标。
 
 串行通过 rol-replay、rol-order、rol-write、rol-binding、write-confirmation-controls、transport-retrans、modulo-sequence-regression、tp-teardown、jetty-inflight（同一 unified-bus- 前缀）。注入丢包后实际观察到一次执行、成功及错误结果各发两次，持续丢时共四次应答、一次超时终态；空闲时数据窗口、结果等待和目标缓存均排空。另验末包在执行中重复、24 位 PSN 回绕、容量 2 连续执行 12 笔、等待重放时销毁、目标进入前后销毁及同号 Jetty/TP 重建。异步执行已开始时，旧回调不会影响新代。初版丢包测试遗漏端口完成通知，修正注入器后重跑通过。构建与逐套件输出见 `.scratch/issue36-rol-write/evidence/05/`。本票为单进程实测。
+
+## 06 接通 traffic.csv，并验收共享 TP 混用和兼容性
+
+实现提交 `e37574549`。
+
+`traffic.csv` 的四种原有表头均可追加 `serviceMode`。值读取、流式读取和普通 UbApp 入口共用模式转换。预编译拓扑只保存拓扑和路由，运行时仍逐行加载 traffic.csv。已实跑预编译拓扑的旧九列输入与混合模式输入。小写 rol、ROL READ、ROL Atomic 和 CTP 应用行选 ROL 各自按预期退出，报告了 taskId 9 及字段名。
+
+以下路径相对于本地任务包 `.scratch/issue36-rol-write/evidence/`。
+
+| 场景 | 基线现象 | 修后预期 | 实测结果 | 证据 |
+| --- | --- | --- | --- | --- |
+| RTP ROL，8 KiB，异步 1 ms | 研究版在 990 ns 报成功，目标在 1,000,651 ns 写入；分支基线在首包前中止 | 目标写入并核对数据后，由末包 TPACK 完成 | 目标在 1,000,647 ns 核对全部 8,192 B，发起端在 1,000,965 ns 收到 PSN 1 的 5/2 并上报唯一成功，独立 TAACK 为零。 | `01/{2357d1bfa,05eb9408e}/replay.log`、`06/post-probe.log`、`06/unified-bus-rol-write.log` |
+| 普通 CTP WRITE，要求 TAACK | 研究版内置处理在 10 ms 时仍挂起；分支基线完成 | 内置与异步目标各回一份 0x11，窗口排空 | 内置 ROI、ROL 均在 639 ns 收到 0x11；异步 ROL 在 1,000,321 ns 核对 64 B，在 1,000,639 ns 收到 0x11。每例终态一次，窗口 1/1。 | `06/post-probe.log`、`06/unified-bus-write-confirmation-controls.log` |
+| 两行普通应用 WRITE 共享 TP | 分支基线只可使用 ROI | 每个 Jetty 收自己的确认 | TPN 0→0。Jetty 0 的 64 B 目标完成于 101.574 ns，190.120 ns 收到 TAACK 并完成。Jetty 1 的 128 B 目标完成于 108.120 ns，195.426 ns 收到 PSN 1 的 TPACK（RSPST=5、RSPINFO=2）并完成，独立 TAACK 为零 | `06/mixed/traffic.csv`、`06/mixed-normal.log`、`06/mixed-observed.log`、`06/mixed-target-observed.log` |
+| 旧九列 RTP，含 WRITE 与 READ | 4 个可见完成事件 | 任务时序和协议输出兼容 | 4/4 完成，38 个文件共 1,800,519 字节逐一相同。对照使用已保存的 d08204a95 release 输出，该版本与 05eb9408e 的 src、scratch 子树哈希相同 | `06/legacy-comparison.tsv`、`06/legacy/canonical.rank0.txt` |
+| 数据重传与执行延迟 | 控制用例在目标延迟时推迟事务结果 | 普通数据重试独立于结果等待 | 开启 EnableRetrans 且目标延迟 1 ms 时，ROL 末包在执行结束前发生一次普通数据重发，收到了数据 ACK。目标只执行一次，最终一份 5/2 完成 WQE。 | `06/slow-retrans.log` |
+| READ、Atomic、CTP、排序、结果丢失与退役 | 旧输入与原有操作是兼容对照 | 旧套件通过，新增用例满足逐切片因果约束 | 最终 release 构建中注册的 54 个 Unified Bus 套件在 QUICK 档全部通过，串行执行。 | `06/final-suites.log` 和各套件详细日志 |
+
+混合用例先用普通命令实跑，再只连接端口和应用 trace，最后通过公开的目标执行器接口记录完成时刻。第三次保留内置执行器的 ScheduleNow 完成时序，三次的应用完成时间一致，后两次的逐包记录一致。这里的 190.120 和 195.426 ns 是 UbApp 的 WQE 完成通知；任务图另在 290 和 295 ns 记录 COMPLETE_VISIBLE。CSV 用例模拟指定字节数；独立 8 KiB 异步探针使用显式载荷写入缓冲区并核对每个字节。
+
+从仓库根目录执行 `python3.12 ./ns3 run --no-build 'scratch/ub-quick-example --case-path=.scratch/issue36-rol-write/evidence/06/mixed'` 可重跑普通入口。实际命令和退出码随各日志保存。整轮复验脚本为 `06/final-verify.sh`，观测器源码为 `06/observer.cc`。发布配置启用测试并关闭 MPI/MTP；多进程、多线程分区运行与全仓其它模块测试未运行。

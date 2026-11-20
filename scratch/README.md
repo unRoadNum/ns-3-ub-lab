@@ -59,6 +59,27 @@ python3 scratch/ns-3-ub-tools/ub_tools.py traffic allreduce \
 case 还需要一份完整的 `network_attribute.txt`。`transport_channel.csv` 可选；默认推荐运行时
 按需预留和物化 TP，避免为大规模 host pair 预先创建全部对象。
 
+#### 普通 WRITE 的 Jetty 模式
+
+在 `network_attribute.txt` 中设置普通 RTP WRITE 的事务服务模式，省略时默认 ROI。
+
+```text
+default ns3::UbApp::TransportMode "RTP"
+default ns3::UbFunction::TransactionServiceMode "ROL"
+```
+
+普通拓扑和预编译拓扑都使用下面的九列负载。
+
+```csv
+taskId,sourceNode,destNode,dataSize(Byte),opType,priority,delay,phaseId,dependOnPhases
+0,0,1,64,URMA_WRITE,7,10ns,0,
+```
+
+ROI WRITE 等待独立 TAACK，RTP ROL WRITE 等待各切片末包的目标执行结果 TPACK。
+普通 CSV WRITE 使用 NO。C++ 调用方可以在创建 Jetty 时显式覆盖用例设置，
+并通过 WQE 设置 RO 或 SO。RTP ROL 的 RO、SO 要求单一 TP，NO 可使用多成员 TPG。
+ROL 暂不支持普通 READ，Atomic 需要 ROI。旧 `serviceMode` 列会导致表头校验失败。
+
 ### 3. 检查
 
 ```bash
@@ -195,7 +216,7 @@ CSV 字段、trace 字段和旧 case 行为保留在
 
 ## Atomic 参考用例
 
-URMA/Jetty 的九种 ROI atomic 支持 RTP/CTP；参数、四种 CSV 表头与模型限制见
+URMA/Jetty 的九种 ROI atomic 支持 RTP/CTP；参数、端口与 Atomic 可选列组合及模型限制见
 [Atomic 使用说明](../src/unified-bus/doc/atomic-support.md)。`dataSize(Byte)` 表示操作数宽度 N，
 请求 Payload P 可以独立覆盖。两个用例各含 25 个任务，覆盖混合 Read/Write 和 phase 依赖：
 

@@ -8,6 +8,7 @@
 #include "ns3/ub-header.h"
 #include "ns3/ub-lifecycle.h"
 #include "ns3/packet.h"
+#include "ns3/ub-tag.h"
 
 #include <cstdint>
 #include <deque>
@@ -73,6 +74,7 @@ struct UbGbnPacketDescriptor
     OrderType order{OrderType::ORDER_NO};
     uint32_t originJettyNum{0};
     uint64_t tpMsn{0};
+    std::optional<UbRolWriteContextTag> rolContext;
     bool firstPacket{false};
     bool lastPacket{false};
     uint32_t serializedSizeBytes{0};

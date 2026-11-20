@@ -23,3 +23,11 @@
 异步 8 KiB RTP ROL 红测转绿。目标核对收到的字节后，线上一份对应末包 PSN 的 5/2 TPACK 完成 WQE，独立 TAACK 为零。第二例在双切片写最后一个结果延迟时检查共享 TP 的发送窗口已排空、另一个 ROL 和 ROI 已完成、该写仍挂起。重复回调、未知 RSPINFO 及重复错误 TPACK 均未制造额外终态。明确错误的 5/1 TPACK 使所属 WQE 失败一次。
 
 release 模块和测试 runner 构建成功；unified-bus-rol-write、unified-bus-wire-format、unified-bus-transport-pipeline、unified-bus-transaction-urma、unified-bus-ctp-transaction、unified-bus-rol-binding 逐套通过。复核了乱序重组取原末包、普通 ACK 与结果分离、代次/TASSN/请求方匹配及原始 CTP 出口。实际命令、退出码在本地任务包 evidence/03/。
+
+## 04 在 RTP 向上递交时保证 ROL 执行序
+
+实现提交 `481448156`。
+
+共享 TP 的三切片 RO 和两笔后继 SO：B 已在 1,815 ns 到达，A 的最后一次写入在 101,809 ns 完成。红测中 B 在 1,815 ns 已向上递交；修复后在 101,809 ns 递交。B 的包和 A 的后续切片交错。另一笔 RO、同 Jetty 的 NO 及独立 Jetty 的 SO 都在 A 完成前进入写入逻辑。注入明确错误时，两个受阻 SO 各失败一次，目标写入次数均为零。
+
+unified-bus-rol-order、unified-bus-rol-write、unified-bus-transaction-urma、unified-bus-jetty-inflight、unified-bus-rtp-resolution 均通过。复核了序号在提交时分配、普通与重传共用描述符、执行反馈推进完整前序、注册撤销时释放顺序状态。时间单位及实际命令见本地 evidence/04/ 下的 red.log 和逐套日志。

@@ -1646,6 +1646,13 @@ public:
 
     uint32_t GetTpn() { return m_tpn; }
 
+    void SetRolSubmission(uint64_t ordinal, uint32_t slices)
+    {
+        m_rolSubmission = ordinal;
+        m_rolSlices = slices;
+    }
+    uint64_t GetRolSubmission() const { return m_rolSubmission; }
+    uint32_t GetRolSlices() const { return m_rolSlices; }
     void SetRolRequester(const UbLifecycleResourceIdentity& requester) { m_rolRequester = requester; }
     const std::optional<UbLifecycleResourceIdentity>& GetRolRequester() const { return m_rolRequester; }
 
@@ -1854,6 +1861,8 @@ private:
     OrderType m_orderType{OrderType::ORDER_NO};     // 所属WQE的order类型
     uint32_t m_tpn{UINT32_MAX}; // 当前WqeSegment由哪一个TP进行传输
     bool m_hasResolvedTpIdentity{false};
+    uint64_t m_rolSubmission{0};
+    uint32_t m_rolSlices{0};
     std::optional<UbLifecycleResourceIdentity> m_rolRequester;
     UbLifecycleResourceIdentity m_resolvedTpIdentity;
     bool m_hasTransactionCorrelation{false};

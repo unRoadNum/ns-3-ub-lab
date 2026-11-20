@@ -200,6 +200,7 @@ public:
         std::optional<UbAckTransactionHeader> ackTransactionHeader;
         UbMAExtTah maExtHeader;
         UbFlowTag flowTag;
+        std::optional<UbRolWriteContextTag> rolContext;
         bool hasTransactionCorrelation{false};
         UbTransactionCorrelationIdentity transactionCorrelation;
         uint64_t psn{0};
@@ -240,7 +241,7 @@ public:
     */
     bool IsWqeSegmentLimited() const;
     bool HasRolRequester(uint32_t rcid) const { return m_rolRequesters.contains(rcid); }
-    bool BindRolRequester(const UbLifecycleResourceIdentity& requester);
+    bool BindRolRequester(const UbLifecycleResourceIdentity& requester, uint64_t sourceGeneration);
     void UnbindRolRequester(const UbLifecycleResourceIdentity& requester);
 
     void SetTpFullStatus(bool status) { m_tpFullFlag = status; }
@@ -605,7 +606,21 @@ private:
         uint32_t totalProgressBytes{0};
     };
 
-    std::map<uint32_t, UbLifecycleResourceIdentity> m_rolRequesters;
+    struct OrderedRolWrite
+    {
+        uint32_t remaining{0};
+        std::vector<Ptr<UbWqeSegment>> waiting;
+    };
+    struct RolRequester
+    {
+        UbLifecycleResourceIdentity identity;
+        uint64_t sourceGeneration{0};
+        uint64_t next{1};
+        uint64_t firstFailure{UINT64_MAX};
+        std::map<uint64_t, OrderedRolWrite> ordered;
+    };
+    std::map<uint32_t, RolRequester> m_rolRequesters;
+    void FinishRolOrder(uint32_t rcid, uint64_t submission, bool failed);
     std::map<uint64_t, Ptr<UbWqeSegment>> m_pendingRolResults;
     std::map<uint64_t, ReceivedDataPacketContext> m_rolLastPackets;
     Ptr<UbWqeSegment> MatchRolResult(const TransportResponseContext& ctx) const;

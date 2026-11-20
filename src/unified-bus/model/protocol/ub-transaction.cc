@@ -423,7 +423,7 @@ UbTransaction::ApplyRolBindingControl(const UbLifecycleControlRecord& control)
         NodeIdToIp(control.targetNodeId, static_cast<uint16_t>(control.value >> 16)),
         static_cast<UbPriority>(control.value));
     bool ok = peer.state == UbInboundTpState::LIVE && peer.endpoint &&
-              peer.endpoint->BindRolRequester(control.resource);
+              peer.endpoint->BindRolRequester(control.resource, control.requestId);
     if (!UbParallelLifecycleAdapter::IsExecutionOwner(control.sourceNodeId))
     {
         auto reply = control;
@@ -443,6 +443,7 @@ UbTransaction::HasJettyTpBinding(uint32_t jettyNum) const
 
 void UbTransaction::DestroyJettyTpMap(uint32_t jettyNum)
 {
+    m_lastRolSubmission.erase(jettyNum);
     auto bindings = m_rolBindings.extract(jettyNum);
     if (!bindings.empty())
     {
@@ -1334,7 +1335,10 @@ UbTransaction::TryAdmitRtpSegment(uint32_t jettyNum,
                                                   UbLifecycleLeaseKind::CHILD,
                                                   record.identity);
     if (auto binding = m_rolBindings.find(jettyNum); binding != m_rolBindings.end())
+    {
         segment->SetRolRequester(binding->second.front().control.resource);
+        segment->SetRolSubmission(operation->second.rolSubmission, originatingWqe->GetTaSsnSize());
+    }
     record.resolvedTpIdentity = admittedTp->GetLifecycleOwner();
     record.transportWorkLease = coordinator->AcquireLease(
         record.resolvedTpIdentity,
@@ -2462,6 +2466,12 @@ UbTransaction::TryAdmitRtpWqe(uint32_t jettyNum,
     operation.operationIdentity = coordinator->OpenResource(
         UbLifecycleResourceKind::TRANSACTION_OPERATION,
         wqeIdentity.localId);
+    if (m_rolBindings.contains(jettyNum) && wqe->GetOrderType() != OrderType::ORDER_NO)
+    {
+        auto& last = m_lastRolSubmission[jettyNum];
+        NS_ABORT_MSG_IF(last == UINT64_MAX, "ROL submission sequence exhausted");
+        operation.rolSubmission = ++last;
+    }
     operation.transportReference = *reference;
     operation.directTpn = reference->IsDirectTp() ? reference->GetDirectTpn() : UINT32_MAX;
     operation.workLease = coordinator->AcquireLease(wqeIdentity,

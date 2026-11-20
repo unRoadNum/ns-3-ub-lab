@@ -606,6 +606,7 @@ namespace ns3 {
             bool ready{false};
         };
         bool BindRolRequester(uint32_t jettyNum, const std::vector<Ptr<UbTransportChannel>>& members);
+        std::map<uint32_t, uint64_t> m_lastRolSubmission;
         std::map<uint32_t, std::vector<RolBindingMember>> m_rolBindings;
         std::map<uint32_t, TransactionServiceMode> m_serviceMode;
         // 每个jetty存储wqe的id顺序
@@ -619,6 +620,7 @@ namespace ns3 {
             UbRtpTransportReference transportReference;
             uint32_t directTpn{UINT32_MAX};
             UbLifecycleLeaseIdentity workLease;
+            uint64_t rolSubmission{0};
             bool rtpWqeSegmentTxActive{false};
             bool txEntryQueued{false};
             bool awaitingTpSegmentCleanup{false};

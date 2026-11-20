@@ -438,6 +438,117 @@ class RolBindingSuite : public TestSuite
         AddTestCase(new RolBindingTest, TestCase::Duration::QUICK);
     }
 };
+class RolOrderTest : public TestCase
+{
+  public:
+    explicit RolOrderTest(bool error)
+        : TestCase(error ? "ordered successor follows predecessor failure" :
+                           "SO delivery waits for all preceding RO slices"), m_error(error) {}
+
+  private:
+    void Receive(Ptr<Packet> packet)
+    {
+        UbFlowTag flow;
+        if (packet->PeekPacketTag(flow) && flow.GetFlowId() == 52 && !m_arrived)
+            m_arrived = Simulator::Now();
+    }
+    void Complete(UbWqeCompletion event)
+    {
+        m_outcomes[event.wqeId].push_back(event.outcome);
+    }
+
+    void DoRun() override
+    {
+        auto topo = BuildLocalTpTopology();
+        InstallStaticTpPair(topo);
+        auto sender = topo.sender->GetObject<UbController>();
+        auto function = sender->GetUbFunction();
+        auto target = topo.receiver->GetObject<UbController>()->GetUbTransaction();
+        auto src = topo.sender->GetId();
+        auto dst = topo.receiver->GetId();
+        for (auto id : {1u, 2u})
+        {
+            function->CreateJetty(src, dst, id, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(src, dst, id, false, {101}),
+                                  true, "single TP");
+            function->GetJetty(id)->SetWqeCompletionCallback(MakeCallback(&RolOrderTest::Complete, this));
+        }
+        topo.receiverPort->TraceConnectWithoutContext("PktRcvNotify", MakeCallback(&RolOrderTest::Receive, this));
+        target->SetTargetExecutor(UbTargetExecutor([this](Ptr<const UbWqeSegment> request,
+            const UbTransactionRule&, UbTargetCompletion done) {
+            auto id = request->GetTaskId();
+            m_execution[id].push_back(Simulator::Now());
+            if (id == 50 && request->GetTaSsn() == 0)
+            {
+                Simulator::Schedule(MicroSeconds(100), [this, done] {
+                    m_finished = Simulator::Now();
+                    UbWorkExecutionResult result;
+                    if (m_error)
+                        result.protocolStatus = UbTransactionProtocolStatus::UNRECOVERABLE;
+                    done(result);
+                });
+            }
+            else
+                done(UbWorkExecutionResult{});
+        }));
+        auto submit = [&](uint32_t jetty, uint32_t id, OrderType order, uint32_t size) {
+            auto wqe = function->CreateWqe(src, dst, size, id, UbTransactionOpcode::WRITE);
+            wqe->SetOrderType(order);
+            NS_TEST_EXPECT_MSG_EQ((function->SubmitWqe(wqe, jetty).status ==
+                                   UbWqeSubmissionStatus::ACCEPTED), true, "submit");
+        };
+        submit(1, 50, OrderType::ORDER_RELAX, 3 * UB_WQE_TA_SEGMENT_BYTE);
+        submit(1, 51, OrderType::ORDER_RELAX, 64);
+        submit(1, 52, OrderType::ORDER_STRONG, 64);
+        submit(1, 53, OrderType::ORDER_STRONG, 64);
+        submit(1, 54, OrderType::ORDER_NO, 64);
+        submit(2, 55, OrderType::ORDER_STRONG, 64);
+        Simulator::Stop(MilliSeconds(2));
+        Simulator::Run();
+        NS_TEST_ASSERT_MSG_EQ(m_arrived.has_value(), true, "B reached target RTP");
+        NS_TEST_EXPECT_MSG_EQ((*m_arrived < m_finished), true, "B arrived during A execution");
+        NS_TEST_ASSERT_MSG_EQ(m_execution[50].size(), 3u, "all predecessor slices delivered");
+        NS_TEST_EXPECT_MSG_EQ((*m_arrived < m_execution[50].back()), true, "B interleaves with A slices");
+        for (auto id : {51u, 54u, 55u})
+        {
+            NS_TEST_ASSERT_MSG_EQ(m_execution[id].size(), 1u, "independent request executed");
+            NS_TEST_EXPECT_MSG_EQ((m_execution[id][0] < m_finished), true, "independent overlap");
+        }
+        for (auto id : {52u, 53u})
+        {
+            NS_TEST_ASSERT_MSG_EQ(m_execution[id].size(), (m_error ? 0u : 1u), "dependent executions");
+            if (!m_error)
+                NS_TEST_EXPECT_MSG_EQ((m_execution[id][0] >= m_finished), true, "ordered delivery");
+        }
+        for (auto id : {50u, 51u, 52u, 53u, 54u, 55u})
+        {
+            NS_TEST_ASSERT_MSG_EQ(m_outcomes[id].size(), 1u, "one terminal for " << id);
+            bool failed = m_error && (id == 50 || id == 52 || id == 53);
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[id][0] == UbWorkOutcome::FAILED), failed, "terminal");
+        }
+        std::clog << "ROL order error=" << m_error << " B_arrived_ps=" << m_arrived->GetPicoSeconds()
+                  << " A_finished_ps=" << m_finished.GetPicoSeconds() << " B_delivered_ps="
+                  << (m_error ? -1 : m_execution[52][0].GetPicoSeconds()) << '\n';
+        Simulator::Destroy();
+    }
+    bool m_error;
+    std::optional<Time> m_arrived;
+    Time m_finished;
+    std::map<uint32_t, std::vector<Time>> m_execution;
+    std::map<uint32_t, std::vector<UbWorkOutcome>> m_outcomes;
+};
+
+class RolOrderSuite : public TestSuite
+{
+  public:
+    RolOrderSuite() : TestSuite("unified-bus-rol-order", Type::UNIT)
+    {
+        AddTestCase(new RolOrderTest(false), TestCase::Duration::QUICK);
+        AddTestCase(new RolOrderTest(true), TestCase::Duration::QUICK);
+    }
+};
+static RolOrderSuite g_order;
+
 static RolBindingSuite g_binding;
 static WriteConfirmationSuite g_controls(true), g_rol(false);
 } // namespace

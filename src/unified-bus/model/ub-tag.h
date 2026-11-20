@@ -282,6 +282,40 @@ private:
     uint32_t m_flowSize{0};
 };
 
+/** Simulator submission boundary and generation checks for a bound RTP requester. */
+class UbRolWriteContextTag : public Tag
+{
+  public:
+    static TypeId GetTypeId()
+    {
+        static TypeId tid = TypeId("ns3::UbRolWriteContextTag")
+                                .SetParent<Tag>().AddConstructor<UbRolWriteContextTag>();
+        return tid;
+    }
+    TypeId GetInstanceTypeId() const override { return GetTypeId(); }
+    uint32_t GetSerializedSize() const override { return 28; }
+    void Serialize(TagBuffer buffer) const override
+    {
+        buffer.WriteU64(jettyGeneration);
+        buffer.WriteU64(endpointGeneration);
+        buffer.WriteU64(submission);
+        buffer.WriteU32(slices);
+    }
+    void Deserialize(TagBuffer buffer) override
+    {
+        jettyGeneration = buffer.ReadU64();
+        endpointGeneration = buffer.ReadU64();
+        submission = buffer.ReadU64();
+        slices = buffer.ReadU32();
+    }
+    void Print(std::ostream& out) const override { out << "ROL submission " << submission; }
+
+    uint64_t jettyGeneration{0};
+    uint64_t endpointGeneration{0};
+    uint64_t submission{0}; // Zero for NO. Ordered ordinals start at one per binding.
+    uint32_t slices{0};
+};
+
 /**
  * @brief Marks a transport packet whose bytes originate from a caller-provided WRITE payload.
  *

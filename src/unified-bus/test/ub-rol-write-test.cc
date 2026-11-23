@@ -6,6 +6,7 @@
 #include "ns3/test.h"
 #include "ns3/ub-ta-codec.h"
 #include "ns3/ub-ctp.h"
+#include <fstream>
 #include <numeric>
 
 namespace
@@ -403,6 +404,392 @@ class RolResultTest : public TestCase
     std::map<uint32_t, std::vector<UbWorkOutcome>> m_outcomes;
 };
 
+// Submit through the public WQE API so ordering and routing are exercised end to end.
+Ptr<UbWqe>
+MakeCtpWrite(Ptr<UbFunction> function, uint32_t src, uint32_t dst, uint32_t task,
+             uint32_t bytes, OrderType order)
+{
+    auto wqe = function->CreateWqe(src, dst, bytes, task, UbTransactionOpcode::WRITE);
+    wqe->SetOrderType(order);
+    wqe->SetRemoteAddress(uint64_t{task} << 20);
+    wqe->SetSrcEntityId(1);
+    wqe->SetDstEntityId(1);
+    wqe->SetPriority(7);
+    wqe->SetSport(CTP_WILDCARD_PORT);
+    wqe->SetDport(CTP_WILDCARD_PORT);
+    return wqe;
+}
+
+class CtpRolSameTargetOrderTest : public TestCase
+{
+  public:
+    explicit CtpRolSameTargetOrderTest(bool firstStrong)
+        : TestCase(firstStrong ? "CTP SO waits for a segmented SO and subsequent RO"
+                               : "CTP SO waits for both preceding RO writes"),
+          m_firstStrong(firstStrong)
+    {
+    }
+
+  private:
+    void Complete(UbWqeCompletion event)
+    {
+        NS_TEST_EXPECT_MSG_EQ((event.outcome == UbWorkOutcome::COMPLETED), true, "WQE success");
+        m_completions[event.jettyNum].push_back(event.wqeId);
+    }
+
+    void ObserveRoute(Ptr<Packet> original)
+    {
+        auto copy = original->Copy();
+        UbDatalinkPacketHeader dl;
+        copy->RemoveHeader(dl);
+        if (dl.GetConfig() != static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_CNA16))
+            return;
+        UbFlowTag tag;
+        if (copy->PeekPacketTag(tag))
+            m_routes[tag.GetFlowId()].push_back(dl.GetRoutingType());
+    }
+
+    void DoRun() override
+    {
+        auto topo = BuildLocalTpTopology();
+        const auto src = topo.sender->GetId();
+        const auto dst = topo.receiver->GetId();
+        auto sender = topo.sender->GetObject<UbController>();
+        auto fn = sender->GetUbFunction();
+        auto service = sender->GetCtpTransportService();
+        service->SetRoutingType(RoutingType::PER_PACKET_SHORTEST_PATHS);
+        const UbCtpEntityKey key{1, dst, 1, 7};
+        for (uint32_t id : {3u, 4u})
+        {
+            fn->CreateJetty(src, dst, id, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            auto jetty = fn->GetJetty(id);
+            NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "prepare");
+            jetty->SetWqeCompletionCallback(MakeCallback(&CtpRolSameTargetOrderTest::Complete, this));
+        }
+        topo.receiverPort->TraceConnectWithoutContext(
+            "PktRcvNotify", MakeCallback(&CtpRolSameTargetOrderTest::ObserveRoute, this));
+        auto target = topo.receiver->GetObject<UbController>()->GetUbTransaction();
+        target->SetTargetExecutor(UbTargetExecutor([this](Ptr<const UbWqeSegment> op,
+            const UbTransactionRule&, UbTargetCompletion done) {
+            const auto id = op->GetTaskId();
+            m_starts[id].push_back(Simulator::Now());
+            const auto order = m_orders.at(id);
+            // The target sees the actual decoded BTAH, independently of the WQE.
+            NS_TEST_EXPECT_MSG_EQ((op->GetOrderType() == order), true, "wire order");
+            const bool lastSlice = id == 90 && op->GetRemoteAddress() > (uint64_t{id} << 20);
+            Time delay = lastSlice ? MicroSeconds(100) : Time(0);
+            if (id == 91)
+                delay = MicroSeconds(200);
+            Simulator::Schedule(delay, [this, id, done] {
+                m_ends[id].push_back(Simulator::Now());
+                done(UbWorkExecutionResult{});
+            });
+        }));
+        auto submit = [&](uint32_t jetty, uint32_t id, uint32_t bytes, OrderType order) {
+            m_orders[id] = order;
+            auto wqe = MakeCtpWrite(fn, src, dst, id, bytes, order);
+            const auto result = fn->SubmitCtpWqe(wqe, jetty, key);
+            NS_TEST_EXPECT_MSG_EQ((result.status == UbWqeSubmissionStatus::ACCEPTED), true, "submit");
+        };
+        // Check the configured Entity, even when the service default still says per-flow.
+        service->ConfigureRoutingPolicy(key, RoutingType::PER_PACKET_SHORTEST_PATHS);
+        auto invalid = MakeCtpWrite(fn, src, dst, 5, 64, OrderType::ORDER_RELAX);
+        NS_TEST_ASSERT_MSG_EQ((fn->SubmitCtpWqe(invalid, 3, key).status ==
+                               UbWqeSubmissionStatus::CTP_ORDER_REQUIRES_PER_FLOW), true,
+                              "reject ordered packet spraying before reserving a WQE");
+        submit(4, 5, 64, OrderType::ORDER_NO);
+        // Keep the path in effect through actual transmission.
+        Simulator::Schedule(MicroSeconds(5), [&] {
+            service->ConfigureRoutingPolicy(key, RoutingType::PER_FLOW_SHORTEST_PATHS);
+            submit(3, 91, 64, OrderType::ORDER_NO); // unrelated gap in the ACK frontier
+            submit(3, 90, UbCtpTransportConstraints{}.maxSegmentBytes + 64,
+                   m_firstStrong ? OrderType::ORDER_STRONG : OrderType::ORDER_RELAX);
+            submit(3, 70, 64, OrderType::ORDER_RELAX);
+            submit(3, 12, 64, OrderType::ORDER_STRONG);
+            submit(3, 13, 64, OrderType::ORDER_NO);
+            submit(4, 14, 64, OrderType::ORDER_STRONG);
+        });
+        Simulator::Schedule(MicroSeconds(20), [&] {
+            // Neither preparing a sibling nor answering a reverse per-packet request
+            // can replace the local route used by the pending SO.
+            fn->CreateJetty(src, dst, 6, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(fn->GetJetty(6), key), true, "sibling");
+            auto peer = topo.receiver->GetObject<UbController>();
+            auto remote = peer->GetUbFunction();
+            auto reverse = peer->GetCtpTransportService();
+            const UbCtpEntityKey reverseKey{1, src, 1, 7};
+            remote->CreateJetty(dst, src, 7, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            auto jetty = remote->GetJetty(7);
+            NS_TEST_ASSERT_MSG_EQ(reverse->PrepareJetty(jetty, reverseKey), true, "reverse path");
+            reverse->ConfigureRoutingPolicy(reverseKey, RoutingType::PER_PACKET_SHORTEST_PATHS);
+            jetty->SetWqeCompletionCallback(MakeCallback(&CtpRolSameTargetOrderTest::Complete, this));
+            auto wqe = MakeCtpWrite(remote, dst, src, 99, 64, OrderType::ORDER_NO);
+            NS_TEST_ASSERT_MSG_EQ((remote->SubmitCtpWqe(wqe, 7, reverseKey).status ==
+                                   UbWqeSubmissionStatus::ACCEPTED), true, "reverse NO");
+        });
+        Simulator::Stop(MilliSeconds(1));
+        Simulator::Run();
+
+        for (uint32_t id : {91u, 90u, 70u, 12u, 13u, 14u, 5u})
+        {
+            const unsigned slices = id == 90 ? 2 : 1;
+            NS_TEST_ASSERT_MSG_EQ(m_starts[id].size(), slices, "executor entries for " << id);
+            NS_TEST_ASSERT_MSG_EQ(m_ends[id].size(), slices, "executed slices for " << id);
+            NS_TEST_ASSERT_MSG_EQ(m_routes[id].size(), slices, "wire requests for " << id);
+            const auto route = id == 5 ? RoutingType::PER_PACKET_SHORTEST_PATHS
+                                       : RoutingType::PER_FLOW_SHORTEST_PATHS;
+            for (auto observed : m_routes[id])
+                NS_TEST_EXPECT_MSG_EQ((observed == route), true, "effective wire routing type");
+        }
+        const auto aDone = *std::max_element(m_ends[90].begin(), m_ends[90].end());
+        NS_TEST_EXPECT_MSG_EQ((m_starts[12][0] >= std::max(aDone, m_ends[70][0])), true,
+                              "SO starts after all earlier ordered slices finish");
+        for (auto id : {70u, 13u, 14u})
+            NS_TEST_EXPECT_MSG_EQ((m_starts[id][0] < aDone), true, "independent execution " << id);
+        NS_TEST_EXPECT_MSG_EQ((m_starts[12][0] < m_ends[91][0]), true,
+                              "unrelated NO confirmation does not gate SO execution");
+        const std::vector<uint32_t> expected{91, 90, 70, 12, 13};
+        const std::vector<uint32_t> other{5, 14};
+        NS_TEST_EXPECT_MSG_EQ((m_completions[7] == std::vector<uint32_t>{99}), true, "reverse NO");
+        NS_TEST_ASSERT_MSG_EQ(m_routes[99].size(), 1u, "reverse TAACK received");
+        NS_TEST_EXPECT_MSG_EQ((m_routes[99][0] == RoutingType::PER_PACKET_SHORTEST_PATHS), true,
+                              "response follows its request routing type");
+        NS_TEST_EXPECT_MSG_EQ((m_completions[3] == expected), true, "terminals in submission order");
+        NS_TEST_EXPECT_MSG_EQ((m_completions[4] == other), true, "other Jetty completes once");
+        Simulator::Destroy();
+    }
+
+    bool m_firstStrong;
+    std::map<uint32_t, std::vector<Time>> m_starts, m_ends;
+    std::map<uint32_t, std::vector<uint32_t>> m_completions;
+    std::map<uint32_t, std::vector<RoutingType>> m_routes;
+    std::map<uint32_t, OrderType> m_orders;
+};
+
+class CtpRolCrossTargetOrderTest : public TestCase
+{
+  public:
+    explicit CtpRolCrossTargetOrderTest(OrderType firstOrder)
+        : TestCase(firstOrder == OrderType::ORDER_RELAX ? "CTP unbound RO then SO across targets"
+                                                        : "CTP unbound SO then SO across targets"),
+          m_firstOrder(firstOrder)
+    {
+    }
+
+  private:
+    void Record(uint32_t node, const char* event, uint32_t task, uint32_t sequence)
+    {
+        m_trace << Simulator::Now().GetPicoSeconds() << ',' << node << ',' << event << ','
+                << task << ',' << sequence << '\n';
+    }
+
+    void Complete(UbWqeCompletion event)
+    {
+        m_terminals[event.jettyNum].push_back(event.wqeId);
+        m_outcomes[event.wqeId].push_back(event.outcome);
+        Record(m_source, event.outcome == UbWorkOutcome::COMPLETED ? "success" : "abort",
+               event.wqeId, event.jettyNum);
+    }
+
+    void Ack(uint32_t node, uint32_t task, uint32_t, uint32_t, uint32_t, uint32_t,
+             uint32_t, uint32_t tassn, uint32_t, uint32_t, uint32_t)
+    {
+        m_acks[task].push_back(tassn);
+        Record(node, "valid-TAACK", task, tassn);
+    }
+
+    void InstallTarget(Ptr<Node> node)
+    {
+        const uint32_t target = node->GetId();
+        auto tx = node->GetObject<UbController>()->GetUbTransaction();
+        tx->SetTargetExecutor(UbTargetExecutor([this, target](Ptr<const UbWqeSegment> op,
+            const UbTransactionRule&, UbTargetCompletion done) {
+            const auto task = op->GetTaskId();
+            const auto ssn = op->GetTaSsn();
+            NS_TEST_EXPECT_MSG_EQ(target, m_destinations.at(task), "correct target executor");
+            if (task == 30)
+            {
+                const std::vector<uint32_t> allValid{1, 2, 0};
+                NS_TEST_EXPECT_MSG_EQ((m_acks[80] == allValid), true,
+                                      "all three valid TAACKs precede B entering target 2");
+            }
+            m_starts[task].push_back(Simulator::Now());
+            m_requesters[task].insert(*op->GetCtpRcid());
+            Record(target, "start", task, ssn);
+            Time delay(0);
+            if (task == 80 && ssn == 0)
+                delay = MicroSeconds(20);
+            if (task == 61)
+                delay = MicroSeconds(100);
+            Simulator::Schedule(delay, [this, target, task, ssn, done] {
+                m_ends[task].push_back(Simulator::Now());
+                Record(target, "done", task, ssn);
+                done(UbWorkExecutionResult{});
+            });
+        }));
+    }
+
+    void CheckMissingResponse(Ptr<UbController> sender, Ptr<Node> first, Ptr<Node> second,
+                              uint32_t rcid)
+    {
+        auto service = sender->GetCtpTransportService();
+        auto tx = sender->GetUbTransaction();
+        UbCtpEntityKey owner;
+        std::string reason;
+        auto request = tx->FindCtpOutstanding(rcid, 0, owner, reason);
+        NS_TEST_ASSERT_MSG_NE(request, nullptr, "the delayed valid TAACK is still outstanding");
+        const std::vector<uint32_t> later{1, 2};
+        NS_TEST_ASSERT_MSG_EQ((m_acks[80] == later), true, "later TAACKs already validated");
+        NS_TEST_ASSERT_MSG_EQ(m_ends[80].size(), 3u, "target has executed all slices of A");
+        NS_TEST_ASSERT_MSG_EQ(m_starts[30].empty(), true, "B still gated by the missing TAACK");
+        NS_TEST_EXPECT_MSG_EQ(m_outcomes[40].empty(), true, "later NO waits for callback prefix");
+
+        // Use the production response builder and wire parser for every rejected variation.
+        auto reject = [&](Ptr<Node> peer, uint32_t requester, uint32_t seq) {
+            auto remote = peer->GetObject<UbController>();
+            auto response = remote->GetUbTransaction()->BuildTransactionResponse(
+                UINT32_MAX, request, *FindTransactionRule(UbTransactionOpcode::WRITE), {});
+            response->SetRequestTassn(seq);
+            response->SetCtpRequesterIdentity(requester, request->GetCtpRcType());
+            auto packet = remote->GetCtpTransportService()->BuildResponsePacketForTest(
+                response, {1, m_source, 1, 7});
+            NS_TEST_EXPECT_MSG_EQ(service->HandleReceivedPacket(packet, 0), false,
+                                  "invalid TAACK rejected at wire ingress");
+        };
+        reject(first, rcid, 2);         // duplicate of an already confirmed slice
+        reject(first, rcid, 31);        // outside the active window
+        reject(first, 0xfffff, 0);      // unallocated requester
+        reject(second, rcid, 0);        // correct sequence from the wrong peer
+        NS_TEST_EXPECT_MSG_EQ(tx->FindCtpOutstanding(rcid, 0, owner, reason), request,
+                              "all invalid responses leave the same slice outstanding");
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        GlobalValue::Bind("UB_CC_ENABLED", BooleanValue(false));
+        m_trace.open(CreateTempDirFilename("execution.csv"));
+        NS_TEST_ASSERT_MSG_EQ(m_trace.is_open(), true, "open executor and requester event log");
+        m_trace << "time_ps,node,event,task,tassn_or_terminal_jetty\n";
+
+        auto source = CreateObject<Node>();
+        auto first = CreateObject<Node>();
+        auto second = CreateObject<Node>();
+        auto sw = CreateObject<Node>();
+        InitNode(sw, UB_SWITCH, 3);
+        const std::array<Ptr<Node>, 3> endpoints{source, first, second};
+        for (uint16_t port = 0; port < endpoints.size(); ++port)
+        {
+            auto node = endpoints[port];
+            InitNode(node, UB_DEVICE, 1);
+            auto link = CreateObject<UbLink>();
+            DynamicCast<UbPort>(node->GetDevice(0))->Attach(link);
+            DynamicCast<UbPort>(sw->GetDevice(port))->Attach(link);
+            AddShortestRoute(sw, node->GetId(), 0, port);
+            for (auto peer : endpoints)
+                if (peer != node)
+                    AddShortestRoute(node, peer->GetId(), 0, 0);
+        }
+        m_source = source->GetId();
+        InstallTarget(first);
+        InstallTarget(second);
+        auto sender = source->GetObject<UbController>();
+        auto fn = sender->GetUbFunction();
+        auto tx = sender->GetUbTransaction();
+        auto ctp = sender->GetCtpTransportService();
+        auto key = ctp->MakeSourceGroupKeyForRequest({1, first->GetId(), 1, 7});
+        auto prepare = [&](uint32_t id) {
+            fn->CreateJetty(m_source, id, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            auto jetty = fn->GetJetty(id);
+            NS_TEST_ASSERT_MSG_EQ(ctp->PrepareJetty(jetty, key), true, "unbound requester");
+            jetty->SetWqeCompletionCallback(MakeCallback(&CtpRolCrossTargetOrderTest::Complete, this));
+        };
+        prepare(3);
+        prepare(4);
+        auto jetty = fn->GetJetty(3);
+        const uint32_t oldRcid = *tx->GetCtpRequesterRcid(3);
+        ctp->TraceConnectWithoutContext("LastPacketACKsNotify",
+                                       MakeCallback(&CtpRolCrossTargetOrderTest::Ack, this));
+        ctp->SetAttribute("DelayTaAckSrcNode", UintegerValue(m_source));
+        ctp->SetAttribute("DelayTaAckSequence", UintegerValue(0));
+        ctp->SetAttribute("DelayTaAckTime", TimeValue(MicroSeconds(100)));
+
+        auto submit = [&](uint32_t id, Ptr<Node> peer, uint32_t task, OrderType order, uint32_t bytes) {
+            m_destinations[task] = peer->GetId();
+            auto write = MakeCtpWrite(fn, m_source, peer->GetId(), task, bytes, order);
+            NS_TEST_ASSERT_MSG_EQ((fn->SubmitCtpWqe(write, id, key).status ==
+                                   UbWqeSubmissionStatus::ACCEPTED), true, "submit");
+        };
+        const uint32_t threeSlices = 2 * UbCtpTransportConstraints{}.maxSegmentBytes + 64;
+        submit(3, first, 80, m_firstOrder, threeSlices);
+        submit(3, second, 30, OrderType::ORDER_STRONG, 64);
+        submit(3, second, 40, OrderType::ORDER_NO, 64);
+        submit(4, second, 50, OrderType::ORDER_STRONG, 64);
+        Simulator::Schedule(MicroSeconds(50), [&] {
+            CheckMissingResponse(sender, first, second, oldRcid);
+            NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndUna(), 0u, "shared window has a hole");
+            NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndNxt(), 4u, "three A slices and independent NO");
+        });
+        Simulator::Schedule(MicroSeconds(200), [&] {
+            const std::vector<uint32_t> expected{80, 30, 40};
+            NS_TEST_ASSERT_MSG_EQ((m_terminals[3] == expected), true, "single submission prefix");
+            NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndUna(), 5u, "all five slices confirmed");
+            NS_TEST_ASSERT_MSG_EQ(jetty->GetTaSsnSndNxt(), 5u, "shared window drained");
+            submit(3, first, 61, OrderType::ORDER_RELAX, 64);
+            submit(3, second, 62, OrderType::ORDER_STRONG, 64);
+        });
+        Simulator::Schedule(MicroSeconds(210), [&] {
+            NS_TEST_ASSERT_MSG_EQ(m_starts[61].size(), 1u, "old predecessor is executing");
+            NS_TEST_ASSERT_MSG_EQ(m_starts[62].empty(), true, "old SO still blocked");
+            NS_TEST_ASSERT_MSG_EQ((fn->DestroyJetty(3, UbDestroyReason::ERROR) ==
+                                   UbDestroyStatus::COMPLETED), true, "destroy pending generation");
+            prepare(3);
+            NS_TEST_ASSERT_MSG_NE(*tx->GetCtpRequesterRcid(3), oldRcid, "fresh RCID");
+            submit(3, second, 63, OrderType::ORDER_STRONG, 64);
+        });
+        Simulator::Stop(MilliSeconds(1));
+        Simulator::Run();
+
+        NS_TEST_ASSERT_MSG_EQ(m_starts[30].size(), 1u, "B executed exactly once");
+        NS_TEST_ASSERT_MSG_EQ(m_ends[80].size(), 3u, "all A slices completed");
+        const auto lastA = *std::max_element(m_ends[80].begin(), m_ends[80].end());
+        NS_TEST_EXPECT_MSG_EQ((m_starts[30][0] >= lastA), true, "target 2 waits for target 1");
+        const std::vector<uint32_t> ackOrder{1, 2, 0};
+        NS_TEST_EXPECT_MSG_EQ((m_acks[80] == ackOrder), true, "final valid TAACK releases B");
+        for (auto task : {40u, 50u})
+        {
+            NS_TEST_ASSERT_MSG_EQ(m_starts[task].size(), 1u, "independent write executed");
+            NS_TEST_EXPECT_MSG_EQ((m_starts[task][0] < lastA), true, "independent progress");
+        }
+        for (auto task : {80u, 30u, 40u})
+            NS_TEST_EXPECT_MSG_EQ((m_requesters[task] == std::set<uint32_t>{oldRcid}), true,
+                                  "same wire requester at both destinations");
+        for (auto task : {80u, 30u, 40u, 50u, 63u})
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[task] == std::vector{UbWorkOutcome::COMPLETED}), true,
+                                  "exactly one success for " << task);
+        for (auto task : {61u, 62u})
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[task] == std::vector{UbWorkOutcome::FAILED}), true,
+                                  "one typed abort for " << task);
+        NS_TEST_EXPECT_MSG_EQ(m_starts[62].empty(), true, "retired SO never executes");
+        NS_TEST_ASSERT_MSG_EQ(m_starts[63].size(), 1u, "fresh SO executed once");
+        NS_TEST_ASSERT_MSG_EQ(m_ends[61].size(), 1u, "old target eventually responded");
+        NS_TEST_EXPECT_MSG_EQ((m_starts[63][0] < m_ends[61][0]), true, "no inherited dependency");
+        NS_TEST_EXPECT_MSG_EQ(fn->GetJetty(3)->IsIdle(), true, "fresh window drained");
+        m_trace.close();
+        Simulator::Destroy();
+        Config::Reset();
+    }
+
+    OrderType m_firstOrder;
+    uint32_t m_source{};
+    std::ofstream m_trace;
+    std::map<uint32_t, uint32_t> m_destinations;
+    std::map<uint32_t, std::vector<Time>> m_starts, m_ends;
+    std::map<uint32_t, std::set<uint32_t>> m_requesters;
+    std::map<uint32_t, std::vector<uint32_t>> m_terminals, m_acks;
+    std::map<uint32_t, std::vector<UbWorkOutcome>> m_outcomes;
+};
+
 class WriteConfirmationSuite : public TestSuite
 {
   public:
@@ -412,6 +799,10 @@ class WriteConfirmationSuite : public TestSuite
     {
         if (controls)
         {
+            for (auto order : {OrderType::ORDER_RELAX, OrderType::ORDER_STRONG})
+                AddTestCase(new CtpRolCrossTargetOrderTest(order), TestCase::Duration::QUICK);
+            AddTestCase(new CtpRolSameTargetOrderTest(false), TestCase::Duration::QUICK);
+            AddTestCase(new CtpRolSameTargetOrderTest(true), TestCase::Duration::QUICK);
             AddTestCase(new CtpExplicitModeReadTest(), TestCase::Duration::QUICK);
             AddTestCase(new WriteConfirmationTest(false, false, true), TestCase::Duration::QUICK);
             AddTestCase(new WriteConfirmationTest(true, true, false), TestCase::Duration::QUICK);

@@ -93,7 +93,7 @@ BuildCtpPacket(Ptr<UbWqeSegment> segment,
                uint32_t dstPortId,
                uint32_t taSsn,
                uint32_t progressBytes,
-               const UbCtpRoutingPolicy& routing,
+               RoutingType routingType,
                uint8_t loadBalanceSalt)
 {
     NS_ABORT_MSG_IF(segment == nullptr, "CTP packet requires WQE segment");
@@ -148,6 +148,7 @@ BuildCtpPacket(Ptr<UbWqeSegment> segment,
     UbFullTaHeader base;
     base.isResponse = isAckResponse;
     base.request.SetUbTransactionOpcode(segment->GetType());
+    base.request.SetOrder(segment->GetOrderType());
     base.request.SetIniTaSsn(static_cast<uint16_t>(taSsn));
     base.request.SetIniRcId(*segment->GetCtpRcid());
     base.request.SetIniRcType(segment->GetCtpRcType());
@@ -200,7 +201,7 @@ BuildCtpPacket(Ptr<UbWqeSegment> segment,
                                 false,
                                 key.vl,
                                 key.vl,
-                                routing.routingType,
+                                routingType,
                                 UbDatalinkHeaderConfig::PACKET_CNA16);
     return packet;
 }
@@ -670,9 +671,10 @@ UbCtpTransportService::BuildDataPacket(Ptr<UbWqeSegment> segment, const UbCtpEnt
             : static_cast<uint32_t>(segment->GetBytesLeft());
     const UbCtpEntityKey packetKey = MakeTxKeyForSegment(key, segment);
     UbCtpEntityState& state = GetOrCreateEntityState(packetKey);
-    const uint16_t lbSalt = NextLoadBalanceSalt(state, packetKey);
+    const auto routingType = state.Tx().routing.routingType;
+    const uint16_t lbSalt = NextLoadBalanceSalt(state, packetKey, routingType);
     return BuildDataPacketWithTaSsn(segment,
-                                    state,
+                                    routingType,
                                     packetKey,
                                     taSsn,
                                     progressBytes,
@@ -681,7 +683,7 @@ UbCtpTransportService::BuildDataPacket(Ptr<UbWqeSegment> segment, const UbCtpEnt
 
 Ptr<Packet>
 UbCtpTransportService::BuildDataPacketWithTaSsn(Ptr<UbWqeSegment> segment,
-                                                UbCtpEntityState& state,
+                                                RoutingType routingType,
                                                 const UbCtpEntityKey& packetKey,
                                                 uint32_t taSsn,
                                                 uint32_t progressBytes,
@@ -698,7 +700,7 @@ UbCtpTransportService::BuildDataPacketWithTaSsn(Ptr<UbWqeSegment> segment,
                                             : segment->GetDport(),
                                         taSsn,
                                         progressBytes,
-                                        state.Tx().routing,
+                                        routingType,
                                         loadBalanceSalt);
     return packet;
 }
@@ -726,7 +728,6 @@ UbCtpTransportService::AddCtpNetworkHeaders(Ptr<Packet> packet,
                                             uint8_t loadBalanceSalt,
                                             RoutingType routingType)
 {
-    UbCtpRoutingPolicy routing{.routingType = routingType, .nextSprayIndex = 0};
     Ptr<UbWqeSegment> empty = CreateObject<UbWqeSegment>();
     empty->SetSegmentKind(UbTransactionSegmentKind::REQUEST);
     empty->SetType(UbTransactionOpcode::WRITE);
@@ -739,7 +740,7 @@ UbCtpTransportService::AddCtpNetworkHeaders(Ptr<Packet> packet,
                                          UINT32_MAX,
                                          0,
                                          packet->GetSize(),
-                                         routing,
+                                         routingType,
                                          loadBalanceSalt);
     (void)headers;
     NS_ABORT_MSG_IF(opcode != CtpOpcode::CTP_DATA,
@@ -814,8 +815,8 @@ UbCtpTransportService::PrepareJettyWithResult(Ptr<UbJetty> jetty, const UbCtpEnt
     }
     function->RegisterJettyCtpBinding(jetty->GetJettyNum(), Ptr<UbCtpTransportService>(this));
     m_keyJettys[key].push_back(jetty);
-    UbCtpEntityState& state = GetOrCreateEntityState(key);
-    state.Tx().routing.routingType = m_defaultRoutingPolicy.routingType;
+    // Existing Jetties sharing this Entity keep its configured routing policy.
+    GetOrCreateEntityState(key);
     return result;
 }
 
@@ -1026,10 +1027,17 @@ UbCtpTransportService::SendAdmittedFragment(Ptr<UbWqeSegment> segment,
                                             uint32_t taSsn,
                                             uint32_t progressBytes)
 {
-    const uint16_t lbSalt = NextLoadBalanceSalt(state, packetKey);
-    const uint32_t outPort = SelectOutPort(segment, state, packetKey, lbSalt);
+    // The Entity policy can change after admission. Never put an ordered request
+    // on a per-packet route, even when both endpoint ports are explicitly bound.
+    NS_ABORT_MSG_IF((segment->GetOrderType() == OrderType::ORDER_RELAX ||
+                     segment->GetOrderType() == OrderType::ORDER_STRONG) &&
+                        RoutingTypeIsPerPacket(state.Tx().routing.routingType),
+                    "CTP ordered WRITE requires per-flow routing");
+    const auto routingType = state.Tx().routing.routingType;
+    const uint16_t lbSalt = NextLoadBalanceSalt(state, packetKey, routingType);
+    const uint32_t outPort = SelectOutPort(segment, routingType, packetKey, lbSalt);
     Ptr<Packet> packet = BuildDataPacketWithTaSsn(segment,
-                                                  state,
+                                                  routingType,
                                                   packetKey,
                                                   taSsn,
                                                   progressBytes,
@@ -1056,7 +1064,7 @@ UbCtpTransportService::SendResponseSegmentForTest(Ptr<UbWqeSegment> response,
                                                   const UbCtpEntityKey& key)
 {
     UbCtpEntityState& state = GetOrCreateEntityState(key);
-    return SendResponseSegment(response, state);
+    return SendResponseSegment(response, state, state.Tx().routing.routingType);
 }
 
 void
@@ -1385,27 +1393,27 @@ UbCtpTransportService::HandleReceivedPacket(Ptr<Packet> packet, uint32_t ingress
     }
     auto& localState = GetOrCreateEntityState(localKey);
     ++localState.Rx().receivedPackets;
-    localState.Tx().routing.routingType = linkHeader.GetRoutingType();
 
     // The target execution delay belongs to the common transaction entry, which both carriers use.
-    return DispatchInboundTransaction(request, localKey);
+    return DispatchInboundTransaction(request, localKey, linkHeader.GetRoutingType());
 }
 
 bool
 UbCtpTransportService::DispatchInboundTransaction(Ptr<UbWqeSegment> request,
-                                                   const UbCtpEntityKey& key)
+                                                 const UbCtpEntityKey& key,
+                                                 RoutingType replyRoutingType)
 {
     Ptr<UbController> controller = m_node == nullptr ? nullptr : m_node->GetObject<UbController>();
     Ptr<UbTransaction> transaction =
         controller == nullptr ? nullptr : controller->GetUbTransaction();
     if (transaction == nullptr)
         return false;
-    UbTransactionResponseSink sink([this, key](Ptr<UbWqeSegment> response) {
+    UbTransactionResponseSink sink([this, key, replyRoutingType](Ptr<UbWqeSegment> response) {
         if (response == nullptr)
             return;
         auto& state = GetOrCreateEntityState(key);
         ++state.Rx().generatedResponses;
-        SendResponseSegment(response, state);
+        SendResponseSegment(response, state, replyRoutingType);
     });
     transaction->ExecuteInboundTransaction(UINT32_MAX, request, sink);
     return true;
@@ -1463,6 +1471,7 @@ UbCtpTransportService::BuildInboundTaOperation(const UbTransactionHeader& taHead
     operation->SetOriginJettyNum(taHeader.GetIniTaSsn());
     operation->SetRequestTassn(taHeader.GetIniTaSsn());
     operation->SetCtpRequesterIdentity(taHeader.GetIniRcId(), taHeader.GetIniRcType());
+    operation->SetOrderType(static_cast<OrderType>(taHeader.GetOrder()));
     operation->SetType(taOpcode);
     operation->SetRequestOpcode(taOpcode);
     operation->SetRemoteAddress(maHeader.GetVirtualAddress());
@@ -1542,7 +1551,7 @@ UbCtpTransportService::GetLifecycleOwnerForTest() const
 
 uint32_t
 UbCtpTransportService::SelectOutPort(Ptr<UbWqeSegment> segment,
-                                     UbCtpEntityState& state,
+                                     RoutingType routingType,
                                      const UbCtpEntityKey& routeKey,
                                      uint16_t loadBalanceSalt)
 {
@@ -1613,7 +1622,7 @@ UbCtpTransportService::SelectOutPort(Ptr<UbWqeSegment> segment,
     rtKey.sport = loadBalanceSalt;
     rtKey.dport = static_cast<uint16_t>(routingDstPort);
     rtKey.priority = routeKey.vl;
-    rtKey.routingType = state.Tx().routing.routingType;
+    rtKey.routingType = routingType;
 
     bool selectedShortestPath = false;
     const int outPort = routing->GetOutPortForEndpointRestricted(rtKey,
@@ -1638,9 +1647,11 @@ UbCtpTransportService::SelectOutPort(Ptr<UbWqeSegment> segment,
 }
 
 uint16_t
-UbCtpTransportService::NextLoadBalanceSalt(UbCtpEntityState& state, const UbCtpEntityKey& routeKey)
+UbCtpTransportService::NextLoadBalanceSalt(UbCtpEntityState& state,
+                                          const UbCtpEntityKey& routeKey,
+                                          RoutingType routingType)
 {
-    if (!RoutingTypeIsPerPacket(state.Tx().routing.routingType))
+    if (!RoutingTypeIsPerPacket(routingType))
     {
         return EntityLoadBalanceSalt(m_node->GetId(), routeKey);
     }
@@ -1667,7 +1678,9 @@ UbCtpTransportService::RegisterQueueIfNeeded(Ptr<UbCtpTxQueue> queue,
 }
 
 bool
-UbCtpTransportService::SendResponseSegment(Ptr<UbWqeSegment> response, UbCtpEntityState& state)
+UbCtpTransportService::SendResponseSegment(Ptr<UbWqeSegment> response,
+                                          UbCtpEntityState& state,
+                                          RoutingType routingType)
 {
     NS_ABORT_MSG_IF(response == nullptr, "CTP response send requires WQE segment");
     if (response->GetType() != UbTransactionOpcode::TAACK &&
@@ -1680,10 +1693,10 @@ UbCtpTransportService::SendResponseSegment(Ptr<UbWqeSegment> response, UbCtpEnti
     uint32_t taSsn = response->GetRequestTassn();
     if (response->GetType() == UbTransactionOpcode::TAACK)
     {
-        const uint16_t lbSalt = NextLoadBalanceSalt(state, key);
-        const uint32_t outPort = SelectOutPort(response, state, key, lbSalt);
+        const uint16_t lbSalt = NextLoadBalanceSalt(state, key, routingType);
+        const uint32_t outPort = SelectOutPort(response, routingType, key, lbSalt);
         Ptr<Packet> packet = BuildDataPacketWithTaSsn(response,
-                                                      state,
+                                                      routingType,
                                                       key,
                                                       taSsn,
                                                       0,
@@ -1701,10 +1714,10 @@ UbCtpTransportService::SendResponseSegment(Ptr<UbWqeSegment> response, UbCtpEnti
     if (!response->IsSentCompleted())
     {
         const uint32_t progressBytes = static_cast<uint32_t>(response->GetBytesLeft());
-        const uint16_t lbSalt = NextLoadBalanceSalt(state, key);
-        const uint32_t outPort = SelectOutPort(response, state, key, lbSalt);
+        const uint16_t lbSalt = NextLoadBalanceSalt(state, key, routingType);
+        const uint32_t outPort = SelectOutPort(response, routingType, key, lbSalt);
         Ptr<Packet> packet = BuildDataPacketWithTaSsn(response,
-                                                      state,
+                                                      routingType,
                                                       key,
                                                       taSsn,
                                                       progressBytes,

@@ -1138,6 +1138,12 @@ UbTransaction::PrepareNextCtpWqeSegment(Ptr<UbJetty> jetty, uint32_t maxSegmentB
     NS_ABORT_MSG_IF(operation == m_operations.end() || !operation->second.ctp,
                     "CTP segmentation requires its admitted operation");
     auto wqe = operation->second.wqe;
+    // ROI has already applied its ordering locally. Keep its existing NO wire profile.
+    if (GetTransactionServiceMode(jetty->GetJettyNum()) != TransactionServiceMode::ROL ||
+        segment->GetOrderType() == OrderType::ORDER_RESERVED)
+    {
+        segment->SetOrderType(OrderType::ORDER_NO);
+    }
     auto fields = segment->GetTransactionFields();
     if (fields.memoryAccess)
     {
@@ -2261,7 +2267,32 @@ bool UbTransaction::IsOrderedByInitiator(uint32_t jettyNum, Ptr<UbWqe> wqe)
     if (m_serviceMode.find(jettyNum) == m_serviceMode.end()) {
         return false;
     }
-    if (m_serviceMode[jettyNum] != TransactionServiceMode::ROI) { // 不是ROI，直接返回true
+    if (m_serviceMode[jettyNum] != TransactionServiceMode::ROI)
+    {
+        if (m_serviceMode[jettyNum] != TransactionServiceMode::ROL ||
+            wqe->GetOrderType() != OrderType::ORDER_STRONG)
+        {
+            return true;
+        }
+        const auto current = m_operations.find({jettyNum, wqe->GetWqeId()});
+        if (current == m_operations.end() || !current->second.ctp)
+        {
+            return true;
+        }
+        // Submission MSN is Jetty-local and independent of caller-supplied WQE IDs.
+        // A fully sent predecessor may still await a TAACK, or may be completely
+        // acknowledged but waiting behind an unrelated gap in the completion window.
+        for (auto it = m_operations.lower_bound({jettyNum, 0});
+             it != m_operations.end() && it->first.first == jettyNum; ++it)
+        {
+            const auto& previous = it->second;
+            if (!previous.ctp || previous.wqe->GetTaMsn() >= wqe->GetTaMsn())
+                continue;
+            const auto order = previous.wqe->GetOrderType();
+            if ((order == OrderType::ORDER_RELAX || order == OrderType::ORDER_STRONG) &&
+                (!previous.wqe->IsSentCompleted() || !previous.segments.empty()))
+                return false;
+        }
         return true;
     }
     bool res = false;

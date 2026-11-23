@@ -206,7 +206,7 @@ class UbCtpTransportService : public Object
                                 UbCtpEntityKey& key) const;
 
     Ptr<Packet> BuildDataPacketWithTaSsn(Ptr<UbWqeSegment> segment,
-                                         UbCtpEntityState& state,
+                                         RoutingType routingType,
                                          const UbCtpEntityKey& packetKey,
                                          uint32_t taSsn,
                                          uint32_t progressBytes,
@@ -216,7 +216,8 @@ class UbCtpTransportService : public Object
                               const UbCtpEntityKey& packetKey,
                               uint32_t taSsn,
                               uint32_t progressBytes);
-    bool DispatchInboundTransaction(Ptr<UbWqeSegment> request, const UbCtpEntityKey& key);
+    bool DispatchInboundTransaction(Ptr<UbWqeSegment> request, const UbCtpEntityKey& key,
+                               RoutingType replyRoutingType);
     Ptr<UbWqeSegment> BuildInboundTaOperation(const UbTransactionHeader& taHeader,
                                               const UbMAExtTah& maHeader,
                                               UbTransactionOpcode taOpcode,
@@ -230,10 +231,11 @@ class UbCtpTransportService : public Object
                                               uint32_t flowSize,
                                               Ptr<const Packet> explicitPayload);
     uint32_t SelectOutPort(Ptr<UbWqeSegment> segment,
-                           UbCtpEntityState& state,
+                           RoutingType routingType,
                            const UbCtpEntityKey& routeKey,
                            uint16_t loadBalanceSalt);
-    uint16_t NextLoadBalanceSalt(UbCtpEntityState& state, const UbCtpEntityKey& routeKey);
+    uint16_t NextLoadBalanceSalt(UbCtpEntityState& state, const UbCtpEntityKey& routeKey,
+                        RoutingType routingType);
     void RegisterQueueIfNeeded(Ptr<UbCtpTxQueue> queue,
                                uint32_t outPort,
                                uint32_t priority);
@@ -242,7 +244,8 @@ class UbCtpTransportService : public Object
                                      uint32_t taSsn,
                                      Ptr<UbWqeSegment> response,
                                      uint64_t token);
-    bool SendResponseSegment(Ptr<UbWqeSegment> response, UbCtpEntityState& state);
+    bool SendResponseSegment(Ptr<UbWqeSegment> response, UbCtpEntityState& state,
+                        RoutingType routingType);
     void CompleteFromTaAck(const UbCtpEntityKey& key,
                            uint32_t taSsn,
                            Ptr<UbWqeSegment> response);

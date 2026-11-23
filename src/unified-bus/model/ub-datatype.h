@@ -1650,7 +1650,7 @@ public:
 
     void SetOrderType(OrderType type) { m_orderType = type; }
 
-    OrderType GetOrderType() { return m_orderType; }
+    OrderType GetOrderType() const { return m_orderType; }
 
     void SetTpn(uint32_t tpn) { m_tpn = tpn; }
 

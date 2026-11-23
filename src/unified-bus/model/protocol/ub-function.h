@@ -46,6 +46,7 @@ namespace ns3 {
         CTP_SEQUENCE_EXHAUSTED = 14,
         ROL_REQUIRES_WRITE,
         ROL_ORDER_REQUIRES_SINGLE_TP,
+        CTP_ORDER_REQUIRES_PER_FLOW,
     };
 
     struct UbWqeSubmissionResult

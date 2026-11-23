@@ -79,6 +79,7 @@ ROI WRITE 等待独立 TAACK，RTP ROL WRITE 等待各切片末包的目标执�
 将 TransportMode 设为 CTP 后，普通 ROI 和 ROL WRITE 均在各切片执行成功后返回 TAACK，发起端收齐应答才完成。
 普通 CSV WRITE 使用 NO。C++ 调用方可以在创建 Jetty 时显式覆盖用例设置，
 并通过 WQE 设置 RO 或 SO。RTP ROL 的 RO、SO 要求单一 TP，NO 可使用多成员 TPG。
+CTP ROL 的 RO、SO 需要按流路由。配置为按包路由时，提交返回 `CTP_ORDER_REQUIRES_PER_FLOW`；NO 仍可按包分路。
 ROL 暂不支持普通 READ，Atomic 需要 ROI。旧 `serviceMode` 列会导致表头校验失败。
 
 ### 3. 检查

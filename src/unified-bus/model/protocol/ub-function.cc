@@ -329,6 +329,13 @@ UbFunction::SubmitCtpWqe(Ptr<UbWqe> wqe,
     {
         return {UbWqeSubmissionStatus::JETTY_BINDING_MISMATCH, {}};
     }
+    const auto order = wqe->GetOrderType();
+    if ((order == OrderType::ORDER_RELAX || order == OrderType::ORDER_STRONG) &&
+        GetTransaction()->GetTransactionServiceMode(jettyNum) == TransactionServiceMode::ROL &&
+        RoutingTypeIsPerPacket(service->GetOrCreateEntityState(key).Tx().routing.routingType))
+    {
+        return {UbWqeSubmissionStatus::CTP_ORDER_REQUIRES_PER_FLOW, {}};
+    }
     if (!jetty->HasValidCtpWindow())
     {
         return {UbWqeSubmissionStatus::INVALID_CTP_WINDOW, {}};
@@ -1716,6 +1723,11 @@ void UbJetty::CheckAndRemoveCompletedWqe()
                 ->GetObject<UbController>()
                 ->GetUbFunction()
                 ->NotifyJettyProgress(m_jettyNum);
+        } else if (IsCtpRequester() &&
+                   GetTransaction()->GetTransactionServiceMode(m_jettyNum) == TransactionServiceMode::ROL) {
+            // A later NO may have bypassed a blocked SO and received a lower wire TASSN.
+            // Keep reporting WQEs in submission order even in that case.
+            break;
         } else {
             ++it;
         }

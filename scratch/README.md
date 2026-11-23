@@ -61,7 +61,7 @@ case 还需要一份完整的 `network_attribute.txt`。`transport_channel.csv` 
 
 #### 普通 WRITE 的 Jetty 模式
 
-在 `network_attribute.txt` 中设置普通 RTP WRITE 的事务服务模式，省略时默认 ROI。
+在 `network_attribute.txt` 中设置普通 RTP 或 CTP WRITE 的事务服务模式，省略时默认 ROI。
 
 ```text
 default ns3::UbApp::TransportMode "RTP"
@@ -76,6 +76,7 @@ taskId,sourceNode,destNode,dataSize(Byte),opType,priority,delay,phaseId,dependOn
 ```
 
 ROI WRITE 等待独立 TAACK，RTP ROL WRITE 等待各切片末包的目标执行结果 TPACK。
+将 TransportMode 设为 CTP 后，普通 ROI 和 ROL WRITE 均在各切片执行成功后返回 TAACK，发起端收齐应答才完成。
 普通 CSV WRITE 使用 NO。C++ 调用方可以在创建 Jetty 时显式覆盖用例设置，
 并通过 WQE 设置 RO 或 SO。RTP ROL 的 RO、SO 要求单一 TP，NO 可使用多成员 TPG。
 ROL 暂不支持普通 READ，Atomic 需要 ROI。旧 `serviceMode` 列会导致表头校验失败。

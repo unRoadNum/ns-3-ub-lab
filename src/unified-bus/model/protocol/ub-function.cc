@@ -50,6 +50,17 @@ class ServiceModeChecker : public EnumChecker<TransactionServiceMode>
 
     Ptr<AttributeValue> Create() const override { return ns3::Create<ServiceModeValue>(); }
 };
+
+std::optional<UbWqeSubmissionStatus>
+RejectUnsupportedRolOperation(TransactionServiceMode mode, UbTransactionOpcode op)
+{
+    if (mode != TransactionServiceMode::ROL || op == UbTransactionOpcode::WRITE)
+    {
+        return std::nullopt;
+    }
+    return IsAtomicTransaction(op) ? UbWqeSubmissionStatus::INVALID_ATOMIC_REQUEST
+                                   : UbWqeSubmissionStatus::ROL_REQUIRES_WRITE;
+}
 } // namespace
 
 TypeId UbFunction::GetTypeId(void)
@@ -200,11 +211,10 @@ UbWqeSubmissionResult UbFunction::SubmitWqe(Ptr<UbWqe> wqe, uint32_t jettyNum)
     if (!ubJetty->CanAcceptWqe(wqe)) {
         return {UbWqeSubmissionStatus::JETTY_BINDING_MISMATCH, {}};
     }
-    if (GetTransaction()->GetTransactionServiceMode(jettyNum) == TransactionServiceMode::ROL &&
-        wqe->GetType() != UbTransactionOpcode::WRITE)
+    if (auto rejection = RejectUnsupportedRolOperation(
+            GetTransaction()->GetTransactionServiceMode(jettyNum), wqe->GetType()))
     {
-        return {IsAtomicTransaction(wqe->GetType()) ? UbWqeSubmissionStatus::INVALID_ATOMIC_REQUEST
-                                                   : UbWqeSubmissionStatus::ROL_REQUIRES_WRITE, {}};
+        return {*rejection, {}};
     }
     UbTransactionFields fields = wqe->GetTransactionFields();
     if (wqe->GetType() == UbTransactionOpcode::ATOMIC_SYNC && !fields.taskId)
@@ -304,6 +314,11 @@ UbFunction::SubmitCtpWqe(Ptr<UbWqe> wqe,
     if (!jetty->CanAcceptWqe(wqe))
     {
         return {UbWqeSubmissionStatus::JETTY_BINDING_MISMATCH, {}};
+    }
+    if (auto rejection = RejectUnsupportedRolOperation(
+            GetTransaction()->GetTransactionServiceMode(jettyNum), wqe->GetType()))
+    {
+        return {*rejection, {}};
     }
     auto service = NodeList::GetNode(m_nodeId)->GetObject<UbController>()->PeekCtpTransportService();
     if (service == nullptr || !service->HasJettyPreparation(jettyNum))

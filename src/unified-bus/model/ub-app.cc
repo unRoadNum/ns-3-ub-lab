@@ -23,6 +23,17 @@ NS_LOG_COMPONENT_DEFINE("UbApp");
 
 NS_OBJECT_ENSURE_REGISTERED(UbApp);
 
+namespace
+{
+void
+CheckRolRead(TransactionServiceMode mode, const UbTrafficGen::RuntimeTask& task)
+{
+    NS_ABORT_MSG_IF(mode == TransactionServiceMode::ROL &&
+                        task.op == UbTrafficGen::RuntimeTaskOp::URMA_READ,
+                    "taskId=" << task.taskId << ": ROL does not yet support URMA_READ");
+}
+} // namespace
+
 TypeId
 UbApp::GetTypeId(void)
 {
@@ -271,9 +282,7 @@ UbApp::SendCtpUrmaTraffic(UbTrafficGen::RuntimeTask task)
                                          vl,
                                          &jettyNum);
     }
-    NS_ABORT_MSG_IF(controller->GetUbTransaction()->GetTransactionServiceMode(jettyNum) ==
-                        TransactionServiceMode::ROL,
-                    "traffic.csv taskId=" << task.taskId << ": ROL requires RTP");
+    CheckRolRead(controller->GetUbTransaction()->GetTransactionServiceMode(jettyNum), task);
     if (!ubFunc->IsJettyAcceptingWqes(jettyNum))
     {
         NS_LOG_WARN("CTP WQE submission rejected because Jetty " << jettyNum << " is draining");
@@ -457,9 +466,9 @@ UbApp::SendTraffic(UbTrafficGen::RuntimeTask task)
                             task.destNode,
                             m_jettyNum,
                             UbJettyLifetime::TASK_SCOPED);
-        const bool rol = ubTa->GetTransactionServiceMode(m_jettyNum) == TransactionServiceMode::ROL;
-        NS_ABORT_MSG_IF(rol && task.op == UbTrafficGen::RuntimeTaskOp::URMA_READ,
-                        "taskId=" << task.taskId << ": ROL does not yet support URMA_READ");
+        const auto mode = ubTa->GetTransactionServiceMode(m_jettyNum);
+        CheckRolRead(mode, task);
+        const bool rol = mode == TransactionServiceMode::ROL;
         vector<uint32_t> tpns = GetNode()->GetObject<UbController>()->GetTpConnManager()->GetTpns(
             m_getTpnRule,
             RoutingTypeUsesShortestPaths(m_routingType),

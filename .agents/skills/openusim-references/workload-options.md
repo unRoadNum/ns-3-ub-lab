@@ -41,7 +41,7 @@ taskId,sourceNode,destNode,dataSize(Byte),opType,priority,delay,phaseId,dependOn
 The nine-column header omits optional fields. Either the endpoint-port pair or atomic-options pair
 makes an eleven-column header; both pairs make thirteen columns, with ports before atomic options.
 Set `default ns3::UbFunction::TransactionServiceMode "ROL"` in `network_attribute.txt`
-for a case using RTP ROL WRITE. Newly created Jetties default to ROI when omitted.
+for a case using RTP or CTP ROL WRITE. Newly created Jetties default to ROI when omitted.
 CSV WRITE uses NO. Explicit RO/SO on an RTP ROL Jetty requires a single TP.
 The legacy `serviceMode` column fails header validation.
 Names and order must match exactly and row width must match the header. Port cells remain

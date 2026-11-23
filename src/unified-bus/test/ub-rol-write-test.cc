@@ -85,6 +85,8 @@ class WriteConfirmationTest : public TestCase
         {
             NS_TEST_EXPECT_MSG_EQ(+base.response.GetUbTransactionOpcode(), 0x11, "TAACK");
             NS_TEST_EXPECT_MSG_EQ(+base.response.GetRspStatus(), 0, "successful TAACK");
+            if (m_ctp && m_async && m_taacks == 0)
+                m_firstTaack = original->Copy();
             ++m_taacks;
         }
         else
@@ -101,7 +103,7 @@ class WriteConfirmationTest : public TestCase
         if (m_async)
         {
             NS_TEST_EXPECT_MSG_EQ((m_data == m_expected), true, "target buffer at WQE completion");
-            NS_TEST_EXPECT_MSG_EQ(m_writes, 1u, "target write precedes completion");
+            NS_TEST_EXPECT_MSG_EQ(m_writes, m_slices, "all target writes precede completion");
         }
         ++m_completions;
     }
@@ -125,7 +127,8 @@ class WriteConfirmationTest : public TestCase
         UbCtpEntityKey key{1, dst, 1, 7};
         if (m_ctp)
         {
-            NS_TEST_ASSERT_MSG_EQ(sender->GetCtpTransportService()->PrepareJetty(jetty, key),
+            m_requester = sender->GetCtpTransportService();
+            NS_TEST_ASSERT_MSG_EQ(m_requester->PrepareJetty(jetty, key),
                                   true, "prepare CTP");
         }
         else
@@ -139,7 +142,9 @@ class WriteConfirmationTest : public TestCase
         auto observer = MakeCallback(&WriteConfirmationTest::OnWire, this);
         topo.senderPort->TraceConnectWithoutContext("PktRcvNotify", observer.Bind(true));
         topo.receiverPort->TraceConnectWithoutContext("PktRcvNotify", observer.Bind(false));
-        const uint32_t bytes = m_ctp ? 64 : 8192;
+        const uint32_t bytes = m_ctp && m_async ? UbCtpTransportConstraints{}.maxSegmentBytes + 64
+                                                : m_ctp ? 64 : 8192;
+        m_slices = m_ctp && m_async ? 2 : 1;
         m_data.resize(bytes);
         m_expected.resize(bytes);
         std::iota(m_expected.begin(), m_expected.end(), 1);
@@ -150,12 +155,22 @@ class WriteConfirmationTest : public TestCase
                     NS_TEST_EXPECT_MSG_EQ(request->GetRolRequester().has_value(), (m_rol && !m_ctp),
                                           "target resolved requester at RTP delivery");
                     auto length = request->GetLogicalBytes();
-                    NS_TEST_ASSERT_MSG_EQ(length, m_expected.size(), "target write length");
+                    const auto offset = request->GetRemoteAddress();
+                    NS_TEST_ASSERT_MSG_EQ((offset + length <= m_data.size()), true, "target range");
                     auto payload = request->GetExplicitPayload();
                     NS_TEST_ASSERT_MSG_NE(payload, nullptr, "target receives explicit bytes");
-                    Simulator::Schedule(MilliSeconds(1), [this, payload, length, done]() {
-                        payload->CopyData(m_data.data(), length);
-                        NS_TEST_EXPECT_MSG_EQ((m_data == m_expected), true, "received data verified");
+                    const bool last = offset + length == m_expected.size();
+                    Simulator::Schedule(last ? MilliSeconds(1) : Time(0),
+                                        [this, payload, offset, length, last, done]() {
+                        if (last && m_ctp)
+                        {
+                            NS_TEST_EXPECT_MSG_EQ(m_taacks, m_slices - 1, "earlier TAACK received");
+                            NS_TEST_ASSERT_MSG_NE(m_firstTaack, nullptr, "captured first response");
+                            NS_TEST_EXPECT_MSG_EQ(m_requester->HandleReceivedPacket(m_firstTaack, 0),
+                                                  false, "duplicate cannot acknowledge last slice");
+                            NS_TEST_EXPECT_MSG_EQ(m_completions, 0u, "final slice still pending");
+                        }
+                        payload->CopyData(m_data.data() + offset, length);
                         ++m_writes;
                         done(UbWorkExecutionResult{});
                     });
@@ -176,19 +191,74 @@ class WriteConfirmationTest : public TestCase
         Simulator::Run();
         NS_TEST_EXPECT_MSG_EQ((m_packets >= (m_ctp ? 1u : 2u)), true, "request reaches target");
         NS_TEST_EXPECT_MSG_EQ(m_completions, 1u, "exactly one terminal");
-        NS_TEST_EXPECT_MSG_EQ(m_taacks, (m_ctp || !m_rol ? 1u : 0u), "independent TAACK count");
+        NS_TEST_EXPECT_MSG_EQ(m_taacks, (m_ctp || !m_rol ? m_slices : 0u), "independent TAACK count");
         NS_TEST_EXPECT_MSG_EQ(m_results, (!m_ctp && m_rol ? 1u : 0u), "result TPACK count");
-        NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndUna(), 1u, "one slice retired");
-        NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndNxt(), 1u, "window empty");
+        NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndUna(), m_slices, "all slices retired");
+        NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndNxt(), m_slices, "window empty");
         NS_TEST_EXPECT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "operations retired");
         Simulator::Destroy();
         Config::Reset();
     }
 
     bool m_ctp, m_rol, m_async;
+    uint32_t m_slices{1};
+    Ptr<Packet> m_firstTaack;
+    Ptr<UbCtpTransportService> m_requester;
     std::vector<uint8_t> m_expected, m_data;
     uint32_t m_packets{}, m_results{}, m_taacks{}, m_writes{}, m_completions{};
     uint32_t m_lastPsn{UINT32_MAX};
+};
+
+class CtpExplicitModeReadTest : public TestCase
+{
+  public:
+    CtpExplicitModeReadTest() : TestCase("CTP READ follows the effective Jetty mode") {}
+
+  private:
+    void Complete(UbWqeCompletion result)
+    {
+        NS_TEST_EXPECT_MSG_EQ((result.outcome == UbWorkOutcome::COMPLETED), true, "READ success");
+        NS_TEST_EXPECT_MSG_EQ(result.jettyNum, 2u, "explicit ROI Jetty");
+        NS_TEST_EXPECT_MSG_EQ(result.wqeId, 2u, "accepted READ");
+        ++m_completions;
+    }
+
+    void DoRun() override
+    {
+        auto topo = BuildLocalTpTopology();
+        const auto src = topo.sender->GetId();
+        const auto dst = topo.receiver->GetId();
+        auto controller = topo.sender->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        auto service = controller->GetCtpTransportService();
+        const UbCtpEntityKey key{1, dst, 1, 7};
+        function->SetAttribute("TransactionServiceMode", EnumValue(TransactionServiceMode::ROL));
+        function->CreateJetty(src, dst, 1);
+        function->CreateJetty(src, dst, 2, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROI);
+        for (uint32_t id : {1u, 2u})
+        {
+            auto jetty = function->GetJetty(id);
+            NS_TEST_ASSERT_MSG_EQ(service->PrepareJetty(jetty, key), true, "prepare requester");
+            jetty->SetWqeCompletionCallback(MakeCallback(&CtpExplicitModeReadTest::Complete, this));
+            auto wqe = function->CreateWqe(src, dst, 64, id, UbTransactionOpcode::READ);
+            wqe->SetSrcEntityId(1);
+            wqe->SetDstEntityId(1);
+            wqe->SetPriority(7);
+            wqe->SetSport(0);
+            wqe->SetDport(0);
+            const auto status = function->SubmitCtpWqe(wqe, id, key).status;
+            const auto expected = id == 1 ? UbWqeSubmissionStatus::ROL_REQUIRES_WRITE
+                                          : UbWqeSubmissionStatus::ACCEPTED;
+            NS_TEST_ASSERT_MSG_EQ((status == expected), true, "effective mode controls admission");
+            service->StartJetty(jetty, key);
+        }
+        Simulator::Stop(MilliSeconds(1));
+        Simulator::Run();
+        NS_TEST_EXPECT_MSG_EQ(m_completions, 1u, "explicit ROI READ completes once");
+        Simulator::Destroy();
+    }
+
+    uint32_t m_completions{};
 };
 
 class RolResultTest : public TestCase
@@ -342,6 +412,7 @@ class WriteConfirmationSuite : public TestSuite
     {
         if (controls)
         {
+            AddTestCase(new CtpExplicitModeReadTest(), TestCase::Duration::QUICK);
             AddTestCase(new WriteConfirmationTest(false, false, true), TestCase::Duration::QUICK);
             AddTestCase(new WriteConfirmationTest(true, true, false), TestCase::Duration::QUICK);
             AddTestCase(new WriteConfirmationTest(true, true, true), TestCase::Duration::QUICK);

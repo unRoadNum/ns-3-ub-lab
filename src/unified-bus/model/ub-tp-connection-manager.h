@@ -15,12 +15,21 @@
 #include <set>
 #include <unordered_map>
 #include <vector>
+#include <tuple>
 
 namespace ns3
 {
 class UbController;
 class UbTpnAllocationBoundaryAccessor;
 class UbTransportChannelManager;
+class UbTransportChannel;
+struct UbRtpSequenceState
+{
+    uint64_t sendPsn;
+    uint64_t receivePsn;
+    uint64_t sendMsn;
+    uint64_t receiveMsn;
+};
 }
 
 namespace utils {
@@ -439,6 +448,12 @@ private:
 
     // 索引6: (localNodeId, localTpn) -> generation-aware local view reference
     std::map<std::pair<uint32_t, uint32_t>, LocalConnectionRef> m_localTpnIndex;
+    // Only detached endpoints with actual wire progress occupy this table.
+    using EndpointWireKey = std::tuple<uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint16_t>;
+    static EndpointWireKey EndpointKey(Ptr<ns3::UbTransportChannel> tp);
+    void SaveEndpointSequence(Ptr<ns3::UbTransportChannel> tp);
+    void ResumeEndpointSequence(Ptr<ns3::UbTransportChannel> tp);
+    std::map<EndpointWireKey, ns3::UbRtpSequenceState> m_dormantEndpoints;
     std::map<std::pair<uint32_t, uint32_t>, Connection> m_retiredLocalConnectionViews;
     std::set<std::pair<uint32_t, uint32_t>> m_destroyRequestedViews;
 

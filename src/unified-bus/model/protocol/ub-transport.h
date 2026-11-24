@@ -24,6 +24,7 @@
 #include "ns3/ub-lifecycle.h"
 namespace ns3 {
 
+struct UbRtpSequenceState;
 class UbFunction;
 class UbTransaction;
 class UbController;
@@ -143,6 +144,8 @@ public:
     bool IsEmpty() override;
     bool IsLimited() override;
     bool IsSafeForExplicitDestroy() const;
+    UbRtpSequenceState GetSequenceState() const;
+    void ResumeSequenceState(const UbRtpSequenceState& sequence);
     UbTransportQuiescenceSnapshot GetQuiescenceSnapshot() const;
     void FreezeNewWork();
     void PrepareForExplicitDestroy();
@@ -201,7 +204,7 @@ public:
         UbMAExtTah maExtHeader;
         UbFlowTag flowTag;
         std::optional<UbCongestionExtTph> rolCongestion;
-        std::optional<UbRolWriteContextTag> rolContext;
+        std::optional<UbLifecycleResourceIdentity> rolRequester;
         bool hasTransactionCorrelation{false};
         UbTransactionCorrelationIdentity transactionCorrelation;
         uint64_t psn{0};
@@ -248,11 +251,10 @@ public:
         auto it = m_rolRequesters.find(identity.localId);
         return it != m_rolRequesters.end() && it->second.identity == identity;
     }
-    void AbandonRolSubmission(const UbLifecycleResourceIdentity& requester, uint64_t submission);
-    void ReleaseRolResults(uint64_t peerGeneration, uint64_t through, uint64_t abandoned = 0);
     bool HasRolRequester(uint32_t rcid) const { return m_rolRequesters.contains(rcid); }
-    bool BindRolRequester(const UbLifecycleResourceIdentity& requester, uint64_t sourceGeneration);
-    void UnbindRolRequester(const UbLifecycleResourceIdentity& requester);
+    bool BindRolRequester(const UbLifecycleResourceIdentity& requester, uint64_t sourceGeneration,
+                          uint32_t firstPsn);
+    void UnbindRolRequester(const UbLifecycleResourceIdentity& requester, uint32_t endPsn);
 
     void SetTpFullStatus(bool status) { m_tpFullFlag = status; }
     /**
@@ -575,7 +577,7 @@ private:
         uint32_t remoteTokenId{0};
         uint32_t payloadBytes{0};
         uint32_t taskId{0};
-        std::optional<UbRolWriteContextTag> rolContext;
+        std::optional<UbLifecycleResourceIdentity> rolRequester;
         bool hasTransactionCorrelation{false};
         UbTransactionCorrelationIdentity transactionCorrelation;
         Ptr<const Packet> explicitPayload;
@@ -617,25 +619,22 @@ private:
         uint32_t totalProgressBytes{0};
     };
 
-    struct OrderedRolWrite
-    {
-        uint32_t remaining{0};
-        std::vector<Ptr<UbWqeSegment>> waiting;
-    };
     struct RolRequester
     {
         UbLifecycleResourceIdentity identity;
         uint64_t sourceGeneration{0};
-        uint64_t next{1};
         uint64_t firstFailure{UINT64_MAX};
-        std::map<uint64_t, OrderedRolWrite> ordered;
+        std::map<uint64_t, Ptr<UbWqeSegment>> ordered; // waiting SO, or null while executing
     };
     std::map<uint32_t, RolRequester> m_rolRequesters;
-    void FinishRolOrder(uint32_t rcid, uint64_t submission, bool failed);
+    // A closed requester's originals may still be in flight on a shared TP.
+    std::map<uint32_t, uint64_t> m_retiredWriteEnd;
+    void FenceRetiredWrites(uint32_t rcid, uint32_t wirePsn);
+    void FinishRolOrder(uint32_t rcid, uint64_t psn, bool failed);
     struct RolResultWait
     {
         Ptr<UbWqeSegment> segment;
-        std::optional<UbGbnPacketDescriptor> last;
+        UbGbnPacketDescriptor last;
         EventId timer;
         uint16_t retries{0};
     };
@@ -644,18 +643,18 @@ private:
         ReceivedDataPacketContext last;
         uint8_t info;
     };
+    // One position per original DATA PSN in this direction, including other requesters.
+    // Feedback from before a safely detached endpoint belongs to its previous CC instance.
+    uint64_t m_initialSendPsn{0};
+    static constexpr uint64_t kRolReplayWindow = 64;
     Time m_rolResultTimeout;
-    uint64_t m_rolIssued{0};
-    uint64_t m_rolReleased{0};
     uint64_t m_rolPeerGeneration{0};
-    uint64_t m_rolPeerReleased{0};
-    std::set<uint64_t> m_rolRetired;
     std::map<uint64_t, RolResultWait> m_pendingRolResults;
     std::map<uint64_t, RolCachedResult> m_rolReplay;
     std::deque<uint64_t> m_rolRetries;
-    void ArmRolTimer(uint64_t sequence);
-    void RetryRolResult(uint64_t sequence);
-    void RetireRolSlice(uint64_t sequence, bool abandoned = false);
+    void ArmRolTimer(uint64_t psn);
+    void RetryRolResult(uint64_t psn);
+    void RetireRolSlice(uint64_t psn);
     void SendRolResult(const ReceivedDataPacketContext& last, uint8_t info);
     std::map<uint64_t, ReceivedDataPacketContext> m_rolLastPackets;
     Ptr<UbWqeSegment> MatchRolResult(const TransportResponseContext& ctx) const;
@@ -675,7 +674,8 @@ private:
     Ptr<Packet> BuildRtpDataPacket(const UbGbnPacketDescriptor& descriptor);
     Ptr<Packet> SendGbnRetransmission(const UbGbnPacketDescriptor& descriptor);
     Ptr<Packet> SendSelectiveRetransmission(const UbGbnPacketDescriptor& descriptor);
-    void NotifyDataPacketSent(const UbGbnPacketDescriptor& descriptor, Ptr<Packet> packet);
+    void NotifyDataPacketSent(const UbGbnPacketDescriptor& descriptor, Ptr<Packet> packet,
+                              bool resultProbe = false);
     void AdvanceNewDataSendState(const NewDataSendContext& ctx, Ptr<Packet> packet);
     Ptr<UbTransaction> GetTransaction();
     Ptr<UbWqeSegment> TrackInboundTaPacket(const BufferedInboundPacket& packet);

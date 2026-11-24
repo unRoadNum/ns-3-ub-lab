@@ -371,6 +371,7 @@ UbTransaction::BindRolRequester(uint32_t jettyNum, const std::vector<Ptr<UbTrans
         bind.nodeId = tp->GetTpn();
         bind.tpn = tp->GetDstTpn();
         bind.requestId = tp->GetLifecycleOwner().generation;
+        bind.requesterBoundaryPsn = UbModuloSequence<24>::ToWire(tp->GetPsnSndNxt());
         bind.value = (uint64_t{tp->GetSport()} << 32) | (uint64_t{tp->GetDport()} << 16) |
                      tp->GetPriority();
         bindings.push_back({bind, false});
@@ -412,27 +413,10 @@ UbTransaction::ApplyRolBindingControl(const UbLifecycleControlRecord& control)
         return false;
     }
     auto manager = GetOwnerController()->GetTransportChannelManager();
-    if (control.operation == UbLifecycleControlOperation::ROL_ABANDON_ORDER)
-    {
-        if (!manager || !manager->Contains(control.tpn))
-            return false;
-        manager->GetTp(control.tpn)->AbandonRolSubmission(control.resource, control.value);
-        return true;
-    }
-    if (control.operation == UbLifecycleControlOperation::ROL_RELEASE_RESULTS)
-    {
-        if (!manager || !manager->Contains(control.tpn))
-            return false;
-        auto peer = manager->GetTp(control.tpn);
-        if (peer->GetDest() != control.sourceNodeId || peer->GetDstTpn() != control.resource.localId)
-            return false;
-        peer->ReleaseRolResults(control.resource.generation, control.value, control.requestId);
-        return true;
-    }
     if (control.operation == UbLifecycleControlOperation::ROL_UNBIND)
     {
         if (manager && manager->Contains(control.tpn))
-            manager->GetTp(control.tpn)->UnbindRolRequester(control.resource);
+            manager->GetTp(control.tpn)->UnbindRolRequester(control.resource, control.requesterBoundaryPsn);
         return true;
     }
     auto peer = manager->ResolveInboundTp(control.nodeId, control.tpn,
@@ -440,7 +424,7 @@ UbTransaction::ApplyRolBindingControl(const UbLifecycleControlRecord& control)
         NodeIdToIp(control.targetNodeId, static_cast<uint16_t>(control.value >> 16)),
         static_cast<UbPriority>(control.value));
     bool ok = peer.state == UbInboundTpState::LIVE && peer.endpoint &&
-              peer.endpoint->BindRolRequester(control.resource, control.requestId);
+              peer.endpoint->BindRolRequester(control.resource, control.requestId, control.requesterBoundaryPsn);
     if (!UbParallelLifecycleAdapter::IsExecutionOwner(control.sourceNodeId))
     {
         auto reply = control;
@@ -460,7 +444,7 @@ UbTransaction::HasJettyTpBinding(uint32_t jettyNum) const
 
 void UbTransaction::DestroyJettyTpMap(uint32_t jettyNum)
 {
-    m_lastRolSubmission.erase(jettyNum);
+    m_firstIncompleteRolMsn.erase(jettyNum);
     auto bindings = m_rolBindings.extract(jettyNum);
     if (!bindings.empty())
     {
@@ -468,6 +452,10 @@ void UbTransaction::DestroyJettyTpMap(uint32_t jettyNum)
         {
             auto release = member.control;
             release.operation = UbLifecycleControlOperation::ROL_UNBIND;
+            auto tp = m_transportByTpn.find(release.nodeId);
+            if (tp != m_transportByTpn.end() &&
+                tp->second->GetLifecycleOwner().generation == release.requestId)
+                release.requesterBoundaryPsn = UbModuloSequence<24>::ToWire(tp->second->GetPsnSndNxt());
             if (m_ownerController && !m_ownerController->IsDisposing())
                 UbParallelLifecycleAdapter::RouteControl(release);
         }
@@ -1283,7 +1271,8 @@ UbTransaction::TryAdmitRtpSegment(uint32_t jettyNum,
     if (auto binding = m_rolBindings.find(jettyNum); binding != m_rolBindings.end())
     {
         segment->SetRolRequester(binding->second.front().control.resource);
-        segment->SetRolSubmission(operation->second.rolSubmission, originatingWqe->GetTaSsnSize());
+        const uint64_t offset = originatingWqe->GetSize() - originatingWqe->GetBytesLeft();
+        segment->SetRemoteAddress(originatingWqe->GetRemoteAddress() + offset);
     }
     Ptr<UbTransportGroup> selectedGroup;
     uint32_t selectedGroupIndex = UINT32_MAX;
@@ -1458,6 +1447,22 @@ UbTransaction::EnqueueRtpWqe(uint32_t jettyNum, Ptr<UbWqe> originatingWqe, bool 
         return;
     }
 
+    if (m_rolBindings.contains(jettyNum) && originatingWqe->GetOrderType() == OrderType::ORDER_STRONG)
+    {
+        auto failed = m_firstIncompleteRolMsn.find(jettyNum);
+        if (failed != m_firstIncompleteRolMsn.end() && failed->second < originatingWqe->GetTaMsn())
+        {
+            // The timeout owner is already terminalizing the accepted successors. A
+            // reentrant Jetty capacity wake must not finish that batch recursively.
+            if (originatingWqe->GetFailureReason() == UbWqeFailureReason::PREDECESSOR_INCOMPLETELY_SENT)
+                return;
+            originatingWqe->SetFailureReason(UbWqeFailureReason::PREDECESSOR_INCOMPLETELY_SENT);
+            CompleteWqeOperation(jettyNum, originatingWqe->GetWqeId(), UbWorkOutcome::FAILED);
+            return;
+        }
+        if (!IsOrderedByInitiator(jettyNum, originatingWqe))
+            return;
+    }
     const RtpTxQueueKey key = MakeRtpTxQueueKey(operation->second.transportReference);
     RtpTxQueue& queue = m_rtpTxQueues[key];
     if (!operation->second.txEntryQueued)
@@ -2275,7 +2280,7 @@ bool UbTransaction::IsOrderedByInitiator(uint32_t jettyNum, Ptr<UbWqe> wqe)
             return true;
         }
         const auto current = m_operations.find({jettyNum, wqe->GetWqeId()});
-        if (current == m_operations.end() || !current->second.ctp)
+        if (current == m_operations.end())
         {
             return true;
         }
@@ -2286,11 +2291,11 @@ bool UbTransaction::IsOrderedByInitiator(uint32_t jettyNum, Ptr<UbWqe> wqe)
              it != m_operations.end() && it->first.first == jettyNum; ++it)
         {
             const auto& previous = it->second;
-            if (!previous.ctp || previous.wqe->GetTaMsn() >= wqe->GetTaMsn())
+            if (previous.ctp != current->second.ctp || previous.wqe->GetTaMsn() >= wqe->GetTaMsn())
                 continue;
             const auto order = previous.wqe->GetOrderType();
             if ((order == OrderType::ORDER_RELAX || order == OrderType::ORDER_STRONG) &&
-                (!previous.wqe->IsSentCompleted() || !previous.segments.empty()))
+                (!previous.wqe->IsSentCompleted() || (previous.ctp && !previous.segments.empty())))
                 return false;
         }
         return true;
@@ -2525,12 +2530,6 @@ UbTransaction::TryAdmitRtpWqe(uint32_t jettyNum,
     operation.operationIdentity = coordinator->OpenResource(
         UbLifecycleResourceKind::TRANSACTION_OPERATION,
         wqeIdentity.localId);
-    if (m_rolBindings.contains(jettyNum) && wqe->GetOrderType() != OrderType::ORDER_NO)
-    {
-        auto& last = m_lastRolSubmission[jettyNum];
-        NS_ABORT_MSG_IF(last == UINT64_MAX, "ROL submission sequence exhausted");
-        operation.rolSubmission = ++last;
-    }
     operation.transportReference = *reference;
     operation.directTpn = reference->IsDirectTp() ? reference->GetDirectTpn() : UINT32_MAX;
     operation.workLease = coordinator->AcquireLease(wqeIdentity,
@@ -2834,18 +2833,6 @@ UbTransaction::FinishWqe(uint32_t jettyNum,
         DetachRtpTxEntry(operation->second);
         wqeIdentity = operation->second.wqeIdentity;
         Ptr<UbLifecycleCoordinator> coordinator = m_coordinator;
-        if (operation->second.rolSubmission && outcome != UbWorkOutcome::COMPLETED &&
-            !m_ownerController->IsDisposing())
-        {
-            const auto binding = m_rolBindings.find(jettyNum);
-            if (binding != m_rolBindings.end())
-            {
-                auto abandon = binding->second.front().control;
-                abandon.operation = UbLifecycleControlOperation::ROL_ABANDON_ORDER;
-                abandon.value = operation->second.rolSubmission;
-                UbParallelLifecycleAdapter::RouteControl(abandon);
-            }
-        }
         const bool discardRetainedSegments = terminalMode == WqeTerminalMode::SIMULATION_STOP;
         std::vector<uint32_t> terminalTaSsns;
         terminalTaSsns.reserve(operation->second.segments.size());
@@ -2991,12 +2978,43 @@ UbTransaction::FailRolWrite(Ptr<UbWqeSegment> segment, UbWqeFailureReason reason
     if (op == m_operations.end() || op->second.awaitingTpSegmentCleanup ||
         op->second.operationIdentity != segment->GetTransactionOperationIdentity())
         return;
+    // Once an original segment is canceled, the peer can never infer that missing
+    // dependency. Record the boundary before invoking any terminal callbacks.
+    std::vector<Ptr<UbWqe>> successors;
+    auto predecessor = op->second.wqe;
+    const bool incomplete = !predecessor->IsSentCompleted() ||
+        std::any_of(op->second.segments.begin(), op->second.segments.end(), [](const auto& entry) {
+            return !entry.second.segment->HasStartedSending() && !entry.second.segment->IsSentCompleted();
+        });
+    if (reason == UbWqeFailureReason::RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN &&
+        incomplete && predecessor->GetOrderType() != OrderType::ORDER_NO)
+    {
+        const uint64_t msn = predecessor->GetTaMsn();
+        auto boundary = m_firstIncompleteRolMsn.try_emplace(jetty, msn).first;
+        boundary->second = std::min(boundary->second, msn);
+        for (auto it = m_operations.lower_bound({jetty, 0});
+             it != m_operations.end() && it->first.first == jetty; ++it)
+        {
+            auto wqe = it->second.wqe;
+            if (!it->second.awaitingTpSegmentCleanup && wqe->GetTaMsn() > msn &&
+                wqe->GetOrderType() == OrderType::ORDER_STRONG)
+            {
+                wqe->SetFailureReason(UbWqeFailureReason::PREDECESSOR_INCOMPLETELY_SENT);
+                successors.push_back(wqe);
+            }
+        }
+    }
     op->second.wqe->SetFailureReason(reason);
     std::cerr << "ROL WRITE task " << task << ": "
               << (reason == UbWqeFailureReason::TARGET_UNRECOVERABLE ?
                   "target reported unrecoverable error" : "result timed out; remote write state unknown")
               << '\n';
     CompleteWqeOperation(jetty, task, UbWorkOutcome::FAILED);
+    for (auto wqe : successors)
+    {
+        if (IsCurrentWqeOperation(jetty, wqe))
+            CompleteWqeOperation(jetty, wqe->GetWqeId(), UbWorkOutcome::FAILED);
+    }
 }
 
 void

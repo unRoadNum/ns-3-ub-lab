@@ -759,6 +759,7 @@ enum class UbWqeFailureReason : uint8_t
     NONE,
     TARGET_UNRECOVERABLE,
     RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN,
+    PREDECESSOR_INCOMPLETELY_SENT,
 };
 
 class UbWqe : public Object {
@@ -1656,17 +1657,8 @@ public:
 
     uint32_t GetTpn() { return m_tpn; }
 
-    void SetRolSubmission(uint64_t ordinal, uint32_t slices)
-    {
-        m_rolSubmission = ordinal;
-        m_rolSlices = slices;
-    }
-    uint64_t GetRolSubmission() const { return m_rolSubmission; }
     void MarkRolAbandoned() { m_rolAbandoned = true; }
     bool IsRolAbandoned() const { return m_rolAbandoned; }
-    void SetRolSequence(uint64_t seq) { m_rolSequence = seq; }
-    uint64_t GetRolSequence() const { return m_rolSequence; }
-    uint32_t GetRolSlices() const { return m_rolSlices; }
     void SetRolRequester(const UbLifecycleResourceIdentity& requester) { m_rolRequester = requester; }
     const std::optional<UbLifecycleResourceIdentity>& GetRolRequester() const { return m_rolRequester; }
 
@@ -1876,9 +1868,6 @@ private:
     uint32_t m_tpn{UINT32_MAX}; // 当前WqeSegment由哪一个TP进行传输
     bool m_hasResolvedTpIdentity{false};
     bool m_rolAbandoned{false};
-    uint64_t m_rolSequence{0};
-    uint64_t m_rolSubmission{0};
-    uint32_t m_rolSlices{0};
     std::optional<UbLifecycleResourceIdentity> m_rolRequester;
     UbLifecycleResourceIdentity m_resolvedTpIdentity;
     bool m_hasTransactionCorrelation{false};

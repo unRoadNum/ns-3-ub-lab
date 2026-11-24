@@ -87,6 +87,8 @@ public:
                                         uint32_t psn,
                                         UbCongestionExtTph header,
                                         uint32_t retransmitBytes) override;
+    void OnSenderCumulativeFeedback(uint64_t psn, UbCongestionExtTph header,
+                                    bool executionResult) override;
     void OnSenderRetransmissionRollback(uint32_t retransmitBytes) override;
     void OnSenderRetransmissionPacketSent(uint32_t psn, uint32_t size) override;
 
@@ -119,7 +121,13 @@ public:
     std::unordered_map<uint64_t, uint8_t> m_recvdPsnCMap;
     std::unordered_map<uint64_t, uint8_t> m_recvdPsnIMap;
 
-    std::unordered_map<uint32_t, Time> m_psnSendTimeMap;
+    struct SentPacket
+    {
+        Time time;
+        bool usedResultFeedback{false};
+    };
+    std::unordered_map<uint32_t, SentPacket> m_sentPackets;
+    uint64_t m_resultCreditEnd{0};
 
     Time m_rtt = NanoSeconds(0);
     double m_rttEwmaGain = 0.125;

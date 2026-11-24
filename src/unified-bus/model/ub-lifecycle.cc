@@ -128,6 +128,7 @@ EncodeLifecycleControl(const UbLifecycleControlRecord& record)
     wire.payload[7] = record.value;
     wire.payload[8] = record.tpn;
     wire.payload[9] = record.requestId;
+    wire.payload[10] = record.requesterBoundaryPsn;
     return wire;
 }
 
@@ -150,6 +151,7 @@ DecodeLifecycleControl(const ParallelCommunicationInterface::CausalControlRecord
     record.value = wire.payload[7];
     record.tpn = static_cast<uint32_t>(wire.payload[8]);
     record.requestId = wire.payload[9];
+    record.requesterBoundaryPsn = static_cast<uint32_t>(wire.payload[10]);
     return record;
 }
 
@@ -909,9 +911,7 @@ UbParallelLifecycleAdapter::Apply(const UbLifecycleControlRecord& record)
 {
     if (record.operation == UbLifecycleControlOperation::ROL_BIND ||
         record.operation == UbLifecycleControlOperation::ROL_BIND_RESULT ||
-        record.operation == UbLifecycleControlOperation::ROL_UNBIND ||
-        record.operation == UbLifecycleControlOperation::ROL_RELEASE_RESULTS ||
-        record.operation == UbLifecycleControlOperation::ROL_ABANDON_ORDER)
+        record.operation == UbLifecycleControlOperation::ROL_UNBIND)
     {
         auto controller = NodeList::GetNode(record.targetNodeId)->GetObject<UbController>();
         return controller && controller->GetUbTransaction() &&

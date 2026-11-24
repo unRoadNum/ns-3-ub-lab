@@ -220,7 +220,7 @@ void UbHostCaqm::OnSenderDataPacketSent(uint32_t psn, uint32_t size)
 {
     if (m_congestionCtrlEnabled) {
         // 记录包号对应的发送时间
-        m_psnSendTimeMap[psn] = Simulator::Now();
+        m_sentPackets[psn] = {Simulator::Now()};
         m_dataByteSent += size;
         m_inFlight += size;
         NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
@@ -326,9 +326,9 @@ UbCongestionExtTph UbHostCaqm::OnReceiverPrepareAckCongestionHeader(uint64_t psn
 void
 UbHostCaqm::ApplySenderCetphFeedback(uint32_t psn, const UbCongestionExtTph& header)
 {
-    const auto sentIt = m_psnSendTimeMap.find(psn);
-    if (sentIt != m_psnSendTimeMap.end()) {
-        UpdateRttEstimate(Simulator::Now() - sentIt->second);
+    const auto sentIt = m_sentPackets.find(psn);
+    if (sentIt != m_sentPackets.end()) {
+        UpdateRttEstimate(Simulator::Now() - sentIt->second.time);
     }
 
     uint32_t sequence = header.GetAckSequence();
@@ -421,6 +421,31 @@ UbHostCaqm::ApplySenderCetphFeedback(uint32_t psn, const UbCongestionExtTph& hea
     }
 }
 
+void
+UbHostCaqm::OnSenderCumulativeFeedback(uint64_t psn, UbCongestionExtTph header, bool executionResult)
+{
+    if (!m_congestionCtrlEnabled)
+        return;
+
+    // The receipt and the execution result can carry the same CETPH. If the
+    // result arrived first, suppress only its own second copy. An earlier PSN
+    // can still have independent ECN marks or window hints in flight.
+    const auto wirePsn = UbModuloSequence<24>::ToWire(psn);
+    auto sent = m_sentPackets.find(wirePsn);
+    if (sent != m_sentPackets.end())
+    {
+        if (sent->second.usedResultFeedback)
+            return;
+        sent->second.usedResultFeedback = executionResult;
+    }
+    // Keep the byte credit of the newer result while applying this packet's marks.
+    if (psn < m_resultCreditEnd)
+        header.SetAckSequence(m_lastSequence);
+    else if (executionResult)
+        m_resultCreditEnd = psn + 1;
+    ApplySenderCetphFeedback(wirePsn, header);
+}
+
 // 发送端收到ack，调整窗口、速率等数据
 void UbHostCaqm::OnSenderCongestionNotification(TpOpcode opcode,
                                                 uint32_t psn,
@@ -491,7 +516,7 @@ void UbHostCaqm::DoDispose()
     m_recvdPsnHintMap.clear();
     m_recvdPsnCMap.clear();
     m_recvdPsnIMap.clear();
-    m_psnSendTimeMap.clear();
+    m_sentPackets.clear();
     Object::DoDispose();
 }
 

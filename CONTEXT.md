@@ -262,6 +262,9 @@ _Avoid_: receiver ordering
 
 **Reliable and ordered by lower layer (ROL)**:
 A reliable transaction service mode where ordering is maintained by lower-layer protocol capabilities.
+Over RTP, transactions with execution-order dependencies use the same TP channel. A dependent
+request can reach the target RTP while a predecessor is executing. Its delivery for execution
+waits until the predecessors it depends on have finished.
 _Avoid_: transport mode
 
 **Unreliable and non-ordered (UNO)**:
@@ -411,7 +414,7 @@ The per-TP-channel sequence number used by reliable transport to detect loss, du
 _Avoid_: task id, packet uid
 
 **Transport acknowledgement (TPACK)**:
-A positive RTP response packet indicating successful reception of transport data.
+A positive RTP response packet indicating successful reception of transport data. For an RTP ROL WRITE, the TPACK for a transaction segment's final data packet can also carry that segment's execution result.
 _Avoid_: transaction ACK
 
 **Transport negative acknowledgement (TPNAK)**:

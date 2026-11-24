@@ -2,6 +2,7 @@
 #include "ub-local-tp-test-fixture.h"
 
 #include "ns3/config.h"
+#include "ns3/ub-caqm.h"
 #include "ns3/enum.h"
 #include "ns3/test.h"
 #include "ns3/ub-ta-codec.h"
@@ -13,13 +14,28 @@ namespace
 {
 using namespace ns3;
 
+Ptr<Packet>
+WireCopy(Ptr<const Packet> packet)
+{
+    std::vector<uint8_t> bytes(packet->GetSize());
+    packet->CopyData(bytes.data(), bytes.size());
+    return Create<Packet>(bytes.data(), bytes.size());
+}
+
+int
+TransmitWireBytes(Ptr<Packet> packet, uint32_t, uint32_t, Ptr<UbPort> port)
+{
+    port->TransmitPacket(WireCopy(packet), Time(0));
+    return 0;
+}
+
 class WriteConfirmationTest : public TestCase
 {
   public:
-    WriteConfirmationTest(bool ctp, bool rol, bool async)
+    WriteConfirmationTest(bool ctp, bool rol, bool async, bool cc = false)
         : TestCase(std::string(ctp ? "CTP" : "RTP") + (rol ? " ROL" : " ROI") +
                    (async ? " asynchronous" : " built-in") + " write confirmation"),
-          m_ctp(ctp), m_rol(rol), m_async(async)
+          m_ctp(ctp), m_rol(rol), m_async(async), m_cc(cc)
     {
     }
 
@@ -60,14 +76,26 @@ class WriteConfirmationTest : public TestCase
             packet->RemoveHeader(tp);
             if (tp.GetTPOpcode() != static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA))
             {
-                if (atRequester && tp.GetTPOpcode() ==
-                        static_cast<uint8_t>(TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH) &&
-                    tp.GetRspSt() == 5)
+                if (atRequester && tp.GetRspSt() == 5)
                 {
                     ++m_results;
+                    auto opcode = m_cc ? TpOpcode::TP_OPCODE_ACK_WITH_CETPH
+                                       : TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH;
+                    NS_TEST_EXPECT_MSG_EQ(+tp.GetTPOpcode(), static_cast<uint8_t>(opcode), "opcode");
+                    NS_TEST_EXPECT_MSG_EQ(tp.GetSrcTpn(), 202u, "peer TPN");
+                    NS_TEST_EXPECT_MSG_EQ(tp.GetDestTpn(), 101u, "local TPN");
+                    NS_TEST_EXPECT_MSG_EQ(tp.GetLastPacket(), false, "ACK has no data last bit");
+                    NS_TEST_EXPECT_MSG_EQ(tp.GetAckRequest(), false, "result does not solicit an ACK");
+                    NS_TEST_EXPECT_MSG_EQ(packet->GetSize(), m_cc ? UbCongestionExtTph().GetSerializedSize() : 0u,
+                                          "only CETPH can follow the result RTPH");
+                    std::clog << "result 5,2 TPN 202->101 PSN " << tp.GetPsn()
+                              << " frame bytes " << original->GetSize() << '\n';
                     NS_TEST_EXPECT_MSG_EQ(+tp.GetRspInfo(), 2, "ordinary WRITE success");
-                    NS_TEST_EXPECT_MSG_EQ(tp.GetPsn(), m_lastPsn, "result identifies last packet");
-                    NS_TEST_EXPECT_MSG_EQ((m_data == m_expected), true, "write precedes result");
+                    NS_TEST_EXPECT_MSG_EQ(m_receivedMessages[tp.GetPsn()], tp.GetTpMsn(),
+                                          "result reports messages received through that final PSN");
+                    NS_TEST_EXPECT_MSG_EQ(m_receivedMessages.erase(tp.GetPsn()), 1u,
+                                          "result identifies a final PSN");
+                    NS_TEST_EXPECT_MSG_EQ((m_writes >= m_results), true, "write precedes result");
                 }
                 return;
             }
@@ -75,7 +103,7 @@ class WriteConfirmationTest : public TestCase
             {
                 ++m_packets;
                 if (tp.GetLastPacket())
-                    m_lastPsn = tp.GetPsn();
+                    m_receivedMessages.emplace(tp.GetPsn(), ++m_received);
                 return;
             }
         }
@@ -112,7 +140,7 @@ class WriteConfirmationTest : public TestCase
     void DoRun() override
     {
         Config::Reset();
-        GlobalValue::Bind("UB_CC_ENABLED", BooleanValue(false));
+        GlobalValue::Bind("UB_CC_ENABLED", BooleanValue(m_cc));
         auto topo = BuildLocalTpTopology();
         auto sender = topo.sender->GetObject<UbController>();
         auto target = topo.receiver->GetObject<UbController>()->GetUbTransaction();
@@ -140,12 +168,17 @@ class WriteConfirmationTest : public TestCase
                                   true, "bind RTP");
         }
 
+        if (m_rol && !m_ctp)
+        {
+            topo.senderPort->SetFaultCallBack(MakeCallback(&TransmitWireBytes));
+            topo.receiverPort->SetFaultCallBack(MakeCallback(&TransmitWireBytes));
+        }
         auto observer = MakeCallback(&WriteConfirmationTest::OnWire, this);
         topo.senderPort->TraceConnectWithoutContext("PktRcvNotify", observer.Bind(true));
         topo.receiverPort->TraceConnectWithoutContext("PktRcvNotify", observer.Bind(false));
         const uint32_t bytes = m_ctp && m_async ? UbCtpTransportConstraints{}.maxSegmentBytes + 64
-                                                : m_ctp ? 64 : 8192;
-        m_slices = m_ctp && m_async ? 2 : 1;
+                                                : m_ctp ? 64 : m_rol ? 2 * UB_WQE_TA_SEGMENT_BYTE + 8192 : 8192;
+        m_slices = m_ctp && m_async ? 2 : !m_ctp && m_rol ? 3 : 1;
         m_data.resize(bytes);
         m_expected.resize(bytes);
         std::iota(m_expected.begin(), m_expected.end(), 1);
@@ -193,7 +226,7 @@ class WriteConfirmationTest : public TestCase
         NS_TEST_EXPECT_MSG_EQ((m_packets >= (m_ctp ? 1u : 2u)), true, "request reaches target");
         NS_TEST_EXPECT_MSG_EQ(m_completions, 1u, "exactly one terminal");
         NS_TEST_EXPECT_MSG_EQ(m_taacks, (m_ctp || !m_rol ? m_slices : 0u), "independent TAACK count");
-        NS_TEST_EXPECT_MSG_EQ(m_results, (!m_ctp && m_rol ? 1u : 0u), "result TPACK count");
+        NS_TEST_EXPECT_MSG_EQ(m_results, (!m_ctp && m_rol ? m_slices : 0u), "result TPACK count");
         NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndUna(), m_slices, "all slices retired");
         NS_TEST_EXPECT_MSG_EQ(jetty->GetTaSsnSndNxt(), m_slices, "window empty");
         NS_TEST_EXPECT_MSG_EQ(transaction->GetActiveOperationCount(), 0u, "operations retired");
@@ -201,13 +234,14 @@ class WriteConfirmationTest : public TestCase
         Config::Reset();
     }
 
-    bool m_ctp, m_rol, m_async;
+    bool m_ctp, m_rol, m_async, m_cc;
     uint32_t m_slices{1};
     Ptr<Packet> m_firstTaack;
     Ptr<UbCtpTransportService> m_requester;
     std::vector<uint8_t> m_expected, m_data;
     uint32_t m_packets{}, m_results{}, m_taacks{}, m_writes{}, m_completions{};
-    uint32_t m_lastPsn{UINT32_MAX};
+    std::map<uint32_t, uint32_t> m_receivedMessages;
+    uint32_t m_received{};
 };
 
 class CtpExplicitModeReadTest : public TestCase
@@ -314,8 +348,27 @@ class RolResultTest : public TestCase
         if (header.GetRspSt() != 5 || tag.GetFlowId() != 43)
             return;
         ++m_wireErrors;
+        std::clog << "result 5,1 TPN " << header.GetSrcTpn() << "->" << header.GetDestTpn()
+                  << " PSN " << header.GetPsn() << " frame bytes " << original->GetSize() << '\n';
         NS_TEST_EXPECT_MSG_EQ(+header.GetRspInfo(), 1, "unrecoverable error on the wire");
-        auto duplicate = copy->Copy();
+        auto duplicate = WireCopy(copy);
+        for (int variant = 0; variant < 4; ++variant)
+        {
+            auto invalid = WireCopy(copy);
+            UbTransportHeader altered;
+            invalid->RemoveHeader(altered);
+            if (variant == 0)
+                altered.SetSrcTpn(777);
+            else if (variant == 1)
+                altered.SetPsn(altered.GetPsn() + 1);
+            else if (variant == 2)
+                altered.SetRspSt(7);
+            else
+                invalid->AddAtEnd(Create<Packet>(1));
+            invalid->AddHeader(altered);
+            m_senderTp->RecvTpAck(invalid);
+            NS_TEST_EXPECT_MSG_EQ(m_outcomes[43].empty(), true, "invalid result ignored");
+        }
         copy->RemoveHeader(header);
         header.SetRspInfo(7);
         copy->AddHeader(header);
@@ -811,6 +864,7 @@ class WriteConfirmationSuite : public TestSuite
         else
         {
             AddTestCase(new WriteConfirmationTest(false, true, true), TestCase::Duration::QUICK);
+            AddTestCase(new WriteConfirmationTest(false, true, true, true), TestCase::Duration::QUICK);
             AddTestCase(new RolResultTest(), TestCase::Duration::QUICK);
         }
     }
@@ -948,22 +1002,83 @@ class RolBindingSuite : public TestSuite
         AddTestCase(new RolBindingTest, TestCase::Duration::QUICK);
     }
 };
+// Return the body following RTPH, using only the bytes visible to the link.
+Ptr<Packet>
+ReadRtpHeader(Ptr<const Packet> packet, UbTransportHeader& tp)
+{
+    auto copy = packet->Copy();
+    UbDatalinkPacketHeader link;
+    copy->RemoveHeader(link);
+    if (link.GetConfig() != static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_IPV4))
+        return nullptr;
+    UbIpBasedNetworkHeader network;
+    Ipv4Header ip;
+    UdpHeader udp;
+    copy->RemoveHeader(network);
+    copy->RemoveHeader(ip);
+    copy->RemoveHeader(udp);
+    copy->RemoveHeader(tp);
+    return copy;
+}
+
 class RolOrderTest : public TestCase
 {
   public:
-    explicit RolOrderTest(bool error)
-        : TestCase(error ? "ordered successor follows predecessor failure" :
-                           "SO delivery waits for all preceding RO slices"), m_error(error) {}
+    explicit RolOrderTest(bool error, bool retransmit = false)
+        : TestCase(retransmit ? "ordered writes across a transport DATA retransmission" : error ? "ordered successor follows predecessor failure" :
+                           "SO delivery waits for all preceding RO slices"), m_error(error), m_retransmit(retransmit) {}
 
   private:
+    int DelayPacket(Ptr<Packet> packet, uint32_t, uint32_t, Ptr<UbPort> port)
+    {
+        UbTransportHeader tp;
+        auto body = ReadRtpHeader(packet, tp);
+        const bool forward = port->GetNode()->GetId() == m_source;
+        if (body && forward)
+        {
+            UbFullTaHeader ta;
+            if (DecodeFullTaBase(body, ta).IsSuccess() && !ta.isResponse)
+            {
+                UbMAExtTah address;
+                body->PeekHeader(address);
+                m_wireIds[tp.GetPsn()] = address.GetVirtualAddress() / kAddressStride;
+            }
+        }
+        const bool delayFirst = body && forward && tp.GetPsn() == 0 && !m_delayedFirst;
+        const bool delayResult = body && !forward && tp.GetRspSt() == 5 &&
+                                 m_wireIds.at(tp.GetPsn()) == 50 && m_finished.IsStrictlyPositive();
+        auto raw = WireCopy(packet);
+        if (delayFirst || delayResult)
+        {
+            m_delayedFirst |= delayFirst;
+            Simulator::Schedule(delayFirst ? MicroSeconds(8) : MicroSeconds(50),
+                                &UbPort::TransmitPacketDetached, port, raw);
+            Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+        }
+        else
+            port->TransmitPacket(raw, Time(0));
+        return 0;
+    }
     void Receive(Ptr<Packet> packet)
     {
-        UbFlowTag flow;
-        if (packet->PeekPacketTag(flow) && flow.GetFlowId() == 52 && !m_arrived)
+        UbTransportHeader tp;
+        if (!ReadRtpHeader(packet, tp) ||
+            tp.GetTPOpcode() != static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA))
+            return;
+        const auto psn = tp.GetPsn();
+        const auto id = m_wireIds.at(psn);
+        if (id == 50 && m_firstArrivedPsn == UINT32_MAX)
+            m_firstArrivedPsn = psn;
+        m_psns[id].insert(psn);
+        if (psn == 0)
+            ++m_zeroArrivals;
+        if (id == 52 && !m_arrived)
             m_arrived = Simulator::Now();
     }
     void Complete(UbWqeCompletion event)
     {
+        if (event.wqeId == 50)
+            m_predecessorTerminal = Simulator::Now();
         m_outcomes[event.wqeId].push_back(event.outcome);
     }
 
@@ -976,6 +1091,16 @@ class RolOrderTest : public TestCase
         auto target = topo.receiver->GetObject<UbController>()->GetUbTransaction();
         auto src = topo.sender->GetId();
         auto dst = topo.receiver->GetId();
+        m_source = src;
+        if (m_retransmit)
+        {
+            auto tp = sender->GetTransportChannelManager()->GetTp(101);
+            tp->SetAttribute("EnableRetrans", BooleanValue(true));
+            tp->SetAttribute("BaseRTO", TimeValue(MicroSeconds(4)));
+        }
+        auto fault = MakeCallback(&RolOrderTest::DelayPacket, this);
+        topo.senderPort->SetFaultCallBack(fault);
+        topo.receiverPort->SetFaultCallBack(fault);
         for (auto id : {1u, 2u})
         {
             function->CreateJetty(src, dst, id, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
@@ -986,7 +1111,7 @@ class RolOrderTest : public TestCase
         topo.receiverPort->TraceConnectWithoutContext("PktRcvNotify", MakeCallback(&RolOrderTest::Receive, this));
         target->SetTargetExecutor(UbTargetExecutor([this](Ptr<const UbWqeSegment> request,
             const UbTransactionRule&, UbTargetCompletion done) {
-            auto id = request->GetTaskId();
+            auto id = request->GetRemoteAddress() / kAddressStride;
             m_execution[id].push_back(Simulator::Now());
             if (id == 50 && request->GetTaSsn() == 0)
             {
@@ -1004,6 +1129,7 @@ class RolOrderTest : public TestCase
         auto submit = [&](uint32_t jetty, uint32_t id, OrderType order, uint32_t size) {
             auto wqe = function->CreateWqe(src, dst, size, id, UbTransactionOpcode::WRITE);
             wqe->SetOrderType(order);
+            wqe->SetRemoteAddress(id * kAddressStride);
             NS_TEST_EXPECT_MSG_EQ((function->SubmitWqe(wqe, jetty).status ==
                                    UbWqeSubmissionStatus::ACCEPTED), true, "submit");
         };
@@ -1018,7 +1144,20 @@ class RolOrderTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(m_arrived.has_value(), true, "B reached target RTP");
         NS_TEST_EXPECT_MSG_EQ((*m_arrived < m_finished), true, "B arrived during A execution");
         NS_TEST_ASSERT_MSG_EQ(m_execution[50].size(), 3u, "all predecessor slices delivered");
-        NS_TEST_EXPECT_MSG_EQ((*m_arrived < m_execution[50].back()), true, "B interleaves with A slices");
+        NS_TEST_ASSERT_MSG_EQ((m_psns[50].size() > 3), true, "three multi-packet slices");
+        NS_TEST_ASSERT_MSG_EQ(m_psns[52].empty(), false, "B has a PSN");
+        NS_TEST_EXPECT_MSG_EQ((*m_psns[50].rbegin() < *m_psns[52].begin()), true,
+                              "all A PSNs precede the first dependent PSN");
+        NS_TEST_EXPECT_MSG_NE(m_firstArrivedPsn, 0u, "later data arrived ahead of PSN zero");
+        if (!m_error && !m_execution[52].empty())
+            NS_TEST_EXPECT_MSG_EQ((m_execution[52][0] < m_predecessorTerminal), true,
+                                  "target releases B before A result returns");
+        if (m_retransmit)
+            NS_TEST_EXPECT_MSG_GT(m_zeroArrivals, 1u, "transport resends the original first PSN");
+        std::clog << "PSN zero arrivals=" << m_zeroArrivals << " A PSNs";
+        for (auto psn : m_psns[50])
+            std::clog << ' ' << psn;
+        std::clog << " B first PSN " << *m_psns[52].begin() << '\n';
         for (auto id : {51u, 54u, 55u})
         {
             NS_TEST_ASSERT_MSG_EQ(m_execution[id].size(), 1u, "independent request executed");
@@ -1037,15 +1176,226 @@ class RolOrderTest : public TestCase
             NS_TEST_EXPECT_MSG_EQ((m_outcomes[id][0] == UbWorkOutcome::FAILED), failed, "terminal");
         }
         std::clog << "ROL order error=" << m_error << " B_arrived_ps=" << m_arrived->GetPicoSeconds()
+                  << " A_sender_terminal_ps=" << m_predecessorTerminal.GetPicoSeconds()
                   << " A_finished_ps=" << m_finished.GetPicoSeconds() << " B_delivered_ps="
                   << (m_error ? -1 : m_execution[52][0].GetPicoSeconds()) << '\n';
         Simulator::Destroy();
     }
+    std::map<uint32_t, std::set<uint32_t>> m_psns;
+    uint32_t m_source{}, m_firstArrivedPsn{UINT32_MAX};
+    bool m_delayedFirst{false};
+    Time m_predecessorTerminal;
+    static constexpr uint64_t kAddressStride = 1024 * 1024;
+    std::map<uint32_t, uint32_t> m_wireIds;
+    uint32_t m_zeroArrivals{};
     bool m_error;
+    bool m_retransmit;
     std::optional<Time> m_arrived;
     Time m_finished;
     std::map<uint32_t, std::vector<Time>> m_execution;
     std::map<uint32_t, std::vector<UbWorkOutcome>> m_outcomes;
+};
+
+class RolPredecessorTimeoutTest : public TestCase
+{
+  public:
+    enum Scenario { SUCCESS, ERROR, LOST, BOTH_TIMEOUT, PARTIAL, DATA_LOSS, BACKLOG };
+    explicit RolPredecessorTimeoutTest(Scenario scenario)
+        : TestCase("ROL predecessor timeout " + std::to_string(scenario)), m_scenario(scenario) {}
+
+  private:
+    void Complete(UbWqeCompletion event)
+    {
+        m_outcomes[event.wqeId].push_back(event);
+        m_terminal[event.wqeId] = Simulator::Now();
+    }
+
+    int Wire(Ptr<Packet> packet, uint32_t, uint32_t, Ptr<UbPort> port)
+    {
+        auto view = packet->Copy();
+        UbDatalinkPacketHeader dl;
+        view->RemoveHeader(dl);
+        if (dl.GetConfig() == static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_IPV4))
+        {
+            UbIpBasedNetworkHeader net;
+            Ipv4Header ip;
+            UdpHeader udp;
+            UbTransportHeader tp;
+            view->RemoveHeader(net);
+            view->RemoveHeader(ip);
+            view->RemoveHeader(udp);
+            view->RemoveHeader(tp);
+            UbFlowTag flow;
+            packet->PeekPacketTag(flow);
+            auto id = flow.GetFlowId();
+            if (tp.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA))
+            {
+                ++m_packets[id];
+                if (m_scenario == DATA_LOSS && id == 80 && tp.GetPsn() == 0 && ++m_firstAttempts == 1)
+                {
+                    Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+                    return 0;
+                }
+            }
+            if (tp.GetRspSt() == 5)
+            {
+                m_result[id] = Simulator::Now();
+                if (id == 80 && (m_scenario == LOST || m_scenario == PARTIAL))
+                {
+                    Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+                    return 0;
+                }
+            }
+        }
+        port->TransmitPacket(packet, Time(0));
+        return 0;
+    }
+
+    void DoRun() override
+    {
+        auto topo = BuildLocalTpTopology();
+        InstallStaticTpPair(topo);
+        auto sender = topo.sender->GetObject<UbController>();
+        auto target = topo.receiver->GetObject<UbController>()->GetUbTransaction();
+        auto tx = sender->GetTransportChannelManager()->GetTp(101);
+        tx->SetAttribute("RolResultTimeout", TimeValue(MicroSeconds(100)));
+        tx->SetAttribute("MaxRetransAttempts", UintegerValue(0));
+        if (m_scenario == DATA_LOSS)
+        {
+            tx->SetAttribute("EnableRetrans", BooleanValue(true));
+            tx->SetAttribute("BaseRTO", TimeValue(MicroSeconds(80)));
+            tx->SetAttribute("MaxRetransAttempts", UintegerValue(2));
+            tx->SetAttribute("RolResultTimeout", TimeValue(MicroSeconds(15)));
+        }
+        if (m_scenario == BACKLOG)
+            tx->SetAttribute("RolResultTimeout", TimeValue(MicroSeconds(50)));
+        if (m_scenario == PARTIAL)
+            tx->SetMaxQueueSizeForTest(1);
+        auto wire = MakeCallback(&RolPredecessorTimeoutTest::Wire, this);
+        topo.senderPort->SetFaultCallBack(wire);
+        topo.receiverPort->SetFaultCallBack(wire);
+        auto function = sender->GetUbFunction();
+        auto s = topo.sender->GetId(), d = topo.receiver->GetId();
+        for (uint32_t jetty : {1u, 2u})
+        {
+            function->CreateJetty(s, d, jetty, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(s, d, jetty, false, {101}), true, "bind");
+            function->GetJetty(jetty)->SetWqeCompletionCallback(
+                MakeCallback(&RolPredecessorTimeoutTest::Complete, this));
+        }
+        target->SetTargetExecutor(UbTargetExecutor([this](Ptr<const UbWqeSegment> request,
+                                            const UbTransactionRule&, UbTargetCompletion done) {
+            const auto id = request->GetTaskId();
+            ++m_runs[id];
+            if (id != 80)
+            {
+                done(UbWorkExecutionResult{});
+                return;
+            }
+            Time delay = (m_scenario == LOST || m_scenario == PARTIAL || m_scenario == DATA_LOSS) ? Time(0) :
+                         m_scenario == BOTH_TIMEOUT ? MicroSeconds(200) :
+                         m_scenario == BACKLOG ? MicroSeconds(500) : MicroSeconds(125);
+            Simulator::Schedule(delay, [this, done] {
+                UbWorkExecutionResult result;
+                if (m_scenario == ERROR || m_scenario == BACKLOG)
+                    result.protocolStatus = UbTransactionProtocolStatus::UNRECOVERABLE;
+                m_finished = Simulator::Now();
+                done(result);
+                done(result);
+            });
+        }));
+        auto submit = [&](uint32_t jetty, uint32_t id, uint32_t bytes, OrderType order) {
+            auto wqe = function->CreateWqe(s, d, bytes, id, UbTransactionOpcode::WRITE);
+            wqe->SetOrderType(order);
+            NS_TEST_ASSERT_MSG_EQ((function->SubmitWqe(wqe, jetty).status ==
+                                   UbWqeSubmissionStatus::ACCEPTED), true, "accepted");
+        };
+        submit(1, 80, m_scenario == PARTIAL ? 3 * UB_WQE_TA_SEGMENT_BYTE :
+               m_scenario == DATA_LOSS ? UB_MTU_BYTE + 64 : 64, OrderType::ORDER_RELAX);
+        Simulator::Schedule(MicroSeconds(60), [&] { submit(1, 81, 64, OrderType::ORDER_STRONG); });
+        Simulator::Schedule(MicroSeconds(110), [&] {
+            submit(2, 82, 64, OrderType::ORDER_STRONG);
+            submit(1, 83, 64, OrderType::ORDER_NO);
+        });
+        if (m_scenario == BACKLOG)
+        {
+            Simulator::Schedule(MicroSeconds(70), [&] {
+                for (uint32_t id = 100; id < 240; ++id)
+                    submit(1, id, 64, OrderType::ORDER_STRONG);
+            });
+            Simulator::Schedule(MicroSeconds(490), [&, this] {
+                auto rx = topo.receiver->GetObject<UbController>()->GetTransportChannelManager()->GetTp(202);
+                NS_TEST_EXPECT_MSG_EQ(rx->GetPsnRecvNxtForTest(), 144u, "all data arrived during A");
+                NS_TEST_EXPECT_MSG_EQ(m_finished.IsZero(), true, "predecessor still executing");
+            });
+        }
+        if (m_scenario == PARTIAL)
+            Simulator::Schedule(MicroSeconds(250), [&] { submit(1, 84, 64, OrderType::ORDER_STRONG); });
+        Simulator::Stop(MilliSeconds(2));
+        Simulator::Run();
+        for (auto id : {80u, 81u, 82u, 83u})
+            NS_TEST_ASSERT_MSG_EQ(m_outcomes[id].size(), 1u, "exactly one terminal for " << id);
+        NS_TEST_EXPECT_MSG_EQ((m_outcomes[80][0].reason == UbWqeFailureReason::RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN), true, "A unknown");
+        const bool partial = m_scenario == PARTIAL;
+        const bool success = m_scenario == SUCCESS || m_scenario == LOST || m_scenario == DATA_LOSS;
+        NS_TEST_EXPECT_MSG_EQ((m_outcomes[81][0].outcome == UbWorkOutcome::COMPLETED), success, "B outcome");
+        if (partial)
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[81][0].reason == UbWqeFailureReason::PREDECESSOR_INCOMPLETELY_SENT), true, "B local reason");
+        if (partial)
+        {
+            NS_TEST_ASSERT_MSG_EQ(m_outcomes[84].size(), 1u, "later dependent terminal");
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[84][0].reason == UbWqeFailureReason::PREDECESSOR_INCOMPLETELY_SENT),
+                                  true, "later SO sees the same incomplete predecessor");
+            NS_TEST_EXPECT_MSG_EQ(m_packets[84], 0u, "later SO has no packet");
+        }
+        if (m_scenario == SUCCESS || m_scenario == ERROR)
+        {
+            NS_TEST_EXPECT_MSG_EQ((m_terminal[80] < m_finished), true, "A times out before its target outcome");
+            NS_TEST_EXPECT_MSG_EQ((m_terminal[81] >= m_finished), true, "B observes actual target outcome");
+        }
+        if (m_scenario == ERROR)
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[81][0].reason == UbWqeFailureReason::TARGET_UNRECOVERABLE), true, "B target error");
+        if (m_scenario == BOTH_TIMEOUT)
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[81][0].reason == UbWqeFailureReason::RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN), true, "B unknown");
+        if (m_scenario == DATA_LOSS)
+        {
+            NS_TEST_EXPECT_MSG_GT(m_firstAttempts, 1u, "lost nonfinal PSN recovered after A timed out");
+            NS_TEST_EXPECT_MSG_EQ(tx->GetPsnSndUnaForTest(), tx->GetPsnSndNxtForTest(), "data drained");
+            NS_TEST_EXPECT_MSG_EQ(tx->IsRetransTimerRunningForTest(), false, "transport timer released");
+        }
+        else
+            NS_TEST_EXPECT_MSG_EQ(m_packets[80], (partial ? UB_WQE_TA_SEGMENT_BYTE / UB_MTU_BYTE : 1u), "A sent range");
+        NS_TEST_EXPECT_MSG_EQ(m_runs[80], 1u, "one A slice executed");
+        if (m_scenario != DATA_LOSS)
+            NS_TEST_EXPECT_MSG_EQ(m_packets[81], (partial ? 0u : 1u), "B wire packets");
+        NS_TEST_EXPECT_MSG_EQ(m_runs[81], ((partial || m_scenario == ERROR || m_scenario == BACKLOG) ? 0u : 1u), "B executions");
+        for (auto id : {82u, 83u})
+            NS_TEST_EXPECT_MSG_EQ((m_outcomes[id][0].outcome == UbWorkOutcome::COMPLETED), true, "independent success");
+        if (m_scenario == BACKLOG)
+        {
+            for (uint32_t id = 100; id < 240; ++id)
+            {
+                NS_TEST_EXPECT_MSG_EQ(m_runs[id], 0u, "failed predecessor prevents execution");
+                NS_TEST_ASSERT_MSG_EQ(m_outcomes[id].size(), 1u, "one successor terminal");
+                NS_TEST_EXPECT_MSG_EQ((m_outcomes[id][0].reason == UbWqeFailureReason::RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN),
+                                      true, "expired successor keeps its reported outcome");
+            }
+            auto rx = topo.receiver->GetObject<UbController>()->GetTransportChannelManager()->GetTp(202);
+            NS_TEST_EXPECT_MSG_GT(rx->GetRolReplayCount(), 0u, "drained ordered failures reach the replay window");
+        }
+        std::clog << "timeout scenario " << m_scenario << " A packets=" << m_packets[80]
+                  << " B packets=" << m_packets[81] << " B executions=" << m_runs[81]
+                  << " A end/terminal ps=" << m_finished.GetPicoSeconds() << '/' << m_terminal[80].GetPicoSeconds()
+                  << " B result/terminal ps=" << m_result[81].GetPicoSeconds() << '/' << m_terminal[81].GetPicoSeconds()
+                  << " B reason=" << static_cast<int>(m_outcomes[81][0].reason) << '\n';
+        Simulator::Destroy();
+    }
+    uint32_t m_firstAttempts{};
+    Scenario m_scenario;
+    Time m_finished;
+    std::map<uint32_t, Time> m_terminal, m_result;
+    std::map<uint32_t, uint32_t> m_packets, m_runs;
+    std::map<uint32_t, std::vector<UbWqeCompletion>> m_outcomes;
 };
 
 class RolOrderSuite : public TestSuite
@@ -1054,7 +1404,13 @@ class RolOrderSuite : public TestSuite
     RolOrderSuite() : TestSuite("unified-bus-rol-order", Type::UNIT)
     {
         AddTestCase(new RolOrderTest(false), TestCase::Duration::QUICK);
+        AddTestCase(new RolOrderTest(false, true), TestCase::Duration::QUICK);
         AddTestCase(new RolOrderTest(true), TestCase::Duration::QUICK);
+        for (auto scenario : {RolPredecessorTimeoutTest::SUCCESS, RolPredecessorTimeoutTest::ERROR,
+                              RolPredecessorTimeoutTest::LOST, RolPredecessorTimeoutTest::BOTH_TIMEOUT,
+                              RolPredecessorTimeoutTest::PARTIAL, RolPredecessorTimeoutTest::DATA_LOSS,
+                              RolPredecessorTimeoutTest::BACKLOG})
+            AddTestCase(new RolPredecessorTimeoutTest(scenario), TestCase::Duration::QUICK);
     }
 };
 static RolOrderSuite g_order;
@@ -1062,29 +1418,58 @@ static RolOrderSuite g_order;
 class RolReplayTest : public TestCase
 {
   public:
-    RolReplayTest() : TestCase("lost ROL results retry after data ACK and retire while idle") {}
+    explicit RolReplayTest(bool cc) : TestCase(cc ? "result retry and reordered feedback with CAQM" :
+        "lost ROL results retry after data ACK and retire while idle"), m_cc(cc) {}
   private:
     int OnWire(Ptr<Packet> packet, uint32_t, uint32_t, Ptr<UbPort> port)
     {
-        auto copy = packet->Copy();
-        UbDatalinkPacketHeader dl;
-        copy->RemoveHeader(dl);
-        if (dl.GetConfig() == static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_IPV4))
+        UbTransportHeader tp;
+        auto body = ReadRtpHeader(packet, tp);
+        if (body)
         {
-            UbIpBasedNetworkHeader network;
-            Ipv4Header ip;
-            UdpHeader udp;
-            UbTransportHeader tp;
-            copy->RemoveHeader(network);
-            copy->RemoveHeader(ip);
-            copy->RemoveHeader(udp);
-            copy->PeekHeader(tp);
-            UbFlowTag flow;
-            packet->PeekPacketTag(flow);
-            const auto id = flow.GetFlowId();
+            const bool request = tp.GetSrcTpn() == 101 &&
+                tp.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA);
+            if (request)
+            {
+                UbFullTaHeader ta;
+                if (DecodeFullTaBase(body, ta).IsSuccess() && !ta.isResponse)
+                {
+                    UbMAExtTah address;
+                    body->PeekHeader(address);
+                    m_wireIds[tp.GetPsn()] = address.GetVirtualAddress();
+                }
+            }
+            const auto id = m_wireIds[tp.GetPsn()];
+            if (m_cc && (id == 60 || id == 64) && tp.GetSrcTpn() == 202 &&
+                tp.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_ACK_WITH_CETPH))
+            {
+                // Install a known hint on both copies of this PSN's feedback.
+                auto frame = packet->CreateFragment(0, packet->GetSize() - body->GetSize());
+                UbCongestionExtTph feedback;
+                body->RemoveHeader(feedback);
+                feedback.SetC(0);
+                feedback.SetI(1);
+                feedback.SetHint(37);
+                body->AddHeader(feedback);
+                frame->AddAtEnd(body);
+                packet = frame;
+            }
+            if (m_cc && (id == 60 || id == 61 || id == 64) && tp.GetRspSt() == 0 &&
+                tp.GetSrcTpn() == 202 &&
+                tp.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_ACK_WITH_CETPH))
+            {
+                Simulator::Schedule(id == 61 ? MicroSeconds(20) : MicroSeconds(10),
+                                    &UbPort::TransmitPacketDetached, port, WireCopy(packet));
+                Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+                return 0;
+            }
             if (tp.GetRspSt() == 5)
             {
                 ++m_results[id];
+                NS_TEST_EXPECT_MSG_EQ(tp.GetPsn(), m_psn[id], "replayed final PSN");
+                NS_TEST_EXPECT_MSG_EQ(+tp.GetRspInfo(), (id == 62 ? 1 : 2), "original status");
+                std::clog << "replay task " << id << " PSN " << tp.GetPsn() << " result "
+                          << +tp.GetRspInfo() << " at " << Simulator::Now().GetPicoSeconds() << '\n';
                 if ((id == 60 || id == 62) && m_results[id] == 1)
                 {
                     Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
@@ -1092,14 +1477,22 @@ class RolReplayTest : public TestCase
                 }
                 if (id == 63 || id == 65)
                 {
-                    m_late = copy;
+                    m_late = WireCopy(body);
+                    m_late->AddHeader(tp);
                     Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
                     return 0;
                 }
             }
             else if (tp.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA) &&
-                     tp.GetLastPacket())
-                ++m_ends[id];
+                     tp.GetSrcTpn() == 101 && tp.GetLastPacket())
+            {
+                if (m_ends[id]++)
+                    NS_TEST_EXPECT_MSG_EQ(tp.GetPsn(), m_psn[id], "retry keeps original PSN");
+                m_psn[id] = tp.GetPsn();
+            }
+            // ROI retains its normal transaction correlation; the ROL path uses wire bytes.
+            if (id != 67 && (request || tp.GetRspSt() == 5 || tp.GetSrcTpn() == 202))
+                packet = WireCopy(packet);
         }
         port->TransmitPacket(packet, Time(0));
         return 0;
@@ -1109,6 +1502,9 @@ class RolReplayTest : public TestCase
     void DoRun() override
     {
         Config::Reset();
+        GlobalValue::Bind("UB_CC_ENABLED", BooleanValue(m_cc));
+        if (m_cc)
+            Config::SetDefault("ns3::UbHostCaqm::UbCaqmCwnd", UintegerValue(2 * UB_MTU_BYTE));
         auto topo = BuildLocalTpTopology();
         InstallStaticTpPair(topo);
         auto sender = topo.sender->GetObject<UbController>();
@@ -1129,16 +1525,17 @@ class RolReplayTest : public TestCase
         auto src = topo.sender->GetId();
         auto dst = topo.receiver->GetId();
         auto function = sender->GetUbFunction();
-        for (auto id : {1u, 2u})
+        for (auto id : {1u, 2u, 3u})
         {
-            function->CreateJetty(src, dst, id, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            function->CreateJetty(src, dst, id, UbJettyLifetime::REUSABLE,
+                                  id == 3 ? TransactionServiceMode::ROI : TransactionServiceMode::ROL);
             NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(src, dst, id, false, {101}),
                                   true, "bind");
             function->GetJetty(id)->SetWqeCompletionCallback(MakeCallback(&RolReplayTest::Complete, this));
         }
         receiver->GetUbTransaction()->SetTargetExecutor(UbTargetExecutor(
             [this](Ptr<const UbWqeSegment> segment, const UbTransactionRule&, UbTargetCompletion done) {
-                auto id = segment->GetTaskId();
+                auto id = segment->GetRemoteAddress();
                 ++m_executions[id];
                 UbWorkExecutionResult result;
                 if (id == 62)
@@ -1146,11 +1543,13 @@ class RolReplayTest : public TestCase
                 Simulator::Schedule(id == 60 ? MicroSeconds(150) : Time(0), [done, result] { done(result); });
             }));
         auto send = [&](uint32_t jetty, uint32_t id) {
-            auto wqe = function->CreateWqe(src, dst, 64, id, UbTransactionOpcode::WRITE);
+            auto wqe = function->CreateWqe(src, dst, m_cc && id == 63 ? UB_MTU_BYTE : 64, id, UbTransactionOpcode::WRITE);
+            wqe->SetRemoteAddress(id);
             NS_TEST_EXPECT_MSG_EQ((function->SubmitWqe(wqe, jetty).status ==
                                    UbWqeSubmissionStatus::ACCEPTED), true, "admitted");
         };
         send(1, 60);
+        send(3, 67); // Ordinary RTP shares the same PSN space across wrap.
         send(2, 61);
         Simulator::Schedule(MicroSeconds(50), [&, this] {
             NS_TEST_EXPECT_MSG_EQ(txTp->GetPsnSndUnaForTest(), txTp->GetPsnSndNxtForTest(),
@@ -1163,10 +1562,32 @@ class RolReplayTest : public TestCase
             NS_TEST_ASSERT_MSG_NE(m_late, nullptr, "real delayed response");
             NS_TEST_EXPECT_MSG_EQ(txTp->GetPsnSndUnaForTest(), txTp->GetPsnSndNxtForTest(),
                                   "last permanently lost response leaves no outstanding data");
-            NS_TEST_EXPECT_MSG_EQ(rxTp->GetRolReplayCount(), 0u, "timeout releases last cached result");
+            NS_TEST_EXPECT_MSG_EQ(rxTp->GetRolReplayCount(), 4u, "idle retains four visible finals");
             txTp->RecvTpAck(m_late->Copy());
             send(2, 64);
         });
+        if (m_cc)
+        {
+            auto cc = DynamicCast<UbHostCaqm>(txTp->GetCongestionCtrlForTest());
+            NS_TEST_ASSERT_MSG_NE(cc, nullptr, "CAQM sender");
+            Simulator::Schedule(MicroSeconds(5), [cc, this] {
+                NS_TEST_ASSERT_MSG_EQ(m_outcomes[61].size(), 1u, "later result has arrived first");
+                m_window = cc->GetRestCwnd() + cc->GetInflightForTest();
+            });
+            Simulator::Schedule(MicroSeconds(15), [cc, this] {
+                NS_TEST_EXPECT_MSG_EQ(cc->GetRestCwnd() + cc->GetInflightForTest(), m_window + 37,
+                                      "first congestion hint for the earlier PSN still applies");
+                NS_TEST_EXPECT_MSG_EQ(cc->GetInflightForTest(), 0u, "older marks cannot rewind byte credit");
+            });
+            Simulator::Schedule(MilliSeconds(2) + MicroSeconds(5), [&, cc, this] {
+                NS_TEST_EXPECT_MSG_EQ(m_outcomes[64].size(), 1u, "result arrived before data ACK");
+                m_window = cc->GetRestCwnd();
+            });
+            Simulator::Schedule(MilliSeconds(2) + MicroSeconds(20), [cc, this] {
+                NS_TEST_EXPECT_MSG_EQ(cc->GetRestCwnd(), m_window, "late duplicate CETPH ignored");
+                NS_TEST_EXPECT_MSG_EQ(cc->GetDataByteSentForTest(), 5u * 64 + UB_MTU_BYTE, "only original bytes charged");
+            });
+        }
         Simulator::Schedule(MilliSeconds(3), [&] { send(1, 65); });
         Simulator::Schedule(MilliSeconds(3) + MicroSeconds(50), [&, this] {
             NS_TEST_ASSERT_MSG_EQ(m_results[65], 1u, "waiting for the lost result");
@@ -1176,7 +1597,7 @@ class RolReplayTest : public TestCase
         });
         Simulator::Stop(MilliSeconds(100));
         Simulator::Run();
-        for (auto id : {60u, 61u, 62u, 63u, 64u, 65u, 66u})
+        for (auto id : {60u, 61u, 62u, 63u, 64u, 65u, 66u, 67u})
         {
             NS_TEST_EXPECT_MSG_EQ(m_executions[id], 1u, "one target execution task " << id);
             NS_TEST_ASSERT_MSG_EQ(m_outcomes[id].size(), 1u, "one sender terminal task " << id);
@@ -1195,12 +1616,15 @@ class RolReplayTest : public TestCase
         NS_TEST_EXPECT_MSG_EQ(m_results[63], 4u, "finite retry budget");
         NS_TEST_EXPECT_MSG_EQ(sender->GetUbTransaction()->GetResidentSegmentCount(), 0u, "idle sender");
         NS_TEST_EXPECT_MSG_EQ(txTp->GetRolOutstandingCount(), 0u, "no result timers");
-        NS_TEST_EXPECT_MSG_EQ(rxTp->GetRolReplayCount(), 0u, "target cache retired at idle");
+        NS_TEST_EXPECT_MSG_EQ((rxTp->GetRolReplayCount() <= 64), true, "idle target history is bounded");
         Simulator::Destroy();
         Config::Reset();
     }
+    bool m_cc;
+    uint32_t m_window{};
+    std::map<uint32_t, uint32_t> m_wireIds;
     Ptr<Packet> m_late;
-    std::map<uint32_t, uint32_t> m_results, m_ends, m_executions;
+    std::map<uint32_t, uint32_t> m_results, m_ends, m_executions, m_psn;
     std::map<uint32_t, std::vector<UbWqeCompletion>> m_outcomes;
 };
 class RolCapacityTest : public TestCase
@@ -1208,8 +1632,11 @@ class RolCapacityTest : public TestCase
   public:
     RolCapacityTest() : TestCase("ROL result retention is bounded under sustained writes") {}
   private:
-    void Sample(Ptr<Packet>)
+    void Sample(Ptr<Packet> packet)
     {
+        UbFlowTag flow;
+        if (!m_oldData && packet->PeekPacketTag(flow) && flow.GetFlowId() == 1)
+            m_oldData = WireCopy(packet);
         m_peakSender = std::max(m_peakSender, m_tx->GetRolOutstandingCount());
         m_peakTarget = std::max(m_peakTarget, m_rx->GetRolReplayCount());
     }
@@ -1226,7 +1653,7 @@ class RolCapacityTest : public TestCase
         auto target = topo.receiver->GetObject<UbController>();
         m_tx = sender->GetTransportChannelManager()->GetTp(101);
         m_rx = target->GetTransportChannelManager()->GetTp(202);
-        m_tx->SetMaxQueueSizeForTest(2);
+        m_tx->SetMaxQueueSizeForTest(8);
         auto observe = MakeCallback(&RolCapacityTest::Sample, this);
         topo.senderPort->TraceConnectWithoutContext("PktRcvNotify", observe);
         topo.receiverPort->TraceConnectWithoutContext("PktRcvNotify", observe);
@@ -1235,29 +1662,44 @@ class RolCapacityTest : public TestCase
         function->CreateJetty(s, d, 1, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
         NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(s, d, 1, false, {101}), true, "bind");
         function->GetJetty(1)->SetWqeCompletionCallback(MakeCallback(&RolCapacityTest::Complete, this));
+        function->CreateJetty(s, d, 2, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+        NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(s, d, 2, false, {101}), true, "bind");
+        function->GetJetty(2)->SetWqeCompletionCallback(MakeCallback(&RolCapacityTest::Complete, this));
         target->GetUbTransaction()->SetTargetExecutor(UbTargetExecutor(
             [this](Ptr<const UbWqeSegment> req, const UbTransactionRule&, UbTargetCompletion done) {
                 ++m_runs[req->GetTaskId()];
-                Simulator::Schedule(req->GetTaskId() % 2 ? MicroSeconds(20) : Time(0),
+                Simulator::Schedule(req->GetTaskId() == 1 ? MicroSeconds(500) : Time(0),
                                     [done] { done(UbWorkExecutionResult{}); });
             }));
-        for (uint32_t id = 1; id <= 12; ++id)
+        for (uint32_t id = 1; id <= 140; ++id)
         {
             auto wqe = function->CreateWqe(s, d, 64, id, UbTransactionOpcode::WRITE);
-            NS_TEST_ASSERT_MSG_EQ((function->SubmitWqe(wqe, 1).status == UbWqeSubmissionStatus::ACCEPTED),
+            NS_TEST_ASSERT_MSG_EQ((function->SubmitWqe(wqe, id == 1 ? 1 : 2).status == UbWqeSubmissionStatus::ACCEPTED),
                                   true, "all WQEs accepted");
         }
+        Simulator::Schedule(MicroSeconds(400), [this] {
+            NS_TEST_EXPECT_MSG_EQ(m_tx->GetPsnSndNxtForTest(), 64u, "original DATA stops at window edge");
+            NS_TEST_EXPECT_MSG_EQ(m_completed.size(), 63u, "later results arrived first");
+        });
+        Simulator::Schedule(MilliSeconds(2), [&, this] {
+            NS_TEST_ASSERT_MSG_NE(m_oldData, nullptr, "captured old final");
+            NS_TEST_EXPECT_MSG_EQ(m_completed.size(), 140u, "all original writes finished");
+            topo.receiverPort->Receive(m_oldData);
+        });
         Simulator::Stop(MilliSeconds(10));
         Simulator::Run();
-        NS_TEST_EXPECT_MSG_EQ(m_completed.size(), 12u, "more completions than capacity");
-        for (uint32_t id = 1; id <= 12; ++id)
+        NS_TEST_EXPECT_MSG_EQ(m_completed.size(), 140u, "more completions than capacity");
+        for (uint32_t id = 1; id <= 140; ++id)
             NS_TEST_EXPECT_MSG_EQ(m_runs[id], 1u, "each executed once");
-        NS_TEST_EXPECT_MSG_EQ(m_peakSender, 2u, "two concurrent waits");
-        NS_TEST_EXPECT_MSG_EQ((m_peakTarget <= 2 && m_peakTarget > 0), true, "bounded peer replay");
-        NS_TEST_EXPECT_MSG_EQ(m_rx->GetRolReplayCount(), 0u, "idle peer reclaimed last result");
+        NS_TEST_EXPECT_MSG_EQ((m_peakSender > 1 && m_peakSender <= 8), true, "concurrent waits");
+        NS_TEST_EXPECT_MSG_EQ((m_peakTarget == 64), true, "bounded peer replay");
+        NS_TEST_EXPECT_MSG_EQ(m_rx->GetRolReplayCount(), 64u, "idle retains the last window");
+        std::clog << "140 writes, sender peak=" << m_peakSender << " replay peak=" << m_peakTarget
+                  << " idle=" << m_rx->GetRolReplayCount() << '\n';
         m_rx = m_tx = nullptr;
         Simulator::Destroy();
     }
+    Ptr<Packet> m_oldData;
     Ptr<UbTransportChannel> m_tx, m_rx;
     size_t m_peakSender{}, m_peakTarget{};
     std::set<uint32_t> m_completed;
@@ -1298,7 +1740,8 @@ class RolRetireTest : public TestCase
         receiver->GetUbTransaction()->SetTargetExecutor(UbTargetExecutor(
             [this](Ptr<const UbWqeSegment> req, const UbTransactionRule&, UbTargetCompletion done) {
                 ++m_runs[req->GetTaskId()];
-                Simulator::Schedule(req->GetTaskId() == 70 ? MicroSeconds(100) : Time(0),
+                Simulator::Schedule(req->GetTaskId() == 70 ? MicroSeconds(500) :
+                                    req->GetTaskId() == 73 ? MicroSeconds(350) : Time(0),
                                     [done] { done(UbWorkExecutionResult{}); });
             }));
         submit(1, 70);
@@ -1344,12 +1787,138 @@ class RolRetireTest : public TestCase
     std::map<uint32_t,std::vector<UbWorkOutcome>> m_outcomes;
 };
 
+class RolLateWireTest : public TestCase
+{
+  public:
+    explicit RolLateWireTest(bool rebuildTp)
+        : TestCase(rebuildTp ? "delayed wire frames across TP recreation" :
+                               "undelivered original across Jetty recreation"), m_rebuildTp(rebuildTp) {}
+  private:
+    int Capture(Ptr<Packet> packet, uint32_t, uint32_t, Ptr<UbPort> port)
+    {
+        auto view = packet->Copy();
+        UbDatalinkPacketHeader dl;
+        view->RemoveHeader(dl);
+        if (dl.GetConfig() == static_cast<uint8_t>(UbDatalinkHeaderConfig::PACKET_IPV4))
+        {
+            UbIpBasedNetworkHeader net;
+            Ipv4Header ip;
+            UdpHeader udp;
+            UbTransportHeader tp;
+            view->RemoveHeader(net);
+            view->RemoveHeader(ip);
+            view->RemoveHeader(udp);
+            view->RemoveHeader(tp);
+            UbFlowTag flow;
+            packet->PeekPacketTag(flow);
+            const auto task = flow.GetFlowId();
+            if (tp.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_RELIABLE_TA))
+            {
+                m_psns[task] = tp.GetPsn();
+                if (task == 90)
+                    m_original = WireCopy(packet);
+                if (task == 91 || (m_rebuildTp && task == 92))
+                {
+                    m_held = WireCopy(packet);
+                    Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+                    return 0;
+                }
+            }
+            if (task == 90 && tp.GetRspSt() == 5)
+                m_oldResult = WireCopy(packet);
+        }
+        port->TransmitPacket(packet, Time(0));
+        return 0;
+    }
+    void Complete(UbWqeCompletion c) { m_terminals[c.wqeId].push_back(c.outcome); }
+    void DoRun() override
+    {
+        auto topo = BuildLocalTpTopology();
+        InstallStaticTpPair(topo);
+        auto sender = topo.sender->GetObject<UbController>();
+        auto receiver = topo.receiver->GetObject<UbController>();
+        auto f = sender->GetUbFunction();
+        auto s = topo.sender->GetId(), d = topo.receiver->GetId();
+        auto wire = MakeCallback(&RolLateWireTest::Capture, this);
+        topo.senderPort->SetFaultCallBack(wire);
+        topo.receiverPort->SetFaultCallBack(wire);
+        auto bind = [&] {
+            f->CreateJetty(s, d, 1, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(s, d, 1, false, {101}), true, "bind");
+            f->GetJetty(1)->SetWqeCompletionCallback(MakeCallback(&RolLateWireTest::Complete, this));
+        };
+        auto send = [&](uint32_t id) {
+            auto wqe = f->CreateWqe(s, d, 64, id, UbTransactionOpcode::WRITE);
+            wqe->SetRemoteAddress(id);
+            NS_TEST_ASSERT_MSG_EQ((f->SubmitWqe(wqe, 1).status == UbWqeSubmissionStatus::ACCEPTED), true, "submit");
+        };
+        receiver->GetUbTransaction()->SetTargetExecutor(UbTargetExecutor(
+            [this](Ptr<const UbWqeSegment> seg, const UbTransactionRule&, UbTargetCompletion done) {
+                auto address = seg->GetRemoteAddress();
+                ++m_writes[address];
+                if (address == 92)
+                    m_newCompletion = done;
+                else
+                    done(UbWorkExecutionResult{});
+            }));
+        bind();
+        send(90);
+        if (!m_rebuildTp)
+            Simulator::Schedule(MicroSeconds(5), [&] { send(91); });
+        Simulator::Schedule(MicroSeconds(10), [&, this] {
+            NS_TEST_ASSERT_MSG_EQ(m_terminals[90].size(), 1u, "original result arrived");
+            NS_TEST_ASSERT_MSG_EQ((f->DestroyJetty(1, UbDestroyReason::ERROR) == UbDestroyStatus::COMPLETED), true, "old Jetty closed");
+            if (m_rebuildTp)
+            {
+                NS_TEST_ASSERT_MSG_EQ((sender->GetTransportChannelManager()->DestroyTp(101) == UbDestroyStatus::COMPLETED), true, "sender closed");
+                NS_TEST_ASSERT_MSG_EQ((receiver->GetTransportChannelManager()->DestroyTp(202) == UbDestroyStatus::COMPLETED), true, "target closed");
+                InstallStaticTpPair(topo);
+            }
+            bind();
+            send(92);
+        });
+        Simulator::Schedule(MicroSeconds(20), [&, this] {
+            NS_TEST_ASSERT_MSG_NE(m_oldResult, nullptr, "captured actual result");
+            NS_TEST_ASSERT_MSG_NE(m_held, nullptr, "captured actual data");
+            topo.senderPort->Receive(m_oldResult);
+            topo.receiverPort->Receive(m_original);
+            topo.receiverPort->Receive(m_held);
+        });
+        Simulator::Schedule(MicroSeconds(30), [this] {
+            NS_TEST_ASSERT_MSG_EQ(m_terminals[92].empty(), true, "stale result cannot complete new work");
+            NS_TEST_ASSERT_MSG_EQ(m_newCompletion.IsNull(), false, "replacement reached executor");
+            m_newCompletion(UbWorkExecutionResult{});
+            m_newCompletion = {};
+        });
+        Simulator::Stop(MilliSeconds(1));
+        Simulator::Run();
+        NS_TEST_ASSERT_MSG_EQ(m_terminals[92].size(), 1u, "one replacement terminal");
+        NS_TEST_EXPECT_MSG_EQ((m_terminals[92][0] == UbWorkOutcome::COMPLETED), true, "replacement succeeded");
+        NS_TEST_EXPECT_MSG_EQ(m_writes[90], 1u, "no duplicate old write");
+        NS_TEST_EXPECT_MSG_EQ(m_writes[91], 0u, "retired original cannot write");
+        NS_TEST_EXPECT_MSG_EQ(m_writes[92], 1u, "new write exactly once");
+        NS_TEST_EXPECT_MSG_NE(m_psns[90], m_psns[92], "connection PSNs survive reconstruction");
+        std::clog << "recreate TP=" << m_rebuildTp << " old/new PSNs=" << m_psns[90] << '/'
+                  << m_psns[92] << " writes at 90/91/92=" << m_writes[90] << '/' << m_writes[91]
+                  << '/' << m_writes[92] << '\n';
+        Simulator::Destroy();
+    }
+    bool m_rebuildTp;
+    Ptr<Packet> m_original, m_held, m_oldResult;
+    UbTargetCompletion m_newCompletion;
+    std::map<uint32_t, uint32_t> m_psns, m_writes;
+    std::map<uint32_t, std::vector<UbWorkOutcome>> m_terminals;
+};
+
 class RolReplaySuite : public TestSuite
 {
   public:
     RolReplaySuite() : TestSuite("unified-bus-rol-replay", Type::UNIT)
     {
-        AddTestCase(new RolReplayTest, TestCase::Duration::QUICK);
+        AddTestCase(new RolLateWireTest(false), TestCase::Duration::QUICK);
+        AddTestCase(new RolLateWireTest(true), TestCase::Duration::QUICK);
+        AddTestCase(new RolReplayTest(true), TestCase::Duration::QUICK);
+        AddTestCase(new RolReplayTest(false), TestCase::Duration::QUICK);
         AddTestCase(new RolCapacityTest, TestCase::Duration::QUICK);
         AddTestCase(new RolRetireTest(false), TestCase::Duration::QUICK);
         AddTestCase(new RolRetireTest(true), TestCase::Duration::QUICK);

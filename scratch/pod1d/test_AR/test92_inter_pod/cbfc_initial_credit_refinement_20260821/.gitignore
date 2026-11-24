@@ -1,9 +1,0 @@
-__pycache__/
-logs/
-cases/*/runlog/
-cases/*/output/
-cases/*/node.csv
-cases/*/topology.csv
-cases/*/routing_table.csv
-cases/*/traffic.csv
-cases/*/traffic.original.csv

@@ -273,6 +273,8 @@ UbWqeSubmissionResult UbFunction::SubmitWqe(Ptr<UbWqe> wqe, uint32_t jettyNum)
     {
         return {UbWqeSubmissionStatus::ROL_ORDER_REQUIRES_SINGLE_TP, {}};
     }
+    if (!transportReference->IsDirectTp() && !GetTransaction()->HasUsableRolMember(jettyNum))
+        return {UbWqeSubmissionStatus::TPG_NO_MEMBER, {}};
     if (GetTransaction()->HasWqeOperation(jettyNum, wqe->GetWqeId())) {
         return {UbWqeSubmissionStatus::DUPLICATE_OPERATION, {}};
     }

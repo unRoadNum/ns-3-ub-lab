@@ -626,6 +626,7 @@ UbCtpTransportService::ConfigureRoutingPolicy(const UbCtpEntityKey& key, Routing
     ValidateRoutingType(routingType, "CTP entity routing policy");
     UbCtpEntityState& state = GetOrCreateEntityState(key);
     state.Tx().routing.routingType = routingType;
+    state.Tx().routingTypeExplicitlyConfigured = true;
 }
 
 uint32_t
@@ -814,9 +815,14 @@ UbCtpTransportService::PrepareJettyWithResult(Ptr<UbJetty> jetty, const UbCtpEnt
         return result;
     }
     function->RegisterJettyCtpBinding(jetty->GetJettyNum(), Ptr<UbCtpTransportService>(this));
-    m_keyJettys[key].push_back(jetty);
-    // Existing Jetties sharing this Entity keep its configured routing policy.
-    GetOrCreateEntityState(key);
+    auto& jettys = m_keyJettys[key];
+    auto& tx = GetOrCreateEntityState(key).Tx();
+    // Receiving a request can create this Entity before its first local sending Jetty.
+    if (jettys.empty() && !tx.routingTypeExplicitlyConfigured)
+    {
+        tx.routing.routingType = m_defaultRoutingPolicy.routingType;
+    }
+    jettys.push_back(jetty);
     return result;
 }
 

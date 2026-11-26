@@ -2,6 +2,9 @@
 #include "ub-local-tp-test-fixture.h"
 
 #include "ns3/config.h"
+#ifdef NS3_MTP
+#include "ns3/mtp-interface.h"
+#endif
 #include "ns3/ub-caqm.h"
 #include "ns3/enum.h"
 #include "ns3/test.h"
@@ -994,12 +997,148 @@ class RolBindingTest : public TestCase
         Simulator::Destroy();
     }
 };
+class RolDynamicMemberTest : public TestCase
+{
+  public:
+    explicit RolDynamicMemberTest(bool remote)
+        : TestCase(remote ? "ROL dynamic TPG member waits for its remote binding confirmation"
+                          : "ROL dynamic TPG member serves all bound Jetties"),
+          m_remote(remote)
+    {
+    }
+
+  private:
+    void OnAdmission(uint32_t tpn, uint32_t, uint32_t, uint32_t)
+    {
+        m_admissions[tpn].push_back(Simulator::Now());
+    }
+
+    void OnCompletion(UbWqeCompletion completion)
+    {
+        if (completion.outcome == UbWorkOutcome::COMPLETED)
+        {
+            m_completed.push_back(completion.wqeId);
+        }
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        GlobalValue::Bind("UB_CC_ENABLED", BooleanValue(false));
+#ifdef NS3_MTP
+        if (m_remote)
+        {
+            Config::SetDefault("ns3::UbLink::Delay", TimeValue(NanoSeconds(10)));
+            MtpInterface::Enable(2, 2);
+        }
+#endif
+        auto topology = BuildLocalTpTopology(true, m_remote ? 1 : 0, m_remote ? 2 : 0);
+        InstallStaticTpPair(topology);
+        InstallAdditionalTpPair(topology, 103, 204);
+        InstallAdditionalTpPair(topology, 105, 206);
+        const uint32_t src = topology.sender->GetId();
+        const uint32_t dst = topology.receiver->GetId();
+        auto controller = topology.sender->GetObject<UbController>();
+        auto transaction = controller->GetUbTransaction();
+        auto function = controller->GetUbFunction();
+        auto manager = controller->GetTransportChannelManager();
+        for (uint32_t tpn : {101u, 105u})
+        {
+            manager->GetTp(tpn)->TraceConnectWithoutContext("WqeSegmentSendsNotify",
+                MakeCallback(&RolDynamicMemberTest::OnAdmission, this).Bind(tpn));
+        }
+        Simulator::ScheduleWithContext(src, NanoSeconds(1), [&]() {
+            for (uint32_t jetty : {1u, 2u})
+            {
+                function->CreateJetty(src, dst, jetty, UbJettyLifetime::REUSABLE,
+                                      TransactionServiceMode::ROL);
+                NS_TEST_ASSERT_MSG_EQ(transaction->JettyBindTp(src, dst, jetty, true, {101, 103}),
+                                      true, "bind both ROL Jetties to the same TPG");
+                function->GetJetty(jetty)->SetWqeCompletionCallback(
+                    MakeCallback(&RolDynamicMemberTest::OnCompletion, this));
+            }
+        });
+        auto submit = [&](uint32_t jetty, uint32_t id) {
+            auto wqe = function->CreateWqe(src, dst, 64, id, UbTransactionOpcode::WRITE);
+            wqe->SetOrderType(OrderType::ORDER_NO);
+            NS_TEST_ASSERT_MSG_EQ((function->SubmitWqe(wqe, jetty).status ==
+                                  UbWqeSubmissionStatus::ACCEPTED), true, "admit NO WRITE");
+        };
+        const Time addTime = MicroSeconds(1);
+        Time earliestConfirmation = addTime;
+        UbLifecycleResourceIdentity group;
+        Simulator::ScheduleWithContext(src, addTime, [&]() {
+            group = transaction->FindRtpTransportReference(1)->GetIdentity();
+            auto removed = controller->RemoveRtpTpGroupMember(group, manager->GetTp(103)->GetLifecycleOwner(),
+                                                               UbDestroyReason::EXPLICIT);
+            NS_TEST_ASSERT_MSG_EQ((removed == UbTpgMemberMutationStatus::REMOVED), true, "remove idle TP");
+            auto added = controller->AddRtpTpGroupMember(group, manager->GetTp(105)->GetLifecycleOwner());
+            NS_TEST_ASSERT_MSG_EQ((added == UbTpgMemberMutationStatus::ADDED), true, "add replacement TP");
+#ifdef NS3_MTP
+            if (m_remote)
+            {
+                earliestConfirmation += MtpInterface::GetCausalDeliveryDelay(dst) +
+                                        MtpInterface::GetCausalDeliveryDelay(src);
+            }
+#endif
+            submit(1, 11);
+            submit(2, 12);
+        });
+        Simulator::ScheduleWithContext(src, addTime + NanoSeconds(1), [&]() {
+            const auto member = manager->GetTp(105)->GetLifecycleOwner();
+            auto removed = controller->RemoveRtpTpGroupMember(group, member, UbDestroyReason::EXPLICIT);
+            NS_TEST_ASSERT_MSG_EQ((removed == UbTpgMemberMutationStatus::REMOVED), true, "withdraw addition");
+            auto added = controller->AddRtpTpGroupMember(group, member);
+            NS_TEST_ASSERT_MSG_EQ((added == UbTpgMemberMutationStatus::ADDED), true, "re-add same live TP");
+            earliestConfirmation += NanoSeconds(1);
+            removed = controller->RemoveRtpTpGroupMember(group, manager->GetTp(101)->GetLifecycleOwner(),
+                                                         UbDestroyReason::EXPLICIT);
+            NS_TEST_ASSERT_MSG_EQ((removed == UbTpgMemberMutationStatus::REMOVED), true, "remove old TP");
+            submit(1, 13);
+            submit(2, 14);
+        });
+        Simulator::Stop(MicroSeconds(100));
+        Simulator::Run();
+        std::sort(m_completed.begin(), m_completed.end());
+        const std::vector<uint32_t> expected{11, 12, 13, 14};
+        NS_TEST_EXPECT_MSG_EQ((m_completed == expected), true,
+                              "both Jetties complete on the new member and old slices finish");
+        auto receiver = topology.receiver->GetObject<UbController>()->GetTransportChannelManager();
+        for (uint32_t jetty : {1u, 2u})
+        {
+            NS_TEST_EXPECT_MSG_EQ(receiver->GetTp(202)->HasRolRequester(jetty), false,
+                                  "old binding retires after the last assigned slice");
+            NS_TEST_EXPECT_MSG_EQ(receiver->GetTp(206)->HasRolRequester(jetty), true,
+                                  "replacement has the current registration for each Jetty");
+        }
+        NS_TEST_ASSERT_MSG_EQ(m_admissions[101].empty(), false, "old member served available work");
+        NS_TEST_ASSERT_MSG_EQ(m_admissions[105].empty(), false, "new member served available work");
+        if (m_remote)
+        {
+            NS_TEST_EXPECT_MSG_LT(m_admissions[101].front(), earliestConfirmation,
+                                  "a ready member must continue during the binding round trip");
+            NS_TEST_EXPECT_MSG_EQ((m_admissions[105].front() >= earliestConfirmation), true,
+                                  "a new member must wait for the reply to reach the initiator");
+        }
+        Simulator::Destroy();
+        Config::Reset();
+    }
+
+    bool m_remote;
+    std::map<uint32_t, std::vector<Time>> m_admissions;
+    std::vector<uint32_t> m_completed;
+};
+
 class RolBindingSuite : public TestSuite
 {
   public:
     RolBindingSuite() : TestSuite("unified-bus-rol-binding", Type::UNIT)
     {
         AddTestCase(new RolBindingTest, TestCase::Duration::QUICK);
+        AddTestCase(new RolDynamicMemberTest(false), TestCase::Duration::QUICK);
+#ifdef NS3_MTP
+        AddTestCase(new RolDynamicMemberTest(true), TestCase::Duration::QUICK);
+#endif
     }
 };
 // Return the body following RTPH, using only the bytes visible to the link.
@@ -1579,6 +1718,11 @@ class RolReplayTest : public TestCase
                                       "first congestion hint for the earlier PSN still applies");
                 NS_TEST_EXPECT_MSG_EQ(cc->GetInflightForTest(), 0u, "older marks cannot rewind byte credit");
             });
+            Simulator::Schedule(MicroSeconds(250), [cc, this] {
+                NS_TEST_ASSERT_MSG_EQ(m_outcomes[60].size(), 1u, "replayed result arrived");
+                NS_TEST_EXPECT_MSG_EQ(cc->GetRestCwnd(), m_window + 37,
+                                      "result after its receipt cannot apply the same hint twice");
+            });
             Simulator::Schedule(MilliSeconds(2) + MicroSeconds(5), [&, cc, this] {
                 NS_TEST_EXPECT_MSG_EQ(m_outcomes[64].size(), 1u, "result arrived before data ACK");
                 m_window = cc->GetRestCwnd();
@@ -1627,6 +1771,122 @@ class RolReplayTest : public TestCase
     std::map<uint32_t, uint32_t> m_results, m_ends, m_executions, m_psn;
     std::map<uint32_t, std::vector<UbWqeCompletion>> m_outcomes;
 };
+
+class RolResultRestoresCaqmCreditTest : public TestCase
+{
+  public:
+    explicit RolResultRestoresCaqmCreditTest(bool afterTimeout)
+        : TestCase(afterTimeout ? "late ROL result restores CAQM credit after WQE timeout"
+                                : "ROL result restores CAQM credit after a bare ACK"),
+          m_afterTimeout(afterTimeout)
+    {
+    }
+
+  private:
+    int TransmitReply(Ptr<Packet> packet, uint32_t, uint32_t, Ptr<UbPort> port)
+    {
+        UbTransportHeader tp;
+        if (ReadRtpHeader(packet, tp) && tp.GetPsn() == 0 &&
+            tp.GetTPOpcode() == static_cast<uint8_t>(TpOpcode::TP_OPCODE_ACK_WITH_CETPH))
+        {
+            if (tp.GetRspSt() == 0)
+            {
+                ++m_droppedReceipts;
+                Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+                return 0;
+            }
+            if (m_afterTimeout && tp.GetRspSt() == 5)
+            {
+                Simulator::Schedule(MicroSeconds(35), &UbPort::TransmitPacketDetached, port,
+                                    WireCopy(packet));
+                Simulator::ScheduleNow(&UbPort::TransmitComplete, port);
+                return 0;
+            }
+        }
+        port->TransmitPacket(packet, Time(0));
+        return 0;
+    }
+
+    void Complete(UbWqeCompletion completion)
+    {
+        if (m_afterTimeout && completion.wqeId == 1)
+        {
+            NS_TEST_EXPECT_MSG_EQ((completion.outcome == UbWorkOutcome::FAILED), true,
+                                  "first WRITE timed out");
+            NS_TEST_EXPECT_MSG_EQ((completion.reason == UbWqeFailureReason::RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN),
+                                  true, "timeout remains terminal");
+        }
+        else
+        {
+            NS_TEST_EXPECT_MSG_EQ((completion.outcome == UbWorkOutcome::COMPLETED), true,
+                                  "WRITE completed");
+        }
+        m_completed.push_back(completion.wqeId);
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        GlobalValue::Bind("UB_CC_ENABLED", BooleanValue(true));
+        Config::SetDefault("ns3::UbHostCaqm::UbCaqmCwnd", UintegerValue(UB_MTU_BYTE));
+        auto topology = BuildLocalTpTopology();
+        InstallStaticTpPair(topology);
+        auto sender = topology.sender->GetObject<UbController>();
+        auto target = topology.receiver->GetObject<UbController>()->GetUbTransaction();
+        const auto src = topology.sender->GetId();
+        const auto dst = topology.receiver->GetId();
+        auto function = sender->GetUbFunction();
+        function->CreateJetty(src, dst, 1, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+        NS_TEST_ASSERT_MSG_EQ(sender->GetUbTransaction()->JettyBindTp(src, dst, 1, false, {101}),
+                              true, "bind ROL sender");
+        function->GetJetty(1)->SetWqeCompletionCallback(
+            MakeCallback(&RolResultRestoresCaqmCreditTest::Complete, this));
+        auto tx = sender->GetTransportChannelManager()->GetTp(101);
+        auto cc = DynamicCast<UbHostCaqm>(tx->GetCongestionCtrlForTest());
+        NS_TEST_ASSERT_MSG_NE(cc, nullptr, "CAQM sender");
+        tx->SetAttribute("RolResultTimeout", TimeValue(MicroSeconds(10)));
+        tx->SetAttribute("MaxRetransAttempts", UintegerValue(2));
+        target->SetTargetExecutionDelay(MicroSeconds(18));
+        topology.receiverPort->SetFaultCallBack(
+            MakeCallback(&RolResultRestoresCaqmCreditTest::TransmitReply, this));
+
+        for (auto id : {1u, 2u})
+        {
+            auto wqe = function->CreateWqe(src, dst, UB_MTU_BYTE, id, UbTransactionOpcode::WRITE);
+            NS_TEST_ASSERT_MSG_EQ((function->SubmitWqe(wqe, 1).status ==
+                                   UbWqeSubmissionStatus::ACCEPTED), true, "WRITE admitted");
+        }
+        Simulator::Schedule(MicroSeconds(15), [this, tx, cc] {
+            NS_TEST_EXPECT_MSG_EQ(m_droppedReceipts, 1u, "first CETPH receipt was lost");
+            NS_TEST_EXPECT_MSG_EQ(tx->GetPsnSndUnaForTest(), 1u, "bare ACK confirmed PSN zero");
+            NS_TEST_EXPECT_MSG_EQ(tx->GetPsnSndNxtForTest(), 1u, "second WRITE still queued");
+            NS_TEST_EXPECT_MSG_EQ(cc->GetRestCwnd(), 0u, "bare ACK supplies no byte credit");
+            NS_TEST_EXPECT_MSG_EQ(m_completed.empty(), true, "target execution still pending");
+        });
+        if (m_afterTimeout)
+        {
+            Simulator::Schedule(MicroSeconds(40), [this, tx, cc] {
+                NS_TEST_EXPECT_MSG_EQ((m_completed == std::vector<uint32_t>{1}), true,
+                                      "first WRITE terminal before receiving the CETPH");
+                NS_TEST_EXPECT_MSG_EQ(tx->GetPsnSndNxtForTest(), 1u, "next WRITE needs credit");
+                NS_TEST_EXPECT_MSG_EQ(cc->GetRestCwnd(), 0u, "timeout did not fabricate credit");
+            });
+        }
+        Simulator::Stop(MilliSeconds(1));
+        Simulator::Run();
+        const std::vector<uint32_t> expected{1, 2};
+        NS_TEST_EXPECT_MSG_EQ((m_completed == expected), true,
+                              "result CETPH unblocks the queued WRITE");
+        NS_TEST_EXPECT_MSG_EQ(cc->GetInflightForTest(), 0u, "both writes returned their credit");
+        Simulator::Destroy();
+        Config::Reset();
+    }
+
+    bool m_afterTimeout;
+    uint32_t m_droppedReceipts{};
+    std::vector<uint32_t> m_completed;
+};
+
 class RolCapacityTest : public TestCase
 {
   public:
@@ -1917,6 +2177,8 @@ class RolReplaySuite : public TestSuite
     {
         AddTestCase(new RolLateWireTest(false), TestCase::Duration::QUICK);
         AddTestCase(new RolLateWireTest(true), TestCase::Duration::QUICK);
+        AddTestCase(new RolResultRestoresCaqmCreditTest(false), TestCase::Duration::QUICK);
+        AddTestCase(new RolResultRestoresCaqmCreditTest(true), TestCase::Duration::QUICK);
         AddTestCase(new RolReplayTest(true), TestCase::Duration::QUICK);
         AddTestCase(new RolReplayTest(false), TestCase::Duration::QUICK);
         AddTestCase(new RolCapacityTest, TestCase::Duration::QUICK);

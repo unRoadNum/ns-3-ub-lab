@@ -2321,7 +2321,7 @@ class UbAppCtpForwardsRoutingTypeToServiceTest : public TestCase
 {
   public:
     UbAppCtpForwardsRoutingTypeToServiceTest()
-        : TestCase("UnifiedBus - app CTP path forwards routing type to CTP service")
+        : TestCase("UnifiedBus - CTP app uses its routing type after receiving a reverse WRITE")
     {
     }
 
@@ -2343,6 +2343,20 @@ class UbAppCtpForwardsRoutingTypeToServiceTest : public TestCase
         routing->GetRoutingTable().AddShortestRoute(NodeIdToIp(peer->GetId()).Get(), {0, 1});
         routing->GetRoutingTable().AddShortestRoute(NodeIdToIp(peer->GetId(), 0).Get(), {0, 1});
 
+        Ptr<UbCtpTransportService> service =
+            node->GetObject<UbController>()->GetCtpTransportService();
+        Ptr<UbCtpTransportService> peerService =
+            peer->GetObject<UbController>()->GetCtpTransportService();
+        const UbCtpEntityKey incomingKey{1, node->GetId(), 1, 5};
+        Ptr<UbWqeSegment> incoming = CreateCtpWriteSegment();
+        incoming->SetSrc(peer->GetId());
+        incoming->SetDest(node->GetId());
+        incoming->SetPriority(incomingKey.vl);
+        NS_TEST_ASSERT_MSG_EQ(
+            service->HandleReceivedPacket(peerService->BuildDataPacket(incoming, incomingKey), 0),
+            true,
+            "Receive the peer WRITE before opening a local sending Jetty");
+
         UbTrafficGen::RuntimeTask task;
         task.taskId = 44;
         task.sourceNode = node->GetId();
@@ -2354,7 +2368,6 @@ class UbAppCtpForwardsRoutingTypeToServiceTest : public TestCase
 
         app->SendCtpUrmaTraffic(task);
 
-        Ptr<UbCtpTransportService> service = node->GetObject<UbController>()->GetCtpTransportService();
         UbCtpEntityKey key{.srcEntityId = 1,
                            .dstNodeId = peer->GetId(),
                            .dstEntityId = 1,
@@ -2368,6 +2381,17 @@ class UbAppCtpForwardsRoutingTypeToServiceTest : public TestCase
         NS_TEST_ASSERT_MSG_EQ(service->GetQueuedPacketCountForTest(key),
                               task.dataSize / UB_MTU_BYTE,
                               "per-packet CTP app path should queue one MTU packet per CTP TA unit");
+
+        for (uint32_t port : {0u, 1u})
+        {
+            auto packet = service->GetOrCreateQueue(key, port, key.vl)->PeekNextPacket();
+            NS_TEST_ASSERT_MSG_NE(packet, nullptr, "Reverse WRITE must use both available ports");
+            UbDatalinkPacketHeader header;
+            packet->PeekHeader(header);
+            NS_TEST_EXPECT_MSG_EQ(static_cast<uint8_t>(header.GetRoutingType()),
+                                  static_cast<uint8_t>(RoutingType::PER_PACKET_SHORTEST_PATHS),
+                                  "Reverse WRITE carries the app's per-packet routing type");
+        }
 
         Simulator::Destroy();
     }

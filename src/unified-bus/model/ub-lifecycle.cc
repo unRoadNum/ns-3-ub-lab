@@ -129,6 +129,7 @@ EncodeLifecycleControl(const UbLifecycleControlRecord& record)
     wire.payload[8] = record.tpn;
     wire.payload[9] = record.requestId;
     wire.payload[10] = record.requesterBoundaryPsn;
+    wire.payload[11] = record.rolBindingId;
     return wire;
 }
 
@@ -152,6 +153,7 @@ DecodeLifecycleControl(const ParallelCommunicationInterface::CausalControlRecord
     record.tpn = static_cast<uint32_t>(wire.payload[8]);
     record.requestId = wire.payload[9];
     record.requesterBoundaryPsn = static_cast<uint32_t>(wire.payload[10]);
+    record.rolBindingId = wire.payload[11];
     return record;
 }
 

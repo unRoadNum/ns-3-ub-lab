@@ -215,25 +215,42 @@ void UbHostCaqm::OnSenderPrepareIpBasedNetworkHeader(UbIpBasedNetworkHeader& net
     }
 }
 
-// 发送端发包，更新数据
-void UbHostCaqm::OnSenderDataPacketSent(uint32_t psn, uint32_t size)
+void
+UbHostCaqm::OnSenderOriginalDataPacketSent(uint64_t psn, uint32_t size, bool rolFinal)
 {
-    if (m_congestionCtrlEnabled) {
-        // 记录包号对应的发送时间
-        m_sentPackets[psn] = {Simulator::Now()};
-        m_dataByteSent += size;
-        m_inFlight += size;
-        NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
-                      << "[Debug]"
-                      << "[" << __FUNCTION__ << "]"
-                      << " Send pkt. Local:" << m_src
-                      << " Send to:" << m_dst
-                      << " Tpn:" << m_tpn
-                      << " Psn:" << psn
-                      << " Size:" << size
-                      << " Send byte:" << m_dataByteSent
-                      << " Inflight:" << m_inFlight);
+    if (m_congestionCtrlEnabled)
+    {
+        const auto wirePsn = UbModuloSequence<24>::ToWire(psn);
+        m_sentPackets[wirePsn] = {Simulator::Now(), rolFinal ? std::optional{psn} : std::nullopt};
+        AccountSentBytes(wirePsn, size);
     }
+}
+
+void
+UbHostCaqm::OnSenderDataPacketSent(uint32_t psn, uint32_t size)
+{
+    if (m_congestionCtrlEnabled)
+    {
+        m_sentPackets[psn].time = Simulator::Now();
+        AccountSentBytes(psn, size);
+    }
+}
+
+void
+UbHostCaqm::AccountSentBytes(uint32_t psn, uint32_t size)
+{
+    m_dataByteSent += size;
+    m_inFlight += size;
+    NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
+                  << "[Debug]"
+                  << "[" << __FUNCTION__ << "]"
+                  << " Send pkt. Local:" << m_src
+                  << " Send to:" << m_dst
+                  << " Tpn:" << m_tpn
+                  << " Psn:" << psn
+                  << " Size:" << size
+                  << " Send byte:" << m_dataByteSent
+                  << " Inflight:" << m_inFlight);
 }
 
 // 接收端接到数据包后记录数据
@@ -421,28 +438,44 @@ UbHostCaqm::ApplySenderCetphFeedback(uint32_t psn, const UbCongestionExtTph& hea
     }
 }
 
+bool
+UbHostCaqm::HasPendingRolFeedback(uint64_t psn) const
+{
+    auto sent = m_sentPackets.find(UbModuloSequence<24>::ToWire(psn));
+    return sent != m_sentPackets.end() && sent->second.rolFinalPsn == psn &&
+           !sent->second.usedRolFeedback;
+}
+
 void
 UbHostCaqm::OnSenderCumulativeFeedback(uint64_t psn, UbCongestionExtTph header, bool executionResult)
 {
     if (!m_congestionCtrlEnabled)
         return;
 
-    // The receipt and the execution result can carry the same CETPH. If the
-    // result arrived first, suppress only its own second copy. An earlier PSN
-    // can still have independent ECN marks or window hints in flight.
+    // The receipt and execution result for a ROL final PSN carry the same sample.
     const auto wirePsn = UbModuloSequence<24>::ToWire(psn);
     auto sent = m_sentPackets.find(wirePsn);
+    const bool rolFinal = executionResult ||
+                          (sent != m_sentPackets.end() && sent->second.rolFinalPsn == psn);
     if (sent != m_sentPackets.end())
     {
-        if (sent->second.usedResultFeedback)
+        if (sent->second.usedRolFeedback)
             return;
-        sent->second.usedResultFeedback = executionResult;
+        sent->second.usedRolFeedback = rolFinal;
     }
-    // Keep the byte credit of the newer result while applying this packet's marks.
-    if (psn < m_resultCreditEnd)
+
+    // A delayed sample still carries its own marks, but its byte credit may have
+    // been covered by a newer ACK. CAQM rebases the byte counter by 2^31.
+    if (psn < m_rolCreditEnd ||
+        (rolFinal && UbModuloSequence<31>::Unwrap(header.GetAckSequence(), m_lastSequence) <
+                         m_lastSequence))
+    {
         header.SetAckSequence(m_lastSequence);
-    else if (executionResult)
-        m_resultCreditEnd = psn + 1;
+    }
+    if (rolFinal)
+    {
+        m_rolCreditEnd = std::max(m_rolCreditEnd, psn + 1);
+    }
     ApplySenderCetphFeedback(wirePsn, header);
 }
 

@@ -360,26 +360,171 @@ UbTransaction::BindRolRequester(uint32_t jettyNum, const std::vector<Ptr<UbTrans
     UbLifecycleResourceIdentity requester;
     if (!GetFunction()->TryGetJettyLifecycleIdentity(jettyNum, requester))
         return false;
-    auto& bindings = m_rolBindings[jettyNum];
+    auto& binding = m_rolBindings.try_emplace(
+        jettyNum, RolJettyBinding{requester, members.front()->GetDest(), {}}).first->second;
     for (const auto& tp : members)
     {
-        UbLifecycleControlRecord bind;
-        bind.operation = UbLifecycleControlOperation::ROL_BIND;
-        bind.sourceNodeId = tp->GetSrc();
-        bind.targetNodeId = tp->GetDest();
-        bind.resource = requester;
-        bind.nodeId = tp->GetTpn();
-        bind.tpn = tp->GetDstTpn();
-        bind.requestId = tp->GetLifecycleOwner().generation;
-        bind.requesterBoundaryPsn = UbModuloSequence<24>::ToWire(tp->GetPsnSndNxt());
-        bind.value = (uint64_t{tp->GetSport()} << 32) | (uint64_t{tp->GetDport()} << 16) |
-                     tp->GetPriority();
-        bindings.push_back({bind, false});
-        if (!UbParallelLifecycleAdapter::RouteControl(bind))
+        if (!BindRolMember(binding, tp, true))
             return false;
-        bindings.back().ready = UbParallelLifecycleAdapter::IsExecutionOwner(bind.targetNodeId);
     }
     return true;
+}
+
+bool
+UbTransaction::BindRolMember(RolJettyBinding& binding, Ptr<UbTransportChannel> tp, bool initial)
+{
+    if (tp->GetSrc() != binding.requester.ownerNodeId || tp->GetDest() != binding.peerNodeId)
+        return false;
+    const auto key = std::make_pair(tp->GetTpn(), tp->GetLifecycleOwner().generation);
+    auto existing = binding.members.find(key);
+    if (existing != binding.members.end())
+    {
+        // A removed member still draining admitted slices has a live registration.
+        existing->second.retiring = false;
+        return true;
+    }
+    UbLifecycleControlRecord bind;
+    bind.operation = UbLifecycleControlOperation::ROL_BIND;
+    bind.sourceNodeId = tp->GetSrc();
+    bind.targetNodeId = tp->GetDest();
+    bind.resource = binding.requester;
+    bind.nodeId = tp->GetTpn();
+    bind.tpn = tp->GetDstTpn();
+    bind.requestId = tp->GetLifecycleOwner().generation;
+    bind.rolBindingId = ++m_nextRolBindingId;
+    bind.requesterBoundaryPsn = UbModuloSequence<24>::ToWire(tp->GetPsnSndNxt());
+    bind.value = (uint64_t{tp->GetSport()} << 32) | (uint64_t{tp->GetDport()} << 16) |
+                 tp->GetPriority();
+    if (!UbParallelLifecycleAdapter::RouteControl(bind))
+        return false;
+    const bool ready = UbParallelLifecycleAdapter::IsExecutionOwner(bind.targetNodeId);
+    binding.members.emplace(key, RolBindingMember{bind, ready, initial});
+    return true;
+}
+
+bool
+UbTransaction::BindRolGroupMember(const UbLifecycleResourceIdentity& groupIdentity,
+                                  Ptr<UbTransportChannel> tp)
+{
+    for (auto& [jettyNum, binding] : m_rolBindings)
+    {
+        const auto* reference = FindRtpTransportReference(jettyNum);
+        if (reference && reference->GetIdentity() == groupIdentity &&
+            !BindRolMember(binding, tp, false))
+            return false;
+    }
+    return true;
+}
+
+void
+UbTransaction::RetireRolGroupMember(const UbLifecycleResourceIdentity& groupIdentity,
+                                    const UbLifecycleResourceIdentity& tpIdentity)
+{
+    std::vector<uint32_t> affected;
+    for (auto& [jettyNum, binding] : m_rolBindings)
+    {
+        const auto* reference = FindRtpTransportReference(jettyNum);
+        if (!reference || reference->GetIdentity() != groupIdentity)
+            continue;
+        auto member = binding.members.find({static_cast<uint32_t>(tpIdentity.localId),
+                                            tpIdentity.generation});
+        if (member != binding.members.end())
+        {
+            member->second.retiring = true;
+            affected.push_back(jettyNum);
+            // The controller may still be publishing a replacement member in this event.
+            Simulator::ScheduleNow(&UbTransaction::ResumeRolJetty, Ptr<UbTransaction>(this),
+                                   binding.requester);
+        }
+    }
+    for (uint32_t jettyNum : affected)
+        ReleaseDrainedRolMembers(jettyNum);
+}
+
+bool
+UbTransaction::HasUsableRolMember(uint32_t jettyNum) const
+{
+    const auto binding = m_rolBindings.find(jettyNum);
+    return binding == m_rolBindings.end() ||
+           std::any_of(binding->second.members.begin(), binding->second.members.end(),
+                       [](const auto& item) { return !item.second.retiring; });
+}
+
+void
+UbTransaction::ResumeRolJetty(UbLifecycleResourceIdentity requester)
+{
+    const auto jetty = static_cast<uint32_t>(requester.localId);
+    const auto binding = m_rolBindings.find(jetty);
+    if (binding == m_rolBindings.end() || binding->second.requester != requester)
+        return;
+    const auto* reference = FindRtpTransportReference(jetty);
+    if (!reference)
+        return;
+    TryContinueRtpTxQueue(MakeRtpTxQueueKey(*reference), false);
+    if (HasUsableRolMember(jetty))
+    {
+        TryContinueJettyTransmission(jetty);
+        return;
+    }
+    // A rejected last candidate can leave accepted work with no eligible TP.
+    // WQEs already fully assigned keep their original TP and execution results.
+    std::vector<Ptr<UbWqe>> stranded;
+    for (auto it = m_operations.lower_bound({jetty, 0});
+         it != m_operations.end() && it->first.first == jetty; ++it)
+    {
+        if (!it->second.ctp && !it->second.awaitingTpSegmentCleanup &&
+            !it->second.wqe->IsSentCompleted())
+            stranded.push_back(it->second.wqe);
+    }
+    for (const auto& wqe : stranded)
+    {
+        if (IsCurrentWqeOperation(jetty, wqe) && !HasUsableRolMember(jetty))
+            CompleteWqeOperation(jetty, wqe->GetWqeId(), UbWorkOutcome::FAILED);
+    }
+}
+
+void
+UbTransaction::ReleaseDrainedRolMembers(uint32_t jettyNum)
+{
+    auto binding = m_rolBindings.find(jettyNum);
+    if (binding == m_rolBindings.end())
+        return;
+    std::vector<UbLifecycleControlRecord> releases;
+    for (auto it = binding->second.members.begin(); it != binding->second.members.end();)
+    {
+        const auto member = it++;
+        if (!member->second.retiring)
+            continue;
+        bool busy = false;
+        for (auto op = m_operations.lower_bound({jettyNum, 0});
+             !busy && op != m_operations.end() && op->first.first == jettyNum; ++op)
+        {
+            busy = std::any_of(op->second.segments.begin(), op->second.segments.end(),
+                               [&](const auto& entry) {
+                const auto& tp = entry.second.resolvedTpIdentity;
+                return tp.localId == member->first.first && tp.generation == member->first.second;
+            });
+        }
+        if (!busy)
+        {
+            releases.push_back(member->second.control);
+            binding->second.members.erase(member);
+        }
+    }
+    for (auto control : releases)
+        ReleaseRolMember(control);
+}
+
+void
+UbTransaction::ReleaseRolMember(UbLifecycleControlRecord control)
+{
+    control.operation = UbLifecycleControlOperation::ROL_UNBIND;
+    auto tp = m_transportByTpn.find(control.nodeId);
+    if (tp != m_transportByTpn.end() &&
+        tp->second->GetLifecycleOwner().generation == control.requestId)
+        control.requesterBoundaryPsn = UbModuloSequence<24>::ToWire(tp->second->GetPsnSndNxt());
+    if (m_ownerController && !m_ownerController->IsDisposing())
+        UbParallelLifecycleAdapter::RouteControl(control);
 }
 
 bool
@@ -389,34 +534,39 @@ UbTransaction::ApplyRolBindingControl(const UbLifecycleControlRecord& control)
     if (control.operation == UbLifecycleControlOperation::ROL_BIND_RESULT)
     {
         auto binding = m_rolBindings.find(jetty);
-        if (binding == m_rolBindings.end())
+        if (binding == m_rolBindings.end() || binding->second.requester != control.resource)
             return false;
-        for (auto& member : binding->second)
+        auto member = binding->second.members.find({control.nodeId, control.requestId});
+        if (member == binding->second.members.end())
+            return false;
+        const auto& bind = member->second.control;
+        if (bind.rolBindingId != control.rolBindingId || bind.targetNodeId != control.sourceNodeId ||
+            bind.tpn != control.tpn || member->second.ready)
+            return false;
+        if (!control.value)
         {
-            const auto& bind = member.control;
-            if (bind.resource != control.resource || bind.requestId != control.requestId ||
-                bind.targetNodeId != control.sourceNodeId || bind.tpn != control.tpn ||
-                bind.nodeId != control.nodeId)
-                continue;
-            if (!control.value)
+            if (member->second.initial)
             {
                 ReleaseCompletedJettyTransportBinding(jetty, false);
                 GetFunction()->DestroyJetty(jetty, UbDestroyReason::ERROR);
-                return true;
             }
-            member.ready = true;
-            if (std::all_of(binding->second.begin(), binding->second.end(),
-                            [](const auto& item) { return item.ready; }))
-                TryContinueJettyTransmission(jetty);
+            else
+            {
+                binding->second.members.erase(member);
+                ResumeRolJetty(control.resource);
+            }
             return true;
         }
-        return false;
+        member->second.ready = true;
+        ResumeRolJetty(control.resource);
+        return true;
     }
     auto manager = GetOwnerController()->GetTransportChannelManager();
     if (control.operation == UbLifecycleControlOperation::ROL_UNBIND)
     {
         if (manager && manager->Contains(control.tpn))
-            manager->GetTp(control.tpn)->UnbindRolRequester(control.resource, control.requesterBoundaryPsn);
+            manager->GetTp(control.tpn)->UnbindRolRequester(
+                control.resource, control.requesterBoundaryPsn, control.rolBindingId);
         return true;
     }
     auto peer = manager->ResolveInboundTp(control.nodeId, control.tpn,
@@ -424,7 +574,8 @@ UbTransaction::ApplyRolBindingControl(const UbLifecycleControlRecord& control)
         NodeIdToIp(control.targetNodeId, static_cast<uint16_t>(control.value >> 16)),
         static_cast<UbPriority>(control.value));
     bool ok = peer.state == UbInboundTpState::LIVE && peer.endpoint &&
-              peer.endpoint->BindRolRequester(control.resource, control.requestId, control.requesterBoundaryPsn);
+              peer.endpoint->BindRolRequester(control.resource, control.requestId,
+                                              control.requesterBoundaryPsn, control.rolBindingId);
     if (!UbParallelLifecycleAdapter::IsExecutionOwner(control.sourceNodeId))
     {
         auto reply = control;
@@ -448,17 +599,8 @@ void UbTransaction::DestroyJettyTpMap(uint32_t jettyNum)
     auto bindings = m_rolBindings.extract(jettyNum);
     if (!bindings.empty())
     {
-        for (auto& member : bindings.mapped())
-        {
-            auto release = member.control;
-            release.operation = UbLifecycleControlOperation::ROL_UNBIND;
-            auto tp = m_transportByTpn.find(release.nodeId);
-            if (tp != m_transportByTpn.end() &&
-                tp->second->GetLifecycleOwner().generation == release.requestId)
-                release.requesterBoundaryPsn = UbModuloSequence<24>::ToWire(tp->second->GetPsnSndNxt());
-            if (m_ownerController && !m_ownerController->IsDisposing())
-                UbParallelLifecycleAdapter::RouteControl(release);
-        }
+        for (const auto& [key, member] : bindings.mapped().members)
+            ReleaseRolMember(member.control);
     }
     m_jettyRtpReferences.erase(jettyNum);
     m_jettyTpgMaterializations.erase(jettyNum);
@@ -1268,9 +1410,10 @@ UbTransaction::TryAdmitRtpSegment(uint32_t jettyNum,
                    : RtpSegmentAdmissionResult::REJECTED;
     }
 
-    if (auto binding = m_rolBindings.find(jettyNum); binding != m_rolBindings.end())
+    const auto binding = m_rolBindings.find(jettyNum);
+    if (binding != m_rolBindings.end())
     {
-        segment->SetRolRequester(binding->second.front().control.resource);
+        segment->SetRolRequester(binding->second.requester);
         const uint64_t offset = originatingWqe->GetSize() - originatingWqe->GetBytesLeft();
         segment->SetRemoteAddress(originatingWqe->GetRemoteAddress() + offset);
     }
@@ -1324,8 +1467,17 @@ UbTransaction::TryAdmitRtpSegment(uint32_t jettyNum,
             {
                 continue;
             }
+            bool ready = true;
+            if (binding != m_rolBindings.end())
+            {
+                const auto registration =
+                    binding->second.members.find({member.tpn, member.tpIdentity.generation});
+                if (registration == binding->second.members.end() || registration->second.retiring)
+                    continue;
+                ready = registration->second.ready;
+            }
             hasLiveMember = true;
-            if (transport->CanAdmitWqeSegment(segment))
+            if (ready && transport->CanAdmitWqeSegment(segment))
             {
                 selectedGroupIndex = candidateIndex;
                 admittedTp = transport;
@@ -1431,10 +1583,19 @@ void
 UbTransaction::EnqueueRtpWqe(uint32_t jettyNum, Ptr<UbWqe> originatingWqe, bool restoreWaitingFront)
 {
     const auto binding = m_rolBindings.find(jettyNum);
-    if (binding != m_rolBindings.end() &&
-        std::any_of(binding->second.begin(), binding->second.end(),
-                    [](const auto& member) { return !member.ready; }))
-        return;
+    if (binding != m_rolBindings.end())
+    {
+        const auto& members = binding->second.members;
+        // Original bindings must succeed together. A later addition only gates its own TP.
+        if (std::any_of(members.begin(), members.end(), [](const auto& entry) {
+                const auto& member = entry.second;
+                return member.initial && !member.ready && !member.retiring;
+            }) ||
+            std::none_of(members.begin(), members.end(), [](const auto& entry) {
+                return entry.second.ready && !entry.second.retiring;
+            }))
+            return;
+    }
 
     if (originatingWqe == nullptr)
     {
@@ -1642,8 +1803,11 @@ UbTransaction::EnqueueRtpWqeAfterBackpressure(uint32_t jettyNum, Ptr<UbWqe> orig
     const auto operation = m_operations.find({jettyNum, originatingWqe->GetWqeId()});
     if (operation != m_operations.end())
     {
-        m_rtpTxQueues[MakeRtpTxQueueKey(operation->second.transportReference)]
-            .waitingForTransportCapacity = true;
+        const auto key = MakeRtpTxQueueKey(operation->second.transportReference);
+        if (operation->second.txEntryQueued)
+            m_rtpTxQueues[key].waitingForTransportCapacity = true;
+        else
+            ScheduleRtpTx(key); // Only this Jetty is waiting for its peer's binding reply.
     }
 }
 
@@ -1970,6 +2134,8 @@ UbTransaction::RecordSegmentSuccess(uint32_t jettyNum,
         NotifyRtpTpGroupWorkChanged(reference);
         GetFunction()->NotifyJettyProgress(jettyNum);
     }
+    if (completion->GetRolRequester())
+        ReleaseDrainedRolMembers(jettyNum);
     return true;
 }
 
@@ -2918,6 +3084,8 @@ UbTransaction::FinishWqe(uint32_t jettyNum,
             m_operations.erase(operation);
             NotifyRtpTpGroupWorkChanged(reference);
         }
+        if (!canceledTaSsns.empty())
+            ReleaseDrainedRolMembers(jettyNum);
     }
 
     if (m_serviceMode.find(jettyNum) == m_serviceMode.end() || m_serviceMode[jettyNum] != TransactionServiceMode::ROI) {
@@ -3090,6 +3258,7 @@ UbTransaction::DiscardRetainedWqeSegmentsForSimulationStop(uint32_t jettyNum, ui
     coordinator->RetireResource(operation->second.wqeIdentity);
     m_operations.erase(operation);
     NotifyRtpTpGroupWorkChanged(reference);
+    ReleaseDrainedRolMembers(jettyNum);
 }
 
 void
@@ -3134,6 +3303,7 @@ UbTransaction::DoDispose()
     m_orderedWqeIdsByJetty.clear();
     m_jettyRtpReferences.clear();
     m_jettyTpgMaterializations.clear();
+    m_rolBindings.clear();
     for (auto& it : m_remoteRtpWqeSegmentsByTpn)
     {
         for (auto &remoteMap : it.second) {

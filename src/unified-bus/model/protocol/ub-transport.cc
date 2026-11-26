@@ -567,8 +567,9 @@ UbTransportChannel::~UbTransportChannel()
 
 
 bool
-UbTransportChannel::BindRolRequester(const UbLifecycleResourceIdentity& requester, uint64_t sourceGeneration,
-                                     uint32_t firstPsn)
+UbTransportChannel::BindRolRequester(const UbLifecycleResourceIdentity& requester,
+                                     uint64_t sourceGeneration, uint32_t firstPsn,
+                                     uint64_t bindingId)
 {
     if (!m_isActive || requester.ownerNodeId != m_dest || requester.localId > 0xfffff)
         return false;
@@ -579,10 +580,15 @@ UbTransportChannel::BindRolRequester(const UbLifecycleResourceIdentity& requeste
         m_rolPeerGeneration = sourceGeneration;
         m_rolReplay.clear();
     }
-    auto [it, inserted] = m_rolRequesters.try_emplace(requester.localId, RolRequester{requester, sourceGeneration});
-    if (inserted)
+    auto [it, inserted] = m_rolRequesters.try_emplace(
+        requester.localId, RolRequester{requester, sourceGeneration, bindingId});
+    if (it->second.identity != requester || it->second.sourceGeneration != sourceGeneration ||
+        it->second.bindingId > bindingId)
+        return false;
+    if (inserted || it->second.bindingId != bindingId)
         FenceRetiredWrites(requester.localId, firstPsn);
-    return inserted || (it->second.identity == requester && it->second.sourceGeneration == sourceGeneration);
+    it->second.bindingId = bindingId;
+    return true;
 }
 
 void
@@ -594,10 +600,12 @@ UbTransportChannel::FenceRetiredWrites(uint32_t rcid, uint32_t wirePsn)
 }
 
 void
-UbTransportChannel::UnbindRolRequester(const UbLifecycleResourceIdentity& requester, uint32_t endPsn)
+UbTransportChannel::UnbindRolRequester(const UbLifecycleResourceIdentity& requester,
+                                       uint32_t endPsn, uint64_t bindingId)
 {
     auto it = m_rolRequesters.find(requester.localId);
-    if (it != m_rolRequesters.end() && it->second.identity == requester)
+    if (it != m_rolRequesters.end() && it->second.identity == requester &&
+        it->second.bindingId == bindingId)
     {
         FenceRetiredWrites(requester.localId, endPsn);
         m_rolRequesters.erase(it);
@@ -804,15 +812,8 @@ UbTransportChannel::BuildGbnPacketDescriptor(const NewDataSendContext& ctx,
 
 void
 UbTransportChannel::NotifyDataPacketSent(const UbGbnPacketDescriptor& descriptor,
-                                         Ptr<Packet> packet,
-                                         bool resultProbe)
+                                         Ptr<Packet> packet)
 {
-    const uint32_t wirePsn = UbTpPsnSequence::ToWire(descriptor.logicalPsn);
-    if (resultProbe)
-        m_congestionCtrl->OnSenderResultProbeSent(wirePsn, descriptor.progressBytes);
-    else
-        m_congestionCtrl->OnSenderDataPacketSent(wirePsn, descriptor.progressBytes);
-
     if (descriptor.firstPacket) {
         FirstPacketSendsNotify(m_nodeId, descriptor.taskId, m_tpn, m_dstTpn,
                                UbTpMsnSequence::ToWire(descriptor.tpMsn),
@@ -875,7 +876,9 @@ UbTransportChannel::SendNewDataPacket(const NewDataSendContext& ctx)
     UbGbnPacketDescriptor descriptor = BuildGbnPacketDescriptor(ctx, m_psnSndNxt);
     Ptr<Packet> packet = BuildRtpDataPacket(descriptor);
     descriptor.serializedSizeBytes = packet->GetSize();
-    if (descriptor.lastPacket && ctx.segment->GetRolRequester() && !ctx.segment->IsRolAbandoned())
+    const bool rolFinal = descriptor.lastPacket && ctx.segment->GetRolRequester() &&
+                          !ctx.segment->IsRolAbandoned();
+    if (rolFinal)
     {
         m_pendingRolResults.emplace(descriptor.logicalPsn, RolResultWait{ctx.segment, descriptor, {}, 0});
         ArmRolTimer(descriptor.logicalPsn);
@@ -883,6 +886,8 @@ UbTransportChannel::SendNewDataPacket(const NewDataSendContext& ctx)
     if (IsRetransEnabled()) {
         m_retrans->OnNewDataPacketSent(descriptor);
     }
+    m_congestionCtrl->OnSenderOriginalDataPacketSent(descriptor.logicalPsn, descriptor.progressBytes,
+                                                    rolFinal);
     NotifyDataPacketSent(descriptor, packet);
     AdvanceNewDataSendState(ctx, packet);
     return packet;
@@ -896,6 +901,8 @@ UbTransportChannel::SendGbnRetransmission(const UbGbnPacketDescriptor& descripto
         return nullptr;
     }
     Ptr<Packet> packet = BuildRtpDataPacket(descriptor);
+    m_congestionCtrl->OnSenderDataPacketSent(UbTpPsnSequence::ToWire(descriptor.logicalPsn),
+                                            descriptor.progressBytes);
     NotifyDataPacketSent(descriptor, packet);
     m_retrans->StartTimerIfNeeded();
     return packet;
@@ -948,7 +955,9 @@ Ptr<Packet> UbTransportChannel::GetNextPacket()
             return finish(nullptr);
         m_rolRetries.pop_front();
         packet = BuildRtpDataPacket(last);
-        NotifyDataPacketSent(last, packet, true);
+        m_congestionCtrl->OnSenderResultProbeSent(UbTpPsnSequence::ToWire(sequence),
+                                                 last.progressBytes);
+        NotifyDataPacketSent(last, packet);
         return finish(packet);
     }
     if (IsRetransEnabled()) {
@@ -1727,14 +1736,6 @@ UbTransportChannel::HandleReceivedAckOrSack(const TransportResponseContext& ctx,
                                             uint64_t previousSndUna,
                                             UbRetransAckResult& ackResult)
 {
-    if (ctx.hasCetph && !ctx.hasSaetph) {
-        const uint64_t ackPsn =
-            UbTpPsnSequence::Unwrap(ctx.transportHeader.GetPsn(), m_psnSndUna);
-        if (ackPsn >= m_initialSendPsn)
-            m_congestionCtrl->OnSenderCumulativeFeedback(ackPsn,
-                                                         ctx.congestionHeader,
-                                                         ctx.transportHeader.GetRspSt() == 5);
-    }
     if (ctx.hasSaetph && m_pktTraceEnabled) {
         UbFlowTag flowTag;
         ctx.packet->PeekPacketTag(flowTag);
@@ -1932,20 +1933,6 @@ UbTransportChannel::FinalizeTransportAckProgress(const TransportResponseContext&
  * @param tpack Transport acknowledgment message to process
  * TP完成一个WQE后，产生TA ACK. 调用此函数将TA ACK传到TA
  */
-Ptr<UbWqeSegment>
-UbTransportChannel::MatchRolResult(const TransportResponseContext& ctx) const
-{
-    const auto& header = ctx.transportHeader;
-    if (header.GetSrcTpn() != m_dstTpn || header.GetDestTpn() != m_tpn ||
-        (header.GetRspInfo() != 1 && header.GetRspInfo() != 2))
-        return nullptr;
-
-    // Data ACKs can retire a descriptor from the transport window before execution ends.
-    const auto psn = UbTpPsnSequence::Unwrap(header.GetPsn(), m_psnSndNxt);
-    auto pending = m_pendingRolResults.find(psn);
-    return pending == m_pendingRolResults.end() ? nullptr : pending->second.segment;
-}
-
 void UbTransportChannel::RecvTpAck(Ptr<Packet> p)
 {
     TransportResponseContext ctx;
@@ -1961,12 +1948,44 @@ void UbTransportChannel::RecvTpAck(Ptr<Packet> p)
         return;
     }
 
+    const auto& header = ctx.transportHeader;
+    const bool executionResult = header.GetRspSt() == 5;
+    const uint64_t ackPsn = UbTpPsnSequence::Unwrap(header.GetPsn(),
+                                                    executionResult ? m_psnSndNxt : m_psnSndUna);
     Ptr<UbWqeSegment> result;
-    if (ctx.transportHeader.GetRspSt() == 5)
+    if (executionResult)
     {
-        result = MatchRolResult(ctx);
-        if (!result)
+        if (header.GetSrcTpn() != m_dstTpn || header.GetDestTpn() != m_tpn ||
+            (header.GetRspInfo() != 1 && header.GetRspInfo() != 2))
+        {
             return;
+        }
+        auto pending = m_pendingRolResults.find(ackPsn);
+        if (pending == m_pendingRolResults.end())
+        {
+            // A terminal WQE can still be owed congestion feedback from its final DATA.
+            if (ctx.hasCetph && ackPsn >= m_initialSendPsn &&
+                m_congestionCtrl->HasPendingRolFeedback(ackPsn))
+            {
+                m_congestionCtrl->OnSenderCumulativeFeedback(ackPsn, ctx.congestionHeader, true);
+                if (HasPendingTransmitWork())
+                {
+                    TriggerTransportTransmit();
+                }
+            }
+            return;
+        }
+        result = pending->second.segment;
+    }
+
+    // A bare receipt can advance sndUna before the first copy of the CETPH arrives.
+    if (ctx.hasCetph && !ctx.hasSaetph && ackPsn >= m_initialSendPsn)
+    {
+        m_congestionCtrl->OnSenderCumulativeFeedback(ackPsn, ctx.congestionHeader, executionResult);
+    }
+
+    if (result)
+    {
         RetireRolSlice(result->GetPsnStart() + result->GetPsnSize() - 1);
         LastPacketACKsNotify(m_nodeId, result->GetTaskId(), m_tpn, m_dstTpn,
                              UbTpMsnSequence::ToWire(result->GetTpMsn()),

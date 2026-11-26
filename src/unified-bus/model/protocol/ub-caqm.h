@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #ifndef UB_CAQM_H
 #define UB_CAQM_H
+#include <optional>
 #include <unordered_map>
 #include <vector>
 #include <time.h>
@@ -69,6 +70,7 @@ public:
 
     // 发送端发包，更新数据
     void OnSenderDataPacketSent(uint32_t psn, uint32_t size) override;
+    void OnSenderOriginalDataPacketSent(uint64_t psn, uint32_t size, bool rolFinal) override;
 
     // 接收端接到数据包后记录数据
     void OnReceiverDataPacketReceived(uint64_t psn,
@@ -87,6 +89,7 @@ public:
                                         uint32_t psn,
                                         UbCongestionExtTph header,
                                         uint32_t retransmitBytes) override;
+    bool HasPendingRolFeedback(uint64_t psn) const override;
     void OnSenderCumulativeFeedback(uint64_t psn, UbCongestionExtTph header,
                                     bool executionResult) override;
     void OnSenderRetransmissionRollback(uint32_t retransmitBytes) override;
@@ -94,6 +97,7 @@ public:
 
   private:
     void StateReset();
+    void AccountSentBytes(uint32_t wirePsn, uint32_t size);
     void UpdateRttEstimate(Time sample);
     void ApplySenderCetphFeedback(uint32_t psn, const UbCongestionExtTph& header);
 
@@ -124,10 +128,11 @@ public:
     struct SentPacket
     {
         Time time;
-        bool usedResultFeedback{false};
+        std::optional<uint64_t> rolFinalPsn;
+        bool usedRolFeedback{false};
     };
     std::unordered_map<uint32_t, SentPacket> m_sentPackets;
-    uint64_t m_resultCreditEnd{0};
+    uint64_t m_rolCreditEnd{0};
 
     Time m_rtt = NanoSeconds(0);
     double m_rttEwmaGain = 0.125;

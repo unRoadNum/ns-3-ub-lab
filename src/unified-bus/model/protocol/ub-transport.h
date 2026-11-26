@@ -253,8 +253,9 @@ public:
     }
     bool HasRolRequester(uint32_t rcid) const { return m_rolRequesters.contains(rcid); }
     bool BindRolRequester(const UbLifecycleResourceIdentity& requester, uint64_t sourceGeneration,
-                          uint32_t firstPsn);
-    void UnbindRolRequester(const UbLifecycleResourceIdentity& requester, uint32_t endPsn);
+                          uint32_t firstPsn, uint64_t bindingId = 0);
+    void UnbindRolRequester(const UbLifecycleResourceIdentity& requester, uint32_t endPsn,
+                            uint64_t bindingId = 0);
 
     void SetTpFullStatus(bool status) { m_tpFullFlag = status; }
     /**
@@ -623,6 +624,7 @@ private:
     {
         UbLifecycleResourceIdentity identity;
         uint64_t sourceGeneration{0};
+        uint64_t bindingId{0};
         uint64_t firstFailure{UINT64_MAX};
         std::map<uint64_t, Ptr<UbWqeSegment>> ordered; // waiting SO, or null while executing
     };
@@ -657,7 +659,6 @@ private:
     void RetireRolSlice(uint64_t psn);
     void SendRolResult(const ReceivedDataPacketContext& last, uint8_t info);
     std::map<uint64_t, ReceivedDataPacketContext> m_rolLastPackets;
-    Ptr<UbWqeSegment> MatchRolResult(const TransportResponseContext& ctx) const;
     void DeliverRolWrite(Ptr<UbWqeSegment> request);
     void DoDispose() override;
 
@@ -674,8 +675,7 @@ private:
     Ptr<Packet> BuildRtpDataPacket(const UbGbnPacketDescriptor& descriptor);
     Ptr<Packet> SendGbnRetransmission(const UbGbnPacketDescriptor& descriptor);
     Ptr<Packet> SendSelectiveRetransmission(const UbGbnPacketDescriptor& descriptor);
-    void NotifyDataPacketSent(const UbGbnPacketDescriptor& descriptor, Ptr<Packet> packet,
-                              bool resultProbe = false);
+    void NotifyDataPacketSent(const UbGbnPacketDescriptor& descriptor, Ptr<Packet> packet);
     void AdvanceNewDataSendState(const NewDataSendContext& ctx, Ptr<Packet> packet);
     Ptr<UbTransaction> GetTransaction();
     Ptr<UbWqeSegment> TrackInboundTaPacket(const BufferedInboundPacket& packet);

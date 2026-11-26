@@ -62,6 +62,7 @@ struct UbCtpTxState
 {
     std::vector<uint32_t> outPorts;
     UbCtpRoutingPolicy routing;
+    bool routingTypeExplicitlyConfigured{false};
 };
 
 struct UbCtpRxState

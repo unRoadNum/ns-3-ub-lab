@@ -358,6 +358,11 @@ namespace ns3 {
         void ResetRtpResolutionCountersForTest();
         uint64_t GetRtpResolutionCountForTest() const;
         uint64_t GetRtpTpgMaterializationCountForTest() const;
+        bool HasUsableRolMember(uint32_t jettyNum) const;
+        bool BindRolGroupMember(const UbLifecycleResourceIdentity& groupIdentity,
+                                Ptr<UbTransportChannel> tp);
+        void RetireRolGroupMember(const UbLifecycleResourceIdentity& groupIdentity,
+                                  const UbLifecycleResourceIdentity& tpIdentity);
         void NotifyRtpTpGroupMemberAvailable(
             const UbLifecycleResourceIdentity& groupIdentity);
         void TerminateRtpTpGroupOperations(const UbLifecycleResourceIdentity& groupIdentity,
@@ -605,10 +610,24 @@ namespace ns3 {
         {
             UbLifecycleControlRecord control;
             bool ready{false};
+            bool initial{true};
+            bool retiring{false};
         };
+        struct RolJettyBinding
+        {
+            UbLifecycleResourceIdentity requester;
+            uint32_t peerNodeId;
+            // Index by the sender's TPN and endpoint generation.
+            std::map<std::pair<uint32_t, uint64_t>, RolBindingMember> members;
+        };
+        uint64_t m_nextRolBindingId{0};
+        bool BindRolMember(RolJettyBinding& binding, Ptr<UbTransportChannel> tp, bool initial);
+        void ReleaseRolMember(UbLifecycleControlRecord control);
+        void ResumeRolJetty(UbLifecycleResourceIdentity requester);
+        void ReleaseDrainedRolMembers(uint32_t jettyNum);
         bool BindRolRequester(uint32_t jettyNum, const std::vector<Ptr<UbTransportChannel>>& members);
         std::map<uint32_t, uint64_t> m_firstIncompleteRolMsn;
-        std::map<uint32_t, std::vector<RolBindingMember>> m_rolBindings;
+        std::map<uint32_t, RolJettyBinding> m_rolBindings;
         std::map<uint32_t, TransactionServiceMode> m_serviceMode;
         // 每个jetty存储wqe的id顺序
         std::map<uint32_t, std::vector<uint32_t>> m_orderedWqeIdsByJetty;

@@ -45,6 +45,11 @@ public:
     // 发送端发包，更新数据
     virtual void OnSenderDataPacketSent(uint32_t psn, uint32_t size) {}
 
+    virtual void OnSenderOriginalDataPacketSent(uint64_t psn, uint32_t size, bool)
+    {
+        OnSenderDataPacketSent(UbModuloSequence<24>::ToWire(psn), size);
+    }
+
     // 发送端重传包，更新不会把重传当成新数据的发送侧控制状态
     virtual void OnSenderRetransmissionPacketSent(uint32_t psn, uint32_t size)
     {
@@ -84,6 +89,8 @@ public:
         (void)header;
         (void)opcode;
     }
+
+    virtual bool HasPendingRolFeedback(uint64_t) const { return false; }
 
     virtual void OnSenderCumulativeFeedback(uint64_t psn, UbCongestionExtTph header, bool)
     {

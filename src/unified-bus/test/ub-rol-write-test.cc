@@ -94,10 +94,14 @@ class WriteConfirmationTest : public TestCase
                     std::clog << "result 5,2 TPN 202->101 PSN " << tp.GetPsn()
                               << " frame bytes " << original->GetSize() << '\n';
                     NS_TEST_EXPECT_MSG_EQ(+tp.GetRspInfo(), 2, "ordinary WRITE success");
-                    NS_TEST_EXPECT_MSG_EQ(m_receivedMessages[tp.GetPsn()], tp.GetTpMsn(),
-                                          "result reports messages received through that final PSN");
-                    NS_TEST_EXPECT_MSG_EQ(m_receivedMessages.erase(tp.GetPsn()), 1u,
-                                          "result identifies a final PSN");
+                    const auto message = m_receivedMessages.extract(tp.GetPsn());
+                    NS_TEST_EXPECT_MSG_EQ(message.empty(), false,
+                                          "result identifies an outstanding final PSN " << tp.GetPsn());
+                    if (!message.empty())
+                    {
+                        NS_TEST_EXPECT_MSG_EQ(message.mapped(), tp.GetTpMsn(),
+                                              "result reports messages received through that final PSN");
+                    }
                     NS_TEST_EXPECT_MSG_EQ((m_writes >= m_results), true, "write precedes result");
                 }
                 return;
@@ -997,6 +1001,63 @@ class RolBindingTest : public TestCase
         Simulator::Destroy();
     }
 };
+class RolPeerBindingTest : public TestCase
+{
+  public:
+    RolPeerBindingTest() : TestCase("RTP ROL binds and admits writes only to the requested peer") {}
+
+    void DoRun() override
+    {
+        auto topology = BuildLocalTpTopology();
+        InstallStaticTpPair(topology);
+        InstallAdditionalTpPair(topology, 103, 204);
+        auto controller = topology.sender->GetObject<UbController>();
+        auto function = controller->GetUbFunction();
+        auto tx = controller->GetUbTransaction();
+        const auto src = topology.sender->GetId();
+        const auto dst = topology.receiver->GetId();
+        auto other = CreateObject<Node>();
+        InitNode(other, UB_DEVICE, 1);
+
+        function->CreateJetty(src, other->GetId(), 1, UbJettyLifetime::REUSABLE,
+                              TransactionServiceMode::ROL);
+        const bool bound = tx->JettyBindTp(src, dst, 1, false, {101});
+        NS_TEST_EXPECT_MSG_EQ(bound, false, "the TP peer differs from the Jetty destination");
+        NS_TEST_EXPECT_MSG_EQ(tx->HasJettyTpBinding(1), false, "no local binding published");
+        auto target = topology.receiver->GetObject<UbController>()->GetTransportChannelManager();
+        NS_TEST_EXPECT_MSG_EQ(target->GetTp(202)->HasRolRequester(1), false,
+                              "no registration at the wrong peer");
+
+        for (bool multiPath : {false, true})
+        {
+            const uint32_t id = multiPath ? 3 : 2;
+            const std::vector<uint32_t> tpns = multiPath ? std::vector<uint32_t>{101, 103}
+                                                         : std::vector<uint32_t>{101};
+            function->CreateJetty(src, id, UbJettyLifetime::REUSABLE, TransactionServiceMode::ROL);
+            const bool boundToPeer = tx->JettyBindTp(src, dst, id, multiPath, tpns);
+            NS_TEST_ASSERT_MSG_EQ(boundToPeer, true, "bind a destination-unbound Jetty");
+            auto wrong = function->CreateWqe(src, other->GetId(), 64, id);
+            const auto rejected = function->SubmitWqe(wrong, id);
+            NS_TEST_EXPECT_MSG_EQ((rejected.status == UbWqeSubmissionStatus::JETTY_BINDING_MISMATCH),
+                                  true, "reject a WRITE to a different peer");
+            NS_TEST_EXPECT_MSG_EQ(wrong->IsLifecycleManaged(), false, "rejection precedes admission");
+
+            auto valid = function->CreateWqe(src, dst, 64, id);
+            const auto accepted = function->SubmitWqe(valid, id);
+            NS_TEST_EXPECT_MSG_EQ((accepted.status == UbWqeSubmissionStatus::ACCEPTED), true,
+                                  "the same WQE ID can still be submitted to the bound peer");
+        }
+        Simulator::Stop(MicroSeconds(100));
+        Simulator::Run();
+        for (uint32_t id : {2u, 3u})
+        {
+            NS_TEST_EXPECT_MSG_EQ(function->GetJetty(id)->GetTaSsnSndUna(), 1u,
+                                  "the correctly addressed WRITE completed");
+        }
+        Simulator::Destroy();
+    }
+};
+
 class RolDynamicMemberTest : public TestCase
 {
   public:
@@ -1135,6 +1196,7 @@ class RolBindingSuite : public TestSuite
     RolBindingSuite() : TestSuite("unified-bus-rol-binding", Type::UNIT)
     {
         AddTestCase(new RolBindingTest, TestCase::Duration::QUICK);
+        AddTestCase(new RolPeerBindingTest, TestCase::Duration::QUICK);
         AddTestCase(new RolDynamicMemberTest(false), TestCase::Duration::QUICK);
 #ifdef NS3_MTP
         AddTestCase(new RolDynamicMemberTest(true), TestCase::Duration::QUICK);

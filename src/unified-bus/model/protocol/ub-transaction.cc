@@ -261,6 +261,7 @@ bool UbTransaction::JettyBindTp(uint32_t src,
     if (rol)
     {
         if (jettyNum > 0xfffff || src != ubJetty->GetSrc() ||
+            (ubJetty->HasBoundDest() && dest != ubJetty->GetDest()) ||
             std::any_of(requestedTransports.begin(), requestedTransports.end(),
                         [src, dest](const auto& tp) { return tp->GetSrc() != src || tp->GetDest() != dest; }))
             return false;
@@ -439,6 +440,13 @@ UbTransaction::RetireRolGroupMember(const UbLifecycleResourceIdentity& groupIden
     }
     for (uint32_t jettyNum : affected)
         ReleaseDrainedRolMembers(jettyNum);
+}
+
+bool
+UbTransaction::HasRolPeerMismatch(uint32_t jettyNum, uint32_t dest) const
+{
+    const auto binding = m_rolBindings.find(jettyNum);
+    return binding != m_rolBindings.end() && binding->second.peerNodeId != dest;
 }
 
 bool

@@ -358,6 +358,7 @@ namespace ns3 {
         void ResetRtpResolutionCountersForTest();
         uint64_t GetRtpResolutionCountForTest() const;
         uint64_t GetRtpTpgMaterializationCountForTest() const;
+        bool HasRolPeerMismatch(uint32_t jettyNum, uint32_t dest) const;
         bool HasUsableRolMember(uint32_t jettyNum) const;
         bool BindRolGroupMember(const UbLifecycleResourceIdentity& groupIdentity,
                                 Ptr<UbTransportChannel> tp);

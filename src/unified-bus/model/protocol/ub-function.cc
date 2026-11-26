@@ -208,11 +208,14 @@ UbWqeSubmissionResult UbFunction::SubmitWqe(Ptr<UbWqe> wqe, uint32_t jettyNum)
     if (!m_jettyManager->IsAcceptingWqes(jettyNum)) {
         return {UbWqeSubmissionStatus::JETTY_DESTROYING, {}};
     }
-    if (!ubJetty->CanAcceptWqe(wqe)) {
+    const auto mode = GetTransaction()->GetTransactionServiceMode(jettyNum);
+    if (!ubJetty->CanAcceptWqe(wqe) ||
+        (mode == TransactionServiceMode::ROL &&
+         GetTransaction()->HasRolPeerMismatch(jettyNum, wqe->GetDest())))
+    {
         return {UbWqeSubmissionStatus::JETTY_BINDING_MISMATCH, {}};
     }
-    if (auto rejection = RejectUnsupportedRolOperation(
-            GetTransaction()->GetTransactionServiceMode(jettyNum), wqe->GetType()))
+    if (auto rejection = RejectUnsupportedRolOperation(mode, wqe->GetType()))
     {
         return {*rejection, {}};
     }
@@ -268,8 +271,8 @@ UbWqeSubmissionResult UbFunction::SubmitWqe(Ptr<UbWqe> wqe, uint32_t jettyNum)
     case UbRtpOperationPreflightResult::ACCEPTING:
         break;
     }
-    if (GetTransaction()->GetTransactionServiceMode(jettyNum) == TransactionServiceMode::ROL &&
-        wqe->GetOrderType() != OrderType::ORDER_NO && !transportReference->IsDirectTp())
+    if (mode == TransactionServiceMode::ROL && wqe->GetOrderType() != OrderType::ORDER_NO &&
+        !transportReference->IsDirectTp())
     {
         return {UbWqeSubmissionStatus::ROL_ORDER_REQUIRES_SINGLE_TP, {}};
     }

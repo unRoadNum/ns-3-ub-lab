@@ -146,6 +146,13 @@ Metric and evidence labels should distinguish:
 - `case-derived`: inferred from input CSVs or `network_attribute.txt`
 - `proxy`: a substitute metric that cannot prove the full claim alone
 
+Use source labels to describe how a metric was obtained. Record run coverage, observation layer,
+and build provenance separately. These dimensions can coexist, such as a trace-derived event
+count from one diagnostic-build seed.
+
+State the start and completion event behind each metric. If payload completion and final task
+or simulator drain completion both matter, report both boundaries and their tails separately.
+
 Do not accept a metric name until its source artifact and interpretation are clear.
 
 ## Run ledger
@@ -205,6 +212,14 @@ When prediction and result disagree, test these before concluding:
 - failed or skipped case
 - proxy metric used outside its valid scope
 - simulator boundary differs from the claim
+- retransmission regime: was the timeout near the feedback delay, and do timer and resend
+  records support a difference between arms? See `retransmission-regime-check.md`.
+- shared-state coupling: did the treatment change a selector, timer, or credit state that also
+  affects the remaining work? See `component-removal-not-a-bound.md`.
+- single-schedule ordering: does the sign persist across justified, paired schedule
+  perturbations? See `schedule-sampling-ordering-claims.md`.
+- metric-boundary or entry-path mismatch: are both arms measured at the same completion event
+  and through the same runtime entry?
 - routing, flow-control, transport-channel, or runtime semantics were misunderstood
 - implementation or reporting bug
 

@@ -50,12 +50,15 @@ In experiment-group mode, Plan owns the matrix. Run executes only the planned ma
 Shared knowledge cards in `openusim-references/`:
 
 - `cbfc-force-control-threshold.md` - CBFC forced credit return, control-frame grain, and pending-credit retention tuning
+- `component-removal-not-a-bound.md` - Why a component-removed baseline is a reference and not automatically a performance bound
 - `congestion-control-and-pfc-lessons.md` - DCQCN/ECN/CNP/PFC first-principles and practical experiment rules
 - `controlled-experiment-method.md` - Controlled-variable design, experiment-group package contract, checkpoint policy, run ledger, and prediction-vs-actual analysis
 - `count-based-round-robin-work-imbalance.md` - Why count-based round robin balances assignment counts, not work
 - `mtp-task-start-determinism.md` - MTP vs single-thread determinism for synchronized traffic DAGs and collectives
 - `queue-backpressure-vs-topology.md` - Queue backpressure concepts
+- `retransmission-regime-check.md` - How timeout and feedback timing can affect retransmission comparisons and how to diagnose the regime
 - `routing-strategy-selection.md` - Per-flow/per-packet routing strategy and path-scope selection
+- `schedule-sampling-ordering-claims.md` - Schedule sensitivity, paired perturbations, and the scope of ordering claims
 - `spec-rules.md` - Experiment spec format rules
 - `spec-to-toolchain.md` - Spec-to-toolchain mapping
 - `stuck-simulation-debugging-lessons.md` - Separating stuck, slow, and dependency-blocked simulations

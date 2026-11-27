@@ -60,6 +60,20 @@ Use for deliberate packet spray over symmetric paths. It gives predictable candi
 usually tighter path balance than packet hash. It does not inspect latency, capacity, or queue
 state, so it can send the same fraction onto a slow path and expose packet reorder.
 
+In the current implementation, the selector keeps one counter per node and candidate set.
+Packet classes that traverse that selector and use the same candidate set advance the same
+counter. A small control packet can therefore shift the path of later DATA packets. For
+example, an 8 B control packet consumes a cursor position in the measured setup. This can make
+a control-plane change appear as a data-plane performance change.
+
+The counter has an initial phase. With phase hashing disabled, each candidate-set cursor starts
+at index 0. That is one schedule, not a neutral sample. Record the phase-hash setting and seed
+with each RR result, and use paired seeds when the result is intended to rank policies.
+
+An independent control counter, a byte-credit selector variant, and per-flow start jitter
+used in diagnostics are not experiment options in the working tree. If a diagnostic build uses
+one of them, record the build and the changed mechanism.
+
 ### ADAPTIVE
 
 Use when per-packet branch load is persistent enough to distinguish candidates. In the reference
@@ -92,6 +106,8 @@ For a routing recommendation, collect:
 - trace-derived branch-port bytes for path use, Jain index, and maximum path share
 - queue trace evidence for Adaptive and congestion claims
 - direct packet-order evidence for packet-spray reorder claims
+- the RR phase switches and seed, plus per-class path counts, for round-robin claims
+- paired seeds when the result is a ranking rather than a mechanism check
 - failed, flat, negative, and partially matched cases, not only winners
 
 `throughput.csv` is per-port Rx/Tx evidence, not an end-to-end task metric. PSN adjacent inversions

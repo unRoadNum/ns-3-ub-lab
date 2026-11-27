@@ -562,6 +562,59 @@ UbTransportChannel::~UbTransportChannel()
 }
 
 
+bool
+UbTransportChannel::BindRolRequester(const UbLifecycleResourceIdentity& requester,
+                                     uint64_t sourceGeneration, uint32_t firstPsn,
+                                     uint64_t bindingId)
+{
+    if (!m_isActive || requester.ownerNodeId != m_dest || requester.localId > 0xfffff)
+        return false;
+    if (sourceGeneration != m_rolPeerGeneration)
+    {
+        if (!m_rolRequesters.empty() || sourceGeneration < m_rolPeerGeneration)
+            return false;
+        m_rolPeerGeneration = sourceGeneration;
+    }
+    auto [it, inserted] = m_rolRequesters.try_emplace(
+        requester.localId, RolRequester{requester, sourceGeneration, bindingId});
+    if (it->second.identity != requester || it->second.sourceGeneration != sourceGeneration ||
+        it->second.bindingId > bindingId)
+        return false;
+    if (inserted || it->second.bindingId != bindingId)
+        FenceRetiredWrites(requester.localId, firstPsn);
+    it->second.bindingId = bindingId;
+    return true;
+}
+
+void
+UbTransportChannel::FenceRetiredWrites(uint32_t rcid, uint32_t wirePsn)
+{
+    const auto end = UbTpPsnSequence::Unwrap(wirePsn, m_psnRecvNxt);
+    if (end > m_psnRecvNxt)
+        m_retiredWriteEnd[rcid] = end;
+}
+
+void
+UbTransportChannel::UnbindRolRequester(const UbLifecycleResourceIdentity& requester,
+                                       uint32_t endPsn, uint64_t bindingId)
+{
+    auto it = m_rolRequesters.find(requester.localId);
+    if (it != m_rolRequesters.end() && it->second.identity == requester &&
+        it->second.bindingId == bindingId)
+    {
+        FenceRetiredWrites(requester.localId, endPsn);
+        m_rolRequesters.erase(it);
+        m_inboundTaSsnReferences.erase({m_dstTpn, requester.localId});
+        std::erase_if(m_inboundTaUnits, [&](const auto& item) {
+            return item.second.segment && item.second.segment->GetRolRequester() == requester;
+        });
+        std::erase_if(m_rolLastPackets, [&](const auto& item) {
+            return item.second.transactionHeader.GetIniRcId() == requester.localId;
+        });
+        NotifyLifecycleStateChanged();
+    }
+}
+
 void UbTransportChannel::DoDispose()
 {
     NS_LOG_FUNCTION(this);
@@ -572,6 +625,10 @@ void UbTransportChannel::DoDispose()
     m_ackQ = queue<Ptr<Packet>>();
     m_cnpQ = queue<Ptr<Packet>>();
     m_wqeSegmentVector.clear();
+    m_pendingRolResults.clear();
+    m_rolLastPackets.clear();
+    m_rolRequesters.clear();
+    m_retiredWriteEnd.clear();
     m_inboundTaUnits.clear();
     m_inboundTpMsnReferences.clear();
     m_inboundTaSsnReferences.clear();
@@ -707,7 +764,8 @@ UbTransportChannel::BuildGbnPacketDescriptor(const NewDataSendContext& ctx,
     descriptor.payloadBytes = ctx.payloadBytes;
     descriptor.wireLengthBytes = ctx.wireLengthBytes;
     descriptor.remoteAddress = ctx.segment->GetRemoteAddress();
-    if (ctx.segment->GetType() == UbTransactionOpcode::WRITE_WITH_REMOTE_SYNC ||
+    if (ctx.segment->GetRolRequester() ||
+        ctx.segment->GetType() == UbTransactionOpcode::WRITE_WITH_REMOTE_SYNC ||
         ctx.segment->GetType() == UbTransactionOpcode::WRITE_WITH_ATOMIC_STORE_ADD ||
         ctx.segment->GetType() == UbTransactionOpcode::WRITE_WITH_REMOTE_SYNC_WITH_BE)
     {
@@ -744,9 +802,6 @@ void
 UbTransportChannel::NotifyDataPacketSent(const UbGbnPacketDescriptor& descriptor,
                                          Ptr<Packet> packet)
 {
-    m_congestionCtrl->OnSenderDataPacketSent(UbTpPsnSequence::ToWire(descriptor.logicalPsn),
-                                             descriptor.progressBytes);
-
     if (descriptor.firstPacket) {
         FirstPacketSendsNotify(m_nodeId, descriptor.taskId, m_tpn, m_dstTpn,
                                UbTpMsnSequence::ToWire(descriptor.tpMsn),
@@ -809,9 +864,17 @@ UbTransportChannel::SendNewDataPacket(const NewDataSendContext& ctx)
     UbGbnPacketDescriptor descriptor = BuildGbnPacketDescriptor(ctx, m_psnSndNxt);
     Ptr<Packet> packet = BuildRtpDataPacket(descriptor);
     descriptor.serializedSizeBytes = packet->GetSize();
+    const bool rolFinal = descriptor.lastPacket && ctx.segment->GetRolRequester() &&
+                          !ctx.segment->IsRolAbandoned();
+    if (rolFinal)
+    {
+        m_pendingRolResults.emplace(UbTpPsnSequence::ToWire(descriptor.logicalPsn), ctx.segment);
+    }
     if (IsRetransEnabled()) {
         m_retrans->OnNewDataPacketSent(descriptor);
     }
+    m_congestionCtrl->OnSenderOriginalDataPacketSent(descriptor.logicalPsn, descriptor.progressBytes,
+                                                    rolFinal);
     NotifyDataPacketSent(descriptor, packet);
     AdvanceNewDataSendState(ctx, packet);
     return packet;
@@ -825,6 +888,8 @@ UbTransportChannel::SendGbnRetransmission(const UbGbnPacketDescriptor& descripto
         return nullptr;
     }
     Ptr<Packet> packet = BuildRtpDataPacket(descriptor);
+    m_congestionCtrl->OnSenderDataPacketSent(UbTpPsnSequence::ToWire(descriptor.logicalPsn),
+                                            descriptor.progressBytes);
     NotifyDataPacketSent(descriptor, packet);
     m_retrans->StartTimerIfNeeded();
     return packet;
@@ -1174,6 +1239,8 @@ UbTransportChannel::TrackInboundTaPacket(const BufferedInboundPacket& packet)
         state.segment->SetTaMsn(logicalTpMsn);
         state.segment->SetTaSsn(logicalTaSsn);
         state.segment->SetOriginJettyNum(packet.taHeader.GetIniRcId());
+        if (packet.rolRequester)
+            state.segment->SetRolRequester(*packet.rolRequester);
         state.segment->SetRequestTassn(logicalTaSsn);
         state.segment->SetResolvedTpIdentity(m_lifecycleOwner);
         state.segment->SetTpMsn(logicalTpMsn);
@@ -1194,7 +1261,7 @@ UbTransportChannel::TrackInboundTaPacket(const BufferedInboundPacket& packet)
         }
         state.segment->SetTransactionFields(fields);
     }
-    if (packet.hasTransactionCorrelation)
+    if (!packet.rolRequester && packet.hasTransactionCorrelation)
     {
         NS_ABORT_MSG_IF(state.segment->HasTransactionCorrelation() &&
                             state.segment->GetTransactionCorrelation() !=
@@ -1506,6 +1573,8 @@ UbTransportChannel::ParseTransportResponsePacket(Ptr<Packet> packet,
         return false;
     }
 
+    if (packet->GetSize() < ctx.transportHeader.GetSerializedSize())
+        return false;
     ctx.packet = packet;
     packet->RemoveHeader(ctx.transportHeader);
     ctx.opcode = static_cast<TpOpcode>(ctx.transportHeader.GetTPOpcode());
@@ -1518,11 +1587,23 @@ UbTransportChannel::ParseTransportResponsePacket(Ptr<Packet> packet,
                    ctx.opcode == TpOpcode::TP_OPCODE_ACK_WITH_CETPH) &&
                   ctx.transportHeader.GetRspSt() == 3;
 
+    if (ctx.transportHeader.GetRspSt() == 5)
+    {
+        if ((ctx.opcode != TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH &&
+             ctx.opcode != TpOpcode::TP_OPCODE_ACK_WITH_CETPH) ||
+            packet->GetSize() != (ctx.hasCetph ? ctx.congestionHeader.GetSerializedSize() : 0))
+            return false;
+        if (ctx.hasCetph)
+            packet->RemoveHeader(ctx.congestionHeader);
+        return true;
+    }
     if (ctx.isCnp) {
         packet->RemoveHeader(ctx.cnpHeader);
         return true;
     }
 
+    if (ctx.transportHeader.GetRspSt() != 0 && !ctx.isTpnak)
+        return false;
     if (ctx.hasCetph) {
         packet->RemoveHeader(ctx.congestionHeader);
     }
@@ -1537,6 +1618,10 @@ UbTransportChannel::ParseTransportResponsePacket(Ptr<Packet> packet,
             return false;
         }
     }
+    if (packet->GetSize() == 0)
+        return true;
+    if (packet->GetSize() < ctx.ackTransactionHeader.GetSerializedSize())
+        return false;
     packet->RemoveHeader(ctx.ackTransactionHeader);
     return true;
 }
@@ -1623,13 +1708,6 @@ UbTransportChannel::HandleReceivedAckOrSack(const TransportResponseContext& ctx,
                                             uint64_t previousSndUna,
                                             UbRetransAckResult& ackResult)
 {
-    if (ctx.hasCetph && !ctx.hasSaetph) {
-        const uint64_t ackPsn =
-            UbTpPsnSequence::Unwrap(ctx.transportHeader.GetPsn(), m_psnSndUna);
-        m_congestionCtrl->OnSenderCongestionNotification(TpOpcode::TP_OPCODE_ACK_WITH_CETPH,
-                                                         UbTpPsnSequence::ToWire(ackPsn),
-                                                         ctx.congestionHeader);
-    }
     if (ctx.hasSaetph && m_pktTraceEnabled) {
         UbFlowTag flowTag;
         ctx.packet->PeekPacketTag(flowTag);
@@ -1719,13 +1797,13 @@ UbTransportChannel::CompleteAckedWqeSegments(const TransportResponseContext& ctx
             continue;
         }
 
-        if (ctx.transportHeader.GetLastPacket()) {
+        if (ctx.transportHeader.GetLastPacket() && !segment->GetRolRequester()) {
             LastPacketACKsNotify(m_nodeId, segment->GetTaskId(), m_tpn, m_dstTpn,
                                  ctx.transportHeader.GetTpMsn(),
                                  ctx.transportHeader.GetPsn(),
                                  m_sport);
         }
-        if (ShouldCompleteOnTpAck(segment)) {
+        if (ShouldCompleteOnTpAck(segment) || segment->IsRolAbandoned()) {
             auto ubTa = GetTransaction();
             if (!ubTa->ProcessWqeSegmentComplete(segment)) {
                 ++i;
@@ -1842,13 +1920,69 @@ void UbTransportChannel::RecvTpAck(Ptr<Packet> p)
         return;
     }
 
-    const uint64_t previousSndUna = m_psnSndUna;
-    UbRetransAckResult ackResult;
-    if (!HandleReceivedAckOrSack(ctx, previousSndUna, ackResult)) {
-        return;
+    const auto& header = ctx.transportHeader;
+    const bool executionResult = header.GetRspSt() == 5;
+    uint64_t ackPsn = UbTpPsnSequence::Unwrap(header.GetPsn(),
+                                              executionResult ? m_psnSndNxt : m_psnSndUna);
+    Ptr<UbWqeSegment> result;
+    if (executionResult)
+    {
+        if (header.GetSrcTpn() != m_dstTpn || header.GetDestTpn() != m_tpn ||
+            (header.GetRspInfo() != 1 && header.GetRspInfo() != 2))
+        {
+            return;
+        }
+        auto pending = m_pendingRolResults.find(header.GetPsn());
+        if (pending == m_pendingRolResults.end())
+        {
+            // A terminal WQE can still be owed congestion feedback from its final DATA.
+            if (ctx.hasCetph && ackPsn >= m_initialSendPsn &&
+                m_congestionCtrl->HasPendingRolFeedback(ackPsn))
+            {
+                m_congestionCtrl->OnSenderCumulativeFeedback(ackPsn, ctx.congestionHeader, true);
+                if (HasPendingTransmitWork())
+                {
+                    TriggerTransportTransmit();
+                }
+            }
+            return;
+        }
+        result = pending->second;
+        ackPsn = result->GetPsnStart() + result->GetPsnSize() - 1;
     }
 
-    FinalizeTransportAckProgress(ctx, previousSndUna);
+    // A bare receipt can advance sndUna before the first copy of the CETPH arrives.
+    if (ctx.hasCetph && !ctx.hasSaetph && ackPsn >= m_initialSendPsn)
+    {
+        m_congestionCtrl->OnSenderCumulativeFeedback(ackPsn, ctx.congestionHeader, executionResult);
+    }
+
+    if (result)
+    {
+        RetireRolSlice(result);
+        LastPacketACKsNotify(m_nodeId, result->GetTaskId(), m_tpn, m_dstTpn,
+                             UbTpMsnSequence::ToWire(result->GetTpMsn()),
+                             ctx.transportHeader.GetPsn(), m_sport);
+    }
+    const uint64_t previousSndUna = m_psnSndUna;
+    UbRetransAckResult ackResult;
+    if (!result || result->GetPsnStart() + result->GetPsnSize() > previousSndUna)
+    {
+        if (!HandleReceivedAckOrSack(ctx, previousSndUna, ackResult))
+            return;
+        FinalizeTransportAckProgress(ctx, previousSndUna);
+    }
+    if (result)
+    {
+        auto transaction = GetTransaction();
+        if (ctx.transportHeader.GetRspInfo() == 2)
+            transaction->ProcessWqeSegmentComplete(result);
+        else
+        {
+            transaction->FailRolWrite(result);
+        }
+        TryContinueJettyTransmission();
+    }
     NotifyLifecycleStateChanged();
 }
 
@@ -1972,7 +2106,16 @@ UbTransportChannel::ParseReceivedDataPacket(Ptr<Packet> packet,
     ctx.payloadBytes = packet->GetSize();
     ctx.resLenBytes = ctx.maExtHeader.GetLength();
     UbExplicitPayloadTag explicitPayloadTag;
-    if (packet->PeekPacketTag(explicitPayloadTag))
+    const auto requester = m_rolRequesters.find(ctx.transactionHeader.GetIniRcId());
+    if (!isResponse && transactionOpcode == UbTransactionOpcode::WRITE &&
+        requester != m_rolRequesters.end())
+    {
+        if (ctx.transportHeader.GetSrcTpn() != m_dstTpn || ctx.transportHeader.GetDestTpn() != m_tpn)
+            return false;
+        ctx.rolRequester = requester->second.identity;
+        ctx.explicitPayload = packet->Copy();
+    }
+    else if (packet->PeekPacketTag(explicitPayloadTag))
     {
         Ptr<Packet> explicitPayload = packet->Copy();
         explicitPayload->RemovePacketTag(explicitPayloadTag);
@@ -2021,21 +2164,30 @@ UbTransportChannel::BuildTransportResponsePacket(const ReceivedDataPacketContext
         correlationTag.SetIdentity(ctx.transactionCorrelation);
         responsePacket->AddPacketTag(correlationTag);
     }
-
-    UbAckTransactionHeader ackTaHeader;
-    ackTaHeader.SetUbTransactionOpcode(UbTransactionOpcode::TAACK);
-    ackTaHeader.SetIniTaSsn(ctx.transactionHeader.GetIniTaSsn());
-    ackTaHeader.SetIniRcId(ctx.transactionHeader.GetIniRcId());
-
     UbTransportHeader tpHeader = ctx.transportHeader;
     tpHeader.SetTPOpcode(response.opcode);
     tpHeader.SetRspSt(response.rspSt);
-    tpHeader.SetRspInfo(0);
+    tpHeader.SetRspInfo(response.rspInfo);
     tpHeader.SetPsn(UbTpPsnSequence::ToWire(response.psn));
     tpHeader.SetSrcTpn(m_tpn);
     tpHeader.SetDestTpn(m_dstTpn);
 
-    responsePacket->AddHeader(ackTaHeader);
+    if (response.rspSt == 5)
+    {
+        tpHeader.SetLastPacket(false);
+        tpHeader.SetAckRequest(false);
+        // Original messages start at zero and RTP drains each message in PSN order.
+        // The count received through this final packet includes the message itself.
+        tpHeader.SetTpMsn(UbTpMsnSequence::ToWire(uint64_t{ctx.transportHeader.GetTpMsn()} + 1));
+    }
+    else
+    {
+        UbAckTransactionHeader ackTaHeader;
+        ackTaHeader.SetUbTransactionOpcode(UbTransactionOpcode::TAACK);
+        ackTaHeader.SetIniTaSsn(ctx.transactionHeader.GetIniTaSsn());
+        ackTaHeader.SetIniRcId(ctx.transactionHeader.GetIniRcId());
+        responsePacket->AddHeader(ackTaHeader);
+    }
     if (response.selectiveAck) {
         NS_ASSERT_MSG(response.selectiveAckHeader.has_value(),
                       "Selective response requires SAETPH.");
@@ -2129,6 +2281,11 @@ UbTransportChannel::HandleRepeatedDataPacket(const ReceivedDataPacketContext& ct
         return true;
     }
 
+    // With the initial PSN still missing, a duplicate buffered packet cannot
+    // cumulatively acknowledge PSN zero. A SACK can still describe the gap.
+    if (!decision.selectiveAck && m_psnRecvNxt == 0)
+        return true;
+
     AckResponseContext response;
     response.opcode = decision.selectiveAck ? decision.responseOpcode
                                             : TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH;
@@ -2195,10 +2352,17 @@ UbTransportChannel::UpdateReceiveWindowAndCollectCompletedTa(
         .remoteTokenId = ctx.maExtHeader.GetTokenId(),
         .payloadBytes = ctx.payloadBytes,
         .taskId = flowTag.GetFlowId(),
+        .rolRequester = ctx.rolRequester,
         .hasTransactionCorrelation = ctx.hasTransactionCorrelation,
         .transactionCorrelation = ctx.transactionCorrelation,
         .explicitPayload = ctx.explicitPayload,
         .transactionFields = ctx.transactionFields};
+    if (ctx.transportHeader.GetLastPacket() && ctx.rolRequester)
+    {
+        auto& last = m_rolLastPackets.emplace(ctx.psn, ctx).first->second;
+        last.packet = nullptr;
+        last.explicitPayload = nullptr;
+    }
     if (outOfOrderPacket) {
         NS_LOG_DEBUG("Out-of-Order Packet,tpn:{" << m_tpn << "} psn:{"
                      << ctx.psn << "} expectedPsn:{" << m_psnRecvNxt << "}");
@@ -2223,8 +2387,18 @@ UbTransportChannel::UpdateReceiveWindowAndCollectCompletedTa(
             break;
         }
 
-        Ptr<UbWqeSegment> completedTaUnit = TrackInboundTaPacket(bufferedIt->second);
+        const auto& buffered = bufferedIt->second;
+        Ptr<UbWqeSegment> completedTaUnit;
+        const auto retired = m_retiredWriteEnd.find(buffered.taHeader.GetIniRcId());
+        const bool staleWrite = retired != m_retiredWriteEnd.end() && m_psnRecvNxt < retired->second &&
+            buffered.taHeader.GetUbTransactionOpcode() == static_cast<uint8_t>(UbTransactionOpcode::WRITE);
+        if (!staleWrite && (!buffered.rolRequester || IsLiveRolRequester(*buffered.rolRequester)))
+            completedTaUnit = TrackInboundTaPacket(buffered);
+        else
+            m_rolLastPackets.erase(m_psnRecvNxt);
         if (completedTaUnit != nullptr) {
+            if (completedTaUnit->GetRolRequester())
+                completedTaUnit->SetPsnStart(m_psnRecvNxt);
             completedTaUnits.push_back(completedTaUnit);
         }
         m_bufferedInboundPackets.erase(bufferedIt);
@@ -2239,6 +2413,9 @@ UbTransportChannel::UpdateReceiveWindowAndCollectCompletedTa(
         }
         uint32_t shiftCount = static_cast<uint32_t>(m_psnRecvNxt - oldRecvNxt);
         RightShiftBitset(shiftCount);
+        std::erase_if(m_retiredWriteEnd, [this](const auto& entry) {
+            return entry.second <= m_psnRecvNxt;
+        });
         psnStart = oldRecvNxt;
         psnEnd = m_psnRecvNxt;
     }
@@ -2278,6 +2455,100 @@ UbTransportChannel::BuildAckResponseFromDecision(
 }
 
 void
+UbTransportChannel::DeliverRolWrite(Ptr<UbWqeSegment> request)
+{
+    auto pending = m_rolLastPackets.find(request->GetPsnStart());
+    if (pending == m_rolLastPackets.end())
+        return;
+    const auto requester = *request->GetRolRequester();
+    if (!IsLiveRolRequester(requester))
+        return;
+    const uint64_t psn = pending->first;
+    auto& order = m_rolRequesters.at(requester.localId);
+    const bool ordered = request->GetOrderType() != OrderType::ORDER_NO;
+    const bool strong = request->GetOrderType() == OrderType::ORDER_STRONG;
+    if (ordered)
+    {
+        auto entry = order.ordered.try_emplace(psn).first;
+        if (strong && entry != order.ordered.begin())
+        {
+            entry->second = request;
+            return;
+        }
+    }
+    const bool blockedByFailure = strong && order.firstFailure < psn;
+    auto last = m_rolLastPackets.extract(pending);
+    auto sink = [self = Ptr<UbTransportChannel>(this), ctx = std::move(last.mapped()),
+                 requester, ordered](UbWorkExecutionResult result) {
+        auto current = self->m_rolRequesters.find(requester.localId);
+        if (current == self->m_rolRequesters.end() || current->second.identity != requester ||
+            result.outcome != UbWorkOutcome::COMPLETED ||
+            (result.protocolStatus != UbTransactionProtocolStatus::SUCCESS &&
+             result.protocolStatus != UbTransactionProtocolStatus::UNRECOVERABLE))
+            return;
+        const uint8_t info = result.protocolStatus == UbTransactionProtocolStatus::SUCCESS ? 2 : 1;
+        self->SendRolResult(ctx, info);
+        if (ordered)
+            self->FinishRolOrder(requester.localId, ctx.psn, info == 1);
+    };
+    if (blockedByFailure)
+    {
+        UbWorkExecutionResult result;
+        result.protocolStatus = UbTransactionProtocolStatus::UNRECOVERABLE;
+        sink(result);
+        return;
+    }
+    GetTransaction()->HandleInboundTaUnit(m_tpn, request, UbTargetCompletion(sink));
+}
+
+void
+UbTransportChannel::SendRolResult(const ReceivedDataPacketContext& last, uint8_t info)
+{
+    AckResponseContext result;
+    result.psn = last.psn;
+    result.rspSt = 5;
+    result.rspInfo = info;
+    if (last.rolCongestion)
+    {
+        result.opcode = TpOpcode::TP_OPCODE_ACK_WITH_CETPH;
+        result.congestionHeader = last.rolCongestion;
+    }
+    EnqueueTransportResponse(BuildTransportResponsePacket(last, result), "ack", last.psn);
+}
+
+void
+UbTransportChannel::RetireRolSlice(Ptr<UbWqeSegment> segment)
+{
+    const uint64_t lastPsn = segment->GetPsnStart() + segment->GetPsnSize() - 1;
+    const auto pending = m_pendingRolResults.find(UbTpPsnSequence::ToWire(lastPsn));
+    if (pending == m_pendingRolResults.end() || pending->second != segment)
+    {
+        return;
+    }
+    m_pendingRolResults.erase(pending);
+    if (!m_ownerControllerDisposing && HasPendingTransmitWork())
+    {
+        TriggerTransportTransmit();
+    }
+}
+
+void
+UbTransportChannel::FinishRolOrder(uint32_t rcid, uint64_t psn, bool failed)
+{
+    auto& state = m_rolRequesters.at(rcid);
+    state.ordered.erase(psn);
+    if (failed)
+        state.firstFailure = std::min(state.firstFailure, psn);
+    if (!state.ordered.empty())
+    {
+        auto waiting = std::move(state.ordered.begin()->second);
+        if (waiting)
+            Simulator::ScheduleNow(&UbTransportChannel::DeliverRolWrite,
+                                   Ptr<UbTransportChannel>(this), waiting);
+    }
+}
+
+void
 UbTransportChannel::CompleteInboundTaUnits(
     const std::vector<Ptr<UbWqeSegment>>& completedTaUnits)
 {
@@ -2285,7 +2556,10 @@ UbTransportChannel::CompleteInboundTaUnits(
         if (completedTaUnit == nullptr) {
             continue;
         }
-        GetTransaction()->HandleInboundTaUnit(m_tpn, completedTaUnit);
+        if (completedTaUnit->GetRolRequester())
+            DeliverRolWrite(completedTaUnit);
+        else
+            GetTransaction()->HandleInboundTaUnit(m_tpn, completedTaUnit);
         WqeSegmentCompletesNotify(m_nodeId,
                                   completedTaUnit->GetTaskId(),
                                   UbTaSsnSequence::ToWire(completedTaUnit->GetTaSsn()));
@@ -2328,13 +2602,13 @@ void UbTransportChannel::RecvDataPacket(Ptr<Packet> p)
     }
     AckResponseContext response;
     const UbRetransReceiveDecision ackDecision = BuildCurrentAckDecision();
-    if (!BuildAckResponseFromDecision(ackDecision, psnStart, psnEnd, response)) {
-        return;
+    if (BuildAckResponseFromDecision(ackDecision, psnStart, psnEnd, response))
+    {
+        auto last = m_rolLastPackets.find(response.psn);
+        if (!response.selectiveAck && last != m_rolLastPackets.end())
+            last->second.rolCongestion = response.congestionHeader;
+        EnqueueTransportResponse(BuildTransportResponsePacket(ctx, response), "ack", response.psn);
     }
-
-    NS_LOG_DEBUG("RecvDataPacket ready to send ack psn: " << response.psn << " node: " << m_src);
-    Ptr<Packet> responsePacket = BuildTransportResponsePacket(ctx, response);
-    EnqueueTransportResponse(responsePacket, "ack", response.psn);
     CompleteInboundTaUnits(completedTaUnits);
 }
 
@@ -2389,7 +2663,13 @@ UbTransportChannel::CanAdmitWqeSegment(Ptr<const UbWqeSegment> segment) const
 bool
 UbTransportChannel::CanContinueAcceptedWqeSegment(Ptr<const UbWqeSegment> segment) const
 {
-    return segment != nullptr && !IsWqeSegmentLimited() && CanScheduleAnotherSegment();
+    if (!segment || IsWqeSegmentLimited() || !CanScheduleAnotherSegment())
+        return false;
+    if (!segment->GetRolRequester())
+        return true;
+    const auto reserved = std::count_if(m_wqeSegmentVector.begin(), m_wqeSegmentVector.end(),
+        [](const auto& admitted) { return admitted->GetRolRequester() && !admitted->IsSentCompleted(); });
+    return m_pendingRolResults.size() + reserved < m_maxQueueSize;
 }
 
 UbWqeSegmentTerminalDisposition
@@ -2407,6 +2687,13 @@ UbTransportChannel::TryCancelUnsentWqeSegment(
                         segment->GetTransactionCorrelation() != expectedCorrelation,
                     "Admitted segment cancellation references the wrong Transaction generation");
 
+    if (segment->GetRolRequester())
+    {
+        segment->MarkRolAbandoned();
+        if (segment->IsSentCompleted())
+            RetireRolSlice(segment);
+    }
+
     const auto retained = std::find(m_wqeSegmentVector.begin(),
                                     m_wqeSegmentVector.end(),
                                     segment);
@@ -2418,6 +2705,11 @@ UbTransportChannel::TryCancelUnsentWqeSegment(
         return UbWqeSegmentTerminalDisposition::TRANSPORT_CLEANED;
     }
 
+    // A terminated WQE may still owe original DATA until a cumulative ACK closes the gap.
+    if (segment->GetRolRequester() && segment->HasStartedSending() && IsRetransEnabled())
+        return UbWqeSegmentTerminalDisposition::RETAINED;
+    if (segment->GetRolRequester() && segment->IsSentCompleted())
+        return ForceRemoveRetainedWqeSegment(segment, expectedCorrelation, expectedTpIdentity);
     if (segment->HasStartedSending() || m_psnSndNxt > segment->GetPsnStart())
     {
         if (IsRetransEnabled()) {
@@ -2537,13 +2829,12 @@ UbTransportChannel::IsWqeSegmentLimited() const
     return false;
 }
 
-// 相当于发送窗口，应该与拥塞窗口取小值。目前尚未使用。
 bool UbTransportChannel::IsInflightLimited() const
 {
-    if (m_psnSndNxt - m_psnSndUna >= m_maxInflightPacketSize) {
-        return true;
-    }
-    return false;
+    // New DATA observes the configured per-TP window until cumulative transport ACK.
+    // At wraparound, a PSN still identifying an outstanding execution result cannot be reused.
+    return m_psnSndNxt - m_psnSndUna >= m_maxInflightPacketSize ||
+           m_pendingRolResults.contains(UbTpPsnSequence::ToWire(m_psnSndNxt));
 }
 
 /**
@@ -2617,10 +2908,33 @@ bool UbTransportChannel::IsEmpty()
     return !HasPendingTransmitWork();
 }
 
+UbRtpSequenceState
+UbTransportChannel::GetSequenceState() const
+{
+    auto received = m_inboundTpMsnReferences.find(m_dstTpn);
+    return {m_psnSndNxt, m_psnRecvNxt, m_tpMsnCnt,
+            received == m_inboundTpMsnReferences.end() ? 0 : received->second};
+}
+
+void
+UbTransportChannel::ResumeSequenceState(const UbRtpSequenceState& state)
+{
+    m_psnSndUna = m_psnSndNxt = m_tpPsnCnt = state.sendPsn;
+    m_initialSendPsn = state.sendPsn;
+    m_tpMsnCnt = state.sendMsn;
+    m_psnRecvNxt = state.receivePsn;
+    m_hasReceivedAnyPsn = state.receivePsn != 0;
+    m_maxRcvPsn = m_hasReceivedAnyPsn ? state.receivePsn - 1 : 0;
+    m_recvPsnWindow.Reset(m_psnRecvNxt);
+    m_inboundTpMsnReferences[m_dstTpn] = state.receiveMsn;
+}
+
 bool
 UbTransportChannel::IsSafeForExplicitDestroy() const
 {
-    return m_ackQ.empty() && m_cnpQ.empty() && m_wqeSegmentVector.empty() &&
+    return m_rolRequesters.empty() && m_retiredWriteEnd.empty() &&
+           m_pendingRolResults.empty() && m_rolLastPackets.empty() &&
+           m_ackQ.empty() && m_cnpQ.empty() && m_wqeSegmentVector.empty() &&
            m_remoteRequest.empty() && m_inboundTaUnits.empty() &&
            m_bufferedInboundPackets.empty() && m_psnSndUna == m_psnSndNxt &&
            (m_retrans == nullptr || !m_retrans->HasTimerRunning());
@@ -2633,8 +2947,9 @@ UbTransportChannel::GetQuiescenceSnapshot() const
     snapshot.pendingAckPackets = m_ackQ.size();
     snapshot.pendingCnpPackets = m_cnpQ.size();
     snapshot.pendingWqeSegments = m_wqeSegmentVector.size();
-    snapshot.pendingRemoteRequests = m_remoteRequest.size();
-    snapshot.pendingInboundTaUnits = m_inboundTaUnits.size();
+    snapshot.pendingRemoteRequests = m_remoteRequest.size() + m_pendingRolResults.size();
+    snapshot.pendingInboundTaUnits = m_inboundTaUnits.size() + m_rolLastPackets.size() +
+                                     m_rolRequesters.size() + m_retiredWriteEnd.size();
     snapshot.bufferedInboundPackets = m_bufferedInboundPackets.size();
     snapshot.hasUnacknowledgedPsn = m_psnSndUna != m_psnSndNxt;
     snapshot.retransmissionTimerRunning = m_retrans != nullptr && m_retrans->HasTimerRunning();
@@ -2666,6 +2981,10 @@ UbTransportChannel::FreezeNewWork()
 void
 UbTransportChannel::PrepareForExplicitDestroy()
 {
+    m_rolRequesters.clear();
+    m_retiredWriteEnd.clear();
+    m_rolLastPackets.clear();
+    m_pendingRolResults.clear();
     m_lifecycleStateChangedCallback = {};
 }
 

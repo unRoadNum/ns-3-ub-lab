@@ -4,6 +4,7 @@
 
 #include "ns3/event-id.h"
 #include "ns3/node.h"
+#include <optional>
 #include <unordered_map>
 #include "ns3/ub-sliding-bitmap-window.h"
 #include "ub-transport.h"
@@ -43,6 +44,9 @@ namespace ns3 {
         CTP_NOT_PREPARED = 12,
         INVALID_CTP_WINDOW = 13,
         CTP_SEQUENCE_EXHAUSTED = 14,
+        ROL_REQUIRES_WRITE,
+        ROL_ORDER_REQUIRES_SINGLE_TP,
+        CTP_ORDER_REQUIRES_PER_FLOW,
     };
 
     struct UbWqeSubmissionResult
@@ -57,6 +61,7 @@ namespace ns3 {
         uint32_t jettyNum{0};
         uint32_t wqeId{0};
         UbWorkOutcome outcome{UbWorkOutcome::COMPLETED};
+        UbWqeFailureReason reason{UbWqeFailureReason::NONE};
     };
 
     struct UbJettyStorageSnapshot
@@ -87,10 +92,12 @@ namespace ns3 {
         void CreateJetty(uint32_t src,
                          uint32_t dest,
                          uint32_t jettyNum,
-                         UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE);
+                         UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE,
+                         std::optional<TransactionServiceMode> mode = std::nullopt);
         void CreateJetty(uint32_t src,
                          uint32_t jettyNum,
-                         UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE);
+                         UbJettyLifetime lifetime = UbJettyLifetime::REUSABLE,
+                         std::optional<TransactionServiceMode> mode = std::nullopt);
 
         void Init(uint32_t nodeId);
         void BindTransaction(Ptr<UbTransaction> transaction);
@@ -165,6 +172,7 @@ namespace ns3 {
                                uint32_t jettyNum,
                                const UbTransactionResolved& resolved);
         Ptr<UbTransaction> GetTransaction();
+        TransactionServiceMode m_defaultServiceMode{TransactionServiceMode::ROI};
         Ptr<UbLdstApi> m_ldstApi;
         uint32_t m_nodeId;
         Ptr<UbTransaction> m_transaction;

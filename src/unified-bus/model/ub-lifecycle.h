@@ -66,6 +66,9 @@ enum class UbLifecycleControlOperation : uint8_t
     CONNECTION_DESTROY_RESULT = 9,
     CONNECTION_DESTROY_NOTICE = 10,
     CONNECTION_FREEZE_NOTICE = 11,
+    ROL_BIND,
+    ROL_BIND_RESULT,
+    ROL_UNBIND,
 };
 
 struct UbLifecycleResourceIdentity
@@ -108,6 +111,8 @@ struct UbLifecycleControlRecord
     uint32_t tpn{0};
     uint64_t requestId{0};
     uint64_t value{0};
+    uint64_t rolBindingId{0}; // Distinguishes repeated bindings to the same live endpoint.
+    uint32_t requesterBoundaryPsn{0}; // First unsent wire PSN at Jetty bind/unbind.
 };
 
 struct UbParallelLifecycleSnapshot

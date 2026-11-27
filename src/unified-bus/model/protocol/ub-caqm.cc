@@ -215,25 +215,42 @@ void UbHostCaqm::OnSenderPrepareIpBasedNetworkHeader(UbIpBasedNetworkHeader& net
     }
 }
 
-// 发送端发包，更新数据
-void UbHostCaqm::OnSenderDataPacketSent(uint32_t psn, uint32_t size)
+void
+UbHostCaqm::OnSenderOriginalDataPacketSent(uint64_t psn, uint32_t size, bool rolFinal)
 {
-    if (m_congestionCtrlEnabled) {
-        // 记录包号对应的发送时间
-        m_psnSendTimeMap[psn] = Simulator::Now();
-        m_dataByteSent += size;
-        m_inFlight += size;
-        NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
-                      << "[Debug]"
-                      << "[" << __FUNCTION__ << "]"
-                      << " Send pkt. Local:" << m_src
-                      << " Send to:" << m_dst
-                      << " Tpn:" << m_tpn
-                      << " Psn:" << psn
-                      << " Size:" << size
-                      << " Send byte:" << m_dataByteSent
-                      << " Inflight:" << m_inFlight);
+    if (m_congestionCtrlEnabled)
+    {
+        const auto wirePsn = UbModuloSequence<24>::ToWire(psn);
+        m_sentPackets[wirePsn] = {Simulator::Now(), psn, rolFinal};
+        AccountSentBytes(wirePsn, size);
     }
+}
+
+void
+UbHostCaqm::OnSenderDataPacketSent(uint32_t psn, uint32_t size)
+{
+    if (m_congestionCtrlEnabled)
+    {
+        m_sentPackets[psn].time = Simulator::Now();
+        AccountSentBytes(psn, size);
+    }
+}
+
+void
+UbHostCaqm::AccountSentBytes(uint32_t psn, uint32_t size)
+{
+    m_dataByteSent += size;
+    m_inFlight += size;
+    NS_LOG_DEBUG("[" << GetTypeId().GetName() << "]"
+                  << "[Debug]"
+                  << "[" << __FUNCTION__ << "]"
+                  << " Send pkt. Local:" << m_src
+                  << " Send to:" << m_dst
+                  << " Tpn:" << m_tpn
+                  << " Psn:" << psn
+                  << " Size:" << size
+                  << " Send byte:" << m_dataByteSent
+                  << " Inflight:" << m_inFlight);
 }
 
 // 接收端接到数据包后记录数据
@@ -326,9 +343,13 @@ UbCongestionExtTph UbHostCaqm::OnReceiverPrepareAckCongestionHeader(uint64_t psn
 void
 UbHostCaqm::ApplySenderCetphFeedback(uint32_t psn, const UbCongestionExtTph& header)
 {
-    const auto sentIt = m_psnSendTimeMap.find(psn);
-    if (sentIt != m_psnSendTimeMap.end()) {
-        UpdateRttEstimate(Simulator::Now() - sentIt->second);
+    const auto sentIt = m_sentPackets.find(psn);
+    if (sentIt != m_sentPackets.end()) {
+        if (sentIt->second.originalPsn)
+        {
+            m_highestFeedbackPsn = std::max(m_highestFeedbackPsn, *sentIt->second.originalPsn);
+        }
+        UpdateRttEstimate(Simulator::Now() - sentIt->second.time);
     }
 
     uint32_t sequence = header.GetAckSequence();
@@ -421,6 +442,49 @@ UbHostCaqm::ApplySenderCetphFeedback(uint32_t psn, const UbCongestionExtTph& hea
     }
 }
 
+bool
+UbHostCaqm::HasPendingRolFeedback(uint64_t psn) const
+{
+    auto sent = m_sentPackets.find(UbModuloSequence<24>::ToWire(psn));
+    return sent != m_sentPackets.end() && sent->second.rolFinal &&
+           sent->second.originalPsn == psn && !sent->second.usedRolFeedback;
+}
+
+void
+UbHostCaqm::OnSenderCumulativeFeedback(uint64_t psn, UbCongestionExtTph header, bool executionResult)
+{
+    if (!m_congestionCtrlEnabled)
+        return;
+
+    // The receipt and execution result for a ROL final PSN carry the same sample.
+    const auto wirePsn = UbModuloSequence<24>::ToWire(psn);
+    auto sent = m_sentPackets.find(wirePsn);
+    const bool rolFinal = executionResult ||
+                          (sent != m_sentPackets.end() && sent->second.rolFinal &&
+                           sent->second.originalPsn == psn);
+    if (sent != m_sentPackets.end())
+    {
+        if (sent->second.usedRolFeedback)
+            return;
+        sent->second.usedRolFeedback = rolFinal;
+    }
+
+    // Later feedback may already cover a delayed ROL result by more than half
+    // the byte-counter range. Use the original logical PSNs to preserve its marks
+    // without rewinding byte credit across a counter wrap.
+    if (psn < m_rolCreditEnd || (rolFinal && psn < m_highestFeedbackPsn) ||
+        (rolFinal && UbModuloSequence<31>::Unwrap(header.GetAckSequence(), m_lastSequence) <
+                         m_lastSequence))
+    {
+        header.SetAckSequence(m_lastSequence);
+    }
+    if (rolFinal)
+    {
+        m_rolCreditEnd = std::max(m_rolCreditEnd, psn + 1);
+    }
+    ApplySenderCetphFeedback(wirePsn, header);
+}
+
 // 发送端收到ack，调整窗口、速率等数据
 void UbHostCaqm::OnSenderCongestionNotification(TpOpcode opcode,
                                                 uint32_t psn,
@@ -491,7 +555,7 @@ void UbHostCaqm::DoDispose()
     m_recvdPsnHintMap.clear();
     m_recvdPsnCMap.clear();
     m_recvdPsnIMap.clear();
-    m_psnSendTimeMap.clear();
+    m_sentPackets.clear();
     Object::DoDispose();
 }
 

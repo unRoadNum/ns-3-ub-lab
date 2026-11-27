@@ -449,9 +449,7 @@ ValidateTrafficCsvHeader(const std::vector<std::string>& header)
                                                   "delay",
                                                   "phaseId",
                                                   "dependOnPhases"};
-    NS_ABORT_MSG_IF(
-        header.size() != 9 && header.size() != 11 && header.size() != 13,
-        "traffic.csv header requires 9 base fields with optional port and atomic pairs");
+    NS_ABORT_MSG_IF(header.size() < base.size(), "traffic.csv header requires 9 base fields");
     NS_ABORT_MSG_IF(!std::equal(base.begin(), base.end(), header.begin()),
                     "traffic.csv base field names/order must match taskId through dependOnPhases");
     TrafficCsvOptionalFields fields;
@@ -469,7 +467,8 @@ ValidateTrafficCsvHeader(const std::vector<std::string>& header)
     }
     NS_ABORT_MSG_IF(next != header.size(),
                     "traffic.csv optional groups must be srcPortId,dstPortId then "
-                    "atomicSubOperation,requestPayloadBytes; Entity columns are not supported");
+                    "atomicSubOperation,requestPayloadBytes; "
+                    "Entity columns are not supported");
     return fields;
 }
 

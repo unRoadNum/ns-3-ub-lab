@@ -6,7 +6,6 @@
 #include <map>
 #include <optional>
 #include <queue>
-#include <deque>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,6 +23,7 @@
 #include "ns3/ub-lifecycle.h"
 namespace ns3 {
 
+struct UbRtpSequenceState;
 class UbFunction;
 class UbTransaction;
 class UbController;
@@ -143,6 +143,8 @@ public:
     bool IsEmpty() override;
     bool IsLimited() override;
     bool IsSafeForExplicitDestroy() const;
+    UbRtpSequenceState GetSequenceState() const;
+    void ResumeSequenceState(const UbRtpSequenceState& sequence);
     UbTransportQuiescenceSnapshot GetQuiescenceSnapshot() const;
     void FreezeNewWork();
     void PrepareForExplicitDestroy();
@@ -200,6 +202,8 @@ public:
         std::optional<UbAckTransactionHeader> ackTransactionHeader;
         UbMAExtTah maExtHeader;
         UbFlowTag flowTag;
+        std::optional<UbCongestionExtTph> rolCongestion;
+        std::optional<UbLifecycleResourceIdentity> rolRequester;
         bool hasTransactionCorrelation{false};
         UbTransactionCorrelationIdentity transactionCorrelation;
         uint64_t psn{0};
@@ -239,6 +243,17 @@ public:
     * @return True if queue is at maximum capacity
     */
     bool IsWqeSegmentLimited() const;
+    size_t GetRolOutstandingCount() const { return m_pendingRolResults.size(); }
+    bool IsLiveRolRequester(const UbLifecycleResourceIdentity& identity) const
+    {
+        auto it = m_rolRequesters.find(identity.localId);
+        return it != m_rolRequesters.end() && it->second.identity == identity;
+    }
+    bool HasRolRequester(uint32_t rcid) const { return m_rolRequesters.contains(rcid); }
+    bool BindRolRequester(const UbLifecycleResourceIdentity& requester, uint64_t sourceGeneration,
+                          uint32_t firstPsn, uint64_t bindingId = 0);
+    void UnbindRolRequester(const UbLifecycleResourceIdentity& requester, uint32_t endPsn,
+                            uint64_t bindingId = 0);
 
     void SetTpFullStatus(bool status) { m_tpFullFlag = status; }
     /**
@@ -561,6 +576,7 @@ private:
         uint32_t remoteTokenId{0};
         uint32_t payloadBytes{0};
         uint32_t taskId{0};
+        std::optional<UbLifecycleResourceIdentity> rolRequester;
         bool hasTransactionCorrelation{false};
         UbTransactionCorrelationIdentity transactionCorrelation;
         Ptr<const Packet> explicitPayload;
@@ -571,6 +587,7 @@ private:
     {
         TpOpcode opcode{TpOpcode::TP_OPCODE_ACK_WITHOUT_CETPH};
         uint8_t rspSt{0};
+        uint8_t rspInfo{0};
         uint64_t psn{0};
         bool selectiveAck{false};
         std::optional<UbSelectiveAckExtTph> selectiveAckHeader;
@@ -601,6 +618,28 @@ private:
         uint32_t totalProgressBytes{0};
     };
 
+    struct RolRequester
+    {
+        UbLifecycleResourceIdentity identity;
+        uint64_t sourceGeneration{0};
+        uint64_t bindingId{0};
+        uint64_t firstFailure{UINT64_MAX};
+        std::map<uint64_t, Ptr<UbWqeSegment>> ordered; // waiting SO, or null while executing
+    };
+    std::map<uint32_t, RolRequester> m_rolRequesters;
+    // A closed requester's originals may still be in flight on a shared TP.
+    std::map<uint32_t, uint64_t> m_retiredWriteEnd;
+    void FenceRetiredWrites(uint32_t rcid, uint32_t wirePsn);
+    void FinishRolOrder(uint32_t rcid, uint64_t psn, bool failed);
+    // Feedback from before a safely detached endpoint belongs to its previous CC instance.
+    uint64_t m_initialSendPsn{0};
+    uint64_t m_rolPeerGeneration{0};
+    // An execution result carries only the final DATA's 24-bit PSN.
+    std::map<uint32_t, Ptr<UbWqeSegment>> m_pendingRolResults;
+    void RetireRolSlice(Ptr<UbWqeSegment> segment);
+    void SendRolResult(const ReceivedDataPacketContext& last, uint8_t info);
+    std::map<uint64_t, ReceivedDataPacketContext> m_rolLastPackets;
+    void DeliverRolWrite(Ptr<UbWqeSegment> request);
     void DoDispose() override;
 
     bool IsRetransEnabled() const;

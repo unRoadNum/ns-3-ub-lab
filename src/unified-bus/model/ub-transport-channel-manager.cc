@@ -133,6 +133,11 @@ UbTransportChannelManager::CreateTp(uint32_t src,
 
     const Ipv4Address sip = NodeIdToIp(src, sport);
     const Ipv4Address dip = NodeIdToIp(dest, dport);
+    auto connections = m_controller->GetTpConnManager();
+    Connection view;
+    if (connections->ResolveInboundConnection(src, dstTpn, srcTpn, dip, sip, priority, view) ==
+        TpConnectionManager::InboundConnectionState::RETIRED_EXACT)
+        return false;
     Ptr<UbTransportChannel> tp = CreateObject<UbTransportChannel>();
     tp->SetUbTransport(currentNode->GetId(),
                        src,
@@ -146,6 +151,7 @@ UbTransportChannelManager::CreateTp(uint32_t src,
                        sip,
                        dip,
                        congestionCtrl);
+    connections->ResumeEndpointSequence(tp);
     if (drainOnly)
     {
         tp->FreezeNewWork();
@@ -609,6 +615,8 @@ UbTransportChannelManager::FinalizeDestroy(uint32_t tpn, bool force)
     Ptr<UbTransportChannel> tp = it->second.channel;
     const UbLifecycleResourceIdentity identity = tp->GetLifecycleOwner();
     std::vector<UbDestroyCallback> callbacks = std::move(it->second.callbacks);
+    if (!force)
+        m_controller->GetTpConnManager()->SaveEndpointSequence(tp);
     tp->PrepareForExplicitDestroy();
     Ptr<UbLifecycleCoordinator> coordinator =
         UbLifecycleCoordinator::GetOrCreate(m_controller->GetObject<Node>());

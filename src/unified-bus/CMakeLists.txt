@@ -132,6 +132,7 @@ build_lib(
     test/ub-test.cc
     test/ub-transaction-rules-test.cc
     test/ub-transaction-header-extension-test.cc
+    test/ub-rol-write-test.cc
     test/ub-target-execution-test.cc
     test/ub-ldst-cfg-test.cc
     test/ub-link-fault-input-test.cc

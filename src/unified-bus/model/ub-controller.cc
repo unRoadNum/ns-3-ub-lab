@@ -260,6 +260,10 @@ UbController::FinalizeRtpTpGroupMemberRemoval(Ptr<UbTransportGroup> group, uint3
                         membership->second != group->GetLifecycleIdentity().localId,
                     "TPG member reverse index is stale");
     m_rtpTpGroupByTpn.erase(membership);
+    if (m_transaction != nullptr)
+    {
+        m_transaction->RetireRolGroupMember(group->GetLifecycleIdentity(), removed.tpIdentity);
+    }
     if (m_transportChannelManager != nullptr)
     {
         m_transportChannelManager->NotifyStateChanged(removed.tpn);
@@ -328,6 +332,12 @@ UbController::AddRtpTpGroupMember(
         throw;
     }
 
+    if (m_transaction != nullptr && !m_transaction->BindRolGroupMember(groupIdentity, transport))
+    {
+        const auto index = group->FindMemberIndex(tpIdentity);
+        FinalizeRtpTpGroupMemberRemoval(group, static_cast<uint32_t>(index));
+        return UbTpgMemberMutationStatus::REJECTED;
+    }
     if (group->HasPendingLastMemberRemoval())
     {
         const int32_t oldIndex =

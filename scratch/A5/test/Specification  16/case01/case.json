@@ -1,0 +1,83 @@
+{
+  "status": "ready",
+  "specification": 16,
+  "case": "case01",
+  "operator": "hcom_allGather_AicpuKernel",
+  "data_tier": "",
+  "reference_workbook": "通信与通算建模需求.xlsx",
+  "reference_cells": {
+    "group_total": "D7",
+    "per_npu": "D8",
+    "dp": "D14"
+  },
+  "npu_count": 32,
+  "domain_source": "DP",
+  "domain_size": 4,
+  "domain_count": 8,
+  "workbook_operator_domain": null,
+  "rank_groups": [
+    [
+      0,
+      8,
+      16,
+      24
+    ],
+    [
+      1,
+      9,
+      17,
+      25
+    ],
+    [
+      2,
+      10,
+      18,
+      26
+    ],
+    [
+      3,
+      11,
+      19,
+      27
+    ],
+    [
+      4,
+      12,
+      20,
+      28
+    ],
+    [
+      5,
+      13,
+      21,
+      29
+    ],
+    [
+      6,
+      14,
+      22,
+      30
+    ],
+    [
+      7,
+      15,
+      23,
+      31
+    ]
+  ],
+  "workbook_group_total_bytes": "1387266048",
+  "workbook_per_npu_bytes": "346816512.00",
+  "workbook_total_to_per_npu_ratio": "4",
+  "workbook_payload_components_per_npu_bytes": [],
+  "algorithm": "ring",
+  "traffic_collective": "allgather",
+  "traffic_phases_per_domain": 3,
+  "traffic_tasks": 96,
+  "traffic_send_min_bytes_per_npu": 346816512,
+  "traffic_send_max_bytes_per_npu": 346816512,
+  "traffic_group_send_bytes": 1387266048,
+  "traffic_job_send_bytes": 11098128384,
+  "traffic_placement": "interleaved",
+  "domains_start_together": true,
+  "workload_kind": "network simulation baseline"
+}

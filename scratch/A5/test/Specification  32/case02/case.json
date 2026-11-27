@@ -1,0 +1,61 @@
+{
+  "status": "traffic_deferred",
+  "specification": 32,
+  "case": "case02",
+  "operator": "ReduceScatter",
+  "data_tier": "Dense/Shared 档位 2",
+  "reference_workbook": "通信与通算建模需求.xlsx",
+  "reference_cells": {
+    "group_total": "T7",
+    "per_npu": "T8",
+    "dp": "T14"
+  },
+  "npu_count": 32,
+  "domain_source": "topology",
+  "domain_size": 32,
+  "domain_count": 1,
+  "workbook_operator_domain": [
+    "TP",
+    8
+  ],
+  "rank_groups": [
+    [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ]
+  ],
+  "workbook_group_total_bytes": "411041792",
+  "workbook_per_npu_bytes": "51380224",
+  "workbook_total_to_per_npu_ratio": "8",
+  "workbook_payload_components_per_npu_bytes": []
+}

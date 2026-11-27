@@ -133,6 +133,12 @@ These choices create different merged sequences. A candidate-set-global cursor m
 from many inports, flows, and destinations. A per-flow cursor isolates flows but can align every
 flow to the same initial phase. Neither scope is universally better.
 
+In this per-packet selector, traffic classes that use the same candidate set advance the same
+cursor. Each eligible packet consumes a selection event regardless of its byte size. For
+example, an 8 B control packet can shift the path assigned to later DATA even when control
+traffic is negligible in byte share. This changes path and timing, not the count-balance
+invariant; see `component-removal-not-a-bound.md` for the baseline consequence.
+
 Initial phase is a separate property from state scope. It may be zero, deterministic from topology
 identity, hash-derived, random, or persisted from previous work. Never infer initialization from the
 name `round robin`.
@@ -226,6 +232,10 @@ Useful metrics include:
 
 A strong controlled comparison keeps workload, topology, candidate sets, timing, flow control, and
 random seed fixed, then changes only the selection policy or cursor scope.
+
+Keeping the seed fixed is appropriate for mechanism diagnosis. A ranking or policy recommendation
+needs paired seeds across perturbations; a single fixed-seed comparison can be one schedule. See
+`schedule-sampling-ordering-claims.md`.
 
 ## Design And Mitigation Space
 
@@ -329,6 +339,8 @@ Safe:
 - Count fairness and work fairness are different invariants.
 - Periodic heterogeneous work can alias with a deterministic cyclic selector.
 - Cursor scope and initial phase are part of policy semantics.
+- When packet classes share a cursor, a small control packet can change the path assigned to
+  later DATA.
 - A later per-partition scheduler cannot normally repair an earlier cross-partition imbalance.
 - Progress traces may omit real work and should not be treated as complete assignment traces.
 - Short-window service demand can explain tail latency that full-run averages hide.
@@ -340,6 +352,7 @@ Unsafe:
 - Equal assignment counts imply equal utilization or latency.
 - Two RR stages are coupled because both are round robin.
 - A missing completion-trace record proves the work item did not traverse the system.
+- A fixed-seed selector comparison establishes a policy ranking.
 - One OpenUSim case proves hardware behavior or a universal routing-policy ranking.
 
 ## Authority And Scope

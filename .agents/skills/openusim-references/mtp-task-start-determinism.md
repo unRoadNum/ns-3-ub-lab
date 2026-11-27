@@ -1,9 +1,9 @@
 # MTP task start determinism
 
 <reference-hint>
-<use-when>Use this reference when comparing single-thread and MTP OpenUSim runs, especially for synchronized traffic DAGs or collective communication workloads.</use-when>
+<use-when>Use this reference when comparing single-thread and MTP runs, or when timing offsets are used as schedule perturbations for synchronized workloads.</use-when>
 <focus>How same-timestamp task release and later traffic convergence across parallel partitions can make MTP output differ from single-thread output, how deterministic timing-offset workarounds behave, and where they stop.</focus>
-<keywords>MTP, initial task offset, link delay offset, same timestamp, collective communication, canonical output, seed, reproducibility</keywords>
+<keywords>MTP, initial task offset, link delay offset, same timestamp, collective communication, canonical output, seed, reproducibility, timing offset as perturbation, per-flow jitter, seed distribution</keywords>
 </reference-hint>
 
 MTP is a parallel runtime, not a promise that every same-timestamp event will follow the single-thread scheduler's internal order. The runtime preserves causal ordering and deterministic task completion ordering. Those rules remove the known races covered by this regression. A workload with synchronized initial tasks can still expose different valid orderings, and events processed in parallel can later reach the same destination at one timestamp.
@@ -31,6 +31,13 @@ Interpret the controls within these general boundaries:
 - The link control addresses later convergence. It does not repair differences that already appeared in initial task ordering.
 - Neither control guarantees equivalent output for every workload or seed.
 - Offsets change task-level model trajectories relative to an offset-disabled run, so equality between runtimes does not establish physical accuracy.
+
+Offsets are also schedule perturbations. The built-in initial-task window assigns one offset
+per source and applies only to tasks with no phase dependencies. A per-flow, all-phase start
+offset is a diagnostic extension, not a working-tree option. A zero offset is one schedule,
+not an assumed center of the distribution. When testing a policy ordering, pair both arms by
+offset seed and report the distribution. The pilot results and reporting method are described
+in `schedule-sampling-ordering-claims.md`.
 
 Use canonical task output first when checking this class of issue:
 

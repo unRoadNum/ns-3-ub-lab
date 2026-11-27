@@ -758,8 +758,6 @@ enum class UbWqeFailureReason : uint8_t
 {
     NONE,
     TARGET_UNRECOVERABLE,
-    RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN,
-    PREDECESSOR_INCOMPLETELY_SENT,
 };
 
 class UbWqe : public Object {

@@ -603,7 +603,6 @@ UbTransaction::HasJettyTpBinding(uint32_t jettyNum) const
 
 void UbTransaction::DestroyJettyTpMap(uint32_t jettyNum)
 {
-    m_firstIncompleteRolMsn.erase(jettyNum);
     auto bindings = m_rolBindings.extract(jettyNum);
     if (!bindings.empty())
     {
@@ -1616,21 +1615,11 @@ UbTransaction::EnqueueRtpWqe(uint32_t jettyNum, Ptr<UbWqe> originatingWqe, bool 
         return;
     }
 
-    if (m_rolBindings.contains(jettyNum) && originatingWqe->GetOrderType() == OrderType::ORDER_STRONG)
+    if (m_rolBindings.contains(jettyNum) &&
+        originatingWqe->GetOrderType() == OrderType::ORDER_STRONG &&
+        !IsOrderedByInitiator(jettyNum, originatingWqe))
     {
-        auto failed = m_firstIncompleteRolMsn.find(jettyNum);
-        if (failed != m_firstIncompleteRolMsn.end() && failed->second < originatingWqe->GetTaMsn())
-        {
-            // The timeout owner is already terminalizing the accepted successors. A
-            // reentrant Jetty capacity wake must not finish that batch recursively.
-            if (originatingWqe->GetFailureReason() == UbWqeFailureReason::PREDECESSOR_INCOMPLETELY_SENT)
-                return;
-            originatingWqe->SetFailureReason(UbWqeFailureReason::PREDECESSOR_INCOMPLETELY_SENT);
-            CompleteWqeOperation(jettyNum, originatingWqe->GetWqeId(), UbWorkOutcome::FAILED);
-            return;
-        }
-        if (!IsOrderedByInitiator(jettyNum, originatingWqe))
-            return;
+        return;
     }
     const RtpTxQueueKey key = MakeRtpTxQueueKey(operation->second.transportReference);
     RtpTxQueue& queue = m_rtpTxQueues[key];
@@ -3146,7 +3135,7 @@ UbTransaction::FinishWqe(uint32_t jettyNum,
 }
 
 void
-UbTransaction::FailRolWrite(Ptr<UbWqeSegment> segment, UbWqeFailureReason reason)
+UbTransaction::FailRolWrite(Ptr<UbWqeSegment> segment)
 {
     const auto jetty = segment->GetJettyNum();
     const auto task = segment->GetTaskId();
@@ -3154,43 +3143,9 @@ UbTransaction::FailRolWrite(Ptr<UbWqeSegment> segment, UbWqeFailureReason reason
     if (op == m_operations.end() || op->second.awaitingTpSegmentCleanup ||
         op->second.operationIdentity != segment->GetTransactionOperationIdentity())
         return;
-    // Once an original segment is canceled, the peer can never infer that missing
-    // dependency. Record the boundary before invoking any terminal callbacks.
-    std::vector<Ptr<UbWqe>> successors;
-    auto predecessor = op->second.wqe;
-    const bool incomplete = !predecessor->IsSentCompleted() ||
-        std::any_of(op->second.segments.begin(), op->second.segments.end(), [](const auto& entry) {
-            return !entry.second.segment->HasStartedSending() && !entry.second.segment->IsSentCompleted();
-        });
-    if (reason == UbWqeFailureReason::RESULT_TIMEOUT_REMOTE_STATE_UNKNOWN &&
-        incomplete && predecessor->GetOrderType() != OrderType::ORDER_NO)
-    {
-        const uint64_t msn = predecessor->GetTaMsn();
-        auto boundary = m_firstIncompleteRolMsn.try_emplace(jetty, msn).first;
-        boundary->second = std::min(boundary->second, msn);
-        for (auto it = m_operations.lower_bound({jetty, 0});
-             it != m_operations.end() && it->first.first == jetty; ++it)
-        {
-            auto wqe = it->second.wqe;
-            if (!it->second.awaitingTpSegmentCleanup && wqe->GetTaMsn() > msn &&
-                wqe->GetOrderType() == OrderType::ORDER_STRONG)
-            {
-                wqe->SetFailureReason(UbWqeFailureReason::PREDECESSOR_INCOMPLETELY_SENT);
-                successors.push_back(wqe);
-            }
-        }
-    }
-    op->second.wqe->SetFailureReason(reason);
-    std::cerr << "ROL WRITE task " << task << ": "
-              << (reason == UbWqeFailureReason::TARGET_UNRECOVERABLE ?
-                  "target reported unrecoverable error" : "result timed out; remote write state unknown")
-              << '\n';
+    op->second.wqe->SetFailureReason(UbWqeFailureReason::TARGET_UNRECOVERABLE);
+    std::cerr << "ROL WRITE task " << task << ": target reported unrecoverable error\n";
     CompleteWqeOperation(jetty, task, UbWorkOutcome::FAILED);
-    for (auto wqe : successors)
-    {
-        if (IsCurrentWqeOperation(jetty, wqe))
-            CompleteWqeOperation(jetty, wqe->GetWqeId(), UbWorkOutcome::FAILED);
-    }
 }
 
 void

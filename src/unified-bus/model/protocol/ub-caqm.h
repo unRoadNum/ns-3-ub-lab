@@ -128,11 +128,13 @@ public:
     struct SentPacket
     {
         Time time;
-        std::optional<uint64_t> rolFinalPsn;
+        std::optional<uint64_t> originalPsn;
+        bool rolFinal{false};
         bool usedRolFeedback{false};
     };
     std::unordered_map<uint32_t, SentPacket> m_sentPackets;
     uint64_t m_rolCreditEnd{0};
+    uint64_t m_highestFeedbackPsn{0};
 
     Time m_rtt = NanoSeconds(0);
     double m_rttEwmaGain = 0.125;

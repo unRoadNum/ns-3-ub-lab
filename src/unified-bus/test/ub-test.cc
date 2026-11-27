@@ -3890,6 +3890,39 @@ public:
     }
 };
 
+class UbCaqmLateRolResultCreditTest : public TestCase
+{
+public:
+    UbCaqmLateRolResultCreditTest()
+        : TestCase("CAQM keeps newer cumulative byte credit when a ROL result arrives late")
+    {
+    }
+
+    void DoRun() override
+    {
+        Config::Reset();
+        GlobalValue::Bind("UB_CC_ENABLED", BooleanValue(true));
+        auto caqm = CreateObject<UbHostCaqm>();
+        constexpr uint64_t finalPsn = 0xFFFFFF;
+        constexpr uint32_t finalBytes = UB_MTU_BYTE;
+        // Represent a span larger than half the 31-bit byte-counter range in one
+        // accounting call. The newer cumulative ACK crosses the 24-bit PSN wrap.
+        constexpr uint32_t laterBytes = 0x50000000;
+        caqm->OnSenderOriginalDataPacketSent(finalPsn, finalBytes, true);
+        caqm->OnSenderOriginalDataPacketSent(finalPsn + 1, laterBytes, false);
+        UbCongestionExtTph feedback;
+        feedback.SetAckSequence(finalBytes + laterBytes);
+        caqm->OnSenderCumulativeFeedback(finalPsn + 1, feedback, false);
+        NS_TEST_ASSERT_MSG_EQ(caqm->GetInflightForTest(), 0u, "all DATA bytes were credited");
+
+        feedback.SetAckSequence(finalBytes);
+        caqm->OnSenderCumulativeFeedback(finalPsn, feedback, true);
+        NS_TEST_ASSERT_MSG_EQ(caqm->GetInflightForTest(), 0u, "old result cannot rewind credit");
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
 class UbModuloSequenceUnwrapTest : public TestCase
 {
 public:
@@ -35321,6 +35354,7 @@ UbCongestionControlTestSuite::UbCongestionControlTestSuite()
     AddTestCase(new UbDcqcnSwitchMarksAboveKmaxEvenWhenPmaxIsZeroTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbDcqcnReceiverSuppressesBurstCnpTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbDcqcnControlPriorityPrefersCnpTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbCaqmLateRolResultCreditTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbCaqmReceiverAggregatesLogicalPsnAcrossWrapTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSelectiveRetransmissionAccountsDcqcnSendStateTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSelectiveRetransmissionUsesPayloadBytesForCongestionControlTest(),

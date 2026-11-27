@@ -389,7 +389,7 @@ namespace ns3 {
         void WqeFinish(uint32_t jettyNum,
                        Ptr<UbWqe> wqe,
                        UbWorkOutcome outcome = UbWorkOutcome::COMPLETED);
-        void FailRolWrite(Ptr<UbWqeSegment> segment, UbWqeFailureReason reason);
+        void FailRolWrite(Ptr<UbWqeSegment> segment);
         void CompleteWqeOperation(uint32_t jettyNum,
                                   uint32_t wqeId,
                                   UbWorkOutcome outcome);
@@ -627,7 +627,6 @@ namespace ns3 {
         void ResumeRolJetty(UbLifecycleResourceIdentity requester);
         void ReleaseDrainedRolMembers(uint32_t jettyNum);
         bool BindRolRequester(uint32_t jettyNum, const std::vector<Ptr<UbTransportChannel>>& members);
-        std::map<uint32_t, uint64_t> m_firstIncompleteRolMsn;
         std::map<uint32_t, RolJettyBinding> m_rolBindings;
         std::map<uint32_t, TransactionServiceMode> m_serviceMode;
         // 每个jetty存储wqe的id顺序

@@ -44,10 +44,6 @@ public:
                                                             uint64_t psnEnd) override;
     TpOpcode GetAckOpcode() const override;
     void OnSenderDataPacketSent(uint32_t psn, uint32_t size) override;
-    void OnSenderResultProbeSent(uint32_t psn, uint32_t size) override
-    {
-        OnSenderDataPacketSent(psn, size);
-    }
     void OnSenderRetransmissionPacketSent(uint32_t psn, uint32_t size) override;
     using UbCongestionControl::OnSenderCongestionNotification;
     void OnSenderCongestionNotification(TpOpcode opcode,

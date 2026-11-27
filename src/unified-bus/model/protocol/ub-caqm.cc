@@ -221,7 +221,7 @@ UbHostCaqm::OnSenderOriginalDataPacketSent(uint64_t psn, uint32_t size, bool rol
     if (m_congestionCtrlEnabled)
     {
         const auto wirePsn = UbModuloSequence<24>::ToWire(psn);
-        m_sentPackets[wirePsn] = {Simulator::Now(), rolFinal ? std::optional{psn} : std::nullopt};
+        m_sentPackets[wirePsn] = {Simulator::Now(), psn, rolFinal};
         AccountSentBytes(wirePsn, size);
     }
 }
@@ -345,6 +345,10 @@ UbHostCaqm::ApplySenderCetphFeedback(uint32_t psn, const UbCongestionExtTph& hea
 {
     const auto sentIt = m_sentPackets.find(psn);
     if (sentIt != m_sentPackets.end()) {
+        if (sentIt->second.originalPsn)
+        {
+            m_highestFeedbackPsn = std::max(m_highestFeedbackPsn, *sentIt->second.originalPsn);
+        }
         UpdateRttEstimate(Simulator::Now() - sentIt->second.time);
     }
 
@@ -442,8 +446,8 @@ bool
 UbHostCaqm::HasPendingRolFeedback(uint64_t psn) const
 {
     auto sent = m_sentPackets.find(UbModuloSequence<24>::ToWire(psn));
-    return sent != m_sentPackets.end() && sent->second.rolFinalPsn == psn &&
-           !sent->second.usedRolFeedback;
+    return sent != m_sentPackets.end() && sent->second.rolFinal &&
+           sent->second.originalPsn == psn && !sent->second.usedRolFeedback;
 }
 
 void
@@ -456,7 +460,8 @@ UbHostCaqm::OnSenderCumulativeFeedback(uint64_t psn, UbCongestionExtTph header, 
     const auto wirePsn = UbModuloSequence<24>::ToWire(psn);
     auto sent = m_sentPackets.find(wirePsn);
     const bool rolFinal = executionResult ||
-                          (sent != m_sentPackets.end() && sent->second.rolFinalPsn == psn);
+                          (sent != m_sentPackets.end() && sent->second.rolFinal &&
+                           sent->second.originalPsn == psn);
     if (sent != m_sentPackets.end())
     {
         if (sent->second.usedRolFeedback)
@@ -464,9 +469,10 @@ UbHostCaqm::OnSenderCumulativeFeedback(uint64_t psn, UbCongestionExtTph header, 
         sent->second.usedRolFeedback = rolFinal;
     }
 
-    // A delayed sample still carries its own marks, but its byte credit may have
-    // been covered by a newer ACK. CAQM rebases the byte counter by 2^31.
-    if (psn < m_rolCreditEnd ||
+    // Later feedback may already cover a delayed ROL result by more than half
+    // the byte-counter range. Use the original logical PSNs to preserve its marks
+    // without rewinding byte credit across a counter wrap.
+    if (psn < m_rolCreditEnd || (rolFinal && psn < m_highestFeedbackPsn) ||
         (rolFinal && UbModuloSequence<31>::Unwrap(header.GetAckSequence(), m_lastSequence) <
                          m_lastSequence))
     {

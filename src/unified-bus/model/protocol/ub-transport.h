@@ -6,7 +6,6 @@
 #include <map>
 #include <optional>
 #include <queue>
-#include <deque>
 #include <string>
 #include <utility>
 #include <vector>
@@ -245,7 +244,6 @@ public:
     */
     bool IsWqeSegmentLimited() const;
     size_t GetRolOutstandingCount() const { return m_pendingRolResults.size(); }
-    size_t GetRolReplayCount() const { return m_rolReplay.size(); }
     bool IsLiveRolRequester(const UbLifecycleResourceIdentity& identity) const
     {
         auto it = m_rolRequesters.find(identity.localId);
@@ -633,30 +631,12 @@ private:
     std::map<uint32_t, uint64_t> m_retiredWriteEnd;
     void FenceRetiredWrites(uint32_t rcid, uint32_t wirePsn);
     void FinishRolOrder(uint32_t rcid, uint64_t psn, bool failed);
-    struct RolResultWait
-    {
-        Ptr<UbWqeSegment> segment;
-        UbGbnPacketDescriptor last;
-        EventId timer;
-        uint16_t retries{0};
-    };
-    struct RolCachedResult
-    {
-        ReceivedDataPacketContext last;
-        uint8_t info;
-    };
-    // One position per original DATA PSN in this direction, including other requesters.
     // Feedback from before a safely detached endpoint belongs to its previous CC instance.
     uint64_t m_initialSendPsn{0};
-    static constexpr uint64_t kRolReplayWindow = 64;
-    Time m_rolResultTimeout;
     uint64_t m_rolPeerGeneration{0};
-    std::map<uint64_t, RolResultWait> m_pendingRolResults;
-    std::map<uint64_t, RolCachedResult> m_rolReplay;
-    std::deque<uint64_t> m_rolRetries;
-    void ArmRolTimer(uint64_t psn);
-    void RetryRolResult(uint64_t psn);
-    void RetireRolSlice(uint64_t psn);
+    // An execution result carries only the final DATA's 24-bit PSN.
+    std::map<uint32_t, Ptr<UbWqeSegment>> m_pendingRolResults;
+    void RetireRolSlice(Ptr<UbWqeSegment> segment);
     void SendRolResult(const ReceivedDataPacketContext& last, uint8_t info);
     std::map<uint64_t, ReceivedDataPacketContext> m_rolLastPackets;
     void DeliverRolWrite(Ptr<UbWqeSegment> request);

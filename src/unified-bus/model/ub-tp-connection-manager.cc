@@ -561,6 +561,33 @@ Connection TpConnectionManager::GetConnection(uint32_t tpn, uint32_t src, uint32
     return connection;
 }
 
+TpConnectionManager::EndpointWireKey
+TpConnectionManager::EndpointKey(Ptr<UbTransportChannel> tp)
+{
+    return {tp->GetSrc(), tp->GetTpn(), tp->GetDstTpn(), tp->GetSip().Get(), tp->GetDip().Get(),
+            tp->GetPriority()};
+}
+
+void
+TpConnectionManager::SaveEndpointSequence(Ptr<UbTransportChannel> tp)
+{
+    auto sequence = tp->GetSequenceState();
+    if (sequence.sendPsn || sequence.receivePsn)
+    {
+        std::lock_guard<std::mutex> lock(m_stateLock);
+        m_dormantEndpoints.insert_or_assign(EndpointKey(tp), sequence);
+    }
+}
+
+void
+TpConnectionManager::ResumeEndpointSequence(Ptr<UbTransportChannel> tp)
+{
+    std::lock_guard<std::mutex> lock(m_stateLock);
+    auto saved = m_dormantEndpoints.extract(EndpointKey(tp));
+    if (!saved.empty())
+        tp->ResumeSequenceState(saved.mapped());
+}
+
 bool
 TpConnectionManager::TryGetLocalConnection(uint32_t localNodeId,
                                            uint32_t localTpn,
@@ -1458,6 +1485,10 @@ TpConnectionManager::EraseConnectionView(uint32_t localNodeId, uint32_t localTpn
                            return item == nullptr || GetConnectionIdentity(*item) == identity;
                        }),
         m_allConnectionOrder.end());
+    auto dormant = m_dormantEndpoints.lower_bound({localNodeId, localTpn, 0, 0, 0, 0});
+    while (dormant != m_dormantEndpoints.end() && std::get<0>(dormant->first) == localNodeId &&
+           std::get<1>(dormant->first) == localTpn)
+        dormant = m_dormantEndpoints.erase(dormant);
     m_localConnectionViews.erase(ref);
     InvalidateAllConnectionsCacheLocked();
     m_destroyRequestedViews.erase({localNodeId, localTpn});
@@ -1556,6 +1587,9 @@ void TpConnectionManager::ClearNodeConnections(uint32_t nodeId)
                                                          connection->node2 == nodeId;
                                               }),
                                m_allConnectionOrder.end());
+    std::erase_if(m_dormantEndpoints, [nodeId](const auto& entry) {
+        return std::get<0>(entry.first) == nodeId;
+    });
     m_nodeConnections.erase(nodeId);
     ClearNodeFromIndexes(nodeId);
     for (auto it = m_localConnectionViews.begin(); it != m_localConnectionViews.end();)
@@ -1590,6 +1624,7 @@ void TpConnectionManager::Clear()
     std::lock_guard<std::mutex> lock(m_stateLock);
     m_allConnectionOrder.clear();
     m_localConnectionViews.clear();
+    m_dormantEndpoints.clear();
     m_retiredLocalConnectionViews.clear();
     m_nodeConnections.clear();
     m_peerNodeIndex.clear();

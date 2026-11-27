@@ -5,6 +5,7 @@
 #include "ub-ctp.h"
 #include "ub-transaction.h"
 
+#include "ns3/enum.h"
 #include "ns3/log.h"
 #include "ns3/simulator.h"
 #include "ns3/ub-controller.h"
@@ -16,11 +17,62 @@ NS_LOG_COMPONENT_DEFINE("UbFunction");
 
 NS_OBJECT_ENSURE_REGISTERED(UbFunction);
 
+namespace
+{
+// EnumChecker::GetValue relies on NS_ASSERT for unknown names. ConfigStore also
+// needs deterministic rejection when release builds compile out that assertion.
+class ServiceModeValue : public EnumValue<TransactionServiceMode>
+{
+  public:
+    bool DeserializeFromString(std::string name, Ptr<const AttributeChecker> checker) override
+    {
+        auto modes = StaticCast<const EnumChecker<TransactionServiceMode>>(checker);
+        for (auto mode : {TransactionServiceMode::ROI, TransactionServiceMode::ROL})
+        {
+            if (name == modes->GetName(mode))
+            {
+                Set(mode);
+                return true;
+            }
+        }
+        return false;
+    }
+};
+
+class ServiceModeChecker : public EnumChecker<TransactionServiceMode>
+{
+  public:
+    ServiceModeChecker()
+    {
+        AddDefault(TransactionServiceMode::ROI, "ROI");
+        Add(TransactionServiceMode::ROL, "ROL");
+    }
+
+    Ptr<AttributeValue> Create() const override { return ns3::Create<ServiceModeValue>(); }
+};
+
+std::optional<UbWqeSubmissionStatus>
+RejectUnsupportedRolOperation(TransactionServiceMode mode, UbTransactionOpcode op)
+{
+    if (mode != TransactionServiceMode::ROL || op == UbTransactionOpcode::WRITE)
+    {
+        return std::nullopt;
+    }
+    return IsAtomicTransaction(op) ? UbWqeSubmissionStatus::INVALID_ATOMIC_REQUEST
+                                   : UbWqeSubmissionStatus::ROL_REQUIRES_WRITE;
+}
+} // namespace
+
 TypeId UbFunction::GetTypeId(void)
 {
     static TypeId tid = TypeId("ns3::UbFunction")
         .SetParent<Object>()
-        .SetGroupName("UnifiedBus");
+        .SetGroupName("UnifiedBus")
+        .AddAttribute("TransactionServiceMode",
+                      "Default transaction service mode for newly created Jetties.",
+                      EnumValue(TransactionServiceMode::ROI),
+                      MakeEnumAccessor<TransactionServiceMode>(&UbFunction::m_defaultServiceMode),
+                      Create<ServiceModeChecker>());
     return tid;
 }
 
@@ -56,7 +108,8 @@ UbFunction::BindTransaction(Ptr<UbTransaction> transaction)
 }
 
 void
-UbFunction::CreateJetty(uint32_t src, uint32_t dest, uint32_t jettyNum, UbJettyLifetime lifetime)
+UbFunction::CreateJetty(uint32_t src, uint32_t dest, uint32_t jettyNum, UbJettyLifetime lifetime,
+                        std::optional<TransactionServiceMode> mode)
 {
     NS_LOG_DEBUG(this << src << dest << jettyNum);
     // 创建新的Jetty
@@ -68,22 +121,15 @@ UbFunction::CreateJetty(uint32_t src, uint32_t dest, uint32_t jettyNum, UbJettyL
     jetty->SetDest(dest);
     jetty->SetTransaction(PeekPointer(m_transaction));
     m_jettyManager->RegisterJetty(jetty, lifetime);
+    GetTransaction()->SetTransactionServiceMode(jettyNum, mode.value_or(m_defaultServiceMode));
     NS_LOG_DEBUG("Created jetty success");
 }
 
 void
-UbFunction::CreateJetty(uint32_t src, uint32_t jettyNum, UbJettyLifetime lifetime)
+UbFunction::CreateJetty(uint32_t src, uint32_t jettyNum, UbJettyLifetime lifetime,
+                        std::optional<TransactionServiceMode> mode)
 {
-    NS_LOG_DEBUG(this << src << jettyNum);
-    Ptr<UbJetty> jetty = CreateObject<UbJetty>();
-    jetty->Init();
-    jetty->SetNodeId(m_nodeId);
-    jetty->SetJettyNum(jettyNum);
-    jetty->SetSrc(src);
-    jetty->ClearDest();
-    jetty->SetTransaction(PeekPointer(m_transaction));
-    m_jettyManager->RegisterJetty(jetty, lifetime);
-    NS_LOG_DEBUG("Created unbound jetty success");
+    CreateJetty(src, UINT32_MAX, jettyNum, lifetime, mode);
 }
 
 bool UbFunction::IsJettyExists(uint32_t jettyNum)
@@ -162,8 +208,16 @@ UbWqeSubmissionResult UbFunction::SubmitWqe(Ptr<UbWqe> wqe, uint32_t jettyNum)
     if (!m_jettyManager->IsAcceptingWqes(jettyNum)) {
         return {UbWqeSubmissionStatus::JETTY_DESTROYING, {}};
     }
-    if (!ubJetty->CanAcceptWqe(wqe)) {
+    const auto mode = GetTransaction()->GetTransactionServiceMode(jettyNum);
+    if (!ubJetty->CanAcceptWqe(wqe) ||
+        (mode == TransactionServiceMode::ROL &&
+         GetTransaction()->HasRolPeerMismatch(jettyNum, wqe->GetDest())))
+    {
         return {UbWqeSubmissionStatus::JETTY_BINDING_MISMATCH, {}};
+    }
+    if (auto rejection = RejectUnsupportedRolOperation(mode, wqe->GetType()))
+    {
+        return {*rejection, {}};
     }
     UbTransactionFields fields = wqe->GetTransactionFields();
     if (wqe->GetType() == UbTransactionOpcode::ATOMIC_SYNC && !fields.taskId)
@@ -217,6 +271,13 @@ UbWqeSubmissionResult UbFunction::SubmitWqe(Ptr<UbWqe> wqe, uint32_t jettyNum)
     case UbRtpOperationPreflightResult::ACCEPTING:
         break;
     }
+    if (mode == TransactionServiceMode::ROL && wqe->GetOrderType() != OrderType::ORDER_NO &&
+        !transportReference->IsDirectTp())
+    {
+        return {UbWqeSubmissionStatus::ROL_ORDER_REQUIRES_SINGLE_TP, {}};
+    }
+    if (!transportReference->IsDirectTp() && !GetTransaction()->HasUsableRolMember(jettyNum))
+        return {UbWqeSubmissionStatus::TPG_NO_MEMBER, {}};
     if (GetTransaction()->HasWqeOperation(jettyNum, wqe->GetWqeId())) {
         return {UbWqeSubmissionStatus::DUPLICATE_OPERATION, {}};
     }
@@ -259,6 +320,11 @@ UbFunction::SubmitCtpWqe(Ptr<UbWqe> wqe,
     {
         return {UbWqeSubmissionStatus::JETTY_BINDING_MISMATCH, {}};
     }
+    if (auto rejection = RejectUnsupportedRolOperation(
+            GetTransaction()->GetTransactionServiceMode(jettyNum), wqe->GetType()))
+    {
+        return {*rejection, {}};
+    }
     auto service = NodeList::GetNode(m_nodeId)->GetObject<UbController>()->PeekCtpTransportService();
     if (service == nullptr || !service->HasJettyPreparation(jettyNum))
     {
@@ -267,6 +333,13 @@ UbFunction::SubmitCtpWqe(Ptr<UbWqe> wqe,
     if (!service->CanSubmitWqe(jettyNum, wqe, key))
     {
         return {UbWqeSubmissionStatus::JETTY_BINDING_MISMATCH, {}};
+    }
+    const auto order = wqe->GetOrderType();
+    if ((order == OrderType::ORDER_RELAX || order == OrderType::ORDER_STRONG) &&
+        GetTransaction()->GetTransactionServiceMode(jettyNum) == TransactionServiceMode::ROL &&
+        RoutingTypeIsPerPacket(service->GetOrCreateEntityState(key).Tx().routing.routingType))
+    {
+        return {UbWqeSubmissionStatus::CTP_ORDER_REQUIRES_PER_FLOW, {}};
     }
     if (!jetty->HasValidCtpWindow())
     {
@@ -992,6 +1065,7 @@ UbJettyManager::FinalizeDestroy(uint32_t jettyNum)
         m_ctpService->ReleaseJetty(jettyNum);
     }
     GetTransaction()->RetireCtpRequester(jettyNum, identity);
+    GetTransaction()->RetireJettyMode(jettyNum);
     Ptr<UbLifecycleCoordinator> coordinator = m_coordinator;
     coordinator->RecordSuccessfulTerminal(identity);
     coordinator->RetireResource(identity);
@@ -1654,6 +1728,11 @@ void UbJetty::CheckAndRemoveCompletedWqe()
                 ->GetObject<UbController>()
                 ->GetUbFunction()
                 ->NotifyJettyProgress(m_jettyNum);
+        } else if (IsCtpRequester() &&
+                   GetTransaction()->GetTransactionServiceMode(m_jettyNum) == TransactionServiceMode::ROL) {
+            // A later NO may have bypassed a blocked SO and received a lower wire TASSN.
+            // Keep reporting WQEs in submission order even in that case.
+            break;
         } else {
             ++it;
         }
@@ -1682,6 +1761,7 @@ UbJetty::ApplyWqeTerminal(uint32_t wqeId, UbWorkOutcome outcome)
     NS_ABORT_MSG_IF(it == m_wqeVector.end(),
                     "Transaction outcome references an unknown or terminal WQE");
     Ptr<UbJetty> keepAlive(this);
+    const auto reason = (*it)->GetFailureReason();
     m_wqeVector.erase(it);
     if (m_transaction != nullptr)
     {
@@ -1689,7 +1769,7 @@ UbJetty::ApplyWqeTerminal(uint32_t wqeId, UbWorkOutcome outcome)
     }
     if (!m_wqeCompletionCallback.IsNull())
     {
-        m_wqeCompletionCallback({m_jettyNum, wqeId, outcome});
+        m_wqeCompletionCallback({m_jettyNum, wqeId, outcome, reason});
     }
     if (outcome == UbWorkOutcome::COMPLETED && !m_completionObserver.IsNull())
     {

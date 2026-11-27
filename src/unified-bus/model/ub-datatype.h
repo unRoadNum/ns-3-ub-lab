@@ -754,6 +754,12 @@ private:
  * 表示一个完整的工作队列项（消息），包含任务描述信息、网络信息和TA层调度信息。
  * WQE 会被分解为多个 WQE Segment 进行细粒度调度。
  */
+enum class UbWqeFailureReason : uint8_t
+{
+    NONE,
+    TARGET_UNRECOVERABLE,
+};
+
 class UbWqe : public Object {
 public:
     static TypeId GetTypeId(void);
@@ -800,6 +806,8 @@ public:
     ~UbWqe() = default;
 
     // ========== 仿真全局信息 ==========
+    UbWqeFailureReason GetFailureReason() const { return m_failureReason; }
+    void SetFailureReason(UbWqeFailureReason reason) { m_failureReason = reason; }
     uint32_t GetWqeId() const
     {
         return m_wqeId;
@@ -1233,6 +1241,7 @@ public:
     }
 private:
     // ========== 全局信息 ==========
+    UbWqeFailureReason m_failureReason{UbWqeFailureReason::NONE};
     uint32_t m_wqeId;   // WQE标识符（Node范围内唯一）。仅用于数据收集。
     // ========== 任务描述信息 ==========
     uint32_t m_src;     // 源节点标识符
@@ -1640,11 +1649,16 @@ public:
 
     void SetOrderType(OrderType type) { m_orderType = type; }
 
-    OrderType GetOrderType() { return m_orderType; }
+    OrderType GetOrderType() const { return m_orderType; }
 
     void SetTpn(uint32_t tpn) { m_tpn = tpn; }
 
     uint32_t GetTpn() { return m_tpn; }
+
+    void MarkRolAbandoned() { m_rolAbandoned = true; }
+    bool IsRolAbandoned() const { return m_rolAbandoned; }
+    void SetRolRequester(const UbLifecycleResourceIdentity& requester) { m_rolRequester = requester; }
+    const std::optional<UbLifecycleResourceIdentity>& GetRolRequester() const { return m_rolRequester; }
 
     void SetResolvedTpIdentity(const UbLifecycleResourceIdentity& identity)
     {
@@ -1851,6 +1865,8 @@ private:
     OrderType m_orderType{OrderType::ORDER_NO};     // 所属WQE的order类型
     uint32_t m_tpn{UINT32_MAX}; // 当前WqeSegment由哪一个TP进行传输
     bool m_hasResolvedTpIdentity{false};
+    bool m_rolAbandoned{false};
+    std::optional<UbLifecycleResourceIdentity> m_rolRequester;
     UbLifecycleResourceIdentity m_resolvedTpIdentity;
     bool m_hasTransactionCorrelation{false};
     UbLifecycleResourceIdentity m_operationIdentity;

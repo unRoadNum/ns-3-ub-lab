@@ -8,6 +8,7 @@
 #include "ns3/ub-header.h"
 #include "ns3/ub-lifecycle.h"
 #include "ns3/packet.h"
+#include "ns3/ub-tag.h"
 
 #include <cstdint>
 #include <deque>

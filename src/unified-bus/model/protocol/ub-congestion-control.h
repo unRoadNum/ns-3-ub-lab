@@ -3,6 +3,7 @@
 #define UB_CONGESTION_CTRL_H
 
 #include "ns3/object.h"
+#include "ns3/ub-modulo-sequence.h"
 #include "ns3/ub-datatype.h"
 #include "ns3/ub-header.h"
 #include "ns3/ub-switch.h"
@@ -44,6 +45,11 @@ public:
     // 发送端发包，更新数据
     virtual void OnSenderDataPacketSent(uint32_t psn, uint32_t size) {}
 
+    virtual void OnSenderOriginalDataPacketSent(uint64_t psn, uint32_t size, bool)
+    {
+        OnSenderDataPacketSent(UbModuloSequence<24>::ToWire(psn), size);
+    }
+
     // 发送端重传包，更新不会把重传当成新数据的发送侧控制状态
     virtual void OnSenderRetransmissionPacketSent(uint32_t psn, uint32_t size)
     {
@@ -82,6 +88,14 @@ public:
         (void)psn;
         (void)header;
         (void)opcode;
+    }
+
+    virtual bool HasPendingRolFeedback(uint64_t) const { return false; }
+
+    virtual void OnSenderCumulativeFeedback(uint64_t psn, UbCongestionExtTph header, bool)
+    {
+        OnSenderCongestionNotification(TpOpcode::TP_OPCODE_ACK_WITH_CETPH,
+                                       UbModuloSequence<24>::ToWire(psn), header);
     }
 
     virtual void OnSenderRetransmissionRollback(uint32_t retransmitBytes)

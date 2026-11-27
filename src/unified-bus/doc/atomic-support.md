@@ -57,7 +57,8 @@ taskId,sourceNode,destNode,dataSize(Byte),opType,priority,delay,phaseId,dependOn
 
 允许基础九列、基础 + `srcPortId,dstPortId`、基础 +
 `atomicSubOperation,requestPayloadBytes`，以及基础 + 端口组 + atomic 组四种形式。
-两种 11 列表头按名称区分；两组都存在时为 13 列，端口在前。字段名、顺序和行宽须准确，
+两种 11 列表头按名称区分；两组都存在时为 13 列，端口在前。字段名、顺序和行宽须准确。
+Atomic 任务需要 ROI。在 `network_attribute.txt` 中省略 `ns3::UbFunction::TransactionServiceMode` 或显式设为 `ROI`。
 旧 Entity-bearing 表头仍拒绝。非 atomic 行的两个 atomic 值均留空。
 
 ```csv

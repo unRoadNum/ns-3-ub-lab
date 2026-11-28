@@ -30,10 +30,12 @@ A6_subhealth/
     ├── test07_etp_all_reduce/
     ├── test08_dp_reduce_scatter/
     ├── test09_dp_all_gather/
-    └── test10_dp_reduce_scatter/
+    ├── test10_dp_reduce_scatter/
+    ├── test11_moe_uniform/
+    └── test12_moe_normal/
 ```
 
-每个 case 目录包含：
+每个仿真输入目录包含：
 
 | 文件 | 作用 |
 |---|---|
@@ -42,9 +44,9 @@ A6_subhealth/
 | `topology.csv` | 物理链路两端端口、带宽和链路延迟 |
 | `routing_table.csv` | 目的节点对应的候选出端口和路由度量 |
 | `traffic.csv` | 本次仿真实际读取的通信任务 |
-| `traffic.original.csv` | 流量生成时保存的原始任务集合 |
+| `traffic.original.csv` | `test01` 到 `test10` 保存的原始任务集合 |
 
-同一个 test 下的所有 case 使用相同的 `traffic.csv`。case 之间的差异来自 `topology.csv`、`routing_table.csv` 和少量网络参数。
+同一 test、同一 BS 下的所有 case 使用相同的 `traffic.csv`。case 之间的差异来自 `topology.csv`、`routing_table.csv` 和少量网络参数。
 
 ## 3. 基准拓扑
 
@@ -102,6 +104,7 @@ A6_subhealth/
 
 - `test01` 到 `test07` 包含 `case01`、`case08`、`case09`、`case10` 四种场景。
 - `test08` 到 `test10` 包含全部 12 种场景。
+- `test11` 和 `test12` 包含 `case01_standard`、`case02_L1_L2_lane` 和 `case08_NPU_L1_lane`，每个 case 下有 5 个 BS 输入目录。
 - `test01` 到 `test07` 的标准目录名是 `case01_标准topo`。
 - `test08` 到 `test10` 的标准目录名是 `case01_standard`。
 - 两种 `case01` 都表示同一个标准拓扑。
@@ -292,6 +295,12 @@ DP 用例不是单阶段流量。三者都覆盖 1,368 个设备节点，使用 
 - `test10_dp_reduce_scatter` 的总数据量与 `test09` 相同，但算子为 ReduceScatter，数据量级和分片分布与 `test09` 的 AllGather 不同。
 
 因此，`test08` 和 `test10` 虽然算子名称都为 DP ReduceScatter，但不是同一组流量。`test08` 是较大流量版本，`test10` 是较小流量版本。
+
+### 5.3 MoE Dispatch
+
+`test11_moe_uniform` 使用均匀专家负载，`test12_moe_normal` 使用正态专家负载。两组都在 A6 拓扑上使用 NPU `0..351`，每个 NPU 放置一个专家。BS 表示每个 NPU 每轮输入的 token 数。每个 token 路由到 8 个不同的远端专家，每次路由的数据量为 7,224 Byte。
+
+每个 test 的三种网络状态均提供 `bs8`、`bs16`、`bs32`、`bs64` 和 `bs256`。每个 BS 子目录包含一套完整的仿真输入，网络配置沿用 `test08_dp_reduce_scatter` 的同名 case。同一分布、同一 BS 的三种状态仅通过拓扑配置体现链路带宽差异。 [流量生成脚本和汇总](../20261128-a6-moe-352-traffic/)
 
 ## 6. 公共网络参数
 

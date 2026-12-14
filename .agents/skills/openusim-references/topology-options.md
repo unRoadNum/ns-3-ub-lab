@@ -262,7 +262,7 @@ The generated `generate_topology.py` should use different bandwidth/delay values
 | `clos-fat-tree` | ~10000 | Same as clos-spine-leaf with derived parameters |
 | `custom-graph` | Depends on density | Sparse graphs compile from verified structure; dense graphs still hit O(N²) routing |
 
-For topologies beyond ~1000 hosts, warn the user that route generation may take minutes to tens of minutes when the structure is not fully recognized. The preferred path is the structured case format with `--route-generation structured`, which resolves route lookups from verified structure instead of enumerating host-pair paths; when it fails with `rule routing requires every route lookup to pass equivalence verification`, use `mixed`, and reserve `full` for a compatibility or verification baseline. Keep on-demand TP creation as well, so no host-pair `transport_channel.csv` is pre-generated. For very large regular two-layer Clos, `gen_2layer_clos_compressed_route_table(...)` avoids all host-pair path enumeration and is the fastest option when the graph is regular enough to use it. Order of magnitude for planning: on a small recognized fabric (tens of nodes) both strategies finish in well under a second, while a fabric in the low thousands of nodes with tens of thousands of links takes on the order of a minute with `structured`; `full` on the same graph costs several times more and keeps growing with the host-pair count.
+For topologies beyond ~1000 hosts, warn the user that route generation may take minutes to tens of minutes when the structure is not fully recognized. The preferred path is the structured case format with `--route-generation structured`: verified destinations avoid host-pair path enumeration, and each uncovered reachable destination gets a complete physical-port fallback generated from one shortest-path DAG at a time. Fully covered graphs do not expand all lookups. Keep on-demand TP creation as well, so no host-pair `transport_channel.csv` is pre-generated. For very large regular two-layer Clos, `gen_2layer_clos_compressed_route_table(...)` avoids all host-pair path enumeration and is the fastest option when the graph is regular enough to use it. Order of magnitude for planning: on a small recognized fabric (tens of nodes) both strategies finish in well under a second, while a fabric in the low thousands of nodes with tens of thousands of links takes on the order of a minute with `structured`; `full` on the same graph costs several times more and keeps growing with the host-pair count.
 
 ### Parameter constraint validation
 
@@ -308,22 +308,29 @@ graph.add_netisim_edge(u, v, bandwidth='400Gbps', delay='20ns', edge_count=1)
 result = graph.prepare_structured_case(
     case_path="path/to/case",
     route_generation="mixed",
+    # routing_artifact="auto" is the default: rule-only for mixed/structured.
 )
 assert result.topology_path.is_file()
-assert result.compressed_routing_path.is_file()
+assert result.compressed_routing_path is None
+assert result.routing_artifact == "rule"
 ```
 
 `prepare_structured_case()` automatically calls `build_graph_config()` when needed. It creates the physical
 topology view, discovers candidates without trusting IDs or names, and verifies physical ports and
-links. With the default shortest-path behavior, a complete safe structure composition becomes compact
-coordinate/group topology rules without per-destination DAGs. Partly recognized graphs use one
-destination DAG at a time for exact/range rules and only necessary table entries. Neither path
-enumerates all shortest paths or materializes a complete baseline. A custom `path_finding_algo` keeps
-the full baseline equivalence and content-cache path. The compiled result is atomically written to
-`structured_topology.txt` and `compressed_routing.bin`, with `structured_summary.json` recording its
-version, cache key, routing coverage, and binary dimensions. It writes no topology or routing CSV by
-default. Set `--export-csv DIR` only when a diagnostic snapshot is needed; set `--verify-routes` only
-for exhaustive baseline comparison.
+links. With default shortest paths, a complete safe structure composition becomes compact
+coordinate/group topology rules without per-destination lookup expansion. If some destination hosts are
+uncovered, their complete shortest-path lookup sets, including every sibling physical port, are emitted
+as table fallback one destination at a time. This path does not enumerate all host-pair shortest paths or
+retain a complete baseline. A custom `path_finding_algo` keeps the full baseline equivalence and
+content-cache path. With `--routing-artifact auto` (default), `structured`/`mixed` compile atomically writes
+`structured_topology.txt` plus `structured_summary.json`; the topology contains the verified rules and
+the complete TABLE fallback for uncovered destinations, so no `compressed_routing.bin` is needed.
+`--routing-artifact table` writes the legacy compressed matrix, and `both` keeps both outputs.
+`full` supports only table/auto. `structured_summary.json` records the actual target, file list,
+counts, cache key, and topology/binary byte sizes. It writes no topology or routing CSV by default.
+Set `--export-csv DIR` only when a diagnostic snapshot is needed; set `--verify-routes` only for
+exhaustive baseline comparison (rule targets use rule+TABLE verification, table/both use the legacy
+binary verification).
 
 The tools CLI prepares the same case directory:
 
@@ -333,12 +340,12 @@ python3 scratch/ns-3-ub-tools/ub_tools.py topology build \
   --output-dir path/to/case
 ```
 
-Pass `--route-generation structured` for any topology the tool recognizes: it requires every route
-lookup to come from verified structure, so no graph-derived candidate generation is needed and
-compilation stays fast as the topology grows. When the build fails with `rule routing requires every
-route lookup to pass equivalence verification`, the structure does not cover the whole graph; use
-`mixed` instead. Keep `full` for compatibility and verification runs, since it derives every
-candidate from the physical graph.
+Pass `--route-generation structured` to use verified rules where available and complete table fallback
+for uncovered destination hosts. This is safe hybrid behavior, not a requirement that every lookup come
+from a rule; full destination coverage retains the fast path without graph-derived lookup expansion. The
+default artifact target is rule-only; add `--routing-artifact both` only when the legacy compressed matrix
+is required. Keep `full` for compatibility and verification runs, since it derives every candidate from
+the physical graph and has a table artifact only.
 
 The default Python function is `build_topology()`; append `:function` to select another one. The same
 command accepts a JSON/YAML file or an existing CSV case directory. Use `--case-format csv` to
@@ -391,24 +398,26 @@ CSV runner does not consume.
 - `multiple_workers`: parallel workers for routing, e.g. `4`
 - `get_physical_topology()`: after `build_graph_config()`, return the cached normalized topology with one record per node and per physical link, including both endpoint port IDs, expanded parallel links, and custom attributes. It does not change CSV generation or routing behavior.
 - `build_graph_config_from_links(link_infos, port_counts=...)`: install links that already carry both endpoint port IDs. This is the low-level path used by the custom-case loader; normal generated graphs should keep using `build_graph_config()`.
-- `prepare_structured_case(case_path, route_generation="mixed", ...)`: compile and atomically write
-  `structured_topology.txt`, `compressed_routing.bin`, and `structured_summary.json`. Offline
-  strategies are `full`, `structured`, and `mixed`. Prefer `structured`, which requires every lookup
-  to be verified structure and therefore skips graph-derived generation; `mixed` is the default and
-  uses verified structure where possible with graph-derived routes for the rest. It never launches ns-3.
-- `run_structured_topo_case.py --route-runtime-mode=...`: select `compressed-table-lookup` for direct
-  indexed lookup or `structured-rule-compute` for runtime evaluation of verified rules. The latter
-  requires usable structure rules; `full` supports only compressed-table lookup.
+- `prepare_structured_case(case_path, route_generation="mixed", routing_artifact="auto", ...)`:
+  compile and atomically write a case. `auto` selects rule for `structured`/`mixed` (topology +
+  summary only; TABLE fallback lives in the topology) and table for `full` (compressed matrix).
+  `rule`, `table`, and `both` are explicit targets; `full` rejects rule/both. It never launches ns-3.
+  `compressed_routing_path` is `None` for rule-only cases.
+- `run_structured_topo_case.py --route-runtime-mode=...`: `auto` reads the summary target: rule cases
+  use `structured-rule-compute`, table/both cases use `compressed-table-lookup`. Explicit
+  `compressed-table-lookup` requires the binary; explicit `structured-rule-compute` requires a
+  rule/both target. Stale binaries do not override the summary target.
 - `compile_structured_routes(...)`: return the cached or newly verified compiled routing configuration without launching ns-3.
 - `export_structured_config(...)`: optional CSV snapshot of the exact in-memory configuration; the runner never reads this export back.
 - `gen_compressed_route_table(path_finding_algo=...)`: CSV table-route generator; emits compressed
   `a..b` ranges where identical route rows occur and avoids storing all paths or a dense route matrix.
 - `gen_structured_route_config(routing_mode=...)`: discover and verify supported structure. A fully
-  verified safe composition writes `routing_topology_rules.csv` and does not expand destination
-  lookups. Other default-shortest-path graphs write `routing_port_groups.csv`, exact
-  `routing_rules.csv`, compressed `routing_rule_ranges.csv`, and only remaining `routing_table.csv`
-  rows. A custom path finder first builds and compares its complete baseline. `routing_mode` accepts
-  `table`, `rule`, or `mixed`; `rule` fails unless every lookup is verified.
+  verified destination composition writes `routing_topology_rules.csv` without expanding destination
+  lookups. Partial destination coverage writes complete physical shortest-path table entries for every
+  uncovered destination and sibling port; rule-external hosts can still be sources for covered rules.
+  A custom path finder first builds and compares its complete baseline. `routing_mode` accepts `table`,
+  `rule`, or `mixed`; default-path `rule` and `mixed` both support this hybrid fallback, while custom-path
+  `rule` retains strict complete-equivalence validation.
 - Discovery currently covers FullMesh; Ring, Mesh, Torus, and N-dimensional Dimension FullMesh through
   one dimension-network model; direct-switch networks; two-level and multi-plane switch networks,
   including local plus shared upper switches; classic Dragonfly; pair-design incidence networks such
@@ -417,6 +426,17 @@ CSV runner does not consume.
   pair of groups, uniform global degree, and uniform single-router host attachment. A simplified
   adjacency graph may propose candidates, but physical endpoint ports, every parallel link, and complete
   link ownership are checked before rule routing can use them.
+  General multi-layer switch discovery starts from every host-attached switch and validates adjacent
+  physical levels at arbitrary depth. BCube and DCell can use verified local switching regions without
+  requiring the recognizer to classify a whole-network named decomposition. Incomplete bipartite links
+  are allowed when repeated degree patterns make a reusable region. Same-layer shortcuts, bridges, and
+  unowned links remain residual physical edges
+  in global shortest-path computation; they do not invalidate otherwise valid subregions. This is bounded
+  candidate generation, not enumeration of every possible subgraph decomposition. Host residual matching
+  uses at most 32 single-edge trials, four outlier-boundary iterations, and eight betweenness steps.
+  Non-singleton two-sided layered candidates also need a pair sharing two opposite-side neighbors; pure
+  long cycles and irregular branches use table fallback. Local Dragonfly candidates must prove their
+  router cliques, exact inter-group links, and uniform host fanout without claiming external bridges.
 - `gen_2layer_clos_compressed_route_table(host_num, leaf_sw_num)`: explicit two-layer Clos optimization; emits compressed `a..b` destination ranges and avoids all host-pair path enumeration.
 - `write_config(include_transport=False)`: write node/topology without `transport_channel.csv`; required with compressed routes and on-demand TP generation.
 
@@ -489,7 +509,7 @@ def build_topology():
     return graph
 ```
 
-Compile the case with `python3 scratch/ns-3-ub-tools/ub_tools.py topology build generate_topology.py --output-dir {case_dir} --route-generation structured`; the CLI owns route generation and file output, and a Clos is a recognized family, so rule-based generation applies. If it fails with `rule routing requires every route lookup to pass equivalence verification`, drop the flag and keep the `mixed` default. This CLI always uses the default shortest-path finder; to supply a custom one, run the standalone compiler instead: `python3 scratch/ns-3-ub-tools/prepare_structured_case.py generate_topology.py:build_topology --path-finder generate_topology.py:all_shortest_paths --case-path {case_dir} --route-generation structured`.
+Compile the case with `python3 scratch/ns-3-ub-tools/ub_tools.py topology build generate_topology.py --output-dir {case_dir} --route-generation structured`; the CLI owns route generation and file output. Recognized Clos destinations use rules without lookup expansion; any uncovered destination host receives complete table fallback instead of making the default structured path fail. This CLI always uses the default shortest-path finder; to supply a custom one, run the standalone compiler instead: `python3 scratch/ns-3-ub-tools/prepare_structured_case.py generate_topology.py:build_topology --path-finder generate_topology.py:all_shortest_paths --case-path {case_dir} --route-generation structured`.
 
 For very large two-layer Clos graphs where CLI route generation is too slow, call `graph.gen_2layer_clos_compressed_route_table(host_num, leaf_sw_num)` inside `build_topology()` just before `return graph` to use the specialized generator.
 

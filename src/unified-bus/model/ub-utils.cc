@@ -3561,7 +3561,7 @@ UbUtils::ReadStructuredTopologyConfig(std::istream& input)
     NS_ABORT_MSG_IF(magic != "NS3_UB_STRUCTURED",
                     "invalid structured topology protocol header: " << magic);
     const uint32_t version = ReadStructuredUint32(input, "protocol version");
-    NS_ABORT_MSG_IF(version != 1 && version != 2 && version != 3 && version != 4,
+    NS_ABORT_MSG_IF(version != 1 && version != 2 && version != 3 && version != 4 && version != 5,
                     "unsupported structured topology protocol version: " << version);
 
     UbStructuredTopologyConfig config;
@@ -3593,8 +3593,16 @@ UbUtils::ReadStructuredTopologyConfig(std::istream& input)
 
     ReadStructuredSection(input, "LINKS", count);
     config.links.reserve(count);
+    std::set<uint32_t> linkIds;
     for (uint32_t index = 0; index < count; ++index)
     {
+        const uint32_t linkId =
+            version >= 5 ? ReadStructuredUint32(input, "link ID") : index;
+        if (version >= 5)
+        {
+            NS_ABORT_MSG_IF(!linkIds.insert(linkId).second,
+                            "structured topology physical link IDs must be unique");
+        }
         config.links.push_back(UbStructuredLinkConfig{
             ReadStructuredUint32(input, "first link node"),
             ReadStructuredUint32(input, "first link port"),
@@ -3602,6 +3610,7 @@ UbUtils::ReadStructuredTopologyConfig(std::istream& input)
             ReadStructuredUint32(input, "second link port"),
             ReadStructuredToken(input, "link bandwidth"),
             ReadStructuredToken(input, "link delay"),
+            linkId,
         });
     }
 
@@ -3742,6 +3751,12 @@ UbUtils::ReadStructuredTopologyConfig(std::istream& input)
         };
 
         ReadStructuredSection(input, "TOPOLOGY_RULES", count);
+        NS_ABORT_MSG_IF(
+            version < 5 && count != 0,
+            "structured topology protocol version "
+                << version
+                << " does not carry explicit physical link ownership for topology rules; "
+                   "regenerate the case with protocol version 5");
         config.topologyRules.reserve(count);
         for (uint32_t index = 0; index < count; ++index)
         {
@@ -3757,6 +3772,8 @@ UbUtils::ReadStructuredTopologyConfig(std::istream& input)
                            std::back_inserter(connections),
                            parseConnection);
             const uint32_t nodeCount = ReadStructuredUint32(input, "topology rule node count");
+            const std::vector<uint32_t> physicalLinkIds =
+                ReadStructuredUint32List(input, "topology rule physical link IDs");
             std::vector<UbTopologyRuleNode> nodes;
             nodes.reserve(nodeCount);
             for (uint32_t nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex)
@@ -3776,6 +3793,8 @@ UbUtils::ReadStructuredTopologyConfig(std::istream& input)
                 std::move(shape),
                 std::move(connections),
                 std::move(nodes),
+                physicalLinkIds,
+                true,
             });
         }
     }
@@ -3831,7 +3850,15 @@ UbUtils::CreateTopo(const string& filename, Time offsetWindow, uint32_t offsetSe
         bandwidth = TrimFieldCopy(cell);
         getline(ss, cell, ',');
         delay = TrimFieldCopy(cell);
-        links.push_back(UbStructuredLinkConfig{node1, port1, node2, port2, bandwidth, delay});
+        links.push_back(UbStructuredLinkConfig{
+            node1,
+            port1,
+            node2,
+            port2,
+            bandwidth,
+            delay,
+            static_cast<uint32_t>(links.size()),
+        });
     }
     file.close();
     return CreateTopo(links, offsetWindow, offsetSeed);
@@ -4466,6 +4493,7 @@ UbUtils::InstallStructuredTopology(const UbStructuredTopologyConfig& config,
                 static_cast<uint16_t>(link.port1),
                 link.node2,
                 static_cast<uint16_t>(link.port2),
+                link.linkId,
             });
         }
     }

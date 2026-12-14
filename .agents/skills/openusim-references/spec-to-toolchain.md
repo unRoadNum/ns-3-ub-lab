@@ -49,12 +49,15 @@ its topology input or needs a manual route table.
    - Adjust priority_list if specified in Network Overrides
 4. **For prepared structured routing**, record two commands in the manifest. First prepare:
    `python3 scratch/ns-3-ub-tools/ub_tools.py topology build {case_dir}/generate_topology.py --output-dir {case_dir} --route-generation structured`.
-   Prefer `structured` for any topology the tool can recognize: it derives every route lookup from
-   verified structure instead of enumerating host-pair paths, which is what keeps large cases
-   compiling in reasonable time. When the build fails with
-   `rule routing requires every route lookup to pass equivalence verification`, rerun with `mixed`
-   (the CLI default) rather than `full`. Then run:
-   `python3 scratch/run_structured_topo_case.py --case-path {case_dir} --route-runtime-mode compressed-table-lookup`.
+   Prefer `structured` for recognized regions: verified destinations use topology rules without
+   enumerating host-pair paths, while every uncovered destination receives complete physical-port
+   table fallback. Fully covered graphs retain the no-lookup-expansion fast path. Then run:
+   `python3 scratch/run_structured_topo_case.py --case-path {case_dir}`.
+   Omit the runtime-mode flag so `auto` reads `structured_summary.json`: rule targets use
+   `structured-rule-compute`, while table/both targets use `compressed-table-lookup`. The CLI
+   refuses to overwrite existing `structured_topology.txt`, `compressed_routing.bin`, or
+   `structured_summary.json`; use a fresh directory. Only direct Python API re-preparation of a
+   rule target removes a stale binary.
 5. **For CSV output**, use the same generated builder with
    `python3 scratch/ns-3-ub-tools/ub_tools.py topology build {case_dir}/generate_topology.py --output-dir {case_dir} --case-format csv`.
    This defaults to full route generation; structured and mixed route generation require the
@@ -367,18 +370,39 @@ mechanical mapping from the confirmed profile to case attributes and route gener
 - `path_source = auto-path-finder` uses a prepared structured case by default. Call
   `graph.gen_compressed_route_table(...)` only when the selected topology input is CSV table routing.
 - For a prepared structured case, `ub_tools.py topology build` calls
-  `graph.prepare_structured_case(case_path=..., route_generation=...)`; it discovers and verifies the
-  physical graph and writes `structured_topology.txt` plus `compressed_routing.bin` without
-  intermediate topology or route CSV. `run_structured_topo_case.py` later launches ns-3 using only
-  the prepared case directory. `--route-runtime-mode=compressed-table-lookup` loads the binary index;
-  `structured-rule-compute` evaluates verified rules without the complete route matrix.
-- Complete verified structures emit coordinate/group topology rules. Partly recognized graphs build
-  destination DAGs and exact/range rules without a complete baseline table. A custom path finder keeps
-  complete baseline equivalence validation and content caching.
+  `graph.prepare_structured_case(case_path=..., route_generation=..., routing_artifact="auto")`; it
+  discovers and verifies the physical graph and writes `structured_topology.txt` plus
+  `structured_summary.json` without intermediate topology or route CSV. Default `auto` is rule-only
+  for `structured`/`mixed`; the topology holds verified rules and the TABLE fallback, and
+  `compressed_routing.bin` is optional (`--routing-artifact table|both`). `full` is table-only.
+  `run_structured_topo_case.py` reads the summary target: rule cases use
+  `structured-rule-compute`, table/both use `compressed-table-lookup`; stale binaries do not change
+  the selected target. Explicit compressed-table runtime with a missing binary fails clearly.
+- `structured_topology.txt` uses protocol v5: each `LINKS` record carries a physical link ID, and
+  each topology rule explicitly lists the physical link IDs it owns. When loading this artifact, C++
+  certifies only links explicitly listed by an owner. Table-only v1–v4 files remain loadable; older v1–v4
+  files with topology rules must be regenerated as v5. Rule distance and upstream propagation use the
+  complete physical adjacency, including residual links.
+- Complete verified destination coverage emits compact topology rules without per-destination lookup
+  expansion. If any destination host is uncovered, the compiler counts covered lookups one destination at
+  a time and writes every uncovered destination's complete shortest-path lookup set, including all sibling
+  physical ports, into `TABLE`. Both `structured` and `mixed` use this safe hybrid behavior with the
+  default path finder; legacy custom-path strict `rule` validation is unchanged.
+- Multi-layer discovery uses all host-attached switches as level zero and validates each adjacent
+  lower/upper pair at every depth. Incomplete bipartite links are accepted when repeated degree patterns
+  provide a reusable region; trivial single-link regions and arbitrary graph relabeling are not structure
+  recognition. Same-layer and unclaimed links stay in the physical residual graph and contribute to BFS.
+  Degree repetition alone is insufficient: non-singleton two-sided regions also require a pair sharing
+  at least two opposite-side neighbors, so pure long cycles fall back to table. Host residual matching is
+  bounded to 32 single-edge trials, four outlier-boundary iterations, and eight betweenness steps, with
+  maximum-coverage selection. Dragonfly extraction requires certified router cliques, exact inter-group
+  links, and uniform host fanout; bridges are excluded from Dragonfly rule ownership.
 - For an existing custom case with explicit endpoint ports, pass the case directory to
   `ub_tools.py topology build` rather than repacking ports with `build_graph_config()`.
-- `mixed` assigns each destination-port lookup to either rules or table entries; candidate sets are not
-  merged. `rule` fails if any lookup still needs table routing.
+- `mixed` and default-path `structured` assign each destination-port lookup to either rules or table
+  entries; candidate sets are not merged. In `structured-rule-compute`, destinations outside every rule
+  miss the topology provider and continue to the installed table/index. Custom path finders retain the
+  legacy strict `rule` equivalence check.
 - `graph.gen_route_table(...)` is only for cases that explicitly need exact per-destination rows plus precomputed transport channels.
 - `graph.gen_2layer_clos_compressed_route_table(host_num, leaf_sw_num)` is an explicit two-layer Clos optimization, not the default new-case path.
 - `path_source = manual-route-table` means the topology script should use `graph.set_route_table(...)` for bounded route entries or directly write `routing_table.csv`

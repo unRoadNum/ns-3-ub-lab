@@ -73,6 +73,7 @@ struct UbStructuredLinkConfig
     uint32_t port2;
     std::string bandwidth;
     std::string delay;
+    uint32_t linkId{0};
 };
 
 struct UbStructuredTableRoute

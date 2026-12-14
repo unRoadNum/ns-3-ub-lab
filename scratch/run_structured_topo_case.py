@@ -33,7 +33,10 @@ def _parse_args(argv):
         "--route-runtime-mode",
         choices=("auto", "compressed-table-lookup", "structured-rule-compute"),
         default="auto",
-        help="Runtime route lookup method (default: auto)",
+        help=(
+            "Runtime route lookup method (default: auto reads routingArtifact; "
+            "rule -> structured-rule-compute, table/both -> compressed-table-lookup)"
+        ),
     )
     args = parser.parse_args(launcher_arguments)
     args.simulator_args = simulator_arguments
@@ -52,29 +55,69 @@ def main(argv=None):
         compressed_routing_path = case_path / "compressed_routing.bin"
         summary_path = case_path / "structured_summary.json"
         route_generation = None
+        routing_artifact = None
         if summary_path.is_file():
             with summary_path.open(encoding="utf-8") as file:
-                route_generation = json.load(file).get("routeGeneration")
+                summary = json.load(file)
+            route_generation = summary.get("routeGeneration")
+            routing_artifact = summary.get("routingArtifact")
+        if routing_artifact is None:
+            routing_artifact = (
+                "table" if compressed_routing_path.is_file() else "rule"
+            )
+        if routing_artifact not in {"rule", "table", "both"}:
+            raise ValueError(
+                "structured_summary.json routingArtifact must be rule, table, or both"
+            )
+        if args.route_runtime_mode == "auto":
+            runtime_mode = (
+                "structured-rule-compute"
+                if routing_artifact == "rule"
+                else "compressed-table-lookup"
+            )
+        else:
+            runtime_mode = args.route_runtime_mode
         if (
-            args.route_runtime_mode == "structured-rule-compute"
+            runtime_mode == "structured-rule-compute"
             and route_generation == "full"
         ):
             raise ValueError(
                 "structured-rule-compute requires a case prepared with "
                 "--route-generation=structured or mixed"
             )
+        if runtime_mode == "structured-rule-compute" and routing_artifact == "table":
+            raise ValueError(
+                "structured-rule-compute requires a rule-capable case; this case "
+                "was prepared with routingArtifact=table"
+            )
+        if (
+            runtime_mode == "compressed-table-lookup"
+            and routing_artifact == "rule"
+        ):
+            raise ValueError(
+                "compressed-table-lookup requires a table/both target; this case "
+                "was prepared with routingArtifact=rule and its stale binary is ignored"
+            )
+        if (
+            runtime_mode == "compressed-table-lookup"
+            and not compressed_routing_path.is_file()
+        ):
+            raise ValueError(
+                "compressed-table-lookup requires compressed_routing.bin; "
+                f"this case was prepared with routingArtifact={routing_artifact}"
+            )
+        if runtime_mode == "structured-rule-compute" and routing_artifact == "rule":
+            if not (case_path / "structured_topology.txt").is_file():
+                raise ValueError("structured-rule-compute requires structured_topology.txt")
         python = shutil.which("python3.12") or sys.executable
         program = [
             "scratch/ub-quick-example",
             f"--case-path={case_path}",
             f"--structured-topology-file={topology_path}",
-            f"--route-runtime-mode={args.route_runtime_mode}",
+            f"--route-runtime-mode={runtime_mode}",
             *(
                 [f"--compressed-routing-file={compressed_routing_path}"]
-                if (
-                    args.route_runtime_mode in ("auto", "compressed-table-lookup")
-                    and compressed_routing_path.is_file()
-                )
+                if runtime_mode == "compressed-table-lookup"
                 else []
             ),
             *(str(argument) for argument in args.simulator_args),

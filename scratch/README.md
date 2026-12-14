@@ -44,7 +44,10 @@ python3 scratch/ns-3-ub-tools/ub_tools.py topology build \
 ```
 
 拓扑输入也可以是 `path.py:function`、JSON/YAML 文件或已有 CSV 拓扑目录。默认使用结构化
-case 格式，不生成大型拓扑和路由 CSV 中间文件。
+case 格式，不生成大型拓扑和路由 CSV 中间文件。`--routing-artifact auto` 对 `structured`/
+`mixed` 生成 rule-only 目录：`structured_topology.txt` 带规则和必要的 `TABLE` fallback，
+`structured_summary.json` 记录实际 target，不生成 `compressed_routing.bin`。显式
+`--routing-artifact table` 或 `both` 会生成压缩矩阵，`full` 路由生成始终使用压缩矩阵。
 
 ### 2. 准备流量
 
@@ -97,9 +100,14 @@ python3 scratch/ns-3-ub-tools/ub_tools.py case check path/to/case --json
 
 ```bash
 python3 scratch/run_structured_topo_case.py \
-  --case-path path/to/case \
-  --route-runtime-mode compressed-table-lookup
+  --case-path path/to/case
 ```
+
+不传 `--route-runtime-mode` 时使用 `auto`：runner 读取 `structured_summary.json` 的
+`routingArtifact`，rule 走 `structured-rule-compute`，table/both 走
+`compressed-table-lookup`。遗留 case 没有 summary 时才按二进制是否存在和可用规则回退。
+显式传 `compressed-table-lookup` 需要 table/both target 且 `compressed_routing.bin` 存在；
+显式传 `structured-rule-compute` 需要 rule/both target。
 
 成功运行应出现：
 
@@ -128,16 +136,18 @@ python3 scratch/ns-3-ub-tools/ub_tools.py trace parse \
 | 参数 | 行为 |
 | --- | --- |
 | `--route-generation mixed` | 默认。已验证结构用规则，其余部分自动回退 |
-| `--route-generation structured` | 要求全部路由由结构规则负责 |
+| `--route-generation structured` | 默认最短路 finder 下使用已验证规则，未覆盖目的写入完整 `TABLE` fallback；自定义 finder 仍要求完整等价验证 |
 | `--route-generation full` | 全部候选从物理图生成，用于兼容和对照 |
 
 运行时方式：
 
 | 参数 | 行为 |
 | --- | --- |
-| `auto` | 默认值；有 `compressed_routing.bin` 时使用压缩索引，否则使用可用结构规则 |
-| `compressed-table-lookup` | 查询预先编译的 `compressed_routing.bin`，适用于三种生成方式 |
-| `structured-rule-compute` | 运行时根据结构规则计算，要求存在可用结构规则 |
+| `auto` | 默认值；按 summary 的 `routingArtifact` 选择：rule 用结构规则，table/both 用压缩索引 |
+| `compressed-table-lookup` | 查询预先编译的 `compressed_routing.bin`，要求 table/both target 且 binary 存在 |
+| `structured-rule-compute` | 运行时根据结构规则计算，未覆盖目的继续查同一 topology 的 TABLE fallback，要求 rule/both target |
+
+结构识别包括 Dimension/2DFM、直接交换网络、多层 Clos/交换 fabric、Dragonfly，以及由已验证局部结构拼成的 BCube、DCell 等拓扑。算法不会把任意图都判定为已知结构：只有物理端口和路由行为通过验证的区域使用规则，其余部分由 `TABLE` 精确回退。支持条件和有界识别范围见 [ns-3-ub-tools 路由说明](./ns-3-ub-tools/README.md#自动结构识别)。
 
 这些选项只改变候选端口的产生方式，不改变后续 HASH、round-robin、adaptive、packet spray
 和一次绕路行为。
@@ -149,13 +159,17 @@ python3 scratch/ns-3-ub-tools/ub_tools.py trace parse \
 ```text
 network_attribute.txt       必需，完整运行参数快照
 traffic.csv                 必需，通信任务
-structured_topology.txt     topology build 生成
-compressed_routing.bin      topology build 生成
-structured_summary.json     topology build 生成
+structured_topology.txt     必需，protocol v5 物理拓扑、结构规则和 TABLE fallback
+structured_summary.json     当前 protocol v5 必需，记录实际 routingArtifact
+compressed_routing.bin      仅 table/both target 生成；rule target 默认没有
 transport_channel.csv       可选
 ```
 
 runner 不读取同目录中的 `node.csv`、`topology.csv` 或 `routing_table.csv`。
+`ub_tools.py topology build` 不会覆盖已存在的 `structured_topology.txt`、
+`compressed_routing.bin` 或 `structured_summary.json`，切换 target 时应使用新目录。直接调用
+Python API 重新准备同一个 rule target 目录时，会删除其中遗留的旧 `compressed_routing.bin`；
+CLI 不提供这种刷新已有目录的行为。
 
 ## 已有用例迁移
 

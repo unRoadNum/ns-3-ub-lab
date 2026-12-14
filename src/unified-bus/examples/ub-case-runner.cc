@@ -490,6 +490,7 @@ BuildScenarioFromConfig(const QuickExampleOptions& options, const RuntimeSelecti
                                         !structuredConfig.routingRules.empty() ||
                                         !structuredConfig.routingRangeRules.empty() ||
                                         !structuredConfig.topologyRules.empty();
+        const bool hasPortableTableRoutes = structuredConfig.tableRouteCount != 0;
         std::string routeRuntimeMode = options.routeRuntimeMode;
         if (routeRuntimeMode == "auto")
         {
@@ -499,14 +500,15 @@ BuildScenarioFromConfig(const QuickExampleOptions& options, const RuntimeSelecti
                                        ? "compressed-table-lookup"
                                        : "structured-rule-compute";
                 NS_ABORT_MSG_IF(routeRuntimeMode == "structured-rule-compute" &&
-                                    !hasStructuredRules,
+                                    !hasStructuredRules && !hasPortableTableRoutes,
                                 "route runtime auto mode found neither compressed routing nor "
                                 "executable rules");
             }
             else
             {
-                routeRuntimeMode = hasStructuredRules ? "structured-rule-compute"
-                                                       : "compressed-table-lookup";
+                routeRuntimeMode = hasStructuredRules || hasPortableTableRoutes
+                                       ? "structured-rule-compute"
+                                       : "compressed-table-lookup";
             }
         }
         if (!usesPortableRoutingArtifacts)
@@ -553,7 +555,7 @@ BuildScenarioFromConfig(const QuickExampleOptions& options, const RuntimeSelecti
         }
         else if (routeRuntimeMode == "structured-rule-compute")
         {
-            NS_ABORT_MSG_IF(!hasStructuredRules,
+            NS_ABORT_MSG_IF(!hasStructuredRules && !hasPortableTableRoutes,
                             "structured-rule-compute is unavailable for this prepared case");
         }
         else

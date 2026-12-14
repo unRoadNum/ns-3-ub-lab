@@ -66,27 +66,41 @@ python3 scratch/ns-3-ub-tools/ub_tools.py topology build \
 ```
 
 The target case directory must already provide `network_attribute.txt`, `traffic.csv`, and an optional
-`transport_channel.csv`. Preparation writes:
+`transport_channel.csv`. The default `--routing-artifact auto` is rule-only for `structured`/`mixed`
+and writes:
 
-- `structured_topology.txt` — versioned physical topology and verified structure rules;
-- `compressed_routing.bin` — portable, indexed candidate table loaded directly by C++;
-- `structured_summary.json` — compiler version, cache key, routing mode, coverage, and record counts.
+- `structured_topology.txt` — versioned physical topology, verified structure rules, and the
+  `TABLE` fallback for uncovered destinations;
+- `structured_summary.json` — compiler version, cache key, actual routing target, coverage, and
+  record counts;
+- `compressed_routing.bin` — written only for explicit `table` or `both` targets; a rule target
+  does not build the compressed matrix.
 
 It does not write topology or routing CSV by default. In this mode, existing `node.csv`, `topology.csv`,
-and `routing_table.csv` in the same directory are not read by the runner. Run the prepared directory
-independently:
+and `routing_table.csv` in the same directory are not read by the runner. `topology build` refuses to
+overwrite existing `structured_topology.txt`, `compressed_routing.bin`, or
+`structured_summary.json`, so switching targets needs a fresh directory. Only direct Python API
+re-preparation of a rule target removes a stale binary; the CLI does not refresh an existing case.
+Run the prepared directory independently:
 
 ```bash
 python3 scratch/run_structured_topo_case.py \
-  --case-path path/to/case \
-  --route-runtime-mode compressed-table-lookup
+  --case-path path/to/case
 ```
 
+Omitting `--route-runtime-mode` uses `auto`: the runner reads `routingArtifact` from
+`structured_summary.json`, using `structured-rule-compute` for rule targets and
+`compressed-table-lookup` for table/both targets. Legacy cases without a summary fall back to the
+binary/rule presence. Explicit `compressed-table-lookup` requires a table/both target and an existing
+`compressed_routing.bin`; explicit `structured-rule-compute` requires a rule/both target.
+
 Preparation and runtime use separate choices. `--route-generation=full|structured|mixed` controls how
-the offline compiler derives candidates. `full` uses the complete graph-derived route baseline;
-`structured` requires complete verified structure coverage; the default `mixed` uses structure where
-possible and graph-derived candidates for the rest. Every strategy writes the same binary runtime
-format instead of a large routing CSV.
+the offline compiler derives candidates. `full` uses the complete graph-derived route baseline. With
+the default shortest-path finder, both `structured` and `mixed` use verified rules and keep
+complete TABLE routes for uncovered destinations. A custom path finder retains strict equivalence
+validation for `structured`. Neither mode assumes every input graph belongs to a recognized family.
+Rule targets keep the TABLE fallback in the topology; table/both targets also write the compressed
+binary instead of a large routing CSV.
 
 These route-generation choices apply to prepared structured cases. A traditional CSV case uses full
 route generation: `--case-format=csv` defaults to `--route-generation=full` and rejects
@@ -95,15 +109,18 @@ snapshot as its case input.
 
 At runtime, `--route-runtime-mode=auto|compressed-table-lookup|structured-rule-compute` chooses between a
 direct lookup in `compressed_routing.bin` and evaluation of the verified rules in
-`structured_topology.txt`. The default `auto` mode uses the compressed index when present and falls
-back to executable structured rules. Structured-rule compute requires a `structured` or `mixed` case
-with usable rules.
+`structured_topology.txt`. The default `auto` mode follows the summary target: rule uses executable
+structure rules plus the embedded TABLE fallback, table/both use the compressed index.
+`structured-rule-compute` requires a rule/both target with usable rules; `compressed-table-lookup`
+requires a table/both target and the binary.
 Candidate generation changes, but the existing `GetOutPort()` path and HASH, round-robin, adaptive,
 and packet-spray selectors still choose the final physical output port.
 
-Existing version 1-3 prepared files remain readable and use their embedded table/rules when no
-`compressed_routing.bin` exists. Version 4 cases require the artifact selected by the runtime mode
-and fail explicitly when it is missing.
+Existing version 1-4 prepared files remain readable and use their embedded table/rules when no
+`compressed_routing.bin` exists. This applies to legacy v1-v4 files without topology rules. Older
+v1-v4 files that contain topology rules must be regenerated as v5 because they lack physical link
+ownership data. Version 5 cases carry a summary that selects the target explicitly; a requested table
+artifact that is missing fails.
 
 The preparation process exits before simulation starts. The scratch runner does not import NetworkX or
 compile routes, and the C++ simulation has no Python runtime interaction. The prepared artifacts are
@@ -146,17 +163,19 @@ Individual topology, traffic, and trace scripts remain executable. Use them when
 arguments, timestamped directory layout, or output format is required.
 
 Automatic topology-rule recognition covers FullMesh; Ring, Mesh, Torus, and N-dimensional
-Dimension FullMesh; direct-switch networks; two-level switch networks with independent planes or local
-plus shared upper switches; classic Dragonfly; pair-design incidence networks such as Balanced Sparse
-Tree; switch port extensions; and verified safe combinations of these structures. Recognition does not
-trust group names, node ID ranges, port ranges, or declaration order. Candidate structures are accepted
-only after endpoint ports, parallel links, physical link ownership, and route behavior are verified.
+Dimension FullMesh; direct-switch networks; two-level, multi-plane, and arbitrary-depth adjacent-layer
+switch networks; classic Dragonfly; pair-design incidence networks such as Balanced Sparse Tree;
+switch port extensions; and verified safe combinations. BCube and DCell can be handled through
+verified local switching regions; the recognizer does not require or claim a whole-network BCube/DCell
+decomposition. Recognition does not trust group names, node ID ranges, port ranges, or declaration
+order. Candidate structures are accepted only after endpoint ports, parallel links, physical link
+ownership, and route behavior are verified. Same-layer shortcuts, bridges, and unowned links remain
+in the physical graph and participate in shortest-path computation.
 
-`layeredConnections` can construct an arbitrary number of switch layers, but topology-rule recognition
-supports two switch levels (`leaf -> upper`). A topology with three or more switch levels is
-still valid input: default `mixed` routing uses exact/range rules or table entries for every lookup that
-the two-level recognizer cannot safely own. This preserves correctness but does not provide the maximum
-topology-rule memory and startup reduction for the unrecognized levels.
+Recognition uses bounded candidate discovery rather than enumerating every possible subgraph
+decomposition. Irregular regions, long cycles without the required repeated-neighbor evidence, and
+patterns outside the bounded host-residual search use exact TABLE fallback. Default `mixed` and
+`structured` generation retain these uncovered routes in the same topology artifact.
 
 ---
 

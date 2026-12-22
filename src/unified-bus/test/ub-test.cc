@@ -26513,6 +26513,87 @@ class UbInvalidProgrammaticRoutingMatrixIsRejectedAtObjectBoundariesTest : publi
 };
 #endif
 
+class UbAdaptiveLocalVoqBytesTest : public TestCase
+{
+  public:
+    UbAdaptiveLocalVoqBytesTest()
+        : TestCase("UnifiedBus - adaptive routing includes local UBMem pending bytes")
+    {
+    }
+
+  private:
+    void DoRun() override
+    {
+        Config::Reset();
+        Ptr<Node> node = CreateObject<Node>(0);
+        InitNode(node, UB_DEVICE, 2);
+        Ptr<UbSwitch> sw = node->GetObject<UbSwitch>();
+        RoutingKey key{};
+        key.priority = 1;
+        const std::vector<uint16_t> ports{0, 1};
+        auto choose = [&]() {
+            bool shortest = false;
+            return sw->GetRoutingProcess()->SelectAdaptiveOutPort(key, ports, {}, shortest);
+        };
+
+        const int first = choose();
+        NS_TEST_ASSERT_MSG_EQ((first == 0 || first == 1), true, "Expected one candidate");
+        const int other = 1 - first;
+        NS_TEST_ASSERT_MSG_EQ(sw->GetAllocatedVoqCountForTest(), 0u, "Scoring created a VOQ");
+
+        // A local ACK must break the previous tie even when the egress queue is empty.
+        sw->PushPacketToVoq(Create<Packet>(16), first, key.priority, first);
+        NS_TEST_ASSERT_MSG_EQ(choose(), other, "AR ignored a locally queued ACK");
+        sw->PushPacketToVoq(Create<Packet>(540), other, key.priority, other);
+        NS_TEST_ASSERT_MSG_EQ(choose(), first, "One write must outweigh one ACK");
+        sw->PushPacketToVoq(Create<Packet>(540), first, key.priority, first);
+        NS_TEST_ASSERT_MSG_EQ(choose(), other, "AR ignored the overflow packet");
+        auto qm = sw->GetQueueManager();
+        auto used = [&]() { return qm->GetOutPortBufferUsed(first, key.priority); };
+        NS_TEST_ASSERT_MSG_EQ(used(), 556u, "AR must see both the front and overflow bytes");
+        NS_TEST_ASSERT_MSG_EQ(qm->GetTotalOutPortBufferUsed(first), 556u, "Wrong port total");
+        NS_TEST_ASSERT_MSG_EQ(qm->GetOutPortBufferUsed(first, 2), 0u, "Cross-priority leakage");
+        NS_TEST_ASSERT_MSG_EQ(qm->GetQueueIngressTotalBytes(first, key.priority),
+                              0u,
+                              "Local data must bypass ingress admission");
+        NS_TEST_ASSERT_MSG_EQ(qm->GetSwitchBufferOccupancy().total_buffered_bytes,
+                              0u,
+                              "Local injection changed the dynamic PFC budget");
+
+        // A forwarded packet contributes exactly once, including during processing.
+        qm->PushToInPortProcessing(other, first, key.priority, 540);
+        NS_TEST_ASSERT_MSG_EQ(used(), 1096u, "Missing in-port processing bytes");
+        qm->MoveInPortProcessingToVoq(other, first, key.priority, 540);
+        NS_TEST_ASSERT_MSG_EQ(used(), 1096u, "Double-counted forwarded bytes");
+        auto allocator = DynamicCast<UbRoundRobinAllocator>(sw->GetAllocator());
+        auto port = DynamicCast<UbPort>(node->GetDevice(first));
+        auto q = DynamicCast<UbPacketQueue>(allocator->SelectNextIngressQueue(port));
+        NS_TEST_ASSERT_MSG_NE(q, nullptr, "Expected a registered local data queue");
+        q->Pop();
+        NS_TEST_ASSERT_MSG_EQ(used(), 1080u, "Pop must subtract the previous head");
+        NS_TEST_ASSERT_MSG_EQ(qm->GetQueueIngressTotalBytes(other, key.priority),
+                              540u,
+                              "Local pop released forwarded ingress bytes");
+        qm->PopFromVoq(other, first, key.priority, 540);
+        NS_TEST_ASSERT_MSG_EQ(used(), 540u, "Forwarding release changed local bytes");
+        NS_TEST_ASSERT_MSG_EQ(q->GetNextPacket()->GetSize(), 540u, "Expected remaining write");
+        NS_TEST_ASSERT_MSG_EQ(used(), 0u, "Drained VOQ has residual bytes");
+        NS_TEST_ASSERT_MSG_EQ(qm->GetTotalOutPortBufferUsed(first), 0u, "Port total did not drain");
+        NS_TEST_ASSERT_MSG_EQ(sw->TryDestroyVoqForTest(first, key.priority, first),
+                              true,
+                              "A drained local queue must be reclaimable");
+
+        // Recreating the queue must rebind accounting. Controls stay on their own path.
+        sw->PushPacketToVoq(Create<Packet>(16), first, key.priority, first);
+        sw->PushPacketToVoq(Create<Packet>(40), first, 0, first);
+        NS_TEST_ASSERT_MSG_EQ(used(), 16u, "Re-created queue lost accounting");
+        NS_TEST_ASSERT_MSG_EQ(qm->GetOutPortBufferUsed(first, 0), 0u, "Counted a control frame");
+        NS_TEST_ASSERT_MSG_EQ(qm->GetTotalOutPortBufferUsed(first), 16u, "Local hook counted control");
+        Simulator::Destroy();
+        Config::Reset();
+    }
+};
+
 class UbRoutingModesTestSuite : public TestSuite
 {
   public:
@@ -26521,6 +26602,7 @@ class UbRoutingModesTestSuite : public TestSuite
     {
         AddTestCase(new UbRoutingTypeWireEncodingTest(), TestCase::Duration::QUICK);
         AddTestCase(new UbRtpResponseInheritsRoutingTypeTest(), TestCase::Duration::QUICK);
+        AddTestCase(new UbAdaptiveLocalVoqBytesTest(), TestCase::Duration::QUICK);
         AddTestCase(new UbMultipathHashSelectorsUseCompleteRoutingKeyTest(),
                     TestCase::Duration::QUICK);
         AddTestCase(new UbRoundRobinMultipathSelectorCyclesCandidateSetTest(),
@@ -34479,6 +34561,7 @@ UbTestSuite::UbTestSuite()
     AddTestCase(new UbSlidingBitmapWindowReusesSlotsWithoutGhostMarksTest(),
                 TestCase::Duration::QUICK);
     AddTestCase(new UbBusyPortArrivalPrefetchesNextPacketTest(), TestCase::Duration::QUICK);
+    AddTestCase(new UbAdaptiveLocalVoqBytesTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSwitchCreatesVoqsOnDemandTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSwitchRetainsThenExplicitlyDestroysDrainedVoqTest(),
                 TestCase::Duration::QUICK);
@@ -35425,6 +35508,7 @@ UbSwitchVoqTestSuite::UbSwitchVoqTestSuite()
 {
     AddTestCase(new UbRoundRobinAllocatorSeedsDifferentInitialPhasesPerOutPortTest(),
                 TestCase::Duration::QUICK);
+    AddTestCase(new UbAdaptiveLocalVoqBytesTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSwitchCreatesVoqsOnDemandTest(), TestCase::Duration::QUICK);
     AddTestCase(new UbSwitchRetainsThenExplicitlyDestroysDrainedVoqTest(),
                 TestCase::Duration::QUICK);

@@ -60,7 +60,7 @@ struct UbBufferProfileView {
  * - 本类提供两个统计视图：
  *   1. InPort视图：用于入端口流控（PFC检查入端口是否拥塞）
  *   2. OutPort视图：用于路由负载均衡和拥塞控制（检查出端口负载）
- * - 物理上只有一个包，但在两个视图中都有记录
+ * - 转发报文同时记录两个视图，端侧本地业务报文只记录出端口视图
  */
 class UbQueueManager : public Object {
 public:
@@ -126,6 +126,10 @@ public:
                      bool recovery = false);
     void PushToInPortProcessing(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize);
     void MoveInPortProcessingToVoq(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize);
+
+    /// Locally generated data occupies an output VOQ without any ingress admission.
+    void AddLocalVoqBytes(uint32_t outPort, uint32_t priority, uint32_t bytes);
+    void RemoveLocalVoqBytes(uint32_t outPort, uint32_t priority, uint32_t bytes);
 
     // ========== Detected-failure recovery transfer ==========
 
@@ -254,6 +258,7 @@ private:
     uint64_t m_totalHeadroomBytes {0};
     uint64_t m_totalReservedBytes {0};
     uint64_t m_sharedUsedBytes {0};
+    // The dynamic PFC budget excludes locally injected endpoint data.
     uint64_t m_totalVoqBufferedBytes {0};
     uint64_t m_recoveryVoqBytes {0};
     uint64_t m_totalEgressBufferedBytes {0};

@@ -278,6 +278,25 @@ UbQueueManager::MoveInPortProcessingToVoq(uint32_t inPort,
     m_traceOutPortBufferBytes(outPort, GetTotalOutPortBufferUsed(outPort));
 }
 
+void
+UbQueueManager::AddLocalVoqBytes(uint32_t outPort, uint32_t priority, uint32_t bytes)
+{
+    m_outPortBuffer[outPort][priority] += bytes;
+    m_totalOutPortVoqBufferedBytes[outPort] += bytes;
+    m_traceOutPortBufferBytes(outPort, GetTotalOutPortBufferUsed(outPort));
+}
+
+void
+UbQueueManager::RemoveLocalVoqBytes(uint32_t outPort, uint32_t priority, uint32_t bytes)
+{
+    auto& used = m_outPortBuffer[outPort][priority];
+    auto& total = m_totalOutPortVoqBufferedBytes[outPort];
+    NS_ABORT_MSG_IF(used < bytes || total < bytes, "Local VOQ byte count underflow");
+    used -= bytes;
+    total -= bytes;
+    m_traceOutPortBufferBytes(outPort, GetTotalOutPortBufferUsed(outPort));
+}
+
 // ========== Detected-failure recovery transfer ==========
 
 void

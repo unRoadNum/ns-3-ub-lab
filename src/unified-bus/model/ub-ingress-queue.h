@@ -11,6 +11,8 @@
 
 namespace ns3 {
 
+class UbQueueManager;
+
 enum class IngressQueueType {
     VOQ,        // Virtual Output Queue - 转发数据包队列
     TP,         // Transport Channel - 传输层可靠通道
@@ -73,11 +75,13 @@ public:
     IngressQueueType GetIngressQueueType() override;
     uint32_t GetNextPacketSize() override;
     size_t GetPacketCount() const { return m_packetCount; }
+    void BindLocalAccounting(Ptr<UbQueueManager> manager);
 
 private:
     Ptr<Packet> m_frontPacket;
     UbSmallFifoQueue<Ptr<Packet>, 1> m_overflowQueue;
     size_t m_packetCount = 0;
+    Ptr<UbQueueManager> m_localAccounting;
     IngressQueueType m_ingressQueueType = IngressQueueType::VOQ;
 };
 

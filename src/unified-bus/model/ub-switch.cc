@@ -401,6 +401,11 @@ Ptr<UbPacketQueue> UbSwitch::GetOrCreateVoq(uint32_t outPort, uint32_t priority,
     voq->SetOutPortId(outPort);
     voq->SetIngressPriority(priority);
     voq->SetInPortId(inPort);
+    // Only endpoint data bypasses the forwarding and control admission paths.
+    if (m_nodeType == UB_DEVICE && voq->IsGeneratedDataPacket())
+    {
+        voq->BindLocalAccounting(m_queueManager);
+    }
     m_allocator->RegisterUbIngressQueue(voq, outPort, priority);
     *slot = voq;
     return voq;

@@ -122,6 +122,10 @@ public:
     void PopFromVoq(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize);
     void PushToInPortProcessing(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize);
     void MoveInPortProcessingToVoq(uint32_t inPort, uint32_t outPort, uint32_t priority, uint32_t pSize);
+
+    /// Locally generated data occupies an output VOQ without any ingress admission.
+    void AddLocalVoqBytes(uint32_t outPort, uint32_t priority, uint32_t bytes);
+    void RemoveLocalVoqBytes(uint32_t outPort, uint32_t priority, uint32_t bytes);
     
     // ========== 查询接口：InPort视图（用于流控） ==========
     
@@ -195,6 +199,7 @@ private:
     uint64_t m_totalHeadroomBytes {0};
     uint64_t m_totalReservedBytes {0};
     uint64_t m_sharedUsedBytes {0};
+    // Switch buffer budget for dynamic PFC excludes locally injected endpoint data.
     uint64_t m_totalVoqBufferedBytes {0};
     uint64_t m_totalEgressBufferedBytes {0};
     std::vector<uint64_t> m_totalOutPortVoqBufferedBytes;

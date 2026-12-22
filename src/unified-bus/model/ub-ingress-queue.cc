@@ -2,6 +2,8 @@
 #include "ub-ingress-queue.h"
 
 #include "protocol/ub-header.h"
+#include "ns3/node.h"
+#include "ub-queue-manager.h"
 
 #include "ns3/simulator.h"
 
@@ -100,6 +102,14 @@ IngressQueueType UbPacketQueue::GetIngressQueueType()
 }
 
 void
+UbPacketQueue::BindLocalAccounting(Ptr<UbQueueManager> manager)
+{
+    NS_ABORT_MSG_IF(!manager || m_localAccounting || !IsEmpty() || !IsGeneratedDataPacket(),
+                    "Local accounting must be bound once to an empty local data VOQ");
+    m_localAccounting = manager;
+}
+
+void
 UbPacketQueue::Push(Ptr<Packet> p)
 {
     if (m_packetCount == 0) {
@@ -109,23 +119,31 @@ UbPacketQueue::Push(Ptr<Packet> p)
         m_overflowQueue.push(p);
     }
     ++m_packetCount;
+    if (m_localAccounting)
+    {
+        m_localAccounting->AddLocalVoqBytes(GetOutPortId(), GetIngressPriority(), p->GetSize());
+    }
 }
 
 void
 UbPacketQueue::Pop()
 {
     NS_ASSERT_MSG(m_packetCount > 0, "Cannot pop from an empty UbPacketQueue");
-
-    if (m_packetCount == 1) {
+    const uint32_t bytes = m_localAccounting ? m_frontPacket->GetSize() : 0;
+    if (--m_packetCount == 0)
+    {
         m_frontPacket = nullptr;
-        m_packetCount = 0;
-        return;
     }
-
-    m_frontPacket = m_overflowQueue.front();
-    m_overflowQueue.pop();
-    --m_packetCount;
-    m_headArrivalTime = Simulator::Now();
+    else
+    {
+        m_frontPacket = m_overflowQueue.front();
+        m_overflowQueue.pop();
+        m_headArrivalTime = Simulator::Now();
+    }
+    if (m_localAccounting)
+    {
+        m_localAccounting->RemoveLocalVoqBytes(GetOutPortId(), GetIngressPriority(), bytes);
+    }
 }
 
 uint32_t UbPacketQueue::GetNextPacketSize()

@@ -47,7 +47,7 @@ namespace
 struct QuickExampleOptions
 {
     bool test = false;
-    uint32_t mtpThreads = 0;
+    uint32_t mtpThreads = 4;
     uint32_t stopMs = 0;
     uint32_t rngRun = 10;
     std::string configPath;
